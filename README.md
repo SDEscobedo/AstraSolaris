@@ -34,6 +34,10 @@ To collaborate this way you can join in the [discussions](https://github.com/SDE
 
 If you will participate please follow the [code of conduct](.github/CODE_OF_CONDUCT.md).
 
+## Working with agents
+
+Contributors and AI agents should read [AGENTS.md](AGENTS.md) for workspace instructions and verification guidance, and [PROJECT.md](PROJECT.md) for the project identity, architecture, and planned workflows. Before changing the Solar System model, its scientific data, or its rendering, read [SOLAR-SYSTEM-MODEL.md](SOLAR-SYSTEM-MODEL.md) for model requirements and validation expectations.
+
 
 
 
