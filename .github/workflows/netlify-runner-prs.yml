@@ -1,0 +1,57 @@
+# Open pull requests for finished Netlify Agent Runner tasks.
+#
+# Netlify has no setting to open a runner's PR automatically, so every 15 minutes this asks
+# Netlify's API to open one, into develop, for each task that:
+#   - started from develop and finished (state "done") with changes;
+#   - has no PR yet and no earlier PR error;
+#   - was created after RUNS_SINCE (older test runs are ignored).
+# Netlify opens the PR as netlify-coding[bot]; CI and "Netlify auto-merge" then take over.
+#
+# Requires the repository secret NETLIFY_AUTH_TOKEN (a token with access to the sponsored team only).
+# Without it the workflow exits without doing anything.
+# Note: the pull_request endpoint is marked internal in Netlify's API spec and may change.
+name: Netlify runner PRs
+
+on:
+  schedule:
+    - cron: "*/15 * * * *"
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: netlify-runner-prs
+  cancel-in-progress: false
+
+env:
+  SITE_ID: 5f48f41b-2e10-460d-ba4c-7ba8c78695a6
+  ACCOUNT_ID: 603982f660cf860091b04820
+  BASE: develop
+  RUNS_SINCE: "1796854187"
+
+jobs:
+  open-prs:
+    runs-on: ubuntu-latest
+    steps:
+      - env:
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
+            echo "::notice::NETLIFY_AUTH_TOKEN is not set; nothing to do."; exit 0; fi
+          api=https://api.netlify.com/api/v1
+          auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          runs=$(curl -fsS -H "$auth" "$api/agent_runners?site_id=$SITE_ID&account_id=$ACCOUNT_ID&branch=$BASE&state=done&from=$RUNS_SINCE&per_page=100")
+          ids=$(jq -r '.[] | select(.has_result_diff == true and (.pr_url // "") == "" and (.pr_is_being_created // false) == false and (.pr_error // "") == "") | .id' <<<"$runs")
+          if [ -z "$ids" ]; then echo "No finished runs waiting for a PR."; exit 0; fi
+          for id in $ids; do
+            title=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .title // ""' <<<"$runs")
+            echo "Opening PR for run $id: $title"
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "$auth" -H 'Content-Type: application/json' \
+              -d "{\"base\":\"$BASE\",\"draft\":false}" "$api/agent_runners/$id/pull_request")
+            case "$code" in
+              200|201|202) echo "  queued" ;;
+              409) echo "  a PR already exists or is being created" ;;
+              *) echo "::warning::Run $id: HTTP $code $(head -c 300 resp.json)" ;;
+            esac
+          done
