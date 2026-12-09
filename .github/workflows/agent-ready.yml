@@ -1,0 +1,59 @@
+# Start a Netlify Agent Runner task when an issue is labelled "agent-ready".
+#
+# Only people with write access can add labels, and the label is the go-ahead: the maintainer
+# who applies it confirms the issue text is a task the agent should carry out.
+# The run starts from develop; when it finishes, "Netlify runner PRs" opens its PR into develop,
+# and CI plus "Netlify auto-merge" take it from there.
+#
+# Requires the repository secret NETLIFY_AUTH_TOKEN. Runs from the default branch (master).
+name: Agent-ready issues
+
+on:
+  issues:
+    types: [labeled]
+
+permissions: {}
+
+env:
+  SITE_ID: 5f48f41b-2e10-460d-ba4c-7ba8c78695a6
+  BASE: develop
+  AGENT: codex
+
+jobs:
+  start-run:
+    if: github.event.label.name == 'agent-ready' && github.event.issue.state == 'open'
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          ISSUE: ${{ github.event.issue.number }}
+          TITLE: ${{ github.event.issue.title }}
+          BODY: ${{ github.event.issue.body }}
+          SENDER: ${{ github.event.sender.login }}
+        run: |
+          set -euo pipefail
+          perm=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
+          case "$perm" in admin|maintain|write) ;; *)
+            echo "::notice::$SENDER ($perm) cannot start agent runs."; exit 0 ;; esac
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
+            gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Agent run not started: NETLIFY_AUTH_TOKEN is not configured."; exit 1; fi
+
+          prompt=$(printf '%s\n\n%s\n\n%s\n%s' \
+            "Work on GitHub issue #$ISSUE in $GITHUB_REPOSITORY: $TITLE" \
+            "${BODY:0:6000}" \
+            "Read AGENTS.md and PROJECT.md first, and SOLAR-SYSTEM-MODEL.md for any work on the Solar System model. Keep the change focused on this issue and verify it as AGENTS.md describes." \
+            "End your summary with \"Closes #$ISSUE\". Do not merge or publish.")
+          payload=$(jq -n --arg p "$prompt" --arg b "$BASE" --arg a "$AGENT" '{prompt:$p, branch:$b, agent:$a}')
+          resp=$(curl -sS -w '\n%{http_code}' -X POST -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
+            -H 'Content-Type: application/json' -d "$payload" \
+            "https://api.netlify.com/api/v1/agent_runners?site_id=$SITE_ID")
+          code=$(tail -n1 <<<"$resp"); json=$(sed '$d' <<<"$resp")
+          if [ "$code" != 200 ] && [ "$code" != 201 ]; then
+            gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Agent run could not be started (Netlify HTTP $code). See the workflow log."
+            echo "::error::HTTP $code $(head -c 300 <<<"$json")"; exit 1; fi
+          run=$(jq -r .id <<<"$json")
+          gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent-ready --add-label agent-running
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify Agent Runner started from \`$BASE\` (run \`$run\`). When it finishes, a PR into \`$BASE\` opens automatically within about 15 minutes; it merges once CI passes."
