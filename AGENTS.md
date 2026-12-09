@@ -15,7 +15,7 @@ Check which branch you are on; the layout differs.
 
 Use the issue or run prompt to determine the scope and acceptance criteria. Make a focused change, explain how you verified it, and include the Deploy Preview in the handoff when available. Report any effect on scientific behavior, compatibility, or deployment. Leave production publication and merging to the maintainer.
 
-Changes to ephemerides, time scales, frames, units, trajectory interpretation, or compiler semantics need a cited reference or representative fixture and maintainer review. Keep credentials in the deployment environment. Use preview or test data when verifying database changes.
+Changes to ephemerides, time scales, frames, units, trajectory interpretation, or compiler semantics need a cited reference or representative fixture and maintainer review. Fetch scientific values and references from their sources with the shell (for example `curl` to JPL Horizons) and cite the URL or query; never rely on recalled values. See [Solar System model requirements](SOLAR-SYSTEM-MODEL.md). Keep credentials in the deployment environment. Use preview or test data when verifying database changes.
 
 ## Netlify project context
 
