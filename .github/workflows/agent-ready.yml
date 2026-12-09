@@ -5,12 +5,20 @@
 # The run starts from develop; when it finishes, "Netlify runner PRs" opens its PR into develop,
 # and CI plus "Netlify auto-merge" take it from there.
 #
+# The backlog sequencer starts it through workflow_dispatch (labels added by GitHub Actions
+# do not trigger workflows); the issue must then already carry the agent-ready label.
+#
 # Requires the repository secret NETLIFY_AUTH_TOKEN. Runs from the default branch (master).
 name: Agent-ready issues
 
 on:
   issues:
     types: [labeled]
+  workflow_dispatch:
+    inputs:
+      issue:
+        description: Issue number labelled agent-ready
+        required: true
 
 permissions: {}
 
@@ -21,7 +29,9 @@ env:
 
 jobs:
   start-run:
-    if: github.event.label.name == 'agent-ready' && github.event.issue.state == 'open'
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.label.name == 'agent-ready' && github.event.issue.state == 'open')
     runs-on: ubuntu-latest
     permissions:
       issues: write
@@ -29,15 +39,24 @@ jobs:
       - env:
           GH_TOKEN: ${{ github.token }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
-          ISSUE: ${{ github.event.issue.number }}
+          EVENT: ${{ github.event_name }}
+          ISSUE: ${{ github.event.issue.number || inputs.issue }}
           TITLE: ${{ github.event.issue.title }}
           BODY: ${{ github.event.issue.body }}
           SENDER: ${{ github.event.sender.login }}
         run: |
           set -euo pipefail
-          perm=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
-          case "$perm" in admin|maintain|write) ;; *)
-            echo "::notice::$SENDER ($perm) cannot start agent runs."; exit 0 ;; esac
+          if [ "$EVENT" = workflow_dispatch ]; then
+            # Dispatch needs write access already; check the issue is open and approved.
+            info=$(gh api "repos/$GITHUB_REPOSITORY/issues/$ISSUE")
+            if [ "$(jq -r .state <<<"$info")" != open ] || ! jq -e '.labels[] | select(.name == "agent-ready")' <<<"$info" >/dev/null; then
+              echo "::notice::Issue #$ISSUE is not open with the agent-ready label."; exit 0; fi
+            TITLE=$(jq -r .title <<<"$info"); BODY=$(jq -r '.body // ""' <<<"$info")
+          else
+            perm=$(gh api "repos/$GITHUB_REPOSITORY/collaborators/$SENDER/permission" --jq .permission 2>/dev/null || echo none)
+            case "$perm" in admin|maintain|write) ;; *)
+              echo "::notice::$SENDER ($perm) cannot start agent runs."; exit 0 ;; esac
+          fi
           if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
             gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Agent run not started: NETLIFY_AUTH_TOKEN is not configured."; exit 1; fi
 

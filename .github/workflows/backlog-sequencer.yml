@@ -1,0 +1,89 @@
+# Move the backlog forward one issue at a time.
+#
+# Every hour (and when an issue closes):
+#   1. For each issue labelled agent-running, look up its Netlify run (id from the start comment):
+#      PR merged → close the issue; PR closed unmerged, run failed, cancelled, waiting for input,
+#      or finished without changes → relabel agent-stalled and comment; otherwise the run is in progress.
+#   2. If a run is in progress, stop.
+#   3. Otherwise label the next issue agent-ready and start it: the lowest-numbered open issue in
+#      the milestone without maintainer-review / agent-* labels whose "Depends on: #N" issues are closed.
+# Issues labelled maintainer-review are left for the maintainer to start.
+#
+# Requires NETLIFY_AUTH_TOKEN. Runs from the default branch (master).
+name: Backlog sequencer
+
+on:
+  schedule:
+    - cron: "7 * * * *"
+  issues:
+    types: [closed]
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: backlog-sequencer
+  cancel-in-progress: false
+
+env:
+  MILESTONE: v1.0 foundation
+
+jobs:
+  sequence:
+    runs-on: ubuntu-latest
+    permissions:
+      issues: write
+      actions: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then echo "::notice::NETLIFY_AUTH_TOKEN is not set."; exit 0; fi
+          repo=$GITHUB_REPOSITORY
+          stall() { gh issue edit "$1" -R "$repo" --remove-label agent-running --add-label agent-stalled >/dev/null
+                    gh issue comment "$1" -R "$repo" -b "Backlog sequencer: $2 Marked \`agent-stalled\`; the maintainer decides how to continue."; }
+
+          busy=false
+          for n in $(gh api "repos/$repo/issues?state=all&labels=agent-running&per_page=100" --jq '.[] | select(.pull_request == null) | .number'); do
+            run=$(gh api --paginate "repos/$repo/issues/$n/comments" --jq '.[].body' | grep -oE 'run `[0-9a-f]{16,}`' | tail -n1 | tr -d '`' | cut -d' ' -f2 || true)
+            if [ -z "$run" ]; then stall "$n" "no Netlify run id found in the comments."; continue; fi
+            info=$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/agent_runners/$run")
+            state=$(jq -r .state <<<"$info"); pr_state=$(jq -r '.pr_state // ""' <<<"$info")
+            pr=$(jq -r '.pr_number // ""' <<<"$info"); diff=$(jq -r '.has_result_diff // false' <<<"$info")
+            echo "#$n run=$run state=$state pr=$pr pr_state=$pr_state diff=$diff"
+            case "$pr_state" in
+              merged) gh issue edit "$n" -R "$repo" --remove-label agent-running >/dev/null
+                      gh issue close "$n" -R "$repo" -c "Done in #$pr, merged into develop." ;;
+              closed) stall "$n" "PR #$pr was closed without merging." ;;
+              open|draft) busy=true ;;
+              *) case "$state" in
+                   error|cancelled|archived) stall "$n" "the Netlify run ended with state \`$state\`." ;;
+                   await_input|interrupted) stall "$n" "the Netlify run is waiting (\`$state\`)." ;;
+                   done) if [ "$diff" = true ]; then busy=true; else stall "$n" "the run finished without changes."; fi ;;
+                   *) busy=true ;;
+                 esac ;;
+            esac
+          done
+          if [ "$busy" = true ]; then echo "A run is in progress."; exit 0; fi
+          if gh api "repos/$repo/issues?state=open&labels=agent-ready&per_page=1" --jq 'length' | grep -qv '^0$'; then
+            echo "An issue is already labelled agent-ready."; exit 0; fi
+
+          ms=$(gh api "repos/$repo/milestones?state=open&per_page=100" --jq ".[] | select(.title == \"$MILESTONE\") | .number")
+          if [ -z "$ms" ]; then echo "Milestone \"$MILESTONE\" not found or closed."; exit 0; fi
+          candidates=$(gh api --paginate "repos/$repo/issues?milestone=$ms&state=open&per_page=100" \
+            --jq '.[] | select(.pull_request == null) | select([.labels[].name] | any(. == "maintainer-review" or . == "agent-ready" or . == "agent-running" or . == "agent-stalled") | not) | .number' | sort -n)
+          for n in $candidates; do
+            deps=$(gh api "repos/$repo/issues/$n" --jq '.body // ""' | grep -iE '^Depends on:' | grep -oE '#[0-9]+' | tr -d '#' || true)
+            ready=true
+            for d in $deps; do
+              [ "$(gh api "repos/$repo/issues/$d" --jq .state)" = closed ] || { ready=false; break; }
+            done
+            if [ "$ready" = true ]; then
+              gh issue edit "$n" -R "$repo" --add-label agent-ready >/dev/null
+              gh workflow run agent-ready.yml -R "$repo" --ref "$GITHUB_REF_NAME" -f issue="$n"
+              echo "Started #$n."; exit 0
+            fi
+          done
+          echo "No issue is ready (remaining ones are blocked or need the maintainer)."
