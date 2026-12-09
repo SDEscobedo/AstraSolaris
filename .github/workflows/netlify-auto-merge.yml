@@ -1,93 +1,34 @@
 # Auto-merge pull requests opened by Netlify Agent Runners into develop.
 #
+# Triggered when the "CI" workflow (build + smoke test) finishes successfully for a pull request.
 # A PR is merged only if ALL of these hold:
 #   - opened by the Netlify Coding app (netlify-coding[bot]), from a branch of this repository, into develop;
 #   - not a draft (convert to draft to hold a PR for manual review);
 #   - every commit is authored and committed by Netlify's bot (any human or other-bot push → manual review);
-#   - it does not touch .github/ (workflow and repository settings stay human-reviewed);
-#   - build and smoke tests pass on the exact head commit, which is the commit merged.
+#   - it does not touch .github/ (workflows, including CI itself, stay human-reviewed);
+#   - CI passed on the PR's current head commit, which is exactly the commit merged.
 # All other PRs, and everything targeting master, follow the normal review flow.
 #
-# pull_request_target runs this file from the default branch (master), so a PR cannot change its own rules.
-# The copy on master is the one that counts; keep develop's copy identical.
-# The PR's code runs only in the verify job, with a read-only token and no secrets.
+# workflow_run runs this file from the default branch (master); keep develop's copy identical.
+# It never checks out or runs PR code.
 name: Netlify auto-merge
 
 on:
-  pull_request_target:
-    branches: [develop]
-    types: [opened, reopened, synchronize, ready_for_review]
+  workflow_run:
+    workflows: [CI]
+    types: [completed]
 
 permissions: {}
 
-concurrency:
-  group: netlify-auto-merge-${{ github.event.pull_request.number }}
-  cancel-in-progress: true
-
 env:
-  COMMIT_LOGINS: netlify-bot
+  COMMIT_LOGIN: netlify-bot
 
 jobs:
-  gate:
-    if: >-
-      github.event.pull_request.user.login == 'netlify-coding[bot]' &&
-      github.event.pull_request.user.type == 'Bot' &&
-      github.event.pull_request.head.repo.full_name == github.repository &&
-      github.event.pull_request.base.ref == 'develop' &&
-      github.event.pull_request.draft == false
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-      pull-requests: read
-    outputs:
-      eligible: ${{ steps.check.outputs.eligible }}
-    steps:
-      - id: check
-        env:
-          GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-        run: |
-          set -euo pipefail
-          bad_commits=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/commits" \
-            --jq ".[] | select((.author.login // \"\") != \"$COMMIT_LOGINS\" or (.committer.login // \"\") != \"$COMMIT_LOGINS\") | .sha")
-          protected_files=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$PR/files" \
-            --jq '.[] | select(.filename | startswith(".github/")) | .filename')
-          if [ -n "$bad_commits" ]; then
-            echo "::notice::Manual review: commits not from Netlify's bot: $bad_commits"
-            echo "eligible=false" >> "$GITHUB_OUTPUT"
-          elif [ -n "$protected_files" ]; then
-            echo "::notice::Manual review: PR changes protected files: $protected_files"
-            echo "eligible=false" >> "$GITHUB_OUTPUT"
-          else
-            echo "eligible=true" >> "$GITHUB_OUTPUT"
-          fi
-
-  verify:
-    needs: gate
-    if: needs.gate.outputs.eligible == 'true'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: read
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: ${{ github.event.pull_request.head.sha }}
-          persist-credentials: false
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 20
-      - run: npm ci --no-audit --no-fund --ignore-scripts
-      - run: npm run build
-      - name: Smoke test
-        run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
-          sleep 2
-          for p in / /app/solarsystem.html /app/gallery/orbital_elements.html /build/astra.js /build/orbital_elements.js; do
-            curl -fsS -o /dev/null "http://127.0.0.1:8080$p" && echo "ok $p"
-          done
-
   merge:
-    needs: verify
+    if: >-
+      github.event.workflow_run.event == 'pull_request' &&
+      github.event.workflow_run.conclusion == 'success' &&
+      github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
     permissions:
       contents: write
@@ -95,6 +36,24 @@ jobs:
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
-          PR: ${{ github.event.pull_request.number }}
-          SHA: ${{ github.event.pull_request.head.sha }}
-        run: gh pr merge "$PR" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
+          SHA: ${{ github.event.workflow_run.head_sha }}
+          BRANCH: ${{ github.event.workflow_run.head_branch }}
+        run: |
+          set -euo pipefail
+          pr=$(gh api "repos/$GITHUB_REPOSITORY/pulls?state=open&base=develop&per_page=100" \
+            --jq ".[] | select(.head.sha == \"$SHA\" and .head.ref == \"$BRANCH\" and .head.repo.full_name == \"$GITHUB_REPOSITORY\") | .number" | head -n1)
+          if [ -z "$pr" ]; then echo "No open PR into develop at $SHA; nothing to do."; exit 0; fi
+          info=$(gh api "repos/$GITHUB_REPOSITORY/pulls/$pr")
+          author=$(jq -r '.user.login' <<<"$info"); utype=$(jq -r '.user.type' <<<"$info")
+          draft=$(jq -r '.draft' <<<"$info"); head=$(jq -r '.head.sha' <<<"$info")
+          if [ "$author" != "netlify-coding[bot]" ] || [ "$utype" != "Bot" ]; then
+            echo "PR #$pr is by $author: normal review."; exit 0; fi
+          if [ "$draft" = "true" ]; then echo "::notice::PR #$pr is a draft: held."; exit 0; fi
+          if [ "$head" != "$SHA" ]; then echo "::notice::PR #$pr moved past $SHA: waiting for its CI."; exit 0; fi
+          bad=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/commits" \
+            --jq ".[] | select((.author.login // \"\") != \"$COMMIT_LOGIN\" or (.committer.login // \"\") != \"$COMMIT_LOGIN\") | .sha")
+          if [ -n "$bad" ]; then echo "::notice::PR #$pr has commits not from Netlify's bot ($bad): manual review."; exit 0; fi
+          prot=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/files" --jq '.[] | select(.filename | startswith(".github/")) | .filename')
+          if [ -n "$prot" ]; then echo "::notice::PR #$pr changes protected files ($prot): manual review."; exit 0; fi
+          gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
+          echo "Merged PR #$pr at $SHA."
