@@ -75,6 +75,8 @@ jobs:
           candidates=$(gh api --paginate "repos/$repo/issues?milestone=$ms&state=open&per_page=100" \
             --jq '.[] | select(.pull_request == null) | select([.labels[].name] | any(. == "maintainer-review" or . == "agent-ready" or . == "agent-running" or . == "agent-stalled") | not) | .number' | sort -n)
           for n in $candidates; do
+            # The issue list can lag right after a close; check the issue itself.
+            [ "$(gh api "repos/$repo/issues/$n" --jq .state)" = open ] || continue
             deps=$(gh api "repos/$repo/issues/$n" --jq '.body // ""' | grep -iE '^Depends on:' | grep -oE '#[0-9]+' | tr -d '#' || true)
             ready=true
             for d in $deps; do
