@@ -2,8 +2,8 @@
 #
 # Only people with write access can add labels, and the label is the go-ahead: the maintainer
 # who applies it confirms the issue text is a task the agent should carry out.
-# The run starts from develop; when it finishes, "Netlify runner PRs" opens its PR into develop,
-# and CI plus "Netlify auto-merge" take it from there.
+# The run starts from develop; this job waits for it (up to 2 hours) and opens its PR into develop,
+# and CI plus "Netlify auto-merge" take it from there. "Netlify runner PRs" is the scheduled backup.
 #
 # The backlog sequencer starts it through workflow_dispatch (labels added by GitHub Actions
 # do not trigger workflows); the issue must then already carry the agent-ready label.
@@ -33,6 +33,7 @@ jobs:
       github.event_name == 'workflow_dispatch' ||
       (github.event.label.name == 'agent-ready' && github.event.issue.state == 'open')
     runs-on: ubuntu-latest
+    timeout-minutes: 150
     permissions:
       issues: write
     steps:
@@ -75,4 +76,22 @@ jobs:
             echo "::error::HTTP $code $(head -c 300 <<<"$json")"; exit 1; fi
           run=$(jq -r .id <<<"$json")
           gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent-ready --add-label agent-running
-          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify Agent Runner started from \`$BASE\` (run \`$run\`). When it finishes, a PR into \`$BASE\` opens automatically within about 15 minutes; it merges once CI passes."
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify Agent Runner started from \`$BASE\` (run \`$run\`). When it finishes, a PR into \`$BASE\` opens automatically; it merges once CI passes."
+          echo "run=$run" >> "$GITHUB_OUTPUT"
+
+          # Wait for the run, then open its PR.
+          api=https://api.netlify.com/api/v1; auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          for _ in $(seq 1 240); do
+            sleep 30
+            info=$(curl -fsS -H "$auth" "$api/agent_runners/$run") || continue
+            state=$(jq -r .state <<<"$info")
+            case "$state" in new|running) continue ;; esac
+            echo "Run $run ended: $state"
+            if [ "$state" = done ] && [ "$(jq -r '.has_result_diff // false' <<<"$info")" = true ] && [ -z "$(jq -r '.pr_url // ""' <<<"$info")" ]; then
+              code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "$auth" -H 'Content-Type: application/json' \
+                -d "{\"base\":\"$BASE\",\"draft\":false}" "$api/agent_runners/$run/pull_request")
+              echo "PR request: HTTP $code"
+            fi
+            exit 0
+          done
+          echo "::notice::Run $run still active after 2 hours; the scheduled workflow will open its PR."
