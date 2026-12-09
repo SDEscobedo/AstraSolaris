@@ -45,3 +45,6 @@ Contributors and AI agents should read [AGENTS.md](AGENTS.md) for workspace inst
 
 
 
+## License
+
+This project is licensed under the [MIT License](LICENSE).
