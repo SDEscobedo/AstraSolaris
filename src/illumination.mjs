@@ -75,10 +75,14 @@ export function sunDirection(rHelio) {
 /**
  * Phase angle in degrees: the Sun–target–observer angle at the target (Horizons "S-T-O").
  * Any frame works if all three positions are in it (au or scene units).
+ * Returns null when the angle is undefined: the target is at the Sun's center (the Sun itself,
+ * which is the light source and has no phase) or at the observer's position.
  */
 export function phaseAngle(target, observer, sun = SUN_HELIOCENTRIC) {
   const toSun = sub(sun, target), toObs = sub(observer, target);
-  const c = dot(toSun, toObs) / (norm(toSun) * norm(toObs));
+  const d = norm(toSun) * norm(toObs);
+  if (!(d > 0)) return null;
+  const c = dot(toSun, toObs) / d;
   return Math.acos(Math.max(-1, Math.min(1, c))) / RAD;
 }
 
@@ -118,7 +122,8 @@ export function moonSunLongitudeDifference(eph, jdTdb) {
 }
 
 /**
- * Phase of `target` seen from `observer` at jdTdb, from model positions.
+ * Phase of `target` seen from `observer` at jdTdb, from model positions. Null when it is
+ * undefined (no data, an approximate moon, or the target is the Sun).
  * @returns {{phaseAngle:number, illuminated:number, irradiance:number, approximate:boolean}|null}
  */
 export function phaseFromBody(eph, target, observer, jdTdb) {
@@ -126,6 +131,7 @@ export function phaseFromBody(eph, target, observer, jdTdb) {
   const o = heliocentricState(eph, observer, jdTdb);
   if (!t || !o || t.parentOnly) return null;
   const alpha = phaseAngle(t.r, o.r);
+  if (alpha === null) return null;
   return {
     phaseAngle: alpha,
     illuminated: illuminatedFraction(alpha),

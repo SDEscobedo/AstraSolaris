@@ -295,6 +295,12 @@ check("'view <object> from <object>' looks at the target from the observer's sur
     const h = createHarness();
     assert.equal(h.run('view Nowhere from Earth'), '\r\n Object not found.');
     assert.equal(h.run('view Moon from Moon'), '\r\n Choose two different objects.');
+    // The Sun is the light source: the camera turns to it, and no phase (no NaN) is reported.
+    assert.equal(h.run('view Sun from Earth'), "\r\n Viewing Sun from Earth. It is at the Sun's center, the light source: no phase.");
+    assert.equal(h.state().selected, 'Sun');
+    assert.deepEqual(h.state().target, [0, 0, 0]);
+    // From the Sun, a body is seen fully lit.
+    assert.match(h.run('view Mars from Sun'), /Phase angle 0\.0 deg, 100\.0 % of the disk lit/);
     const out = h.run('view Moon from Earth');
     const s = h.state();
     const [mx, my, mz] = BODIES.Moon, [ex, ey, ez, er] = BODIES.Earth;

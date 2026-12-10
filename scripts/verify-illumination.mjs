@@ -33,7 +33,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
 import {
-  heliocentricState, phaseFromBody, moonSunLongitudeDifference, sunScenePosition, centerBodyName,
+  heliocentricState, phaseFromBody, moonSunLongitudeDifference, sunScenePosition, centerBodyName, phaseAngle,
 } from '../src/illumination.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -84,6 +84,10 @@ console.log('1. Light source');
     if (/AmbientLight|HemisphereLight|DirectionalLight|SpotLight|RectAreaLight|LightProbe|scene\.environment/.test(text)) fail(`${f} adds another light or environment lighting`);
   }
   ok(true, 'no ambient, hemisphere, directional, spot, area or environment light in the app code');
+  // The Sun is the light source: its phase is undefined, not NaN.
+  ok(phaseAngle([0, 0, 0], [1, 0, 0]) === null && phaseFromBody(eph, 'Sun', 'Earth', jd) === null
+    && phaseAngle([1, 0, 0], [1, 0, 0]) === null && phaseAngle([1, 0, 0], [0, 0, 0]) === 0,
+    'phase angle is null (not NaN) for the Sun itself or an observer at the target; 0 seen from the Sun');
   const lightingCode = model + (await read('src/illumination.mjs'));
   ok(!/dataset\.mode|mode\.mjs|getMode|GetMode/.test(lightingCode), 'the lighting code does not read the interface mode');
 }

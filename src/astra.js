@@ -451,7 +451,8 @@ function DescribeIllumination(name, t){
     sun.getWorldPosition(_ls);
     const parts = [base];
     const aCam = phaseAngle(_lb.toArray(), camera.position.toArray(), _ls.toArray());
-    parts.push(name + " from the camera: phase angle " + aCam.toFixed(2) + "°, " + pct(illuminatedFraction(aCam)) + " of the disk lit.");
+    if (aCam !== null)
+        parts.push(name + " from the camera: phase angle " + aCam.toFixed(2) + "°, " + pct(illuminatedFraction(aCam)) + " of the disk lit.");
     if (EPHEMERIS && t){
         if (name !== "Earth"){
             const p = phaseFromBody(EPHEMERIS, name, "Earth", t.jdTdb);

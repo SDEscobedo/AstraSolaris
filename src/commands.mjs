@@ -87,7 +87,8 @@ export function createController(ctx) {
      * Look at `target` as seen from `observer` (issue #28): the camera is put just above the
      * observer's surface on the line between the two centers, aimed at the target, and zoomed so
      * the target's disk fills about half of the view height. The phase shown is then the phase
-     * seen from the observer's center. Returns the phase angle from scene positions.
+     * seen from the observer's center. Returns the phase angle from scene positions, or null when
+     * the target is at the Sun's center (the light source has no phase).
      */
     function viewFrom(target, observer) {
         const t = new THREE.Vector3(), o = new THREE.Vector3(), s = new THREE.Vector3();
@@ -192,9 +193,11 @@ export function createController(ctx) {
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
             const alpha = viewFrom(Target, Object3D);
-            response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". Phase angle "
-                + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1)
-                + " % of the disk lit (model positions).";
+            response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". "
+                + (alpha === null
+                    ? "It is at the Sun's center, the light source: no phase."
+                    : "Phase angle " + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1)
+                        + " % of the disk lit (model positions).");
 
         } else if (COMMAND.match(/goto .*/)) {
 
