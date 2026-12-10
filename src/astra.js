@@ -8,6 +8,7 @@ import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
+import { describePositionSources } from './position-sources.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 var Postprocess = false;
@@ -19,7 +20,6 @@ var LineEditing = false;
 const sim = { baseMs: Date.now(), basePerf: performance.now(), held: false };
 let EPHEMERIS = null;            // result of MC.LoadEphemerides()
 let ephemerisError = null;       // set if the data could not be loaded
-let lastSummary = null;          // sampling modes used in the last frame
 let panelUpdatedAt = 0;
 
 function simNowMs(){
@@ -284,7 +284,7 @@ function animate() {
         requestAnimationFrame(animate);
         const ms = simNowMs();
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
-        lastSummary = MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
+        MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         updateFollow();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
@@ -339,12 +339,18 @@ function DescribeSimTime(ms){
     if (!EPHEMERIS) return text + ". Ephemeris data still loading.";
     const t = EPHEMERIS.timeScale.fromUnixMs(ms);
     text += " (TDB = UTC + " + t.tdbMinusUtc.toFixed(3) + " s). ";
-    const c = EPHEMERIS.manifest.coverage;
-    if (t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb)
-        text += "Positions: JPL Horizons tables (covered " + coverageText() + ").";
-    else
-        text += "OUTSIDE DATA COVERAGE (" + coverageText() + "): planet and Moon positions are APPROXIMATE (two-body extrapolation, not validated).";
-    return text;
+    return text + PositionSources(t.jdTdb).line;
+}
+
+/**
+ * Data status of the displayed positions at jdTdb (Julian Date, TDB): which bodies come from the
+ * Horizons tables and which are approximate, named (src/position-sources.mjs). Evaluated for the
+ * given instant, so `date` describes the date it has just set, not the last frame drawn.
+ */
+function PositionSources(jdTdb){
+    let names = MC.DynamicBodyNames();
+    if (names.length === 0) names = Object.keys(EPHEMERIS.bodies);   // scene still being built
+    return describePositionSources(EPHEMERIS, names, jdTdb);
 }
 
 function el(id){ return document.getElementById(id); }
@@ -511,21 +517,10 @@ function UpdateSimPanel(ms, t){
     el("sim_scale").textContent = formatPrecise(ms, "UTC") + " · " + formatPrecise(ms + t.tdbMinusUtc * 1000, "TDB")
         + " · JD " + t.jdTdb.toFixed(6) + " TDB · TDB − UTC = " + t.tdbMinusUtc.toFixed(3) + " s"
         + (t.beforeLeapTable ? " · before 1972: leap-second table does not apply" : "");
-    const c = EPHEMERIS.manifest.coverage;
-    if (t.jdTdb < c.startJdTdb || t.jdTdb > c.stopJdTdb){
-        panel.dataset.state = "approximate";
-        const side = t.jdTdb < c.startJdTdb ? c.start : c.stop;
-        status.textContent = "Outside data coverage (" + coverageText() + "). Positions of the planets, Ceres, Vesta, Pluto and the Moon are APPROXIMATE: two-body extrapolation from the Horizons state at " + side + ". Not validated; errors grow with distance from the coverage boundary.";
-        brief.textContent = "Approximate positions: this date is outside the data (" + c.start + " to " + c.stop + ").";
-    } else if (lastSummary && lastSummary.missing.length > 0) {
-        panel.dataset.state = "approximate";
-        status.textContent = "No ephemeris data for: " + lastSummary.missing.join(", ") + " (hidden). Other positions from JPL Horizons tables, covered " + coverageText() + ".";
-        brief.textContent = "No position data for: " + lastSummary.missing.join(", ") + " (hidden).";
-    } else {
-        panel.dataset.state = "covered";
-        status.textContent = "Positions from JPL Horizons tables (" + EPHEMERIS.bodies.Earth.data.target.source + ", covered " + coverageText() + "), interpolated at this instant.";
-        brief.textContent = "Planet and Moon positions from NASA JPL Horizons data; other moons approximate.";
-    }
+    const d = PositionSources(t.jdTdb);
+    panel.dataset.state = d.state;
+    status.textContent = d.status;
+    brief.textContent = d.brief;
 }
 
 // ---------------------------------------------------------------------------------------------
