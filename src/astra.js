@@ -7,6 +7,7 @@ import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from 
 import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
+import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 var Postprocess = false;
@@ -64,8 +65,10 @@ function follow(object){
     followed = object;
     object.getWorldPosition(followLast);
     selectedName = object.name;
+    biblioChoice = null;
     const label = document.getElementById("sel_body");
     if (label) label.textContent = object.name;
+    UpdateBibliography();
 }
 
 function updateFollow(){
@@ -100,6 +103,7 @@ function SetMode(next, updateUrl = true){
         try { window.history.replaceState(window.history.state, "", urlWithMode(window.location.href, m)); }
         catch (e) { /* e.g. file:// URLs; the mode still changes */ }
     }
+    UpdateBibliography();
     return m;
 }
 
@@ -245,6 +249,7 @@ class App {
             }
         });
         controller.bindControls(document);
+        InitBibliography();
 
         animate();
     }
@@ -420,9 +425,11 @@ function DescribeBodyData(name, t){
             + ". Geometric states, " + d.step + " d steps, cubic Hermite. Retrieved " + d.retrieved.slice(0, 10)
             + ". Coverage " + coverageText() + (inside ? "." : "; current time is OUTSIDE: approximate two-body extrapolation, not validated.");
     }
+    // Moon element sets carry no per-moon date; moons.json records one retrieval time for all.
+    const retrieved = d.retrieved || (EPHEMERIS.moonsMeta && EPHEMERIS.moonsMeta.retrieved);
     return name + ": " + d.target.name + " (" + d.target.source + "), relative to " + d.center.name
         + ". Two-body orbit from osculating elements at JD " + d.epochJdTdb + " TDB (" + d.frame + "). "
-        + "Approximate at every date, not validated. Retrieved " + d.retrieved.slice(0, 10) + ".";
+        + "Approximate at every date, not validated. Retrieved " + (retrieved ? String(retrieved).slice(0, 10) : "date not recorded") + ".";
 }
 
 /** Origin and frame that apply to the selected body's displayed position. */
@@ -519,6 +526,138 @@ function UpdateSimPanel(ms, t){
         status.textContent = "Positions from JPL Horizons tables (" + EPHEMERIS.bodies.Earth.data.target.source + ", covered " + coverageText() + "), interpolated at this instant.";
         brief.textContent = "Planet and Moon positions from NASA JPL Horizons data; other moons approximate.";
     }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Object-linked bibliography (#biblio_panel, Scientific skin; issue #30). Papers come from
+// /api/bibliography/<body> (Netlify Function + Netlify Database). The panel follows the selected
+// body; before any selection it shows the body named by ?body=<name> (shareable link). Fetching
+// and rendering never touch the scene, camera or clock.
+let initialBody = null;            // ?body=<name> from the page URL
+let biblioChoice = null;           // body chosen in the panel that is not (yet) in the scene
+let biblioShown = null;            // body whose list is rendered (or being fetched)
+const biblioCache = new Map();     // slug -> Promise of { status, data }
+
+function bibliographyBody(){
+    return biblioChoice || selectedName || initialBody;
+}
+
+function fetchBibliography(slug){
+    if (!biblioCache.has(slug)){
+        const request = fetch(API_BASE + encodeURIComponent(slug), { headers: { Accept: "application/json" } })
+            .then(function (res) {
+                return res.json().catch(function () { return null; }).then(function (data) { return { status: res.status, data: data }; });
+            })
+            .catch(function (err) { return { status: 0, data: null, error: err }; });
+        biblioCache.set(slug, request);
+        // Do not keep failures, so a later selection retries.
+        request.then(function (r) { if (r.status !== 200 && r.status !== 404) biblioCache.delete(slug); });
+    }
+    return biblioCache.get(slug);
+}
+
+function renderPaper(paper){
+    const li = document.createElement("li");
+    const title = document.createElement("div");
+    title.className = "b-title";
+    title.textContent = paper.title;
+    const meta = document.createElement("div");
+    meta.className = "b-meta";
+    const venue = formatVenue(paper);
+    meta.textContent = formatAuthors(paper.authors) + " (" + (paper.year || "n.d.") + ")" + (venue ? ". " + venue + ". " : ". ");
+    const link = document.createElement("a");
+    link.href = paper.url || doiUrl(paper.doi);
+    link.target = "_blank";
+    link.rel = "noopener";
+    link.textContent = "https://doi.org/" + paper.doi;
+    meta.appendChild(link);
+    const why = document.createElement("div");
+    why.className = "b-why";
+    why.textContent = paper.relevance;
+    li.appendChild(title);
+    li.appendChild(meta);
+    li.appendChild(why);
+    return li;
+}
+
+function UpdateBibliography(){
+    const panel = el("biblio_panel");
+    if (!panel || mode !== "scientific") return;
+    const name = bibliographyBody();
+    if (name === biblioShown) return;
+    biblioShown = name;
+    const list = el("biblio_list"), status = el("biblio_status"), foot = el("biblio_foot");
+    document.querySelectorAll("[data-biblio-body]").forEach(function (b) {
+        b.setAttribute("aria-pressed", String(b.dataset.biblioBody === name));
+    });
+    list.textContent = "";
+    foot.hidden = true;
+    el("biblio_body").textContent = name || "no body selected";
+    const slug = objectSlug(name);
+    if (!slug){
+        status.textContent = "Select Mars or Phobos to see papers linked to it.";
+        return;
+    }
+    status.textContent = "Loading papers linked to " + name + "…";
+    fetchBibliography(slug).then(function (r) {
+        if (biblioShown !== name) return;   // the selection changed meanwhile
+        if (r.status === 200 && r.data && Array.isArray(r.data.papers)){
+            r.data.papers.forEach(function (paper) { list.appendChild(renderPaper(paper)); });
+            status.textContent = r.data.count + " paper" + (r.data.count === 1 ? "" : "s") + " linked to " + r.data.object.name + ".";
+            const share = bibliographyLink(window.location.href, r.data.object.name);
+            el("biblio_link").href = share;
+            el("biblio_json").href = API_BASE + encodeURIComponent(slug);
+            foot.hidden = false;
+        } else if (r.status === 404){
+            status.textContent = "No curated papers for " + name + " yet. The first collection covers Mars and Phobos.";
+        } else {
+            status.textContent = "Bibliography unavailable" + (r.status ? " (HTTP " + r.status + ")" : " (no connection to /api/bibliography)") + ". It needs the site's Netlify Function and database.";
+        }
+    });
+}
+
+/** Select the body named in ?body=<name> once it exists in the scene and positions are loaded. */
+function SelectInitialBody(name){
+    const started = performance.now();
+    const attempt = function () {
+        if (followed != null) return;                  // the user already chose a body
+        const ready = (EPHEMERIS || ephemerisError) && scene.getObjectByName(name);
+        if (ready){
+            // Two frames so the body has been placed at the current simulation time.
+            requestAnimationFrame(function () { requestAnimationFrame(function () {
+                if (followed == null && controller.goToName(name, false) == null)
+                    console.warn("Body from the link not found: " + name);
+            }); });
+        } else if (performance.now() - started < 30000) {
+            setTimeout(attempt, 250);
+        } else {
+            console.warn("Body from the link not found: " + name);
+        }
+    };
+    attempt();
+}
+
+function InitBibliography(){
+    if (!el("biblio_panel")) return;
+    document.querySelectorAll("[data-biblio-body]").forEach(function (b) {
+        b.addEventListener('click', function () {
+            if (controller.goToName(b.dataset.biblioBody, true) == null){
+                // Not in the scene (e.g. its model failed to load): still show the papers.
+                biblioChoice = b.dataset.biblioBody;
+                UpdateBibliography();
+            }
+        });
+    });
+    el("biblio_copy").addEventListener('click', function () {
+        const href = el("biblio_link").href, button = el("biblio_copy");
+        const done = function (text) { button.textContent = text; setTimeout(function () { button.textContent = "Copy link"; }, 1500); };
+        if (navigator.clipboard && navigator.clipboard.writeText)
+            navigator.clipboard.writeText(href).then(function () { done("Copied"); }, function () { done("Copy failed"); });
+        else done("Copy failed");
+    });
+    initialBody = bodyFromSearch(window.location.search);
+    if (initialBody) SelectInitialBody(initialBody);
+    UpdateBibliography();
 }
 
 //window
