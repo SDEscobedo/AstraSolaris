@@ -151,14 +151,40 @@
   <div><span class="sim-label">Simulation time</span> <span id="sim_time">…</span></div>
   <div class="sim-selected">Selected <span id="sel_body">none</span></div>
   <div id="sim_scale" class="sci-only"></div>
-  <div class="sim-frame sci-only">Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB</div>
+  <div id="sim_frame" class="sim-frame sci-only">Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB</div>
+  <div class="sci-only sim-frame">Clock: <span id="sim_clock">running at 1 s per s</span> · scene: 1 au = 117,274 scene units (Earth radius = 5); sizes and distances share this scale</div>
+  <div id="sim_body_data" class="sci-only">Select a body to see its data source and coverage.</div>
+  <div id="sim_approx" class="sci-only sim-frame">Display approximations: none applied to size or distance (one scale factor for both; the model code has no enlargement or compression). Display only: spin axes and rotation phases, orbit lines (osculating ellipses), surface relief, Earth cloud layer, Sun glow.</div>
   <div id="sim_status" class="sci-only">Loading JPL Horizons ephemeris…</div>
   <div id="sim_status_brief" class="normal-only">Loading position data…</div>
-  <div class="sim-controls">
+  <div class="sim-controls normal-only">
     <label class="sim-label" for="sim_date">Set (UTC)</label>
     <input type="datetime-local" id="sim_date">
     <button id="sim_set">Set</button>
     <button id="sim_now">Now</button>
+  </div>
+  <div class="sim-controls sci-only">
+    <label class="sim-label" for="sim_exact">Set</label>
+    <input type="text" id="sim_exact" size="23" spellcheck="false" aria-label="Date and time, YYYY-MM-DD hh:mm:ss.sss">
+    <select id="sim_exact_scale" aria-label="Time scale of the entered date"><option>UTC</option><option>TDB</option></select>
+    <button id="sim_exact_set" type="button">Set</button>
+    <button id="sim_exact_now" type="button">Now</button>
+    <div>
+      <label class="sim-label" for="sim_step">Step</label>
+      <button id="sim_step_back" type="button" aria-label="Step back">&minus;</button>
+      <select id="sim_step">
+        <option value="0.001">1 ms</option>
+        <option value="1">1 s</option>
+        <option value="60">1 min</option>
+        <option value="3600">1 h</option>
+        <option value="86400" selected>1 d</option>
+        <option value="2592000">30 d</option>
+        <option value="31557600">1 yr (365.25 d)</option>
+      </select>
+      <button id="sim_step_fwd" type="button" aria-label="Step forward">+</button>
+      <button id="sim_hold" type="button" aria-pressed="false">Hold</button>
+    </div>
+    <div id="sim_exact_msg" role="alert"></div>
   </div>
   <details>
     <summary>Data, frame and approximations</summary>
