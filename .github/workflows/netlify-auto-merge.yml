@@ -9,8 +9,11 @@
 #   - CI passed on the PR's current head commit, which is exactly the commit merged;
 #   - a read-only Netlify Agent Runner review (REVIEW_AGENT/REVIEW_MODEL, a different model family
 #     from the implementing agent) of that commit ends with "VERDICT: APPROVE".
-# On "VERDICT: CHANGES REQUESTED" the review is posted on the PR, the PR gets the changes-requested
-# label and its issue is marked agent-stalled, so the sequencer moves on and the maintainer decides.
+# On "VERDICT: CHANGES REQUESTED" the review is posted on the PR and a fix round starts: a follow-up
+# session on the implementing run gets the review, and its changes are committed to the PR branch,
+# which re-runs CI and a new review. After MAX_REVIEWS reviews without approval (or if a fix round
+# fails), the PR gets the changes-requested label and its issue is marked agent-stalled, so the
+# sequencer moves on and the maintainer decides.
 # All other PRs, and everything targeting master, follow the normal review flow.
 #
 # workflow_run runs this file from the default branch (master); keep develop's copy identical.
@@ -30,6 +33,7 @@ env:
   REVIEW_AGENT: codex
   REVIEW_MODEL: gpt-5.5
   REVIEW_EFFORT: high
+  MAX_REVIEWS: 3
 
 jobs:
   merge:
@@ -38,7 +42,7 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
-    timeout-minutes: 100
+    timeout-minutes: 200
     permissions:
       contents: write
       pull-requests: write
@@ -94,6 +98,45 @@ jobs:
           verdict=$(tr -d '\r' <<<"$result" | grep -oE 'VERDICT: (APPROVE|CHANGES REQUESTED)' | tail -n1 || true)
           printf '%s\n\n%s\n\n%s\n' "$marker" "**Agent review** ($REVIEW_AGENT $REVIEW_MODEL, effort $REVIEW_EFFORT; Netlify run \`$run\`, state \`$state\`) of $SHA:" "${result:-_(no review text returned)_}" > review.md
           gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body-file review.md >/dev/null
+          if [ "$verdict" = "VERDICT: CHANGES REQUESTED" ]; then
+            reviews=$(gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --jq '.[].body' | grep -c '^<!-- agent-review ' || true)
+            impl=$(curl -fsS -H "$auth" "$api/agent_runners?site_id=$SITE_ID&account_id=$(curl -fsS -H "$auth" "$api/sites/$SITE_ID" | jq -r .account_id)&per_page=100" \
+              | jq -r --argjson n "$pr" '[.[] | select(.pr_number == $n)][0].id // ""')
+            if [ "$reviews" -lt "$MAX_REVIEWS" ] && [ -n "$impl" ]; then
+              cfg=$(curl -fsS -H "$auth" "$api/agent_runners/$impl/sessions" | jq -c '[.[] | select(.mode != "ask")][0].agent_config // {}')
+              fprompt="An automated code review of your pull request #$pr requested changes. Address each finding below on this same branch.
+          If a finding is wrong, do not change code for it; explain why in your summary instead. Keep the change within the original issue's scope, follow AGENTS.md, and verify as it describes. Do not merge or publish.
+
+          Review:
+          $result"
+              fpayload=$(jq -n --arg p "$fprompt" --argjson c "$cfg" '{prompt:$p} + ($c | with_entries(select(.key == "agent" or .key == "model") | select(.value != null)))')
+              curl -fsS -X POST -H "$auth" -H 'Content-Type: application/json' -d "$fpayload" "$api/agent_runners/$impl/sessions" >/dev/null
+              echo "Fix round $reviews started on run $impl"
+              fstate=running
+              for _ in $(seq 1 120); do
+                sleep 30
+                fstate=$(curl -fsS -H "$auth" "$api/agent_runners/$impl" | jq -r .state) || continue
+                case "$fstate" in new|running) ;; *) break ;; esac
+              done
+              if [ "$fstate" = done ]; then
+                curl -fsS -X POST -H "$auth" "$api/agent_runners/$impl/commit?target_branch=$BRANCH" >/dev/null
+                csha=""; cerr=""
+                for _ in $(seq 1 60); do
+                  sleep 5
+                  c=$(curl -fsS -H "$auth" "$api/agent_runners/$impl") || continue
+                  csha=$(jq -r '.merge_commit_sha // ""' <<<"$c"); cerr=$(jq -r '.merge_commit_error // ""' <<<"$c")
+                  [ "$(jq -r '.merge_commit_is_being_created // false' <<<"$c")" = false ] && break
+                done
+                if [ -n "$csha" ] && [ -z "$cerr" ] && [ "$csha" != "$SHA" ]; then
+                  gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" -b "Fix round $reviews: the implementing agent addressed the review and pushed $csha. CI and a new review follow." >/dev/null
+                  echo "Fix pushed: $csha"; exit 0
+                fi
+                echo "::warning::Fix round produced no commit (sha='$csha' error='$cerr')."
+              else
+                echo "::warning::Fix session ended in state $fstate."
+              fi
+            fi
+          fi
           if [ "$verdict" != "VERDICT: APPROVE" ]; then
             gh label create changes-requested --repo "$GITHUB_REPOSITORY" -c E99695 -d "Agent review requested changes" 2>/dev/null || true
             gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --add-label changes-requested >/dev/null
