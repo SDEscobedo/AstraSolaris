@@ -3,6 +3,7 @@ import CameraControls from 'camera-controls';
 import * as MC from './model_constructor.js';
 import {PostProcessing, UpdatePostProcessingEffect, CloseGui} from './effects.js';
 import * as GE from './geometry_editor.js';
+import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from './mode.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -51,6 +52,8 @@ const _ft = new THREE.Vector3();
 function follow(object){
     followed = object;
     object.getWorldPosition(followLast);
+    const label = document.getElementById("sel_body");
+    if (label) label.textContent = object.name;
 }
 
 function updateFollow(){
@@ -67,6 +70,36 @@ function updateFollow(){
 let camera, scene, renderer, cameraControls,
 escala, UA;
 
+// ---------------------------------------------------------------------------------------------
+// Interface mode (Normal / Scientific skin). Only <html data-mode> and the switch change; the
+// scene, camera controls, followed body and simulation clock are not touched.
+let mode = DEFAULT_MODE;
+
+function SetMode(next, updateUrl = true){
+    const m = normalizeMode(next);
+    if (m == null) return null;
+    mode = m;
+    document.documentElement.dataset.mode = m;
+    MODES.forEach(function (name) {
+        const button = document.getElementById("mode_" + name);
+        if (button) button.setAttribute("aria-pressed", String(name === m));
+    });
+    if (updateUrl && window.history && window.history.replaceState){
+        try { window.history.replaceState(window.history.state, "", urlWithMode(window.location.href, m)); }
+        catch (e) { /* e.g. file:// URLs; the mode still changes */ }
+    }
+    return m;
+}
+
+function InitModeSwitch(){
+    // Opening mode from ?mode=normal|scientific; Normal by default. The URL is left as given.
+    SetMode(modeFromSearch(window.location.search), false);
+    MODES.forEach(function (name) {
+        const button = document.getElementById("mode_" + name);
+        if (button) button.addEventListener('click', function () { SetMode(name); });
+    });
+}
+
  var tm = new Date();
  const clock = new THREE.Clock();
 
@@ -75,6 +108,8 @@ escala, UA;
 class App {
 
     init() {
+
+        InitModeSwitch();
 
         escala = 5 //Earth size (refference for all celestial bodies)
         
@@ -230,10 +265,41 @@ class App {
         animate();
     }
 
+    /** Switch the interface skin; returns the new mode, or null for an unknown name. */
+    SetMode(name){
+        return SetMode(name);
+    }
+
+    GetMode(){
+        return mode;
+    }
+
+    /** Snapshot of the state a mode switch must preserve (used for verification). */
+    SceneState(){
+        const target = new THREE.Vector3();
+        cameraControls.getTarget(target);
+        return {
+            mode: mode,
+            selected: followed ? followed.name : null,
+            camera: camera.position.toArray(),
+            target: target.toArray(),
+            zoom: camera.zoom,
+            simMs: simNowMs()
+        };
+    }
+
     CommandExecute(COMMAND){
         var response, curr_line;
     
-        if ( COMMAND.match(/^date(\s|$)/)) {
+        if ( COMMAND.match(/^mode(\s|$)/)) {
+
+            // mode | mode normal | mode scientific
+            const arg = COMMAND.slice(4).trim();
+            if (arg != "" && SetMode(arg) == null)
+                return "\r\n Unknown mode. Use: mode normal, or mode scientific";
+            response = "\r\n Mode: " + mode;
+
+        } else if ( COMMAND.match(/^date(\s|$)/)) {
 
             // date | date now | date YYYY-MM-DD[THH:MM[:SS]]  (UTC)
             const arg = COMMAND.slice(4).trim();
@@ -641,15 +707,19 @@ function UpdateSimPanel(ms, t){
     if (!panel) return;
     el("sim_time").textContent = formatUtc(ms);
     const status = el("sim_status");
+    // Plain-language status for the Normal skin; the full status is shown in Scientific.
+    const brief = el("sim_status_brief") || { textContent: "" };
     if (ephemerisError){
         panel.dataset.state = "unavailable";
         el("sim_scale").textContent = "";
         status.textContent = "Ephemeris data unavailable: bodies are hidden. (" + ephemerisError.message + ")";
+        brief.textContent = "Position data unavailable: bodies are hidden.";
         return;
     }
     if (!EPHEMERIS || !t){
         panel.dataset.state = "loading";
         status.textContent = "Loading JPL Horizons ephemeris…";
+        brief.textContent = "Loading position data…";
         return;
     }
     el("sim_scale").textContent = "TDB = UTC + " + t.tdbMinusUtc.toFixed(3) + " s · JD " + t.jdTdb.toFixed(5) + " TDB"
@@ -659,12 +729,15 @@ function UpdateSimPanel(ms, t){
         panel.dataset.state = "approximate";
         const side = t.jdTdb < c.startJdTdb ? c.start : c.stop;
         status.textContent = "Outside data coverage (" + coverageText() + "). Positions of the planets, Ceres, Vesta, Pluto and the Moon are APPROXIMATE: two-body extrapolation from the Horizons state at " + side + ". Not validated; errors grow with distance from the coverage boundary.";
+        brief.textContent = "Approximate positions: this date is outside the data (" + c.start + " to " + c.stop + ").";
     } else if (lastSummary && lastSummary.missing.length > 0) {
         panel.dataset.state = "approximate";
         status.textContent = "No ephemeris data for: " + lastSummary.missing.join(", ") + " (hidden). Other positions from JPL Horizons tables, covered " + coverageText() + ".";
+        brief.textContent = "No position data for: " + lastSummary.missing.join(", ") + " (hidden).";
     } else {
         panel.dataset.state = "covered";
         status.textContent = "Positions from JPL Horizons tables (" + EPHEMERIS.bodies.Earth.data.target.source + ", covered " + coverageText() + "), interpolated at this instant.";
+        brief.textContent = "Planet and Moon positions from NASA JPL Horizons data; other moons approximate.";
     }
 }
 
