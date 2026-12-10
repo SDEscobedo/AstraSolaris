@@ -7,6 +7,63 @@ import * as GE from './geometry_editor.js';
 var Postprocess = false;
 var LineEditing = false;
 
+// ---------------------------------------------------------------------------------------------
+// Simulation clock. One instant (UTC milliseconds) drives every body; it runs at real-time rate
+// from the chosen start. Ephemeris lookups use the same instant converted to TDB.
+const sim = { baseMs: Date.now(), basePerf: performance.now() };
+let EPHEMERIS = null;            // result of MC.LoadEphemerides()
+let ephemerisError = null;       // set if the data could not be loaded
+let lastSummary = null;          // sampling modes used in the last frame
+let panelUpdatedAt = 0;
+
+function simNowMs(){
+    return sim.baseMs + (performance.now() - sim.basePerf);
+}
+
+function setSimTime(ms){
+    sim.baseMs = ms;
+    sim.basePerf = performance.now();
+}
+
+/** Parse an ISO-like UTC date ("2035-01-01", "2035-01-01T12:00", "...Z"); NaN if invalid. */
+function parseUtc(text){
+    const t = String(text).trim();
+    if (!/^[+-]?\d{4,6}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?Z?$/.test(t)) return NaN;
+    let iso = t.replace(' ', 'T');
+    if (iso.length <= 10 || /^[+-]\d{6}-\d{2}-\d{2}$/.test(iso)) iso += 'T00:00:00';
+    if (!iso.endsWith('Z')) iso += 'Z';
+    return Date.parse(iso);
+}
+
+function formatUtc(ms){
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return "invalid date";
+    return d.toISOString().replace('T', ' ').replace(/\.\d+Z$/, ' UTC');
+}
+
+// Follow the body selected with the travel buttons, goto, jump to or target, so it stays in
+// view while it moves along its orbit.
+let followed = null;
+const followLast = new THREE.Vector3();
+const _fv = new THREE.Vector3();
+const _ft = new THREE.Vector3();
+
+function follow(object){
+    followed = object;
+    object.getWorldPosition(followLast);
+}
+
+function updateFollow(){
+    if (followed == null) return;
+    followed.getWorldPosition(_fv);
+    const dx = _fv.x - followLast.x, dy = _fv.y - followLast.y, dz = _fv.z - followLast.z;
+    if (dx === 0 && dy === 0 && dz === 0) return;
+    cameraControls.getTarget(_ft);
+    const jump = Math.hypot(dx, dy, dz) > 0.1 * Math.max(_ft.distanceTo(camera.position), 1);
+    cameraControls.moveTo(_ft.x + dx, _ft.y + dy, _ft.z + dz, !jump);
+    followLast.copy(_fv);
+}
+
 let camera, scene, renderer, cameraControls,
 escala, UA;
 
@@ -67,6 +124,23 @@ class App {
         //Add stars and sun
         MC.AddStars(UA, scene);
         MC.CreateSun(escala,scene);
+
+        // Simulation start: ?date=YYYY-MM-DD[THH:MM[:SS]] (UTC) in the page URL, otherwise now.
+        const startParam = new URLSearchParams(window.location.search).get('date');
+        if (startParam){
+            const ms = parseUtc(startParam);
+            if (!isNaN(ms)) setSimTime(ms);
+            else console.warn("Ignoring invalid date parameter: " + startParam);
+        }
+
+        // Body positions: JPL Horizons ephemerides (data/horizons/)
+        MC.LoadEphemerides().then(function (eph) {
+            EPHEMERIS = eph;
+        }).catch(function (err) {
+            ephemerisError = err;
+            console.error("Ephemeris data unavailable: " + err);
+        });
+        InitSimPanel();
 
         //Add planets with natural satellites
         MC.CreatePlanets(escala,UA,scene);
@@ -159,7 +233,20 @@ class App {
     CommandExecute(COMMAND){
         var response, curr_line;
     
-        if ( COMMAND.match(/goto .*/)) {
+        if ( COMMAND.match(/^date(\s|$)/)) {
+
+            // date | date now | date YYYY-MM-DD[THH:MM[:SS]]  (UTC)
+            const arg = COMMAND.slice(4).trim();
+            if (arg == "now") {
+                setSimTime(Date.now());
+            } else if (arg != "") {
+                const ms = parseUtc(arg);
+                if (isNaN(ms)) return "\r\n Invalid date. Use: date YYYY-MM-DD[THH:MM[:SS]] (UTC), or date now";
+                setSimTime(ms);
+            }
+            response = "\r\n " + DescribeSimTime(simNowMs());
+
+        } else if ( COMMAND.match(/goto .*/)) {
             
             // find target
             const SplitArray = COMMAND.split(" ");
@@ -202,6 +289,7 @@ class App {
                         var pos =  new THREE.Vector3();
                         Target.getWorldPosition(pos);
                         cameraControls.setTarget(pos.x,pos.y,pos.z, true)
+                        follow(Target);
                         response = "\r\n Target set to " + Target.name; 
                     }
                     else{
@@ -441,7 +529,12 @@ function animate() {
         const updated = cameraControls.update( delta );
         
         requestAnimationFrame(animate);
-        MC.SolarSystemUpdate(scene, camera);
+        const ms = simNowMs();
+        const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
+        lastSummary = MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
+        updateFollow();
+        const now = performance.now();
+        if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
         if (LineEditing === true) GE.SplinesRenderSetup();
         renderer.render(scene, camera);
         if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
@@ -486,6 +579,7 @@ function GoPlanet(object, transition = true){
        
         var pos = new THREE.Vector3(); 
         object.getWorldPosition(pos);
+        follow(object);
        
         cameraControls.setTarget(
             pos.x, 
@@ -499,6 +593,79 @@ function GoPlanet(object, transition = true){
         const l = pos.distanceTo(camera.position) - (d * 2.5 + escala * 2.5);
         cameraControls.dolly(l, transition );
 
+}
+
+
+// ---------------------------------------------------------------------------------------------
+// Simulation time and data-status panel (#sim_panel in app/solarsystem.html)
+
+function coverageText(){
+    const c = EPHEMERIS.manifest.coverage;
+    return c.start + " to " + c.stop + " " + c.timeScale;
+}
+
+/** One-line description of the simulation time and the data used for positions. */
+function DescribeSimTime(ms){
+    let text = formatUtc(ms);
+    if (ephemerisError) return text + ". Ephemeris data unavailable; bodies are hidden.";
+    if (!EPHEMERIS) return text + ". Ephemeris data still loading.";
+    const t = EPHEMERIS.timeScale.fromUnixMs(ms);
+    text += " (TDB = UTC + " + t.tdbMinusUtc.toFixed(3) + " s). ";
+    const c = EPHEMERIS.manifest.coverage;
+    if (t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb)
+        text += "Positions: JPL Horizons tables (covered " + coverageText() + ").";
+    else
+        text += "OUTSIDE DATA COVERAGE (" + coverageText() + "): planet and Moon positions are APPROXIMATE (two-body extrapolation, not validated).";
+    return text;
+}
+
+function el(id){ return document.getElementById(id); }
+
+function InitSimPanel(){
+    if (!el("sim_panel")) return;
+    const input = el("sim_date");
+    const toInput = function (ms) { return new Date(ms).toISOString().slice(0, 16); };
+    input.value = toInput(simNowMs());
+    el("sim_set").addEventListener('click', function () {
+        const ms = parseUtc(input.value);
+        if (!isNaN(ms)) setSimTime(ms);
+    });
+    el("sim_now").addEventListener('click', function () {
+        setSimTime(Date.now());
+        input.value = toInput(simNowMs());
+    });
+}
+
+function UpdateSimPanel(ms, t){
+    const panel = el("sim_panel");
+    if (!panel) return;
+    el("sim_time").textContent = formatUtc(ms);
+    const status = el("sim_status");
+    if (ephemerisError){
+        panel.dataset.state = "unavailable";
+        el("sim_scale").textContent = "";
+        status.textContent = "Ephemeris data unavailable: bodies are hidden. (" + ephemerisError.message + ")";
+        return;
+    }
+    if (!EPHEMERIS || !t){
+        panel.dataset.state = "loading";
+        status.textContent = "Loading JPL Horizons ephemeris…";
+        return;
+    }
+    el("sim_scale").textContent = "TDB = UTC + " + t.tdbMinusUtc.toFixed(3) + " s · JD " + t.jdTdb.toFixed(5) + " TDB"
+        + (t.beforeLeapTable ? " · before 1972: leap-second table does not apply" : "");
+    const c = EPHEMERIS.manifest.coverage;
+    if (t.jdTdb < c.startJdTdb || t.jdTdb > c.stopJdTdb){
+        panel.dataset.state = "approximate";
+        const side = t.jdTdb < c.startJdTdb ? c.start : c.stop;
+        status.textContent = "Outside data coverage (" + coverageText() + "). Positions of the planets, Ceres, Vesta, Pluto and the Moon are APPROXIMATE: two-body extrapolation from the Horizons state at " + side + ". Not validated; errors grow with distance from the coverage boundary.";
+    } else if (lastSummary && lastSummary.missing.length > 0) {
+        panel.dataset.state = "approximate";
+        status.textContent = "No ephemeris data for: " + lastSummary.missing.join(", ") + " (hidden). Other positions from JPL Horizons tables, covered " + coverageText() + ".";
+    } else {
+        panel.dataset.state = "covered";
+        status.textContent = "Positions from JPL Horizons tables (" + EPHEMERIS.bodies.Earth.data.target.source + ", covered " + coverageText() + "), interpolated at this instant.";
+    }
 }
 
 //window

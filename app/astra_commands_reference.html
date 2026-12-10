@@ -64,6 +64,17 @@
         </p> 
 
         <p>
+            <h3>Tiempo de simulación</h3>
+             <ul>
+                <li><b>date</b> Muestra la fecha y hora de la simulación (UTC), su equivalencia en TDB y si las posiciones provienen de los datos de JPL Horizons o de un modelo aproximado.</li>
+                <li><b>date [AAAA-MM-DD]</b> o <b>date [AAAA-MM-DDTHH:MM]</b> Fija la fecha de la simulación (UTC). El tiempo sigue avanzando a ritmo real. <br>
+                Ejemplo: <i>date 2035-01-01</i> muestra los cuerpos en esa fecha. Fuera del intervalo cubierto por los datos (2000-01-01 a 2031-01-01 TDB) el panel indica que las posiciones son aproximadas.</li>
+                <li><b>date now</b> Regresa la simulación a la fecha y hora actuales.</li>
+                <li>La fecha inicial también puede indicarse en el enlace: <i>solarsystem.html?date=2030-06-01</i>.</li>
+             </ul>
+        </p>
+
+        <p>
             <h3>Información y visualización</h3>
             <ul>
                 <li><b>hide [object]</b>    Oculta el objeto [object] <br> Ejemplo: <i>hide orbits</i> oculta las órbitas planetarias.</li>

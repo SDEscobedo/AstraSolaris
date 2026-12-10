@@ -9,7 +9,9 @@
   },
   "scripts": {
     "build": "rollup -c \"rollup_config.js\"",
-    "start": "serve"
+    "start": "serve",
+    "test": "node scripts/verify-ephemeris.mjs",
+    "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation"
   },
   "author": "Salvador D. Escobedo",
   "license": "MIT",

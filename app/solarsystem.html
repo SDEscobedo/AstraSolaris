@@ -48,6 +48,49 @@
     color: #000000;
     background-color: rgba(0,255,255,0.75);
   }
+
+  #sim_panel {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 360px;
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(20, 24, 28, 0.82);
+    border-left: 4px solid rgba(127,255,255,0.75);
+    color: #e6e6e6;
+    font-size: 12px;
+    line-height: 17px;
+    z-index: 3;
+  }
+  #sim_panel .sim-label { color: #9aa4ab; }
+  #sim_panel #sim_time { font-size: 14px; color: #fff; }
+  #sim_panel #sim_scale { color: #9aa4ab; }
+  #sim_panel #sim_status { margin: 6px 0; }
+  #sim_panel[data-state="covered"] { border-left-color: #4fd18b; }
+  #sim_panel[data-state="approximate"] { border-left-color: #ffb020; }
+  #sim_panel[data-state="approximate"] #sim_status { color: #ffcf70; font-weight: bold; }
+  #sim_panel[data-state="unavailable"] { border-left-color: #ff5c5c; }
+  #sim_panel[data-state="unavailable"] #sim_status { color: #ff9c9c; font-weight: bold; }
+  #sim_panel .sim-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #sim_panel input {
+    background: rgba(0,0,0,0.4);
+    color: #fff;
+    border: 1px solid rgba(127,255,255,0.5);
+    font-family: Monospace;
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+  #sim_panel button { text-transform: none; padding: 2px 8px; }
+  #sim_panel details { margin-top: 6px; color: #b9c2c8; }
+  #sim_panel summary { cursor: pointer; color: rgba(127,255,255,0.85); }
+  #sim_panel ul { margin: 4px 0; padding-left: 16px; }
+  #sim_panel a { color: rgba(127,255,255,0.85); }
+  @media screen and (max-width: 900px) {
+    #sim_panel { bottom: auto; top: 120px; width: 300px; }
+  }
 </style>
 
 </head>
@@ -68,6 +111,30 @@
     <button id="Urano">Urano</button>
     <button id="Neptuno">Neptuno</button>
   </div>
+</div>
+
+<div id="sim_panel" data-state="loading" aria-live="polite">
+  <div><span class="sim-label">Simulation time</span> <span id="sim_time">…</span></div>
+  <div id="sim_scale"></div>
+  <div id="sim_status">Loading JPL Horizons ephemeris…</div>
+  <div class="sim-controls">
+    <label class="sim-label" for="sim_date">Set (UTC)</label>
+    <input type="datetime-local" id="sim_date">
+    <button id="sim_set">Set</button>
+    <button id="sim_now">Now</button>
+  </div>
+  <details>
+    <summary>Data, frame and approximations</summary>
+    <ul>
+      <li>Planets, Ceres, Vesta and Pluto: JPL Horizons geometric states relative to the Sun's center; the Moon relative to Earth's center. Ecliptic of J2000.0 frame, au and au/day, TDB. Cubic Hermite interpolation between samples.</li>
+      <li>Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters. Their body centers differ by up to about 2,100 km (Pluto).</li>
+      <li>Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.</li>
+      <li>Moons of Mars, Jupiter and Saturn: approximate at every date. Two-body orbits from Horizons elements at 2027-01-01 TDB, in the parent's displayed equatorial plane.</li>
+      <li>Orbit lines are osculating two-body ellipses drawn through each body (display aid).</li>
+      <li>Spin axes are not yet from a pole model: each is tilted by the table's obliquity in the direction of Earth's J2000 pole, which is correct only for Earth. Rotation phases are display values. Time runs at the real-time rate.</li>
+    </ul>
+    <a href="../data/horizons/PROVENANCE.md" target="_blank" rel="noopener">Data provenance (queries, origins, retrieval date)</a>
+  </details>
 </div>
 
 <div id="disp" class="display">

@@ -1,0 +1,276 @@
+// Ephemeris evaluation for the Solar System model.
+//
+// Pure functions and classes with no Three.js dependency, shared by the browser bundle
+// (src/model_constructor.js) and the Node test (scripts/verify-ephemeris.mjs).
+//
+// Data: data/horizons/*.json, retrieved from JPL Horizons by scripts/fetch-horizons.mjs.
+// See data/horizons/PROVENANCE.md for queries, frames, origins, units and coverage.
+//
+// Conventions
+//   - Time argument: Julian Date in TDB (the Horizons tables' time scale).
+//   - Positions in au, velocities in au/d, ecliptic of J2000.0 (Horizons REF_PLANE=ECLIPTIC,
+//     REF_SYSTEM=ICRF). Moons in moons.json use the parent's body equator of date instead.
+//   - toScene() maps these axes to the Three.js scene, where Y is up (ecliptic north).
+
+const DAY_MS = 86400000;
+
+// Calendar anchor taken from the Horizons tables: their first sample is
+// "2451544.500000000, A.D. 2000-Jan-01 00:00:00.0000" (see data/horizons/earth.json, header and query).
+export const REF_JD = 2451544.5;
+const REF_UNIX_MS = Date.UTC(2000, 0, 1);
+// J2000.0 is 2000-Jan-01 12:00 TDB, half a day after the anchor above (the LSK's
+// "seconds past J2000" uses this epoch).
+const J2000_JD = REF_JD + 0.5;
+
+export const SAMPLE_MODE = {
+  TABULATED: 'tabulated', // interpolated between Horizons samples inside the declared coverage
+  EXTRAPOLATED: 'extrapolated', // two-body propagation from the nearest boundary state (approximate)
+  APPROXIMATE: 'approximate', // two-body orbit from Horizons elements at one epoch (approximate)
+};
+
+/** Fixed rotation from ecliptic J2000 (x, y, z) to scene axes: X = -x, Y = z, Z = y (det = +1). */
+export function toScene(v) {
+  return [-v[0], v[2], v[1]];
+}
+
+/** Julian Date (UTC-based, ignoring leap seconds as JavaScript time does) for a Unix ms timestamp. */
+export function unixMsToJd(ms) {
+  return REF_JD + (ms - REF_UNIX_MS) / DAY_MS;
+}
+
+export function jdToUnixMs(jd) {
+  return REF_UNIX_MS + (jd - REF_JD) * DAY_MS;
+}
+
+/**
+ * UTC -> TDB conversion built from the NAIF leapseconds kernel values in data/horizons/time-scale.json.
+ * TDB = UTC + (TAI - UTC) + (TT - TAI) + (TDB - TT).
+ */
+export function createTimeScale(ts) {
+  const leaps = ts.leapSeconds.map((l) => ({ ms: Date.parse(l.utc), dAT: l.taiMinusUtc })).sort((a, b) => a.ms - b.ms);
+  const { K, EB, M0, M1 } = ts.tdbMinusTt;
+  return {
+    source: ts.url,
+    lastLeapSecond: ts.leapSeconds[ts.leapSeconds.length - 1],
+    /** @returns {{jdTdb:number, jdUtc:number, taiMinusUtc:number, tdbMinusUtc:number, beforeLeapTable:boolean}} */
+    fromUnixMs(ms) {
+      let dAT = leaps[0].dAT;
+      for (const l of leaps) if (ms >= l.ms) dAT = l.dAT;
+      const beforeLeapTable = ms < leaps[0].ms;
+      const ttMinusUtc = dAT + ts.ttMinusTai;
+      const jdUtc = unixMsToJd(ms);
+      const jdTt = jdUtc + ttMinusUtc / 86400;
+      const t = (jdTt - J2000_JD) * 86400;
+      const M = M0 + M1 * t;
+      const tdbMinusTt = K * Math.sin(M + EB * Math.sin(M));
+      const tdbMinusUtc = ttMinusUtc + tdbMinusTt;
+      return { jdTdb: jdUtc + tdbMinusUtc / 86400, jdUtc, taiMinusUtc: dAT, tdbMinusUtc, beforeLeapTable };
+    },
+  };
+}
+
+// ---------------------------------------------------------------------------------------------
+// Vector helpers
+
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const norm = (a) => Math.sqrt(dot(a, a));
+const scale = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
+const add = (a, b) => [a[0] + b[0], a[1] + b[1], a[2] + b[2]];
+const unit = (a) => scale(a, 1 / norm(a));
+const RAD = Math.PI / 180;
+
+// ---------------------------------------------------------------------------------------------
+// Two-body (Kepler) orbits, elliptic only.
+
+/**
+ * Osculating ellipse from a state vector. Returns the perifocal basis (P toward periapsis,
+ * Q along motion, W orbit normal) rather than angles, so it is robust for small e and i.
+ */
+export function elementsFromState(r, v, mu) {
+  const rn = norm(r);
+  const h = cross(r, v);
+  const eVec = scale(add(scale(r, dot(v, v) - mu / rn), scale(v, -dot(r, v))), 1 / mu);
+  const e = norm(eVec);
+  const a = 1 / (2 / rn - dot(v, v) / mu);
+  if (!(a > 0) || e >= 1) throw new Error('Non-elliptic state');
+  const W = unit(h);
+  const P = e > 1e-10 ? scale(eVec, 1 / e) : unit(r);
+  const Q = cross(W, P);
+  // Eccentric and mean anomaly of the current position.
+  const cosE = (1 - rn / a) / (e || 1);
+  const sinE = dot(r, v) / (e * Math.sqrt(mu * a) || 1);
+  const E = e > 1e-10 ? Math.atan2(sinE, cosE) : Math.atan2(dot(r, Q), dot(r, P));
+  const M = E - e * Math.sin(E);
+  const n = Math.sqrt(mu / (a * a * a));
+  // Classical angles (degrees) in the frame of the input vectors, for display and checks.
+  const k = [0, 0, 1];
+  const nodeVec = cross(k, W);
+  const nn = norm(nodeVec);
+  const node = nn > 1e-12 ? scale(nodeVec, 1 / nn) : [1, 0, 0];
+  const inc = Math.acos(Math.max(-1, Math.min(1, W[2]))) / RAD;
+  const om = (Math.atan2(node[1], node[0]) / RAD + 360) % 360;
+  const w = (Math.atan2(dot(cross(node, P), W), dot(node, P)) / RAD + 360) % 360;
+  const nu = Math.atan2(Math.sqrt(1 - e * e) * Math.sin(E), Math.cos(E) - e) / RAD;
+  return { a, e, P, Q, W, M, E, n, mu, node, i: inc, om, w, nu: (nu + 360) % 360 };
+}
+
+/** Elements from classical angles in degrees (Horizons ELEMENTS output). */
+export function elementsFromAngles({ A, EC, IN, OM, W, MA }, nDegPerDay) {
+  const i = IN * RAD, O = OM * RAD, w = W * RAD;
+  const cO = Math.cos(O), sO = Math.sin(O), ci = Math.cos(i), si = Math.sin(i), cw = Math.cos(w), sw = Math.sin(w);
+  const P = [cO * cw - sO * sw * ci, sO * cw + cO * sw * ci, sw * si];
+  const Q = [-cO * sw - sO * cw * ci, -sO * sw + cO * cw * ci, cw * si];
+  const Wv = [sO * si, -cO * si, ci];
+  return { a: A, e: EC, P, Q, W: Wv, M: MA * RAD, n: nDegPerDay * RAD, node: [cO, sO, 0], i: IN, om: OM, w: W };
+}
+
+function solveKepler(M, e) {
+  M = ((M % (2 * Math.PI)) + 3 * Math.PI) % (2 * Math.PI) - Math.PI;
+  let E = e < 0.8 ? M : Math.PI;
+  for (let k = 0; k < 30; k++) {
+    const d = (E - e * Math.sin(E) - M) / (1 - e * Math.cos(E));
+    E -= d;
+    if (Math.abs(d) < 1e-14) break;
+  }
+  return E;
+}
+
+/** State on the ellipse `el` after `dt` days from the elements' epoch. */
+export function propagate(el, dt) {
+  const E = solveKepler(el.M + el.n * dt, el.e);
+  const b = el.a * Math.sqrt(1 - el.e * el.e);
+  const x = el.a * (Math.cos(E) - el.e), y = b * Math.sin(E);
+  const f = (el.n * el.a) / (1 - el.e * Math.cos(E));
+  const vx = -f * Math.sin(E), vy = f * Math.sqrt(1 - el.e * el.e) * Math.cos(E);
+  return {
+    r: add(scale(el.P, x), scale(el.Q, y)),
+    v: add(scale(el.P, vx), scale(el.Q, vy)),
+    E,
+  };
+}
+
+/**
+ * Closed polyline of the ellipse, starting at eccentric anomaly E0 so that the first vertex
+ * is the body's current position. Returns a flat array of (x, y, z) in the elements' frame.
+ */
+export function orbitPolyline(el, count, E0 = 0) {
+  const out = new Float64Array((count + 1) * 3);
+  const b = el.a * Math.sqrt(1 - el.e * el.e);
+  for (let k = 0; k <= count; k++) {
+    const E = E0 + (2 * Math.PI * k) / count;
+    const x = el.a * (Math.cos(E) - el.e), y = b * Math.sin(E);
+    out[3 * k] = el.P[0] * x + el.Q[0] * y;
+    out[3 * k + 1] = el.P[1] * x + el.Q[1] * y;
+    out[3 * k + 2] = el.P[2] * x + el.Q[2] * y;
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Tabulated Horizons states
+
+export class TabulatedEphemeris {
+  /**
+   * @param {object} data   parsed data/horizons/<body>.json
+   * @param {{startJdTdb:number, stopJdTdb:number}} coverage  declared coverage (manifest.json)
+   */
+  constructor(data, coverage) {
+    this.name = data.name;
+    this.data = data;
+    this.start = data.start;
+    this.step = data.step;
+    this.states = data.states;
+    this.mu = data.gm.value;
+    this.coverStart = Math.max(coverage.startJdTdb, data.start);
+    this.coverStop = Math.min(coverage.stopJdTdb, data.stop);
+    this._boundary = {};
+  }
+
+  covers(jd) {
+    return jd >= this.coverStart && jd <= this.coverStop;
+  }
+
+  /** Cubic Hermite interpolation between the samples bracketing jd (inside the table). */
+  interpolate(jd) {
+    const h = this.step;
+    const last = this.states.length - 1;
+    let i = Math.floor((jd - this.start) / h);
+    i = Math.max(0, Math.min(last - 1, i));
+    const s = (jd - (this.start + i * h)) / h;
+    const a = this.states[i], b = this.states[i + 1];
+    const s2 = s * s, s3 = s2 * s;
+    const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+    const d00 = 6 * s2 - 6 * s, d10 = 3 * s2 - 4 * s + 1, d01 = -6 * s2 + 6 * s, d11 = 3 * s2 - 2 * s;
+    const r = [0, 0, 0], v = [0, 0, 0];
+    for (let k = 0; k < 3; k++) {
+      r[k] = h00 * a[k] + h10 * h * a[k + 3] + h01 * b[k] + h11 * h * b[k + 3];
+      v[k] = (d00 * a[k] + d10 * h * a[k + 3] + d01 * b[k] + d11 * h * b[k + 3]) / h;
+    }
+    return { r, v };
+  }
+
+  _boundaryElements(side) {
+    if (!this._boundary[side]) {
+      const jd = side === 'start' ? this.coverStart : this.coverStop;
+      const { r, v } = this.interpolate(jd);
+      this._boundary[side] = { jd, el: elementsFromState(r, v, this.mu) };
+    }
+    return this._boundary[side];
+  }
+
+  /** @returns {{r:number[], v:number[], mode:string, boundaryJd?:number}} */
+  stateAt(jd) {
+    if (this.covers(jd)) return Object.assign(this.interpolate(jd), { mode: SAMPLE_MODE.TABULATED });
+    const side = jd < this.coverStart ? 'start' : 'stop';
+    const { jd: jb, el } = this._boundaryElements(side);
+    const { r, v } = propagate(el, jd - jb);
+    return { r, v, mode: SAMPLE_MODE.EXTRAPOLATED, boundaryJd: jb };
+  }
+
+  /** Osculating ellipse at jd (for orbit lines); E is the body's current eccentric anomaly. */
+  elementsAt(jd) {
+    const { r, v } = this.stateAt(jd);
+    return elementsFromState(r, v, this.mu);
+  }
+}
+
+// ---------------------------------------------------------------------------------------------
+// Moons from Horizons osculating elements at one epoch (approximate at every date)
+
+export class ElementsEphemeris {
+  constructor(moon) {
+    this.name = moon.name;
+    this.data = moon;
+    this.epoch = moon.epochJdTdb;
+    this.el = elementsFromAngles(moon.elements, moon.meanLongitudeRate.value);
+  }
+
+  covers() {
+    return false;
+  }
+
+  stateAt(jd) {
+    const { r, v } = propagate(this.el, jd - this.epoch);
+    return { r, v, mode: SAMPLE_MODE.APPROXIMATE };
+  }
+
+  elementsAt(jd) {
+    const s = propagate(this.el, jd - this.epoch);
+    return Object.assign({}, this.el, { E: s.E });
+  }
+}
+
+/** Load the manifest and every data file. `fetchJson(path)` resolves paths relative to data/horizons/. */
+export async function loadEphemerides(fetchJson) {
+  const manifest = await fetchJson('manifest.json');
+  const [tables, moons, ts] = await Promise.all([
+    Promise.all(manifest.tabulated.map((t) => fetchJson(t.file))),
+    fetchJson(manifest.moons),
+    fetchJson(manifest.timeScaleFile),
+  ]);
+  const bodies = {};
+  tables.forEach((d) => { bodies[d.name] = new TabulatedEphemeris(d, manifest.coverage); });
+  moons.moons.forEach((m) => { bodies[m.name] = new ElementsEphemeris(m); });
+  return { manifest, bodies, timeScale: createTimeScale(ts), moonsMeta: moons };
+}
