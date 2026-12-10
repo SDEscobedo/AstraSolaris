@@ -91,6 +91,34 @@
   @media screen and (max-width: 900px) {
     #sim_panel { bottom: auto; top: 120px; width: 300px; }
   }
+
+  /* Interface skins (?mode=normal|scientific). Both share one scene; only these elements differ. */
+  #mode_switch {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: rgba(20, 24, 28, 0.82);
+    font-size: 12px;
+    line-height: 17px;
+  }
+  #mode_switch .mode-label { color: #9aa4ab; margin-right: 6px; }
+  #mode_switch button { text-transform: none; padding: 2px 10px; }
+  #mode_switch button[aria-pressed="true"] { color: #000; background-color: rgba(0,255,255,0.75); }
+  #sim_panel .sim-selected { color: #9aa4ab; }
+  #sim_panel #sel_body { color: #fff; }
+  #sim_panel .sim-frame { color: #9aa4ab; }
+  html[data-mode="normal"] .sci-only { display: none; }
+  html[data-mode="scientific"] .normal-only { display: none; }
+  html:not([data-mode]) .sci-only { display: none; }
+  @media screen and (max-width: 900px) {
+    #mode_switch { top: auto; bottom: 10px; right: 10px; }
+  }
 </style>
 
 </head>
@@ -113,10 +141,19 @@
   </div>
 </div>
 
+<div id="mode_switch" role="group" aria-label="Interface mode">
+  <span class="mode-label">Mode</span>
+  <button id="mode_normal" type="button" aria-pressed="true" title="Simple exploration controls">Normal</button>
+  <button id="mode_scientific" type="button" aria-pressed="false" title="Time scale, frame, units, data provenance and approximations">Scientific</button>
+</div>
+
 <div id="sim_panel" data-state="loading" aria-live="polite">
   <div><span class="sim-label">Simulation time</span> <span id="sim_time">…</span></div>
-  <div id="sim_scale"></div>
-  <div id="sim_status">Loading JPL Horizons ephemeris…</div>
+  <div class="sim-selected">Selected <span id="sel_body">none</span></div>
+  <div id="sim_scale" class="sci-only"></div>
+  <div class="sim-frame sci-only">Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB</div>
+  <div id="sim_status" class="sci-only">Loading JPL Horizons ephemeris…</div>
+  <div id="sim_status_brief" class="normal-only">Loading position data…</div>
   <div class="sim-controls">
     <label class="sim-label" for="sim_date">Set (UTC)</label>
     <input type="datetime-local" id="sim_date">
