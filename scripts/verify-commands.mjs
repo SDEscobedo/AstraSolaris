@@ -60,7 +60,9 @@ function createHarness(initialMode = 'normal') {
             const off = camera.position.clone().sub(target);
             off.applyAxisAngle(new THREE.Vector3(0, 1, 0), -az);
             camera.position.copy(target).add(off); this.calls.push('rotate');
-        }
+        },
+        setLookAt(px, py, pz, tx, ty, tz) { camera.position.set(px, py, pz); target.set(tx, ty, tz); this.calls.push('setLookAt'); },
+        zoomTo(z) { camera.zoom = z; this.calls.push('zoomTo'); }
     };
 
     let followed = null, mode = initialMode, simMs = Date.UTC(2026, 11, 10, 0, 0, 0);
@@ -287,6 +289,26 @@ check('switching skins keeps the selected body, camera and simulation time', () 
     // The terminal keeps working in the other skin and still moves the same scene.
     h.run('goto Neptune');
     assert.equal(h.state().selected, 'Neptune');
+});
+
+check("'view <object> from <object>' looks at the target from the observer's surface", () => {
+    const h = createHarness();
+    assert.equal(h.run('view Nowhere from Earth'), '\r\n Object not found.');
+    assert.equal(h.run('view Moon from Moon'), '\r\n Choose two different objects.');
+    const out = h.run('view Moon from Earth');
+    const s = h.state();
+    const [mx, my, mz] = BODIES.Moon, [ex, ey, ez, er] = BODIES.Earth;
+    assert.equal(s.selected, 'Moon');
+    assert.deepEqual(s.target, [mx, my, mz]);
+    // Camera just above Earth's surface, on the Earth-Moon line.
+    const cam = new THREE.Vector3(...s.camera), earth = new THREE.Vector3(ex, ey, ez), moon = new THREE.Vector3(mx, my, mz);
+    assert.ok(Math.abs(cam.distanceTo(earth) - 1.05 * er) < 1e-9);
+    assert.ok(cam.clone().sub(earth).normalize().distanceTo(moon.clone().sub(earth).normalize()) < 1e-12);
+    assert.ok(s.zoom > 1);
+    // The reported phase angle is the Sun-Moon-Earth angle from the scene positions.
+    const toSun = new THREE.Vector3(0, 0, 0).sub(moon), toEarth = earth.clone().sub(moon);
+    const alpha = toSun.angleTo(toEarth) * 180 / Math.PI;
+    assert.match(out, new RegExp('^\\r\\n Viewing Moon from Earth\\. Phase angle ' + alpha.toFixed(1).replace('.', '\\.') + ' deg, '));
 });
 
 let failures = 0;

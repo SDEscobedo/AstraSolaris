@@ -10,8 +10,8 @@
   "scripts": {
     "build": "rollup -c \"rollup_config.js\"",
     "start": "serve",
-    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs",
-    "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation"
+    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs && node scripts/verify-illumination.mjs",
+    "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation && node scripts/fetch-illumination.mjs"
   },
   "author": "Salvador D. Escobedo",
   "license": "MIT",

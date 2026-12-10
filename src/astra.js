@@ -7,6 +7,7 @@ import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from 
 import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
+import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody } from './illumination.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -433,10 +434,44 @@ function DescribeBodyFrame(name){
     return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }
 
+const _lb = new THREE.Vector3(), _ls = new THREE.Vector3();
+const pct = function (k) { return (100 * k).toFixed(1) + " %"; };
+
+/**
+ * Sunlight geometry for the selected body (issue #28), from model positions at this instant:
+ * phase angle and lit fraction of the disk seen from the camera and from Earth's center, and the
+ * inverse-square irradiance from the physical distance to the Sun.
+ */
+function DescribeIllumination(name, t){
+    const base = "Lighting: one point light at the Sun's center; no ambient or fill light.";
+    if (!name || name === "Sun") return base + " Select a body to see its phase.";
+    const body = scene.getObjectByName(name), sun = scene.getObjectByName("Sun");
+    if (!body || !sun) return base;
+    body.getWorldPosition(_lb);
+    sun.getWorldPosition(_ls);
+    const parts = [base];
+    const aCam = phaseAngle(_lb.toArray(), camera.position.toArray(), _ls.toArray());
+    parts.push(name + " from the camera: phase angle " + aCam.toFixed(2) + "°, " + pct(illuminatedFraction(aCam)) + " of the disk lit.");
+    if (EPHEMERIS && t){
+        if (name !== "Earth"){
+            const p = phaseFromBody(EPHEMERIS, name, "Earth", t.jdTdb);
+            if (p) parts.push("From Earth's center: " + p.phaseAngle.toFixed(2) + "°, " + pct(p.illuminated) + (p.approximate ? " (approximate positions)." : "."));
+        }
+        const h = heliocentricState(EPHEMERIS, name, t.jdTdb);
+        if (h){
+            const d = Math.hypot(h.r[0], h.r[1], h.r[2]);
+            parts.push("Sunlight " + relativeIrradiance(h.r).toPrecision(3) + " × its value at 1 au (inverse square, "
+                + d.toFixed(3) + " au" + (h.parentOnly ? ", " + h.via[0] + "'s distance" : "") + "); the rendering shows every body at the same brightness.");
+        }
+    }
+    return parts.join(" ");
+}
+
 function UpdateSimPanel(ms, t){
     const panel = el("sim_panel");
     if (!panel) return;
     el("sim_time").textContent = formatUtc(ms);
+    if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
     el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
     el("sim_frame").textContent = DescribeBodyFrame(selectedName);
     el("sim_clock").textContent = sim.held ? "held" : "running at 1 s per s";
