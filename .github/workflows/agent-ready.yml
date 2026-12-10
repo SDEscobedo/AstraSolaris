@@ -8,6 +8,11 @@
 # The backlog sequencer starts it through workflow_dispatch (labels added by GitHub Actions
 # do not trigger workflows); the issue must then already carry the agent-ready label.
 #
+# Agent, model and effort come from an issue line "Agent: <agent> <model> <effort>"
+# (e.g. "Agent: claude claude-opus-5-5 high"); without one, the defaults below apply.
+# Netlify silently replaces unknown model names with its default, so names are checked here
+# against ALLOWED_MODELS; an invalid line stops the issue as agent-stalled.
+#
 # Requires the repository secret NETLIFY_AUTH_TOKEN. Runs from the default branch (master).
 name: Agent-ready issues
 
@@ -25,7 +30,10 @@ permissions: {}
 env:
   SITE_ID: 5f48f41b-2e10-460d-ba4c-7ba8c78695a6
   BASE: develop
-  AGENT: codex
+  AGENT: claude
+  MODEL: claude-sonnet-5-5
+  EFFORT: medium
+  ALLOWED_MODELS: "claude:claude-opus-5-5 claude:claude-sonnet-5-5 claude:claude-haiku-5-5 codex:gpt-5.5"
 
 jobs:
   start-run:
@@ -61,12 +69,25 @@ jobs:
           if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then
             gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Agent run not started: NETLIFY_AUTH_TOKEN is not configured."; exit 1; fi
 
+          cfg=$(tr -d '\r' <<<"$BODY" | grep -iE '^Agent:' | head -n1 | sed -E 's/^[Aa]gent:[[:space:]]*//' || true)
+          if [ -n "$cfg" ]; then
+            read -r AGENT MODEL EFFORT _ <<<"$cfg"
+            case " $ALLOWED_MODELS " in *" $AGENT:$MODEL "*) ;; *) bad="model \`$AGENT:$MODEL\` is not in the allowed list ($ALLOWED_MODELS)";; esac
+            case "$EFFORT" in low|medium|high) ;; *) bad="${bad:+$bad; }effort \`$EFFORT\` must be low, medium or high";; esac
+            if [ -n "${bad:-}" ]; then
+              gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent-ready --add-label agent-stalled >/dev/null
+              gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Agent run not started: $bad. Fix the \`Agent:\` line and relabel \`agent-ready\`."
+              exit 0
+            fi
+          fi
+          echo "Agent $AGENT, model $MODEL, effort $EFFORT"
+
           prompt=$(printf '%s\n\n%s\n\n%s\n%s' \
             "Work on GitHub issue #$ISSUE in $GITHUB_REPOSITORY: $TITLE" \
             "${BODY:0:6000}" \
             "Read AGENTS.md and PROJECT.md first, and SOLAR-SYSTEM-MODEL.md for any work on the Solar System model. Keep the change focused on this issue and verify it as AGENTS.md describes." \
             "End your summary with \"Closes #$ISSUE\". Do not merge or publish.")
-          payload=$(jq -n --arg p "$prompt" --arg b "$BASE" --arg a "$AGENT" '{prompt:$p, branch:$b, agent:$a}')
+          payload=$(jq -n --arg p "$prompt" --arg b "$BASE" --arg a "$AGENT" --arg m "$MODEL" --arg e "$EFFORT" '{prompt:$p, branch:$b, agent:$a, model:$m, effort:$e}')
           resp=$(curl -sS -w '\n%{http_code}' -X POST -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" \
             -H 'Content-Type: application/json' -d "$payload" \
             "https://api.netlify.com/api/v1/agent_runners?site_id=$SITE_ID")
@@ -76,7 +97,7 @@ jobs:
             echo "::error::HTTP $code $(head -c 300 <<<"$json")"; exit 1; fi
           run=$(jq -r .id <<<"$json")
           gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent-ready --add-label agent-running
-          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify Agent Runner started from \`$BASE\` (run \`$run\`). When it finishes, a PR into \`$BASE\` opens automatically; it merges once CI passes."
+          gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify Agent Runner started from \`$BASE\` (run \`$run\`; $AGENT, $MODEL, effort $EFFORT). When it finishes, a PR into \`$BASE\` opens automatically; it merges once CI passes."
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
           # Wait for the run, then open its PR.
