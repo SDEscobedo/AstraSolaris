@@ -99,7 +99,7 @@ async function openAt(browser, utc) {
   const page = await browser.newPage({ viewport: { width: W, height: H }, deviceScaleFactor: 1 });
   page.on('pageerror', (e) => console.log('  page error:', e.message));
   await page.goto(`${base}/app/solarsystem.html?mode=scientific&date=${utc.slice(0, 19)}`, { waitUntil: 'load' });
-  await page.waitForFunction(() => document.getElementById('sim_panel').dataset.state === 'covered', null, { timeout: 120000 });
+  await page.waitForFunction(() => ['covered', 'mixed'].includes(document.getElementById('sim_panel').dataset.state), null, { timeout: 120000 });
   // Bodies are created when their textures have loaded; wait until the ones we need exist.
   await page.waitForFunction(() => ['Moon', 'Venus', 'Earth', 'Mars', 'Sun'].every((n) => !/Object not found/.test(app.CommandExecute('target ' + n))), null, { timeout: 120000 });
   await page.waitForTimeout(3000);

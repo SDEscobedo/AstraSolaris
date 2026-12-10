@@ -738,6 +738,11 @@ function SetOrbitLine(item, el, segments){
     item.nodes.setLength(el.a * SceneUA);
 }
 
+/** Names of the bodies placed from the ephemerides, in creation order. */
+export function DynamicBodyNames(){
+    return dynamicBodies.map(function (item) { return item.name; });
+}
+
 /**
  * Place every body at the simulation instant jdTdb (Julian Date, TDB) from the ephemerides.
  * Positions are evaluated in au and scaled to scene units only here. Planets, Ceres, Vesta and
