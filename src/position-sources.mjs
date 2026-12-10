@@ -87,3 +87,32 @@ export function describePositionSources(eph, names, jdTdb) {
   const state = outside ? 'approximate' : (s.approximate.length || s.missing.length) ? 'mixed' : 'covered';
   return { state, status: status.join(' '), brief: brief.join(' '), line: line.join(' '), sources: s };
 }
+
+const bodyName = (horizonsName) => horizonsName.replace(/\s*\(.*\)\s*$/, '');
+
+/**
+ * Origin of a body's displayed position, as the scene actually uses it (issue #46).
+ *
+ * The scene adds each body's state to the displayed position of the body it is relative to.
+ * Jupiter, Saturn, Uranus, Neptune and Pluto are drawn at their system barycenters, so a moon
+ * whose data are relative to the parent's body center (e.g. Io, 500@599) is placed about the
+ * parent's system barycenter (Jupiter Barycenter, 5) in the scene. The center–barycenter offset
+ * of the parent is not modeled. For every other body the data origin is the scene origin.
+ *
+ * @returns {{origin:string, dataOrigin:string, barycentric:boolean, parent:string|null}|null}
+ *   origin      origin used in the scene, as a Horizons name (e.g. "Jupiter Barycenter (5)")
+ *   dataOrigin  origin of the data (Horizons center name, e.g. "Jupiter (599)")
+ *   barycentric true when the two differ because the parent is drawn at its barycenter
+ *   parent      scene name of the parent body when barycentric (e.g. "Jupiter"), else null
+ */
+export function sceneOrigin(eph, name) {
+  const body = eph && eph.bodies[name];
+  if (!body) return null;
+  const dataOrigin = body.data.center.name;
+  const parentName = bodyName(dataOrigin);
+  const parent = eph.bodies[parentName];
+  if (parent && parent.data.point === 'system barycenter') {
+    return { origin: parent.data.target.name, dataOrigin, barycentric: true, parent: parentName };
+  }
+  return { origin: dataOrigin, dataOrigin, barycentric: false, parent: null };
+}
