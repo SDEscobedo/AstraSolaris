@@ -119,6 +119,44 @@
   @media screen and (max-width: 900px) {
     #mode_switch { top: auto; bottom: 10px; right: 10px; }
   }
+
+  /* Object-linked bibliography (Scientific skin, issue #30). */
+  #biblio_panel {
+    position: absolute;
+    left: 10px;
+    top: 80px;
+    width: 400px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 330px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(20, 24, 28, 0.86);
+    border-left: 4px solid rgba(127,255,255,0.75);
+    color: #e6e6e6;
+    font-size: 12px;
+    line-height: 17px;
+    z-index: 3;
+  }
+  #biblio_panel summary { cursor: pointer; color: rgba(127,255,255,0.9); font-size: 13px; }
+  #biblio_panel #biblio_body { color: #fff; }
+  #biblio_panel .biblio-bodies { margin: 6px 0; color: #9aa4ab; }
+  #biblio_panel .biblio-bodies button { text-transform: none; padding: 1px 8px; margin-left: 4px; }
+  #biblio_panel .biblio-bodies button[aria-pressed="true"] { color: #000; background-color: rgba(0,255,255,0.75); }
+  #biblio_panel #biblio_status { color: #b9c2c8; margin: 4px 0; }
+  #biblio_panel ol { margin: 6px 0; padding-left: 20px; }
+  #biblio_panel li { margin-bottom: 8px; }
+  #biblio_panel .b-title { color: #fff; }
+  #biblio_panel .b-meta { color: #9aa4ab; }
+  #biblio_panel .b-why { color: #d4dadf; }
+  #biblio_panel .b-why::before { content: "Why here: "; color: #9aa4ab; }
+  #biblio_panel a { color: rgba(127,255,255,0.85); word-break: break-all; }
+  #biblio_panel .biblio-foot { margin-top: 6px; color: #9aa4ab; }
+  #biblio_panel .biblio-foot button { text-transform: none; padding: 1px 8px; }
+  @media screen and (max-width: 900px) {
+    #biblio_panel { top: auto; bottom: 50px; width: calc(100vw - 20px); max-height: 40vh; }
+  }
 </style>
 
 </head>
@@ -201,6 +239,19 @@
     <a href="../data/horizons/PROVENANCE.md" target="_blank" rel="noopener">Data provenance (queries, origins, retrieval date)</a>
   </details>
 </div>
+
+<details id="biblio_panel" class="sci-only" open aria-label="Bibliography of the selected body">
+  <summary>Bibliography · <span id="biblio_body">no body selected</span></summary>
+  <div class="biblio-bodies">Curated so far:<button type="button" data-biblio-body="Mars" aria-pressed="false">Mars</button><button type="button" data-biblio-body="Phobos" aria-pressed="false">Phobos</button></div>
+  <div id="biblio_status" aria-live="polite">Select Mars or Phobos to see papers linked to it.</div>
+  <ol id="biblio_list"></ol>
+  <div class="biblio-foot" id="biblio_foot" hidden>
+    <a id="biblio_link" href="#">Shareable link to this bibliography</a>
+    <button id="biblio_copy" type="button">Copy link</button>
+    · <a id="biblio_json" href="#" target="_blank" rel="noopener">JSON</a>
+    <div>Titles, authors, years and venues from <a href="https://www.crossref.org/" target="_blank" rel="noopener">Crossref</a>; relevance notes by the Astra Solaris curators.</div>
+  </div>
+</details>
 
 <div id="disp" class="display" role="region" aria-label="Command terminal">
   <div style="display:flex; flex-direction: row;">

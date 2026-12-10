@@ -28,7 +28,7 @@ The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both sk
 
 ## Scientific workflows
 
-**Object-linked bibliography.** In Scientific mode, selecting a body should show relevant papers alongside the scene. Store each DOI once and associate it with one or more bodies, with a note about why it belongs under each body. The first milestone is a curated collection for one planet and one of its moons. Netlify Postgres is the proposed store, subject to provisioning on the sponsored team.
+**Object-linked bibliography.** In Scientific mode, selecting a body should show relevant papers alongside the scene. Store each DOI once and associate it with one or more bodies, with a note about why it belongs under each body. The first milestone is a curated collection for one planet and one of its moons: Mars and Phobos, stored in Netlify Database (Postgres) on the sponsored team. See [data/bibliography/README.md](data/bibliography/README.md).
 
 **Trajectory import.** Let scientists load timestamped positions from their own mission analysis, with units, reference frame, origin, and time scale. Display the spacecraft path against moving Solar System bodies and let users inspect an event such as closest approach. The first milestone is to validate an imported published flyby against its documented event geometry. Generation from orbital parameters can follow, with a documented propagation model.
 

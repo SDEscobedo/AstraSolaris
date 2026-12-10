@@ -1,0 +1,124 @@
+{
+  "description": "Curated bibliography for the first milestone (issue #30): Mars and Phobos. Each paper is identified by its DOI only; title, authors, year and venue are fetched from Crossref by scripts/fetch-bibliography.mjs into papers.json. The DOIs were found with the Crossref bibliographic search recorded in `found` (retrieved 2026-12-10), not recalled. Relevance notes are curator notes for maintainer review; they rely on the paper's title, its Crossref abstract where one is available, and the model's own data files.",
+  "objects": [
+    {
+      "slug": "mars",
+      "name": "Mars",
+      "kind": "planet",
+      "naifId": 499,
+      "naifIdSource": "data/horizons/mars.json (target.command \"499\", JPL Horizons)",
+      "parentSlug": null
+    },
+    {
+      "slug": "phobos",
+      "name": "Phobos",
+      "kind": "moon",
+      "naifId": 401,
+      "naifIdSource": "data/horizons/moons.json (Phobos target.command \"401\", JPL Horizons)",
+      "parentSlug": "mars"
+    }
+  ],
+  "papers": [
+    {
+      "doi": "10.3847/1538-3881/addab4",
+      "found": "https://api.crossref.org/works?query.bibliographic=Brozovi%C4%87+Jacobson+Revised+Ephemerides+of+the+Martian+Satellites+Phobos+and+Deimos&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "Reports MAR099, the ephemeris that the model's JPL Horizons files name as the source of the Mars (499) positions (data/horizons/PROVENANCE.md). It also estimates the Martian tidal parameter k2/Q." },
+        { "slug": "phobos", "relevance": "Reports MAR099, the ephemeris that the model's JPL Horizons elements for Phobos (401) come from (data/horizons/moons.json). It also estimates the tidal acceleration of Phobos." }
+      ]
+    },
+    {
+      "doi": "10.3847/1538-3881/abd414",
+      "found": "https://api.crossref.org/works?query.bibliographic=Park+2021+The+JPL+Planetary+and+Lunar+Ephemerides+DE440+and+DE441+Astronomical+Journal&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "Describes the DE440 and DE441 planetary ephemerides. The model's Horizons files give DE441 as the source of the Sun's position, the origin of the heliocentric Mars states." }
+      ]
+    },
+    {
+      "doi": "10.1007/s10569-017-9805-5",
+      "found": "https://api.crossref.org/works?query.bibliographic=Archinal+2018+Report+of+the+IAU+Working+Group+on+Cartographic+Coordinates+and+Rotational+Elements%3A+2015&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "IAU recommended pole direction and prime-meridian rotation for Mars. The reference for real Mars surface orientation; the model's Mars spin axis is not yet derived from a pole model." },
+        { "slug": "phobos", "relevance": "IAU recommended pole direction and rotation for Phobos. The reference for orienting the Phobos shape model in the scene." }
+      ]
+    },
+    {
+      "doi": "10.1016/j.icarus.2016.02.052",
+      "found": "https://api.crossref.org/works?query.bibliographic=Konopliv+2016+An+improved+JPL+Mars+gravity+field+and+orientation+from+Mars+orbiter+and+lander+tracking+data+Icarus&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "Mars gravity field and orientation from orbiter and lander radio tracking. A measured source for the Mars rotation and pole that a future spin model could use." }
+      ]
+    },
+    {
+      "doi": "10.1016/j.icarus.2005.12.025",
+      "found": "https://api.crossref.org/works?query.bibliographic=Konopliv+2016+An+improved+JPL+Mars+gravity+field+and+orientation+from+Mars+orbiter+and+lander+tracking+data+Icarus&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "Joint solution for the static and seasonal gravity, orientation and ephemeris of Mars." },
+        { "slug": "phobos", "relevance": "Estimates the mass of Phobos (with Deimos) in a joint solution with the Mars gravity field, orientation and ephemeris." }
+      ]
+    },
+    {
+      "doi": "10.1029/2000je001364",
+      "found": "https://api.crossref.org/works?query.bibliographic=Smith+2001+Mars+Orbiter+Laser+Altimeter%3A+Experiment+summary+after+the+first+year+of+global+mapping+of+Mars&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "Global topography and shape of Mars from the Mars Orbiter Laser Altimeter, referenced to the planet's center of mass. A source for Mars relief and shape beyond a sphere." }
+      ]
+    },
+    {
+      "doi": "10.1038/s41561-020-0544-y",
+      "found": "https://api.crossref.org/works?query.title=Initial+results+from+the+InSight+mission+on+Mars&query.author=Banerdt&filter=from-pub-date:2020-01-01,until-pub-date:2020-12-31&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "First results of the InSight lander mission on the surface of Mars; a starting point for Mars interior geophysics." }
+      ]
+    },
+    {
+      "doi": "10.1126/science.abi7730",
+      "found": "https://api.crossref.org/works?query.title=Seismic+detection+of+the+martian+core&query.author=St%C3%A4hler&filter=from-pub-date:2021-01-01,until-pub-date:2021-12-31,type:journal-article&rows=3",
+      "objects": [
+        { "slug": "mars", "relevance": "Detects the Martian core with marsquakes recorded by the InSight seismometer, constraining the interior structure of Mars." }
+      ]
+    },
+    {
+      "doi": "10.1051/0004-6361/202039406",
+      "found": "https://api.crossref.org/works?query.bibliographic=Lainey+2021+Mars+moon+ephemerides+after+14+years+of+Mars+Express+data&rows=3",
+      "objects": [
+        { "slug": "phobos", "relevance": "Ephemerides of Phobos and Deimos fitted to astrometry from 1877 to 2018, including Mars Express data, with a fit of the forced libration of Phobos. An independent solution to compare with the MAR099 orbit used in the model." }
+      ]
+    },
+    {
+      "doi": "10.1088/0004-6256/139/2/668",
+      "found": "https://api.crossref.org/works?query.bibliographic=Jacobson+2010+The+orbits+and+masses+of+the+Martian+satellites+and+the+libration+of+Phobos&rows=3",
+      "objects": [
+        { "slug": "phobos", "relevance": "Orbit solutions and masses for the Martian satellites, and a determination of the libration of Phobos." }
+      ]
+    },
+    {
+      "doi": "10.1016/j.pss.2013.12.006",
+      "found": "https://api.crossref.org/works?query.bibliographic=Willner+2014+Phobos%27+shape+and+topography+models+Planetary+and+Space+Science&rows=3",
+      "objects": [
+        { "slug": "phobos", "relevance": "Shape and topography models of Phobos. A documented reference to compare with the Phobos mesh used in the scene (app/models/glTF/Phobos_1_1000.glb), whose source is not yet recorded." }
+      ]
+    },
+    {
+      "doi": "10.1007/s00159-011-0044-6",
+      "found": "https://api.crossref.org/works?query.bibliographic=Rosenblatt+2011+The+origin+of+the+Martian+moons+revisited&rows=3",
+      "objects": [
+        { "slug": "phobos", "relevance": "Review of the hypotheses for the origin of the Martian moons, Phobos and Deimos." }
+      ]
+    },
+    {
+      "doi": "10.1038/ngeo2583",
+      "found": "https://api.crossref.org/works?query.bibliographic=Black+Mittal+2015+The+demise+of+Phobos+and+development+of+a+Martian+ring+system+Nature+Geoscience&rows=3",
+      "objects": [
+        { "slug": "phobos", "relevance": "Models the future demise of Phobos and the Martian ring system that could form from it." }
+      ]
+    },
+    {
+      "doi": "10.1186/s40623-021-01545-7",
+      "found": "https://api.crossref.org/works?query.bibliographic=Kuramoto+2022+Martian+Moons+eXploration+MMX%3A+sample+return+mission+to+Phobos+elucidating+formation+processes+of+habitable+planets&rows=3",
+      "objects": [
+        { "slug": "phobos", "relevance": "Describes JAXA's Martian Moons eXploration (MMX) sample-return mission to Phobos, whose objectives include determining the origin of Phobos and Deimos." }
+      ]
+    }
+  ]
+}
