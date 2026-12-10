@@ -33,7 +33,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
 import {
-  heliocentricState, phaseFromBody, moonSunLongitudeDifference, sunScenePosition, centerBodyName, phaseAngle,
+  heliocentricState, phaseFromBody, moonSunLongitudeDifference, sunScenePosition, centerBodyName, phaseAngle, positionStatus,
 } from '../src/illumination.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,6 +90,22 @@ console.log('1. Light source');
     'phase angle is null (not NaN) for the Sun itself or an observer at the target; 0 seen from the Sun');
   const lightingCode = model + (await read('src/illumination.mjs'));
   ok(!/dataset\.mode|mode\.mjs|getMode|GetMode/.test(lightingCode), 'the lighting code does not read the interface mode');
+}
+
+console.log('\n1b. Data status used to label phases (scientific values must be labelled when approximate)');
+{
+  const inside = tdb('2026-12-10T00:00:00Z'), outside = tdb('2040-01-01T00:00:00Z');
+  const st = (n, jd) => positionStatus(eph, n, jd);
+  ok(st('Venus', inside).status === 'tabulated' && st('Moon', inside).status === 'tabulated' && st('Sun', inside).status === 'tabulated',
+    'inside coverage, Venus, the Moon (via Earth) and the Sun are tabulated');
+  const io = st('Io', inside);
+  ok(io.status === 'approximate' && /Io: two-body orbit/.test(io.notes.join()), 'Io is approximate at a covered date (two-body elements)');
+  const venusOut = st('Venus', outside), moonOut = st('Moon', outside);
+  ok(venusOut.status === 'approximate' && /Venus: outside data coverage/.test(venusOut.notes.join()), 'Venus in 2040 is approximate (extrapolated)');
+  ok(moonOut.status === 'approximate' && /Moon: outside/.test(moonOut.notes.join()) && /Earth: outside/.test(moonOut.notes.join()),
+    'the Moon in 2040 is approximate through both the Moon and Earth links');
+  ok(st('crown', inside).status === 'unknown' && positionStatus(null, 'Venus', inside).status === 'unknown',
+    'objects without ephemeris data, or no loaded data, have unknown status');
 }
 
 console.log('\n2. Phase angle and lit fraction against JPL Horizons');

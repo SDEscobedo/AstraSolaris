@@ -15,6 +15,8 @@
 //   followed()                        the selected body or null
 //   mode: { get(), set(name) }        interface skin; set returns the new mode or null if unknown
 //   clock: { now(), set(ms), parse(text), describe(ms) }   simulation time (UTC milliseconds)
+//   positionStatus(name)              optional: data status of a body's position at the current
+//                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   hooks: { ... }                    effects that need the browser (see HOOKS below)
 // }
 //
@@ -22,7 +24,7 @@
 //   postProcessing(on), solarFilter(on), venusAtmosphere(shown), referenceSphere(),
 //   splineEditor(open)
 import * as THREE from 'three';
-import { phaseAngle, illuminatedFraction } from './illumination.mjs';
+import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 /** On-screen travel buttons (element id -> body name in the scene). */
 export const TRAVEL_BUTTONS = [
@@ -193,11 +195,18 @@ export function createController(ctx) {
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
             const alpha = viewFrom(Target, Object3D);
-            response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". "
-                + (alpha === null
-                    ? "It is at the Sun's center, the light source: no phase."
-                    : "Phase angle " + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1)
-                        + " % of the disk lit (model positions).");
+            if (alpha === null) {
+                response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". It is at the Sun's center, the light source: no phase.";
+            } else {
+                // Label the value with the data status of both positions (tabulated, approximate
+                // or unknown); without a status source it is reported as unvalidated.
+                const status = ctx.positionStatus
+                    ? combinedPositionStatus([ctx.positionStatus(Target.name), ctx.positionStatus(Object3D.name)])
+                    : { status: 'unknown', notes: [] };
+                response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". Phase angle "
+                    + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1)
+                    + " % of the disk lit, " + phaseQualifier(status);
+            }
 
         } else if (COMMAND.match(/goto .*/)) {
 

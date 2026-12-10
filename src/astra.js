@@ -7,7 +7,7 @@ import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from 
 import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
-import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody } from './illumination.mjs';
+import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -211,6 +211,7 @@ class App {
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
+            positionStatus: PositionStatusNow,
             hooks: {
                 postProcessing: function (on) {
                     Postprocess = on;
@@ -434,6 +435,12 @@ function DescribeBodyFrame(name){
     return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }
 
+/** Data status of a body's position at the current simulation time (labels for phases). */
+function PositionStatusNow(name){
+    const jd = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(simNowMs()).jdTdb : 0;
+    return positionStatus(EPHEMERIS, name, jd);
+}
+
 const _lb = new THREE.Vector3(), _ls = new THREE.Vector3();
 const pct = function (k) { return (100 * k).toFixed(1) + " %"; };
 
@@ -452,11 +459,13 @@ function DescribeIllumination(name, t){
     const parts = [base];
     const aCam = phaseAngle(_lb.toArray(), camera.position.toArray(), _ls.toArray());
     if (aCam !== null)
-        parts.push(name + " from the camera: phase angle " + aCam.toFixed(2) + "°, " + pct(illuminatedFraction(aCam)) + " of the disk lit.");
+        parts.push(name + " from the camera: phase angle " + aCam.toFixed(2) + "°, " + pct(illuminatedFraction(aCam)) + " of the disk lit, "
+            + phaseQualifier(combinedPositionStatus([t ? positionStatus(EPHEMERIS, name, t.jdTdb) : { status: 'unknown', notes: [] }])));
     if (EPHEMERIS && t){
         if (name !== "Earth"){
             const p = phaseFromBody(EPHEMERIS, name, "Earth", t.jdTdb);
-            if (p) parts.push("From Earth's center: " + p.phaseAngle.toFixed(2) + "°, " + pct(p.illuminated) + (p.approximate ? " (approximate positions)." : "."));
+            if (p) parts.push("From Earth's center: " + p.phaseAngle.toFixed(2) + "°, " + pct(p.illuminated) + ", "
+                + phaseQualifier(combinedPositionStatus([positionStatus(EPHEMERIS, name, t.jdTdb), positionStatus(EPHEMERIS, "Earth", t.jdTdb)])));
         }
         const h = heliocentricState(EPHEMERIS, name, t.jdTdb);
         if (h){

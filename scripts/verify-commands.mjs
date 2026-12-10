@@ -35,7 +35,7 @@ const BODIES = { Sun: [0, 0, 0, 696], Mercury: [900, 0, 100, 2], Venus: [1500, 0
     Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19] };
 
 /** A model of the page: scene, camera, camera controls, clock, mode and the buttons. */
-function createHarness(initialMode = 'normal') {
+function createHarness(initialMode = 'normal', positionStatus = undefined) {
     const scene = new THREE.Scene();
     for (const [name, [x, y, z, r]] of Object.entries(BODIES)) {
         const o = new THREE.Object3D();
@@ -68,7 +68,7 @@ function createHarness(initialMode = 'normal') {
     let followed = null, mode = initialMode, simMs = Date.UTC(2026, 11, 10, 0, 0, 0);
     const hooksCalled = [];
     const controller = createController({
-        scene, camera, cameraControls, escala: 5,
+        scene, camera, cameraControls, escala: 5, positionStatus,
         follow: (o) => { followed = o; },
         followed: () => followed,
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
@@ -291,6 +291,22 @@ check('switching skins keeps the selected body, camera and simulation time', () 
     assert.equal(h.state().selected, 'Neptune');
 });
 
+check("'view' labels the phase with the data status of both positions", () => {
+    const statuses = {
+        Venus: { status: 'tabulated', notes: [] }, Earth: { status: 'tabulated', notes: [] },
+        Moon: { status: 'approximate', notes: ['Moon: outside data coverage, two-body extrapolation'] },
+        Mars: { status: 'unknown', notes: ['Mars: no ephemeris data'] },
+    };
+    const h = createHarness('normal', (name) => statuses[name] || { status: 'unknown', notes: [] });
+    assert.match(h.run('view Venus from Earth'), /% of the disk lit, from JPL Horizons positions \(interpolated tables\)\.$/);
+    assert.match(h.run('view Moon from Earth'), /% of the disk lit, APPROXIMATE, not validated: Moon: outside data coverage, two-body extrapolation\.$/);
+    assert.match(h.run('view Earth from Moon'), /APPROXIMATE, not validated: Moon: outside/);
+    assert.match(h.run('view Mars from Earth'), /from scene positions only, not validated: Mars: no ephemeris data\.$/);
+    statuses.Earth = { status: 'approximate', notes: ['Earth: outside data coverage, two-body extrapolation'] };
+    statuses.Moon = { status: 'approximate', notes: ['Moon: outside data coverage, two-body extrapolation', 'Earth: outside data coverage, two-body extrapolation'] };
+    assert.equal((h.run('view Moon from Earth').match(/Earth: outside/g) || []).length, 1, 'a shared link is listed once');
+});
+
 check("'view <object> from <object>' looks at the target from the observer's surface", () => {
     const h = createHarness();
     assert.equal(h.run('view Nowhere from Earth'), '\r\n Object not found.');
@@ -300,7 +316,9 @@ check("'view <object> from <object>' looks at the target from the observer's sur
     assert.equal(h.state().selected, 'Sun');
     assert.deepEqual(h.state().target, [0, 0, 0]);
     // From the Sun, a body is seen fully lit.
-    assert.match(h.run('view Mars from Sun'), /Phase angle 0\.0 deg, 100\.0 % of the disk lit/);
+    assert.match(h.run('view Mars from Sun'), /Phase angle 0\.0 deg, 100\.0 % of the disk lit, /);
+    // Without a data-status source the value is labelled as unvalidated scene positions.
+    assert.match(h.run('view Venus from Earth'), /% of the disk lit, from scene positions only, not validated: no data status\.$/);
     const out = h.run('view Moon from Earth');
     const s = h.state();
     const [mx, my, mz] = BODIES.Moon, [ex, ey, ez, er] = BODIES.Earth;

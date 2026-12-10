@@ -139,3 +139,47 @@ export function phaseFromBody(eph, target, observer, jdTdb) {
     approximate: t.modes.concat(o.modes).some((m) => m !== 'tabulated') || o.parentOnly,
   };
 }
+
+/**
+ * Data status of a body's position at jdTdb, following its chain of centers to the Sun (for
+ * the Moon: Moon -> Earth -> Sun; for Io: Io -> Jupiter -> Sun), so that a phase computed from
+ * it can be labelled (SOLAR-SYSTEM-MODEL.md: label approximate values).
+ *   status 'tabulated'    every link interpolated from Horizons tables inside their coverage
+ *   status 'approximate'  some link is a two-body extrapolation outside coverage, or a moon's
+ *                         two-body orbit from elements at one epoch (approximate at every date)
+ *   status 'unknown'      not an ephemeris body (or the data are not loaded): no data status
+ * The Sun is the frame origin and counts as tabulated.
+ * @returns {{status:string, notes:string[]}}
+ */
+export function positionStatus(eph, name, jdTdb) {
+  if (name === 'Sun') return { status: 'tabulated', notes: [] };
+  if (!eph) return { status: 'unknown', notes: ['ephemeris data not loaded'] };
+  const notes = [];
+  let n = name;
+  for (let guard = 0; n !== 'Sun' && guard < 5; guard++) {
+    const b = eph.bodies[n];
+    if (!b) return { status: 'unknown', notes: [`${n}: no ephemeris data`] };
+    const mode = b.stateAt(jdTdb).mode;
+    if (mode === 'extrapolated') notes.push(`${n}: outside data coverage, two-body extrapolation`);
+    else if (mode === 'approximate') notes.push(`${n}: two-body orbit from Horizons elements at one epoch`);
+    n = centerBodyName(b.data);
+  }
+  if (n !== 'Sun') return { status: 'unknown', notes: [`${name}: position chain does not reach the Sun`] };
+  return { status: notes.length ? 'approximate' : 'tabulated', notes };
+}
+
+/** Combined status of several bodies' positions (target and observer of a phase). */
+export function combinedPositionStatus(statuses) {
+  // A shared link (the Moon's position goes through Earth's) is listed once.
+  const notes = [...new Set(statuses.flatMap((s) => s.notes))];
+  const status = statuses.some((s) => s.status === 'unknown') ? 'unknown'
+    : statuses.some((s) => s.status === 'approximate') ? 'approximate' : 'tabulated';
+  return { status, notes };
+}
+
+/** Text qualifying a phase computed from positions with this combined status. */
+export function phaseQualifier(st) {
+  if (st.status === 'tabulated') return 'from JPL Horizons positions (interpolated tables).';
+  if (st.status === 'approximate') return 'APPROXIMATE, not validated: ' + st.notes.join('; ') + '.';
+  return 'from scene positions only, not validated: ' + (st.notes.join('; ') || 'no data status') + '.';
+}

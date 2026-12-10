@@ -17,7 +17,7 @@ Issue #28. This page describes how the Solar System model lights its bodies, wha
 
 ## Seeing a phase
 
-`view <object> from <object>` (terminal, either skin) puts the camera just above the observer's surface, on the line between the two centers, aimed at the target. It zooms so the disk fills half of the view height and reports the phase angle and lit fraction. For example: `view Moon from Earth`, `view Venus from Earth`. `view Sun from Earth` turns the camera to the Sun and answers that the light source has no phase. With a body selected, the Scientific panel shows its phase angle and lit fraction seen from the camera and from Earth's center, along with its relative sunlight.
+`view <object> from <object>` (terminal, either skin) puts the camera just above the observer's surface, on the line between the two centers, aimed at the target. It zooms so the disk fills half of the view height and reports the phase angle and lit fraction. For example: `view Moon from Earth`, `view Venus from Earth`. `view Sun from Earth` turns the camera to the Sun and answers that the light source has no phase. Every reported phase is labeled with the data status of both positions. Values computed from JPL Horizons tables are labeled as such. **APPROXIMATE, not validated** is shown, with the reason, when a link in either position chain is a two-body extrapolation outside the data coverage or a moon's two-body orbit (for example Io, at every date). Objects without ephemeris data are labeled as scene positions only. The Scientific panel's phase lines use the same labels. With a body selected, the Scientific panel shows its phase angle and lit fraction seen from the camera and from Earth's center, along with its relative sunlight.
 
 ## Verification
 
