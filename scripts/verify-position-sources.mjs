@@ -11,6 +11,8 @@
 //      approximate.
 //   3. Only tabulated bodies inside coverage gives the "covered" state; bodies without data are
 //      named in the panel and counted in the terminal line.
+//   4. The origin stated for every moon is the point its parent is drawn at in the scene
+//      (issue #46): a system barycenter for Jupiter and Saturn, the body center for Earth and Mars.
 //
 // The body list is derived from the model tables the same way the scene creates bodies
 // (rows with a positive equatorial radius), so a new body cannot be left out of the check.
@@ -20,7 +22,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides, unixMsToJd } from '../src/ephemeris.mjs';
-import { positionSources, describePositionSources } from '../src/position-sources.mjs';
+import { positionSources, describePositionSources, sceneOrigin } from '../src/position-sources.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(p, 'utf8'));
@@ -109,6 +111,38 @@ check('bodies without data are named in the panel and counted in the date line',
   assert.match(d.status, /No ephemeris data \(hidden\): Titan, Rhea\.$/);
   assert.match(d.brief, /No position data for: Titan, Rhea \(hidden\)\.$/);
   assert.match(d.line, /2 bodies without ephemeris data hidden\.$/);
+});
+
+console.log('\n4. Origin of each moon in the scene');
+// The scene attaches each moon to its parent's system object (the "Moon of" column of
+// moons_run.csv) and places that object at the point the parent's table describes (its Horizons
+// target: body center or system barycenter). The stated origin has to be that point.
+const moonParents = await (async () => {
+  const [head, ...rows] = (await readFile(join(ROOT, 'data', 'moons_run.csv'), 'utf8')).trim().split(/\r?\n/);
+  const cols = head.split(',');
+  const r = cols.indexOf('Relative_Ecuatorial_Radius'), of = cols.indexOf('Moon of');
+  return rows.map((row) => row.split(',')).filter((c) => Number(c[r]) > 0 && eph.bodies[c[0]]).map((c) => [c[0], c[of]]);
+})();
+check('every moon with data is checked, including the Galilean and Saturnian moons', () => {
+  const checked = moonParents.map(([m]) => m);
+  for (const m of ['Moon', 'Phobos', 'Deimos', 'Io', 'Europa', 'Ganymede', 'Callisto', 'Mimas', 'Enceladus', 'Tethys'])
+    assert.ok(checked.includes(m), `${m} not checked`);
+});
+for (const [moon, parent] of moonParents) {
+  const o = sceneOrigin(eph, moon);
+  const drawnAt = eph.bodies[parent].data.target.name;
+  check(`${moon.padEnd(9)} origin ${o.origin}${o.barycentric ? ' (data: ' + o.dataOrigin + ')' : ''}`, () => {
+    assert.equal(o.origin, drawnAt, `${parent} is drawn at ${drawnAt}`);
+    assert.equal(o.dataOrigin, eph.bodies[moon].data.center.name);
+    assert.equal(o.barycentric, o.origin !== o.dataOrigin);
+  });
+}
+check('planets keep the Sun center as origin', () => {
+  for (const n of ['Earth', 'Mars', 'Jupiter', 'Saturn', 'Pluto']) {
+    const o = sceneOrigin(eph, n);
+    assert.equal(o.origin, 'Sun (10)');
+    assert.equal(o.barycentric, false);
+  }
 });
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');

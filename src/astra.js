@@ -8,7 +8,7 @@ import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
-import { describePositionSources } from './position-sources.mjs';
+import { describePositionSources, sceneOrigin } from './position-sources.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 var Postprocess = false;
@@ -426,16 +426,29 @@ function DescribeBodyData(name, t){
     const c = EPHEMERIS.manifest.coverage;
     if (d.kind === "tabulated-state-vectors"){
         const inside = t && t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb;
-        return name + ": " + d.target.name + " (" + d.source + ", " + d.target.source + "), relative to " + d.center.name
+        return name + ": " + d.target.name + " (" + d.source + ", " + d.target.source + "), relative to " + OriginText(name)
             + (d.point === "system barycenter" ? "; system barycenter, not the body center" : "; body center")
             + ". Geometric states, " + d.step + " d steps, cubic Hermite. Retrieved " + d.retrieved.slice(0, 10)
             + ". Coverage " + coverageText() + (inside ? "." : "; current time is OUTSIDE: approximate two-body extrapolation, not validated.");
     }
     // Moon element sets carry no per-moon date; moons.json records one retrieval time for all.
     const retrieved = d.retrieved || (EPHEMERIS.moonsMeta && EPHEMERIS.moonsMeta.retrieved);
-    return name + ": " + d.target.name + " (" + d.target.source + "), relative to " + d.center.name
+    return name + ": " + d.target.name + " (" + d.target.source + "), relative to " + OriginText(name)
         + ". Two-body orbit from osculating elements at JD " + d.epochJdTdb + " TDB (" + d.frame + "). "
         + "Approximate at every date, not validated. Retrieved " + (retrieved ? String(retrieved).slice(0, 10) : "date not recorded") + ".";
+}
+
+/**
+ * Origin of a body's position as placed in the scene. Moons of Jupiter and Saturn have data
+ * relative to the planet's center, but the planet is drawn at its system barycenter and the moon
+ * is placed about that point (issue #46), so both are named.
+ */
+function OriginText(name){
+    const o = sceneOrigin(EPHEMERIS, name);
+    if (!o) return "unknown origin";
+    if (!o.barycentric) return o.origin;
+    return o.origin + " in the scene (data relative to " + o.dataOrigin + "; " + o.parent
+        + " is drawn at its system barycenter and the center-to-barycenter offset is not modeled)";
 }
 
 /** Origin and frame that apply to the selected body's displayed position. */
@@ -443,7 +456,7 @@ function DescribeBodyFrame(name){
     if (EPHEMERIS && name && EPHEMERIS.bodies[name]){
         const d = EPHEMERIS.bodies[name].data;
         const au = d.kind === "tabulated-state-vectors";
-        return "Frame: " + d.frame + " · origin: " + d.center.name + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
+        return "Frame: " + d.frame + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
     }
     return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }

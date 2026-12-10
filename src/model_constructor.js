@@ -8,6 +8,11 @@ import { sunScenePosition } from './illumination.mjs';
 
 const GRADTORAD = Math.PI/180;
 const MILISECARC = Math.PI * 2 / (24*60*60*1000);
+// Displayed spin of the Sun (visible with `solar filter on`), in rad per ms of simulation time.
+// A display rate, not the Sun's rotation: the earlier per-frame step of 0.0005 rad at 60 frames
+// per second, i.e. one turn in about 209 s. Driven by the simulation clock so that Hold, steps
+// and set dates apply to it like every other time-dependent part of the scene (issue #46).
+const SUN_DISPLAY_SPIN = 0.0005 * 60 / 1000;
 const axisY = new THREE.Vector3(0,1,0);
 //const axisZ = new THREE.Vector3(0,0,1);
 const origin = new THREE.Vector3(0,0,0);
@@ -794,7 +799,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     // unchanged display values, not a sourced rotation model.
     var tm =  sim ? sim.ms : Date.now();
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
-    scene.getObjectByName("Sun").rotation.y += 0.0005;
+    scene.getObjectByName("Sun").rotation.y = (tm * SUN_DISPLAY_SPIN) % (Math.PI * 2);
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
     
     const mercury = scene.getObjectByName("Mercury");

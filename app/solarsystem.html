@@ -230,12 +230,12 @@
     <summary>Data, frame and approximations</summary>
     <ul>
       <li>Planets, Ceres, Vesta and Pluto: JPL Horizons geometric states relative to the Sun's center; the Moon relative to Earth's center. Ecliptic of J2000.0 frame, au and au/day, TDB. Cubic Hermite interpolation between samples.</li>
-      <li>Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters. Their body centers differ by up to about 2,100 km (Pluto).</li>
+      <li>Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters. Their body centers differ by up to about 2,100 km (Pluto). The moons of Jupiter and Saturn are placed about these barycenters, although their elements are relative to the planet&rsquo;s center.</li>
       <li>Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.</li>
       <li>Moons of Mars, Jupiter and Saturn: approximate at every date. Two-body orbits from Horizons elements at 2027-01-01 TDB, in the parent's displayed equatorial plane.</li>
       <li>Orbit lines are osculating two-body ellipses drawn through each body (display aid).</li>
       <li>Lighting: the Sun is the only light, a point light at its center. Day sides, terminators and phases follow the model positions at the simulation time and do not depend on the camera, zoom or mode. There is no ambient or fill light, so night sides are black. Brightness is the same at every distance from the Sun (visually normalized); the inverse-square value is listed above. Surfaces are shaded as matte (Lambertian), which is not the real photometry of the Moon or planets. Saturn's rings are drawn unlit, at full brightness on both sides. Shadows, eclipses and transits are not modeled. The Sun's glow, corona and optional lens flares and post-processing are decorative.</li>
-      <li>Spin axes are not yet from a pole model: each is tilted by the table's obliquity in the direction of Earth's J2000 pole, which is correct only for Earth. Rotation phases are display values. Time runs at the real-time rate.</li>
+      <li>Spin axes are not yet from a pole model: each is tilted by the table's obliquity in the direction of Earth's J2000 pole, which is correct only for Earth. Rotation phases are display values. The Sun&rsquo;s displayed spin (visible with the solar filter) is a display rate of one turn in about 209 s of simulation time, not its physical rotation. Time runs at the real-time rate; Hold stops every time-dependent part of the scene.</li>
     </ul>
     <a href="../data/horizons/PROVENANCE.md" target="_blank" rel="noopener">Data provenance (queries, origins, retrieval date)</a>
   </details>
