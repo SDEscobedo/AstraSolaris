@@ -11,14 +11,23 @@ var LineEditing = false;
 // ---------------------------------------------------------------------------------------------
 // Simulation clock. One instant (UTC milliseconds) drives every body; it runs at real-time rate
 // from the chosen start. Ephemeris lookups use the same instant converted to TDB.
-const sim = { baseMs: Date.now(), basePerf: performance.now() };
+const sim = { baseMs: Date.now(), basePerf: performance.now(), held: false };
 let EPHEMERIS = null;            // result of MC.LoadEphemerides()
 let ephemerisError = null;       // set if the data could not be loaded
 let lastSummary = null;          // sampling modes used in the last frame
 let panelUpdatedAt = 0;
 
 function simNowMs(){
+    if (sim.held) return sim.baseMs;
     return sim.baseMs + (performance.now() - sim.basePerf);
+}
+
+/** Hold the simulation clock at the current instant, or let it run at the real-time rate again. */
+function setSimHeld(held){
+    const ms = simNowMs();
+    sim.held = held;
+    sim.baseMs = ms;
+    sim.basePerf = performance.now();
 }
 
 function setSimTime(ms){
@@ -36,6 +45,13 @@ function parseUtc(text){
     return Date.parse(iso);
 }
 
+/** Date and time to the millisecond with a time-scale label, e.g. "2030-01-01 00:00:00.000 TDB". */
+function formatPrecise(ms, label){
+    const d = new Date(ms);
+    if (isNaN(d.getTime())) return "invalid date";
+    return d.toISOString().replace('T', ' ').replace('Z', ' ' + label);
+}
+
 function formatUtc(ms){
     const d = new Date(ms);
     if (isNaN(d.getTime())) return "invalid date";
@@ -45,6 +61,7 @@ function formatUtc(ms){
 // Follow the body selected with the travel buttons, goto, jump to or target, so it stays in
 // view while it moves along its orbit.
 let followed = null;
+let selectedName = null;
 const followLast = new THREE.Vector3();
 const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
@@ -52,6 +69,7 @@ const _ft = new THREE.Vector3();
 function follow(object){
     followed = object;
     object.getWorldPosition(followLast);
+    selectedName = object.name;
     const label = document.getElementById("sel_body");
     if (label) label.textContent = object.name;
 }
@@ -700,12 +718,98 @@ function InitSimPanel(){
         setSimTime(Date.now());
         input.value = toInput(simNowMs());
     });
+
+    // Scientific skin: exact entry in UTC or TDB (to the millisecond), fixed steps and a clock hold.
+    const exact = el("sim_exact"), scaleSel = el("sim_exact_scale"), msg = el("sim_exact_msg");
+    const fill = function () {
+        const ms = simNowMs();
+        if (scaleSel.value === "TDB" && EPHEMERIS)
+            exact.value = formatPrecise(ms + EPHEMERIS.timeScale.fromUnixMs(ms).tdbMinusUtc * 1000, "").trim();
+        else
+            exact.value = formatPrecise(ms, "").trim();
+    };
+    const setFromScale = function (ms, scale) {
+        // TDB -> UTC: TDB - UTC changes by milliseconds per day at most, so two passes converge.
+        if (scale === "TDB"){
+            if (!EPHEMERIS) return false;
+            let utc = ms;
+            for (let k = 0; k < 3; k++) utc = ms - EPHEMERIS.timeScale.fromUnixMs(utc).tdbMinusUtc * 1000;
+            ms = utc;
+        }
+        setSimTime(ms);
+        return true;
+    };
+    el("sim_exact_set").addEventListener('click', function () {
+        const ms = parseUtc(exact.value);
+        if (isNaN(ms)) { msg.textContent = "Invalid date. Use YYYY-MM-DD hh:mm:ss.sss"; return; }
+        if (!setFromScale(ms, scaleSel.value)) { msg.textContent = "TDB entry needs the ephemeris data (not loaded)."; return; }
+        msg.textContent = "";
+        fill();
+    });
+    scaleSel.addEventListener('change', fill);
+    const step = function (sign) {
+        const size = Number(el("sim_step").value);
+        setSimTime(simNowMs() + sign * size * 1000);
+        fill();
+    };
+    el("sim_step_back").addEventListener('click', function () { step(-1); });
+    el("sim_step_fwd").addEventListener('click', function () { step(1); });
+    const hold = el("sim_hold");
+    hold.addEventListener('click', function () {
+        const held = !sim.held;
+        setSimHeld(held);
+        hold.textContent = held ? "Run" : "Hold";
+        hold.setAttribute("aria-pressed", String(held));
+        fill();
+    });
+    el("sim_exact_now").addEventListener('click', function () { setSimTime(Date.now()); fill(); });
+    // Fill when the Scientific skin is first shown or the data finish loading.
+    document.getElementById("mode_scientific").addEventListener('click', fill);
+    fill();
+}
+
+/**
+ * Data source and coverage of one body, as used for its position (plain text).
+ * Everything comes from the loaded Horizons files; nothing is stated that the data do not say.
+ */
+function DescribeBodyData(name, t){
+    if (!name) return "Select a body to see its data source and coverage.";
+    if (name === "Sun") return "Sun: fixed at the frame origin (not a tabulated body). Radius from the model table.";
+    if (ephemerisError) return name + ": ephemeris data unavailable.";
+    if (!EPHEMERIS) return name + ": ephemeris still loading.";
+    const eph = EPHEMERIS.bodies[name];
+    if (!eph) return name + ": no ephemeris data; not positioned from Horizons (hidden or fixed in its parent frame).";
+    const d = eph.data;
+    const c = EPHEMERIS.manifest.coverage;
+    if (d.kind === "tabulated-state-vectors"){
+        const inside = t && t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb;
+        return name + ": " + d.target.name + " (" + d.source + ", " + d.target.source + "), relative to " + d.center.name
+            + (d.point === "system barycenter" ? "; system barycenter, not the body center" : "; body center")
+            + ". Geometric states, " + d.step + " d steps, cubic Hermite. Retrieved " + d.retrieved.slice(0, 10)
+            + ". Coverage " + coverageText() + (inside ? "." : "; current time is OUTSIDE: approximate two-body extrapolation, not validated.");
+    }
+    return name + ": " + d.target.name + " (" + d.target.source + "), relative to " + d.center.name
+        + ". Two-body orbit from osculating elements at JD " + d.epochJdTdb + " TDB (" + d.frame + "). "
+        + "Approximate at every date, not validated. Retrieved " + d.retrieved.slice(0, 10) + ".";
+}
+
+/** Origin and frame that apply to the selected body's displayed position. */
+function DescribeBodyFrame(name){
+    if (EPHEMERIS && name && EPHEMERIS.bodies[name]){
+        const d = EPHEMERIS.bodies[name].data;
+        const au = d.kind === "tabulated-state-vectors";
+        return "Frame: " + d.frame + " · origin: " + d.center.name + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
+    }
+    return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }
 
 function UpdateSimPanel(ms, t){
     const panel = el("sim_panel");
     if (!panel) return;
     el("sim_time").textContent = formatUtc(ms);
+    el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
+    el("sim_frame").textContent = DescribeBodyFrame(selectedName);
+    el("sim_clock").textContent = sim.held ? "held" : "running at 1 s per s";
     const status = el("sim_status");
     // Plain-language status for the Normal skin; the full status is shown in Scientific.
     const brief = el("sim_status_brief") || { textContent: "" };
@@ -722,7 +826,8 @@ function UpdateSimPanel(ms, t){
         brief.textContent = "Loading position data…";
         return;
     }
-    el("sim_scale").textContent = "TDB = UTC + " + t.tdbMinusUtc.toFixed(3) + " s · JD " + t.jdTdb.toFixed(5) + " TDB"
+    el("sim_scale").textContent = formatPrecise(ms, "UTC") + " · " + formatPrecise(ms + t.tdbMinusUtc * 1000, "TDB")
+        + " · JD " + t.jdTdb.toFixed(6) + " TDB · TDB − UTC = " + t.tdbMinusUtc.toFixed(3) + " s"
         + (t.beforeLeapTable ? " · before 1972: leap-second table does not apply" : "");
     const c = EPHEMERIS.manifest.coverage;
     if (t.jdTdb < c.startJdTdb || t.jdTdb > c.stopJdTdb){
