@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene, orbitPolyline } from './ephemeris.mjs';
+import { sunScenePosition } from './illumination.mjs';
 
 
 const GRADTORAD = Math.PI/180;
@@ -118,15 +119,19 @@ export function AddStars(UA, scene){
     sun.position.set(0,0,0);
     sun.add(crown); 
 
-     //Sunligth
-     const sunlight = new THREE.PointLight( {color:0xFFFFFF, decay: 2, intensity: 1} );
+     // Sunlight (issue #28, docs/lighting.md). The only light in the scene: a point light at the
+     // Sun's center, which UpdateBodyPositions places at the Sun's physical position each frame.
+     // Every lit surface (MeshStandardMaterial) is shaded from the direction from that surface
+     // point to the Sun, so the day side, terminator and phase follow the model positions at the
+     // simulation instant, whatever the camera, zoom or interface skin. There is no ambient,
+     // hemisphere or fill light: night sides are unlit.
+     // PointLight(color, intensity, distance, decay): distance 0 and decay 0 give the same
+     // intensity at every distance. The rendering is therefore visually normalized; the physical
+     // inverse-square irradiance is computed from physical distances in src/illumination.mjs and
+     // shown in the Scientific skin. No shadows: eclipses and transits are not modeled.
+     const sunlight = new THREE.PointLight( 0xFFFFFF, 1, 0, 0 );
      sunlight.position.set( 0, 0, 0 );
-     sunlight.castShadow = true;
-     //Set up shadow properties for the light
-     sunlight.shadow.mapSize.width = 5;  // default
-     sunlight.shadow.mapSize.height = 5; // default
-     sunlight.shadow.camera.near = 0.5;       // default
-     sunlight.shadow.camera.far = 1000 * EarthScale ; // default
+     sunlight.castShadow = false;
      sunlight.name = 'sunligth';
      sun.add( sunlight );
 
@@ -739,9 +744,17 @@ function SetOrbitLine(item, el, segments){
  * Pluto are heliocentric (the Sun is at the scene origin); moons are relative to their parent.
  * Returns a summary of the sampling modes used, for labelling in the interface.
  */
-export function UpdateBodyPositions(jdTdb){
+export function UpdateBodyPositions(jdTdb, scene){
     const summary = { loaded: EPH != null, tabulated: [], extrapolated: [], approximate: [], missing: [] };
     if (EPH == null) return summary;
+    // The Sun, and with it the sunlight, at the Sun's center in the same frame and scale as the
+    // bodies. The planet tables are relative to the Sun's center (Horizons 500@10), so this is the
+    // frame origin; it is set here so that light and bodies always share one mapping.
+    const sun = scene ? scene.getObjectByName("Sun") : undefined;
+    if (sun != undefined){
+        const s = sunScenePosition(toScene, SceneUA);
+        sun.position.set(s[0], s[1], s[2]);
+    }
     for (const item of dynamicBodies){
         const eph = EPH.bodies[item.name];
         if (eph == undefined){
@@ -775,7 +788,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     // Rotations use the simulation clock (UTC milliseconds). Spin periods and offsets are
     // unchanged display values, not a sourced rotation model.
     var tm =  sim ? sim.ms : Date.now();
-    var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb) : null;
+    var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     scene.getObjectByName("Sun").rotation.y += 0.0005;
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
     

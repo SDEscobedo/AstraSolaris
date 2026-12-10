@@ -1,0 +1,253 @@
+{
+ "base": "http://localhost:8890",
+ "captured": "2026-12-10T01:06:51.307Z",
+ "viewport": [
+  1500,
+  800
+ ],
+ "shots": [
+  {
+   "name": "moon-first-quarter",
+   "utc": "2027-01-15T20:34:00Z",
+   "note": "USNO First Quarter 2027-01-15 20:34 UT",
+   "views": [
+    {
+     "label": "Moon from Earth",
+     "target": "Moon",
+     "observer": "Earth",
+     "response": "Viewing Moon from Earth. Phase angle 89.9 deg, 50.1 % of the disk lit (model positions).",
+     "file": "moon-first-quarter.jpg",
+     "measured": {
+      "litPixels": 62912,
+      "limbRadiusPx": 199.80115114783496,
+      "radiusPx": 200,
+      "litFraction": 0.500637788989866,
+      "litSideDeg": -0.08507881459969213,
+      "checksum": 86183006
+     },
+     "model": {
+      "phaseAngle": 89.85881916960962,
+      "litFraction": 0.50123203391876,
+      "sunSideDeg": 0.0026479420348873906
+     },
+     "horizons": {
+      "phaseAngle": 89.8556,
+      "litFraction": 0.5012603
+     }
+    },
+    {
+     "label": "Moon from Mars",
+     "target": "Moon",
+     "observer": "Mars",
+     "response": "Viewing Moon from Mars. Phase angle 134.8 deg, 14.8 % of the disk lit (model positions).",
+     "file": "moon-first-quarter-from-mars.jpg",
+     "measured": {
+      "litPixels": 18664,
+      "limbRadiusPx": 200.18116794543886,
+      "radiusPx": 200,
+      "litFraction": 0.14852339289335673,
+      "litSideDeg": 3.7086204599178663,
+      "checksum": 506945717
+     },
+     "model": {
+      "phaseAngle": 134.82446151120905,
+      "litFraction": 0.14753145722697225,
+      "sunSideDeg": 3.7402580469361
+     },
+     "horizons": null
+    },
+    {
+     "label": "Moon from Sun",
+     "target": "Moon",
+     "observer": "Sun",
+     "response": "Viewing Moon from Sun. Phase angle 0.0 deg, 100.0 % of the disk lit (model positions).",
+     "file": null,
+     "measured": {
+      "litPixels": 125781,
+      "limbRadiusPx": 199.57580013618886,
+      "radiusPx": 200,
+      "litFraction": 1.0009333948520844,
+      "litSideDeg": 8.864378264387245,
+      "checksum": 915726909
+     },
+     "model": {
+      "phaseAngle": 0,
+      "litFraction": 1,
+      "sunSideDeg": 90
+     },
+     "horizons": null
+    }
+   ],
+   "skinSwitch": {
+    "scientificChecksum": 86183006,
+    "normalChecksum": 86183006,
+    "identical": true
+   },
+   "zoomedOut": {
+    "measured": {
+     "litPixels": 16059,
+     "limbRadiusPx": 100.96781665461523,
+     "radiusPx": 100,
+     "litFraction": 0.5111738462225495,
+     "litSideDeg": -0.04012503118300931,
+     "checksum": 943636040
+    }
+   }
+  },
+  {
+   "name": "moon-crescent",
+   "utc": "2027-01-11T20:24:00Z",
+   "note": "four days after the USNO New Moon of 2027-01-07 20:24 UT",
+   "views": [
+    {
+     "label": "Moon from Earth",
+     "target": "Moon",
+     "observer": "Earth",
+     "response": "Viewing Moon from Earth. Phase angle 136.3 deg, 13.8 % of the disk lit (model positions).",
+     "file": "moon-crescent.jpg",
+     "measured": {
+      "litPixels": 17310,
+      "limbRadiusPx": 200.1811679454389,
+      "radiusPx": 200,
+      "litFraction": 0.1377486032460354,
+      "litSideDeg": -1.5554784328510853,
+      "checksum": 87610405
+     },
+     "model": {
+      "phaseAngle": 136.3301138101896,
+      "litFraction": 0.138334918217909,
+      "sunSideDeg": -1.3546583019927956
+     },
+     "horizons": {
+      "phaseAngle": 136.3255,
+      "litFraction": 0.138388
+     }
+    },
+    {
+     "label": "Moon from Mars",
+     "target": "Moon",
+     "observer": "Mars",
+     "response": "Viewing Moon from Mars. Phase angle 130.8 deg, 17.3 % of the disk lit (model positions).",
+     "file": "moon-crescent-from-mars.jpg",
+     "measured": {
+      "litPixels": 21919,
+      "limbRadiusPx": 200.15618901248092,
+      "radiusPx": 200,
+      "litFraction": 0.1744258598815627,
+      "litSideDeg": 2.8654288585719083,
+      "checksum": 151731971
+     },
+     "model": {
+      "phaseAngle": 130.7799860295388,
+      "litFraction": 0.17342193078508844,
+      "sunSideDeg": 3.1424515410417375
+     },
+     "horizons": null
+    },
+    {
+     "label": "Moon from Sun",
+     "target": "Moon",
+     "observer": "Sun",
+     "response": "Viewing Moon from Sun. Phase angle 0.0 deg, 100.0 % of the disk lit (model positions).",
+     "file": null,
+     "measured": {
+      "litPixels": 125810,
+      "limbRadiusPx": 199.6158811317376,
+      "radiusPx": 200,
+      "litFraction": 1.0011641695195677,
+      "litSideDeg": -24.75132525787775,
+      "checksum": 62694225
+     },
+     "model": {
+      "phaseAngle": 0,
+      "litFraction": 1,
+      "sunSideDeg": 0
+     },
+     "horizons": null
+    }
+   ],
+   "skinSwitch": {
+    "scientificChecksum": 87610405,
+    "normalChecksum": 87610405,
+    "identical": true
+   },
+   "zoomedOut": {
+    "measured": {
+     "litPixels": 4468,
+     "limbRadiusPx": 101.26450513383254,
+     "radiusPx": 100,
+     "litFraction": 0.14222085714691768,
+     "litSideDeg": -1.4196939993199855,
+     "checksum": 534538883
+    }
+   }
+  },
+  {
+   "name": "venus-crescent",
+   "utc": "2026-11-28T00:00:00Z",
+   "note": "Venus crescent after the 2026 inferior conjunction",
+   "views": [
+    {
+     "label": "Venus from Earth",
+     "target": "Venus",
+     "observer": "Earth",
+     "response": "Viewing Venus from Earth. Phase angle 119.7 deg, 25.2 % of the disk lit (model positions).",
+     "file": "venus-crescent.jpg",
+     "measured": {
+      "litPixels": 31806,
+      "limbRadiusPx": 200.11121907579297,
+      "radiusPx": 200,
+      "litFraction": 0.25310410599904115,
+      "litSideDeg": -178.73000174331548,
+      "checksum": 801417623
+     },
+     "model": {
+      "phaseAngle": 119.68868795447011,
+      "litFraction": 0.25235641863094876,
+      "sunSideDeg": -178.75173653082044
+     },
+     "horizons": {
+      "phaseAngle": 119.6981,
+      "litFraction": 0.25225169999999997
+     }
+    },
+    {
+     "label": "Venus from Mars",
+     "target": "Venus",
+     "observer": "Mars",
+     "response": "Viewing Venus from Mars. Phase angle 134.9 deg, 14.7 % of the disk lit (model positions).",
+     "file": "venus-crescent-from-mars.jpg",
+     "measured": {
+      "litPixels": 18545,
+      "limbRadiusPx": 200.15618901248095,
+      "radiusPx": 200,
+      "litFraction": 0.14757642098195994,
+      "litSideDeg": 1.382660786797448,
+      "checksum": 692203955
+     },
+     "model": {
+      "phaseAngle": 134.94382113690153,
+      "litFraction": 0.1467934405700616,
+      "sunSideDeg": 1.384901638739055
+     },
+     "horizons": null
+    }
+   ],
+   "skinSwitch": {
+    "scientificChecksum": 801417623,
+    "normalChecksum": 801417623,
+    "identical": true
+   },
+   "zoomedOut": {
+    "measured": {
+     "litPixels": 8134,
+     "limbRadiusPx": 101.1162697096763,
+     "radiusPx": 100,
+     "litFraction": 0.25891326142189536,
+     "litSideDeg": -178.69555247764166,
+     "checksum": 4727149
+    }
+   }
+  }
+ ]
+}

@@ -15,6 +15,8 @@
 //   followed()                        the selected body or null
 //   mode: { get(), set(name) }        interface skin; set returns the new mode or null if unknown
 //   clock: { now(), set(ms), parse(text), describe(ms) }   simulation time (UTC milliseconds)
+//   positionStatus(name)              optional: data status of a body's position at the current
+//                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   hooks: { ... }                    effects that need the browser (see HOOKS below)
 // }
 //
@@ -22,6 +24,7 @@
 //   postProcessing(on), solarFilter(on), venusAtmosphere(shown), referenceSphere(),
 //   splineEditor(open)
 import * as THREE from 'three';
+import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 /** On-screen travel buttons (element id -> body name in the scene). */
 export const TRAVEL_BUTTONS = [
@@ -40,7 +43,7 @@ export const ORBIT_BODIES = [
 export const COMMANDS = [
     'mode', 'mode normal', 'mode scientific',
     'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]',
-    'goto <object>', 'jump to <object>', 'target <object>',
+    'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
     'filters', 'solar filter on', 'solar filter off',
@@ -80,6 +83,33 @@ export function createController(ctx) {
         object.getWorldPosition(pos);
         ctx.cameraControls.setTarget(pos.x, pos.y, pos.z, true);
         ctx.follow(object);
+    }
+
+    /**
+     * Look at `target` as seen from `observer` (issue #28): the camera is put just above the
+     * observer's surface on the line between the two centers, aimed at the target, and zoomed so
+     * the target's disk fills about half of the view height. The phase shown is then the phase
+     * seen from the observer's center. Returns the phase angle from scene positions, or null when
+     * the target is at the Sun's center (the light source has no phase).
+     */
+    function viewFrom(target, observer) {
+        const t = new THREE.Vector3(), o = new THREE.Vector3(), s = new THREE.Vector3();
+        target.getWorldPosition(t);
+        observer.getWorldPosition(o);
+        const sun = named('Sun');
+        if (sun) sun.getWorldPosition(s);
+        const dir = t.clone().sub(o);
+        const distance = dir.length();
+        dir.normalize();
+        const lift = (observer.UserData && observer.UserData.Radius ? observer.UserData.Radius : 0) * 1.05;
+        const cam = o.clone().addScaledVector(dir, lift);
+        ctx.follow(target);
+        ctx.cameraControls.setLookAt(cam.x, cam.y, cam.z, t.x, t.y, t.z, false);
+        const radius = target.UserData && target.UserData.Radius ? target.UserData.Radius : 0;
+        const angular = Math.asin(Math.min(1, radius / Math.max(distance - lift, radius)));
+        const half = (ctx.camera.fov / 2) * Math.PI / 180;
+        if (angular > 0) ctx.cameraControls.zoomTo(Math.max(1, (0.5 * Math.tan(half)) / Math.tan(angular)), false);
+        return phaseAngle(t.toArray(), o.toArray(), s.toArray());
     }
 
     function goToName(name, transition = true) {
@@ -155,6 +185,28 @@ export function createController(ctx) {
                 if (isNaN(setDate(arg))) return "\r\n Invalid date. Use: date YYYY-MM-DD[THH:MM[:SS]] (UTC), or date now";
             }
             response = "\r\n " + ctx.clock.describe(ctx.clock.now());
+
+        } else if (COMMAND.match(/^view \S+ from \S+$/)) {
+
+            // view <object> from <object>: the phase of a body as seen from another one
+            SplitArray = COMMAND.split(" ");
+            Target = named(SplitArray[1]);
+            Object3D = named(SplitArray[3]);
+            if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
+            if (Target === Object3D) return "\r\n Choose two different objects.";
+            const alpha = viewFrom(Target, Object3D);
+            if (alpha === null) {
+                response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". It is at the Sun's center, the light source: no phase.";
+            } else {
+                // Label the value with the data status of both positions (tabulated, approximate
+                // or unknown); without a status source it is reported as unvalidated.
+                const status = ctx.positionStatus
+                    ? combinedPositionStatus([ctx.positionStatus(Target.name), ctx.positionStatus(Object3D.name)])
+                    : { status: 'unknown', notes: [] };
+                response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". Phase angle "
+                    + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1)
+                    + " % of the disk lit, " + phaseQualifier(status);
+            }
 
         } else if (COMMAND.match(/goto .*/)) {
 
@@ -339,5 +391,5 @@ export function createController(ctx) {
         on('sim_now', function () { setDateNow(); showTime(); });
     }
 
-    return { execute, goPlanet, goToName, setTarget, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls };
+    return { execute, goPlanet, goToName, setTarget, viewFrom, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls };
 }

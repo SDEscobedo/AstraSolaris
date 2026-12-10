@@ -35,7 +35,7 @@ const BODIES = { Sun: [0, 0, 0, 696], Mercury: [900, 0, 100, 2], Venus: [1500, 0
     Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19] };
 
 /** A model of the page: scene, camera, camera controls, clock, mode and the buttons. */
-function createHarness(initialMode = 'normal') {
+function createHarness(initialMode = 'normal', positionStatus = undefined) {
     const scene = new THREE.Scene();
     for (const [name, [x, y, z, r]] of Object.entries(BODIES)) {
         const o = new THREE.Object3D();
@@ -60,13 +60,15 @@ function createHarness(initialMode = 'normal') {
             const off = camera.position.clone().sub(target);
             off.applyAxisAngle(new THREE.Vector3(0, 1, 0), -az);
             camera.position.copy(target).add(off); this.calls.push('rotate');
-        }
+        },
+        setLookAt(px, py, pz, tx, ty, tz) { camera.position.set(px, py, pz); target.set(tx, ty, tz); this.calls.push('setLookAt'); },
+        zoomTo(z) { camera.zoom = z; this.calls.push('zoomTo'); }
     };
 
     let followed = null, mode = initialMode, simMs = Date.UTC(2026, 11, 10, 0, 0, 0);
     const hooksCalled = [];
     const controller = createController({
-        scene, camera, cameraControls, escala: 5,
+        scene, camera, cameraControls, escala: 5, positionStatus,
         follow: (o) => { followed = o; },
         followed: () => followed,
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
@@ -287,6 +289,50 @@ check('switching skins keeps the selected body, camera and simulation time', () 
     // The terminal keeps working in the other skin and still moves the same scene.
     h.run('goto Neptune');
     assert.equal(h.state().selected, 'Neptune');
+});
+
+check("'view' labels the phase with the data status of both positions", () => {
+    const statuses = {
+        Venus: { status: 'tabulated', notes: [] }, Earth: { status: 'tabulated', notes: [] },
+        Moon: { status: 'approximate', notes: ['Moon: outside data coverage, two-body extrapolation'] },
+        Mars: { status: 'unknown', notes: ['Mars: no ephemeris data'] },
+    };
+    const h = createHarness('normal', (name) => statuses[name] || { status: 'unknown', notes: [] });
+    assert.match(h.run('view Venus from Earth'), /% of the disk lit, from JPL Horizons positions \(interpolated tables\)\.$/);
+    assert.match(h.run('view Moon from Earth'), /% of the disk lit, APPROXIMATE, not validated: Moon: outside data coverage, two-body extrapolation\.$/);
+    assert.match(h.run('view Earth from Moon'), /APPROXIMATE, not validated: Moon: outside/);
+    assert.match(h.run('view Mars from Earth'), /from scene positions only, not validated: Mars: no ephemeris data\.$/);
+    statuses.Earth = { status: 'approximate', notes: ['Earth: outside data coverage, two-body extrapolation'] };
+    statuses.Moon = { status: 'approximate', notes: ['Moon: outside data coverage, two-body extrapolation', 'Earth: outside data coverage, two-body extrapolation'] };
+    assert.equal((h.run('view Moon from Earth').match(/Earth: outside/g) || []).length, 1, 'a shared link is listed once');
+});
+
+check("'view <object> from <object>' looks at the target from the observer's surface", () => {
+    const h = createHarness();
+    assert.equal(h.run('view Nowhere from Earth'), '\r\n Object not found.');
+    assert.equal(h.run('view Moon from Moon'), '\r\n Choose two different objects.');
+    // The Sun is the light source: the camera turns to it, and no phase (no NaN) is reported.
+    assert.equal(h.run('view Sun from Earth'), "\r\n Viewing Sun from Earth. It is at the Sun's center, the light source: no phase.");
+    assert.equal(h.state().selected, 'Sun');
+    assert.deepEqual(h.state().target, [0, 0, 0]);
+    // From the Sun, a body is seen fully lit.
+    assert.match(h.run('view Mars from Sun'), /Phase angle 0\.0 deg, 100\.0 % of the disk lit, /);
+    // Without a data-status source the value is labelled as unvalidated scene positions.
+    assert.match(h.run('view Venus from Earth'), /% of the disk lit, from scene positions only, not validated: no data status\.$/);
+    const out = h.run('view Moon from Earth');
+    const s = h.state();
+    const [mx, my, mz] = BODIES.Moon, [ex, ey, ez, er] = BODIES.Earth;
+    assert.equal(s.selected, 'Moon');
+    assert.deepEqual(s.target, [mx, my, mz]);
+    // Camera just above Earth's surface, on the Earth-Moon line.
+    const cam = new THREE.Vector3(...s.camera), earth = new THREE.Vector3(ex, ey, ez), moon = new THREE.Vector3(mx, my, mz);
+    assert.ok(Math.abs(cam.distanceTo(earth) - 1.05 * er) < 1e-9);
+    assert.ok(cam.clone().sub(earth).normalize().distanceTo(moon.clone().sub(earth).normalize()) < 1e-12);
+    assert.ok(s.zoom > 1);
+    // The reported phase angle is the Sun-Moon-Earth angle from the scene positions.
+    const toSun = new THREE.Vector3(0, 0, 0).sub(moon), toEarth = earth.clone().sub(moon);
+    const alpha = toSun.angleTo(toEarth) * 180 / Math.PI;
+    assert.match(out, new RegExp('^\\r\\n Viewing Moon from Earth\\. Phase angle ' + alpha.toFixed(1).replace('.', '\\.') + ' deg, '));
 });
 
 let failures = 0;
