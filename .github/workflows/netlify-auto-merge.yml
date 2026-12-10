@@ -6,7 +6,11 @@
 #   - not a draft (convert to draft to hold a PR for manual review);
 #   - every commit is authored and committed by Netlify's bot (any human or other-bot push → manual review);
 #   - it does not touch .github/ (workflows, including CI itself, stay human-reviewed);
-#   - CI passed on the PR's current head commit, which is exactly the commit merged.
+#   - CI passed on the PR's current head commit, which is exactly the commit merged;
+#   - a read-only Netlify Agent Runner review (REVIEW_AGENT/REVIEW_MODEL, a different model family
+#     from the implementing agent) of that commit ends with "VERDICT: APPROVE".
+# On "VERDICT: CHANGES REQUESTED" the review is posted on the PR, the PR gets the changes-requested
+# label and its issue is marked agent-stalled, so the sequencer moves on and the maintainer decides.
 # All other PRs, and everything targeting master, follow the normal review flow.
 #
 # workflow_run runs this file from the default branch (master); keep develop's copy identical.
@@ -22,6 +26,10 @@ permissions: {}
 
 env:
   COMMIT_LOGIN: netlify-bot
+  SITE_ID: 5f48f41b-2e10-460d-ba4c-7ba8c78695a6
+  REVIEW_AGENT: codex
+  REVIEW_MODEL: gpt-5.5
+  REVIEW_EFFORT: high
 
 jobs:
   merge:
@@ -30,13 +38,16 @@ jobs:
       github.event.workflow_run.conclusion == 'success' &&
       github.event.workflow_run.head_repository.full_name == github.repository
     runs-on: ubuntu-latest
+    timeout-minutes: 100
     permissions:
       contents: write
       pull-requests: write
+      issues: write
       actions: write
     steps:
       - env:
           GH_TOKEN: ${{ github.token }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
           SHA: ${{ github.event.workflow_run.head_sha }}
           BRANCH: ${{ github.event.workflow_run.head_branch }}
         run: |
@@ -56,6 +67,44 @@ jobs:
           if [ -n "$bad" ]; then echo "::notice::PR #$pr has commits not from Netlify's bot ($bad): manual review."; exit 0; fi
           prot=$(gh api --paginate "repos/$GITHUB_REPOSITORY/pulls/$pr/files" --jq '.[] | select(.filename | startswith(".github/")) | .filename')
           if [ -n "$prot" ]; then echo "::notice::PR #$pr changes protected files ($prot): manual review."; exit 0; fi
+          # Agent review of this exact commit, on Netlify (read-only "ask" run on the PR branch).
+          marker="<!-- agent-review $SHA -->"
+          if gh api --paginate "repos/$GITHUB_REPOSITORY/issues/$pr/comments" --jq '.[].body' | grep -qF "$marker"; then
+            echo "Commit $SHA was already reviewed; not merging again without a new commit."; exit 0; fi
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then echo "::error::NETLIFY_AUTH_TOKEN missing; cannot review."; exit 1; fi
+          pr_body=$(jq -r '.body // ""' <<<"$info"); issue=$(grep -oE '[Cc]loses #[0-9]+' <<<"$pr_body" | head -n1 | grep -oE '[0-9]+' || true)
+          prompt="You are the code reviewer for pull request #$pr in $GITHUB_REPOSITORY (branch $BRANCH into develop). You are on that branch at commit $SHA.
+          Read AGENTS.md, PROJECT.md, SOLAR-SYSTEM-MODEL.md and, if present, docs/model-audit.md. Then review the PR's changes (git diff against develop, or the GitHub tools for PR #$pr)${issue:+ and the issue it closes, #$issue}.
+          Review for: correctness bugs, scientific accuracy (sources, frames, units, time scales, interpolation, coverage), violations of the project rules, regressions in existing behaviour (terminal commands, Gallery, URLs), and whether the change does what the issue asks.
+          Fetch reference values if you need to check numbers; never rely on recalled values. Do not change files.
+          Report only substantive findings, most severe first, each with file:line, the problem and a concrete failure. No style nits.
+          End with exactly one line: VERDICT: APPROVE or VERDICT: CHANGES REQUESTED."
+          api=https://api.netlify.com/api/v1; auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          payload=$(jq -n --arg p "$prompt" --arg b "$BRANCH" --arg a "$REVIEW_AGENT" --arg m "$REVIEW_MODEL" --arg e "$REVIEW_EFFORT" \
+            '{prompt:$p, branch:$b, agent:$a, model:$m, effort:$e, mode:"ask"}')
+          run=$(curl -fsS -X POST -H "$auth" -H 'Content-Type: application/json' -d "$payload" "$api/agent_runners?site_id=$SITE_ID" | jq -r .id)
+          echo "Review run $run"
+          state=running
+          for _ in $(seq 1 160); do
+            sleep 30
+            state=$(curl -fsS -H "$auth" "$api/agent_runners/$run" | jq -r .state) || continue
+            case "$state" in new|running) ;; *) break ;; esac
+          done
+          result=$(curl -fsS -H "$auth" "$api/agent_runners/$run/sessions" | jq -r '.[0].result // ""')
+          verdict=$(tr -d '\r' <<<"$result" | grep -oE 'VERDICT: (APPROVE|CHANGES REQUESTED)' | tail -n1 || true)
+          printf '%s\n\n%s\n\n%s\n' "$marker" "**Agent review** ($REVIEW_AGENT $REVIEW_MODEL, effort $REVIEW_EFFORT; Netlify run \`$run\`, state \`$state\`) of $SHA:" "${result:-_(no review text returned)_}" > review.md
+          gh pr comment "$pr" --repo "$GITHUB_REPOSITORY" --body-file review.md >/dev/null
+          if [ "$verdict" != "VERDICT: APPROVE" ]; then
+            gh label create changes-requested --repo "$GITHUB_REPOSITORY" -c E99695 -d "Agent review requested changes" 2>/dev/null || true
+            gh pr edit "$pr" --repo "$GITHUB_REPOSITORY" --add-label changes-requested >/dev/null
+            if [ -n "$issue" ]; then
+              gh issue edit "$issue" --repo "$GITHUB_REPOSITORY" --remove-label agent-running --add-label agent-stalled >/dev/null || true
+              gh issue comment "$issue" --repo "$GITHUB_REPOSITORY" -b "Agent review of #$pr did not approve (${verdict:-no verdict}). Marked \`agent-stalled\`; the maintainer decides how to continue." >/dev/null || true
+              gh workflow run backlog-sequencer.yml --repo "$GITHUB_REPOSITORY" --ref "${{ github.event.repository.default_branch }}" || true
+            fi
+            echo "Not merging PR #$pr: ${verdict:-no verdict}."; exit 0
+          fi
+
           gh pr merge "$pr" --repo "$GITHUB_REPOSITORY" --squash --match-head-commit "$SHA"
           echo "Merged PR #$pr at $SHA."
           # Move the backlog on (events from GITHUB_TOKEN don't trigger workflows; dispatch does).
