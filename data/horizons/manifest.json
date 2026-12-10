@@ -1,0 +1,96 @@
+{
+  "dataset": "Astra Solaris Horizons ephemerides",
+  "generator": "node scripts/fetch-horizons.mjs",
+  "retrieved": "2026-12-10T00:16:42.519Z",
+  "coverage": {
+    "startJdTdb": 2451544.5,
+    "stopJdTdb": 2462867.5,
+    "start": "2000-01-01",
+    "stop": "2031-01-01",
+    "timeScale": "TDB"
+  },
+  "frame": "Ecliptic of J2000.0",
+  "units": {
+    "position": "au",
+    "velocity": "au/d",
+    "time": "Julian Date (TDB)"
+  },
+  "sceneFrame": "scene X = -X_ecl, scene Y = Z_ecl, scene Z = Y_ecl (proper rotation; Y is ecliptic north)",
+  "tabulated": [
+    {
+      "name": "Mercury",
+      "file": "mercury.json",
+      "center": "500@10",
+      "step": 1
+    },
+    {
+      "name": "Venus",
+      "file": "venus.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Earth",
+      "file": "earth.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Moon",
+      "file": "moon.json",
+      "center": "500@399",
+      "step": 2
+    },
+    {
+      "name": "Mars",
+      "file": "mars.json",
+      "center": "500@10",
+      "step": 8
+    },
+    {
+      "name": "Jupiter",
+      "file": "jupiter.json",
+      "center": "500@10",
+      "step": 30
+    },
+    {
+      "name": "Saturn",
+      "file": "saturn.json",
+      "center": "500@10",
+      "step": 40
+    },
+    {
+      "name": "Uranus",
+      "file": "uranus.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Neptune",
+      "file": "neptune.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Ceres",
+      "file": "ceres.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Vesta",
+      "file": "vesta.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Pluto",
+      "file": "pluto.json",
+      "center": "500@10",
+      "step": 60
+    }
+  ],
+  "moons": "moons.json",
+  "timeScaleFile": "time-scale.json",
+  "provenance": "PROVENANCE.md"
+}

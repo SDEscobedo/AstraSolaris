@@ -1,0 +1,128 @@
+{
+  "source": "NAIF generic leapseconds kernel",
+  "url": "https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls",
+  "retrieved": "2026-12-10T00:16:42.519Z",
+  "ttMinusTai": 32.184,
+  "tdbMinusTt": {
+    "K": 0.001657,
+    "EB": 0.01671,
+    "M0": 6.239996,
+    "M1": 1.99096871e-7,
+    "formula": "TDB - TT = K sin(E), E = M + EB sin(M), M = M0 + M1 t, t = seconds past J2000 TDB (SPICE DELTET)"
+  },
+  "leapSeconds": [
+    {
+      "utc": "1972-01-01T00:00:00Z",
+      "taiMinusUtc": 10
+    },
+    {
+      "utc": "1972-07-01T00:00:00Z",
+      "taiMinusUtc": 11
+    },
+    {
+      "utc": "1973-01-01T00:00:00Z",
+      "taiMinusUtc": 12
+    },
+    {
+      "utc": "1974-01-01T00:00:00Z",
+      "taiMinusUtc": 13
+    },
+    {
+      "utc": "1975-01-01T00:00:00Z",
+      "taiMinusUtc": 14
+    },
+    {
+      "utc": "1976-01-01T00:00:00Z",
+      "taiMinusUtc": 15
+    },
+    {
+      "utc": "1977-01-01T00:00:00Z",
+      "taiMinusUtc": 16
+    },
+    {
+      "utc": "1978-01-01T00:00:00Z",
+      "taiMinusUtc": 17
+    },
+    {
+      "utc": "1979-01-01T00:00:00Z",
+      "taiMinusUtc": 18
+    },
+    {
+      "utc": "1980-01-01T00:00:00Z",
+      "taiMinusUtc": 19
+    },
+    {
+      "utc": "1981-07-01T00:00:00Z",
+      "taiMinusUtc": 20
+    },
+    {
+      "utc": "1982-07-01T00:00:00Z",
+      "taiMinusUtc": 21
+    },
+    {
+      "utc": "1983-07-01T00:00:00Z",
+      "taiMinusUtc": 22
+    },
+    {
+      "utc": "1985-07-01T00:00:00Z",
+      "taiMinusUtc": 23
+    },
+    {
+      "utc": "1988-01-01T00:00:00Z",
+      "taiMinusUtc": 24
+    },
+    {
+      "utc": "1990-01-01T00:00:00Z",
+      "taiMinusUtc": 25
+    },
+    {
+      "utc": "1991-01-01T00:00:00Z",
+      "taiMinusUtc": 26
+    },
+    {
+      "utc": "1992-07-01T00:00:00Z",
+      "taiMinusUtc": 27
+    },
+    {
+      "utc": "1993-07-01T00:00:00Z",
+      "taiMinusUtc": 28
+    },
+    {
+      "utc": "1994-07-01T00:00:00Z",
+      "taiMinusUtc": 29
+    },
+    {
+      "utc": "1996-01-01T00:00:00Z",
+      "taiMinusUtc": 30
+    },
+    {
+      "utc": "1997-07-01T00:00:00Z",
+      "taiMinusUtc": 31
+    },
+    {
+      "utc": "1999-01-01T00:00:00Z",
+      "taiMinusUtc": 32
+    },
+    {
+      "utc": "2006-01-01T00:00:00Z",
+      "taiMinusUtc": 33
+    },
+    {
+      "utc": "2009-01-01T00:00:00Z",
+      "taiMinusUtc": 34
+    },
+    {
+      "utc": "2012-07-01T00:00:00Z",
+      "taiMinusUtc": 35
+    },
+    {
+      "utc": "2015-07-01T00:00:00Z",
+      "taiMinusUtc": 36
+    },
+    {
+      "utc": "2017-01-01T00:00:00Z",
+      "taiMinusUtc": 37
+    }
+  ],
+  "note": "UTC instants are converted to TDB as UTC + (TAI-UTC) + (TT-TAI) + (TDB-TT). Leap seconds after the kernel was published are not known; future dates assume the last TAI-UTC value."
+}

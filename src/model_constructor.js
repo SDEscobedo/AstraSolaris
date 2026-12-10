@@ -2,49 +2,37 @@
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { loadEphemerides, toScene, orbitPolyline } from './ephemeris.mjs';
 
 
 const GRADTORAD = Math.PI/180;
 const MILISECARC = Math.PI * 2 / (24*60*60*1000);
 const axisY = new THREE.Vector3(0,1,0);
-const axisX = new THREE.Vector3(1,0,0);
 //const axisZ = new THREE.Vector3(0,0,1);
 const origin = new THREE.Vector3(0,0,0);
 
- var tm = new Date();
- var JulianDateIndex;
-
-
- const root = "https://raw.githubusercontent.com/SDEscobedo/AstraSolaris/master/ephemeris"
-
- //planetary ephemerids
- var url = [];
- url[0] = root + "/sun_2000-2024.csv";
- url[1] = root + "/mercury_2000-2024.csv";
- url[2] = root + "/venus_2000-2024.csv";
- url[3] = root + "/earth_2000-2024.csv";
- url[9] = root + "/moon_2000-2024.csv";
- url[4] = root + "/mars_2000-2024.csv";
- url[5] = root + "/jupiter_2000-2024.csv";
- url[6] = root + "/saturn_2000-2024.csv";
- url[7] = root + "/uranus_2000-2024.csv";
- url[8] = root + "/neptune_2000-20024.csv";
- url[20] = root + "/halley_2000-2024.csv";
-
- //ephemerids data for osculatory orbit
- 
- url[10] = root + "/mercury_oscul_200-2024.csv";
- url[11] = root + "/venus_oscul_2000-2024.csv";
- url[12] = root + "/earth_oscul_2000-2024.csv";
- url[19] = root + "/moon_oscul_2000-2024.csv";
- url[13] = root + "/mars_oscul_2000-2024.csv";
- url[14] = root + "/jupiter_oscul_2000-2024.csv";
- url[15] = root + "/saturn_oscul_2000-2024.csv";
- url[16] = root + "/uranus_oscul_2000-2024.csv";
- url[17] = root + "/neptune_oscul_2000-2024.csv";
- url[18] = root + "/halley_oscul_2000-2024.csv";
+ // Body positions come from JPL Horizons data in data/horizons/ (see PROVENANCE.md there and
+ // src/ephemeris.mjs). The tables in data/*_run.csv supply sizes, obliquity and appearance;
+ // their orbital-element columns are no longer used for placement.
+ const EPHEMERIS_BASE = "./../data/horizons/";
+ var EPH = null;            // loaded ephemerides (see LoadEphemerides)
+ var SceneUA = 1;           // scene units per au, set by CreatePlanets
+ const dynamicBodies = [];  // bodies positioned from the ephemerides each frame
 
  load_papa_parse();
+
+ /** Load the Horizons ephemerides; resolves to the object returned by loadEphemerides(). */
+ export function LoadEphemerides(base = EPHEMERIS_BASE){
+    return loadEphemerides(function (file) {
+        return fetch(base + file).then(function (res) {
+            if (!res.ok) throw new Error(file + ": HTTP " + res.status);
+            return res.json();
+        });
+    }).then(function (eph) {
+        EPH = eph;
+        return eph;
+    });
+ }
 
 
 
@@ -163,6 +151,7 @@ export function AddStars(UA, scene){
 
  export function CreatePlanets(EarthScale,UA,scene, urlPlanets = "./../data/planets_run.csv", OrbitColor = 0x4E4E4E){
 
+    SceneUA = UA;
     const urlMoons = "./../data/moons_run.csv";
     
     Papa.parse(urlMoons, {
@@ -192,11 +181,7 @@ export function AddStars(UA, scene){
                 const EcRadius = Number(results.data[i]["Relative_Ecuatorial_Radius"]); //Radius
 
                 if (EcRadius > 0){
-                const EC = Number(results.data[i]["Eccentricity"]); //Eccentricity
-                const IN = Number(results.data[i]["Inclination"]) * GRADTORAD; //Inclination
-                const OM = Number(results.data[i]["L_ascending_node"]) * GRADTORAD; //Longitud of ascending node
-                const W = Number(results.data[i]["Argument_of_periapsis"]) * GRADTORAD; //Argument of periapsis
-                const A = Number(results.data[i]["Orbit_semimajor_axis_[UA]"]); //Semi-major axis
+                // Position and orbit come from the Horizons ephemerides (UpdateBodyPositions).
                 const OB = Number(results.data[i]["Obliquity"]) * GRADTORAD; //Obliquity
     
                 const NAM = results.data[i]["Name"]; //Name
@@ -222,10 +207,10 @@ export function AddStars(UA, scene){
                         var planet;
                         if(NAM != "Earth"){ 
                             PlanetMaterial = new THREE.MeshStandardMaterial( {map: texture} );
-                            planet = CreatePlanet( EC, IN, OM, W, A * UA, OB, 0,
+                            planet = CreatePlanet( OB,
                                 EcRadius * EarthScale,
                                 EarthScale, UA, NAM, OrbitColor,
-                                0.75, PlanetMaterial, MoonsData,
+                                PlanetMaterial, MoonsData,
                                 false);
                         }
                         else{
@@ -236,10 +221,10 @@ export function AddStars(UA, scene){
                                 normalScale: new THREE.Vector2(0.05,0),
                                 roughnessMap:textureSpecular,
                                 roughness:0.75});
-                                planet = CreatePlanet( EC, IN, OM, W, A * UA, OB, 0,
+                                planet = CreatePlanet( OB,
                                 EcRadius * EarthScale,
                                 EarthScale, UA, NAM, 
-                                OrbitColor, 0.5, PlanetMaterial, 
+                                OrbitColor, PlanetMaterial, 
                                 MoonsData, Modelurl, ModelScale, 
                                 true, AtmosMaterial);
                         }
@@ -254,10 +239,10 @@ export function AddStars(UA, scene){
                 }
                 else{
                     PlanetMaterial = new THREE.MeshStandardMaterial( {color: 0x4E4E4E} );
-                    const planet = CreatePlanet( EC, IN, OM, W, A * UA, OB, 0,
+                    const planet = CreatePlanet( OB,
                         EcRadius * EarthScale,
                         EarthScale, UA, NAM, OrbitColor,
-                        0.5, PlanetMaterial, MoonsData,
+                        PlanetMaterial, MoonsData,
                         Modelurl, ModelScale,
                         false);
                         scene.add(planet);
@@ -292,11 +277,7 @@ export function AddStars(UA, scene){
         
         if ( MoonsData[i]["Moon of"]  + " system" == planet.name && EcRadius > 0){
             
-            const EC = Number(MoonsData[i]["Eccentricity"]); //Eccentricity
-            const IN = Number(MoonsData[i]["Inclination"]) * GRADTORAD; //Inclination
-            const OM = Number(MoonsData[i]["L_ascending_node"]) * GRADTORAD; //Longitud of ascending node
-            const W = Number(MoonsData[i]["Argument_of_periapsis"]) * GRADTORAD; //Argument of periapsis
-            const A = Number(MoonsData[i]["Orbit_semimajor_axis_[UA]"]) * UA; //Semi-major axis
+            // Position and orbit come from the Horizons ephemerides (UpdateBodyPositions).
             const OB = Number(MoonsData[i]["Obliquity"]) * GRADTORAD; //Obliquity
             const RefPL = MoonsData[i]["Plane_of_reference"]; //Plane of reference
             const NAM = MoonsData[i]["Name"]; //Name
@@ -310,10 +291,10 @@ export function AddStars(UA, scene){
             const Modelurl = MoonsData[i]["Model"]; //Model .glb
             const ModelScale = Number(MoonsData[i]["ModelScale"]); //Model scale factor
         
-            var ParentObliquity;
-            
-            if (RefPL != "ecliptic") ParentObliquity = planet.UserData.Obliquity;
-            else ParentObliquity = 0;
+            // Moons with an "ecliptic" reference are tabulated relative to the parent's center in
+            // the ecliptic frame (the Moon). The others use elements relative to the parent's body
+            // equator, so they are placed in a frame tilted like the parent's displayed spin axis.
+            const container = (RefPL != "ecliptic") ? EquatorFrameOf(planet) : planet;
             
             
             if (TextureUrl != ""){
@@ -354,17 +335,17 @@ export function AddStars(UA, scene){
                                 bumpTexture.needsUpdate = true;
                                 MoonMaterial.bumpMap =  bumpTexture;
                                 MoonMaterial.bumpScale = bumpScale;
-                                planet.add(CreatePlanet( EC, IN, OM, W, A, OB, ParentObliquity,
+                                container.add(CreatePlanet( OB,
                                     EcRadius * EarthScale,
-                                    EarthScale, UA, NAM, OrbitColor, 0.7, MoonMaterial,
+                                    EarthScale, UA, NAM, OrbitColor, MoonMaterial,
                                     undefined, Modelurl, ModelScale,
                                     false));
                             });
                         
                         } else {
-                            planet.add(CreatePlanet( EC, IN, OM, W, A, OB, ParentObliquity,
+                            container.add(CreatePlanet( OB,
                                 EcRadius * EarthScale,
-                                EarthScale, UA, NAM, OrbitColor, 0.7, MoonMaterial,
+                                EarthScale, UA, NAM, OrbitColor, MoonMaterial,
                                 undefined, Modelurl, ModelScale,
                                 false));
     
@@ -389,8 +370,8 @@ export function AddStars(UA, scene){
             else{
                 const MoonMaterialColor = new THREE.MeshStandardMaterial( {color: 0xA88052} );
                 
-                planet.add(CreatePlanet( EC, IN, OM, W, A, OB, ParentObliquity, EcRadius * EarthScale,
-                     EarthScale, UA, NAM, OrbitColor, 0.7, MoonMaterialColor,
+                container.add(CreatePlanet( OB, EcRadius * EarthScale,
+                     EarthScale, UA, NAM, OrbitColor, MoonMaterialColor,
                     undefined, Modelurl, ModelScale,
                     false));
                 console.log("Crating " + NAM);
@@ -593,88 +574,50 @@ oscul2.position.y  = Z;
 return oscul2;
 }
 
-function CreatePlanet(EC,IN,OM,W,A,OB,ParentOB,Radius,EarthScale,UA,Name,OrbitColor,t,PlanetMaterial, MoonsData, Modelurl, ModelScale, Atmosphere, AtmosMaterial = undefined){
+/**
+ * Parent-attached frame for moons whose orbits are given relative to the parent's body equator.
+ * It is tilted like the parent's displayed spin axis (body.rotation.x = Obliquity below).
+ */
+function EquatorFrameOf(planetSystem){
+    const name = planetSystem.name.replace(/ system$/, "") + " equator frame";
+    let frame = planetSystem.getObjectByName(name);
+    if (frame == undefined){
+        frame = new THREE.Group();
+        frame.name = name;
+        frame.rotation.x = planetSystem.UserData.Obliquity > 0 ? planetSystem.UserData.Obliquity : 0;
+        planetSystem.add(frame);
+    }
+    return frame;
+}
+
+function CreatePlanet(OB,Radius,EarthScale,UA,Name,OrbitColor,PlanetMaterial, MoonsData, Modelurl, ModelScale, Atmosphere, AtmosMaterial = undefined){
 //Planet (moon, object)
 const Planet = new THREE.Group();
- //osculator orbit
  const parameters = {
-    Eccentricity: EC,
-    Inclination : IN,
-    SemiMajorAxis: A,
     Radius : Radius,
     Obliquity : OB
  }
  Planet.UserData = parameters;
 
- const B = A * Math.sqrt( 1 - Math.pow( EC , 2 ) );
- const f = A * -EC;
-
-    const Orbit_Line = new THREE.EllipseCurve(
-        f,  0,            // ax, aY
-        A, B, // xRadius (semieje menor), yRadius (semieje mayor)
-        0,  2 * Math.PI,  // aStartAngle, aEndAngle
-        false,            // aClockwise
-        0                 // aRotation
-    );
-
-  var np;
-  if(A < 30) np = 5000;
-  else if(A < 60) np = 10000;
-  else np = 20000;
-
-  var points = Orbit_Line.getPoints( np );
-  var geometryOrbit = new THREE.BufferGeometry().setFromPoints( points );
-  
+  // Orbit line: osculating two-body ellipse from the ephemeris state, filled in by
+  // UpdateBodyPositions. Its vertices are in the parent's frame (heliocentric for planets).
+  var geometryOrbit = new THREE.BufferGeometry();
   var materialOrbit = new THREE.LineBasicMaterial( { color : OrbitColor } );
-  
-  // Create the final object to add to the scene
   var oscul = new THREE.Line( geometryOrbit, materialOrbit );
   oscul.name = "OrbitOf" + Name;
+  oscul.frustumCulled = false;
 
-  //Vectors of orbital parameters
-  const zeroPoint = Orbit_Line.getPoint(0)
-  const p = new THREE.Vector3(zeroPoint.x,zeroPoint.y,zeroPoint.z);
-  const dis = p.distanceTo(origin);
-  p.normalize();
-  const periapsisVector = new THREE.ArrowHelper(p,origin,dis,0xffff);
+  //Vectors of orbital parameters (directions and lengths set by UpdateBodyPositions)
+  const periapsisVector = new THREE.ArrowHelper(new THREE.Vector3(1,0,0),origin,1,0xffff);
   periapsisVector.name = Name + " orbit periapsis";
   periapsisVector.visible = false;
   oscul.add(periapsisVector);
 
   //NodeLines
-  const nodes = new THREE.Vector3( Math.sin(OM),Math.cos(OM),0);
-  nodes.normalize();
-  const nodesVector = new THREE.ArrowHelper(nodes,origin,A,0xBfff);
+  const nodesVector = new THREE.ArrowHelper(new THREE.Vector3(1,0,0),origin,1,0xBfff);
   nodesVector.name = Name + " orbit line of nodes";
   nodesVector.visible = false;
   oscul.add(nodesVector);
-    
-   /* //orbit interior
-    var path = new THREE.Shape();
-    path.absellipse(f,0,A,B,0, Math.PI*2, false,0);
-    var Intgeometry = new THREE.ShapeBufferGeometry( path );
-    var Intmaterial = new THREE.MeshBasicMaterial( { color: 0x59d1c1} );
-    var ellipse = new THREE.Mesh( Intgeometry, Intmaterial );
-    ellipse.visible = false;
-    ellipse.name = Name + " orbit plane";
-   // oscul.add(ellipse);*/
-
-    //orbit day plane
-    const OrbitPlane =  new THREE.Plane( new THREE.Vector3( 0, 1, 0 ), 0 );
-    const helper = new THREE.PlaneHelper( OrbitPlane, 10*Radius, 0xffff00 );
-    helper.name = Name + " day plane";
-    helper.visible = false;
-   // oscul.add(helper);
-    helper.updateMatrixWorld();
-    //grid helper
-    
-    /*const gridHelper = new THREE.GridHelper( 100*Radius, 100);
-    gridHelper.name = Name + " orbit grid";
-    gridHelper.rotation.x = 90 * GRADTORAD;
-    gridHelper.visible = false;
-    //oscul.add( gridHelper );*/
-        
- 
 
 if (Modelurl != ""){
     //load Model
@@ -746,12 +689,6 @@ else{
 }
 
 
-  const r = Orbit_Line.getPoint(t);
-  Planet.position.set(r.x,r.y,r.z);
-  //gridHelper.position.set(r.x,r.y,r.z);
-  helper.position.set(r.x,r.y,r.z);
-  Planet.rotation.x = 90 * GRADTORAD;
-  
   Planet.name = Name + " system";
 
 
@@ -762,33 +699,83 @@ else{
   Group.add(Planet);
   Group.add(oscul);
 
-  
-  //rotate group
-  Group.rotation.x = -90 * GRADTORAD;
-  Group.rotation.y = 0;
-  Group.rotation.z = 90 * GRADTORAD;
-  Group.rotateOnWorldAxis(axisY, OM); //longitude of ascending node
-  Group.rotation.z += W; //Argument of periapsis
-
-  const dirNodes = new THREE.Vector3(Math.sin(OM),0,Math.cos(OM));
-  dirNodes.normalize();
-  Group.rotateOnWorldAxis(dirNodes, IN); //Inclination
-  Group.rotateOnWorldAxis(axisX, ParentOB); //Correction for Laplace Plane
-  
-
-
-  //if (lineOfNodes) lineOfNodes.setDirection(dirNodes);                                
-  //lineOfNodes.setLength(1);
-
   Group.name = "System" + Planet.name
-
+  // Hidden until UpdateBodyPositions places it from the ephemeris; stays hidden if no data.
+  Group.visible = false;
+  dynamicBodies.push({ name: Name, group: Group, system: Planet, orbit: oscul,
+      periapsis: periapsisVector, nodes: nodesVector, orbitJd: null });
 
 return Group;       
 }
 
-export function SolarSystemUpdate(scene, camera){
-    // Rotate cube (Change values to change speed)
-    var tm =  Date.now();    
+const _dir = new THREE.Vector3();
+
+/** Write the osculating ellipse `el` (au, frame of the ephemeris) into a body's orbit line. */
+function SetOrbitLine(item, el, segments){
+    const pts = orbitPolyline(el, segments, el.E || 0);
+    const geometry = item.orbit.geometry;
+    // Reuse the existing GPU buffer when the vertex count is unchanged.
+    let attr = geometry.getAttribute('position');
+    const reuse = attr !== undefined && attr.array.length === pts.length;
+    const arr = reuse ? attr.array : new Float32Array(pts.length);
+    for (let k = 0; k < pts.length; k += 3){
+        const v = toScene([pts[k], pts[k + 1], pts[k + 2]]);
+        arr[k] = v[0] * SceneUA; arr[k + 1] = v[1] * SceneUA; arr[k + 2] = v[2] * SceneUA;
+    }
+    if (reuse) attr.needsUpdate = true;
+    else geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geometry.computeBoundingSphere();
+    const P = toScene(el.P);
+    item.periapsis.setDirection(_dir.set(P[0], P[1], P[2]).normalize());
+    item.periapsis.setLength(el.a * (1 - el.e) * SceneUA);
+    const N = toScene(el.node);
+    item.nodes.setDirection(_dir.set(N[0], N[1], N[2]).normalize());
+    item.nodes.setLength(el.a * SceneUA);
+}
+
+/**
+ * Place every body at the simulation instant jdTdb (Julian Date, TDB) from the ephemerides.
+ * Positions are evaluated in au and scaled to scene units only here. Planets, Ceres, Vesta and
+ * Pluto are heliocentric (the Sun is at the scene origin); moons are relative to their parent.
+ * Returns a summary of the sampling modes used, for labelling in the interface.
+ */
+export function UpdateBodyPositions(jdTdb){
+    const summary = { loaded: EPH != null, tabulated: [], extrapolated: [], approximate: [], missing: [] };
+    if (EPH == null) return summary;
+    for (const item of dynamicBodies){
+        const eph = EPH.bodies[item.name];
+        if (eph == undefined){
+            item.group.visible = false;
+            summary.missing.push(item.name);
+            continue;
+        }
+        const st = eph.stateAt(jdTdb);
+        const p = toScene(st.r);
+        item.system.position.set(p[0] * SceneUA, p[1] * SceneUA, p[2] * SceneUA);
+        summary[st.mode].push(item.name);
+
+        // Refresh the orbit line when the osculating ellipse may have changed visibly:
+        // after 1 % of an orbital period (at most a day), or after a jump in time.
+        const fixedEllipse = st.mode === 'approximate';
+        if (item.orbitJd === null || (!fixedEllipse && Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh)
+            || (item.orbitMode !== st.mode)){
+            const el = eph.elementsAt(jdTdb);
+            item.orbitRefresh = Math.min(1, (2 * Math.PI / el.n) / 100);
+            const heliocentric = eph.data.center && eph.data.center.command === '500@10';
+            SetOrbitLine(item, el, heliocentric ? 4096 : 1024);
+            item.orbitJd = jdTdb;
+            item.orbitMode = st.mode;
+        }
+        item.group.visible = true;
+    }
+    return summary;
+}
+
+export function SolarSystemUpdate(scene, camera, sim){
+    // Rotations use the simulation clock (UTC milliseconds). Spin periods and offsets are
+    // unchanged display values, not a sourced rotation model.
+    var tm =  sim ? sim.ms : Date.now();
+    var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb) : null;
     scene.getObjectByName("Sun").rotation.y += 0.0005;
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
     
@@ -817,7 +804,7 @@ export function SolarSystemUpdate(scene, camera){
         moon.rotation.y = 90 * GRADTORAD;
 
     }
-
+    return summary;
 }
 
 function load_papa_parse()
