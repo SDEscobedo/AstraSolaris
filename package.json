@@ -10,7 +10,7 @@
   "scripts": {
     "build": "rollup -c \"rollup_config.js\"",
     "start": "serve",
-    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-mode.mjs",
+    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs",
     "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation"
   },
   "author": "Salvador D. Escobedo",

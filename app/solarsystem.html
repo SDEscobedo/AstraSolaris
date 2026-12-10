@@ -200,7 +200,7 @@
   </details>
 </div>
 
-<div id="disp" class="display">
+<div id="disp" class="display" role="region" aria-label="Command terminal">
   <div style="display:flex; flex-direction: row;">
     <div style="width: 50%; text-align: left;">Terminal de comandos</div> <div style=" width : 50%;"><a href="astra_commands_reference.html" target="_blank" style="color: lightgray;text-align: right;" >Ayuda</a></div> 
   </div>
@@ -211,71 +211,19 @@
 	const app = new ASTRA.App();
 	app.init();
 
+	// Command terminal. Commands run in the page, on the same scene state as the buttons above
+	// (app.CommandExecute); there is no server connection. It is present in both skins.
 	var term = new Terminal({
     cursorBlink: "block",
     rows: 8, 
     cols: 45
   });
-
-   const ws = new WebSocket("ws://localhost:3000", "echo-protocol");
-  var curr_line = "";
-  var entries = [];
   term.open( document.getElementById('disp'));
-  //fitAddon.fit();
-  term.write("Macrocosmos 2021: Astra 1.0\r\n");
-  term.write("command *> ");
-  
+  const session = ASTRA.createTerminalSession(term, function (command) { return app.CommandExecute(command); });
+  session.start();
 
-  term.prompt = () => {
-    if (curr_line) {
-    let data = { method: "command", command: curr_line };
-    ws.send(JSON.stringify(data));
-    }
-  };
-  term.prompt();
-  
-
-  // Receive data from socket
-  ws.onmessage = msg => {
-    term.write("\r\n" + JSON.parse(msg.data).data);
-    curr_line = "";
-  };
-
-  term.on("key", function(key, ev) {
-    //Enter
-    if (ev.keyCode === 13) {
-    if (curr_line) {
-      entries.push(curr_line);
-
-      //creo que aquí es lo bueno*******************************
-
-      term.write(app.CommandExecute(curr_line));
-				  curr_line = "";
-				  term.write("\r\n*> ");
-	  
-				  //:)********************************************************
-      //term.write("\r\n > ");
-
-      term.prompt();
-    }
-
-    } else if (ev.keyCode === 8) {
-    // Backspace
-    if (curr_line) {
-      curr_line = curr_line.slice(0, curr_line.length - 1);
-      term.write("\b \b");
-    }
-    } else {
-    curr_line += key;
-    term.write(key);
-    }
-  });
-
-  // paste value
-  term.on("paste", function(data) {
-    curr_line += data;
-    term.write(data);
-  });
+  term.on("key", function(key, ev) { session.key(key, ev.keyCode); });
+  term.on("paste", function(data) { session.paste(data); });
 
 </script>
 
