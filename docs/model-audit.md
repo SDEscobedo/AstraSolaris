@@ -83,6 +83,8 @@ The table inventories dispatcher branches, not browser-tested success guarantees
 
 ### Localhost WebSocket
 
+> **Resolved (issue #27).** The WebSocket was removed. Commands run in the page through `src/commands.mjs`, which the on-screen buttons share; `node scripts/verify-commands.mjs` checks both routes. The text below describes the code before that change.
+
 The page unconditionally creates `new WebSocket("ws://localhost:3000", "echo-protocol")`. Its `term.prompt` can send JSON `{method:"command", command:curr_line}`; incoming messages are parsed as JSON and their `.data` written to the terminal ([app/solarsystem.html:90–112](../app/solarsystem.html#L90)). In the normal Enter path, however, `curr_line` is cleared **before** `term.prompt()` runs, so it sends nothing; local scene execution has already happened ([same file:114–129](../app/solarsystem.html#L114)). Socket replies only print text and clear input; they never reach `CommandExecute`.
 
 `localhost` means the visitor's own computer, not Netlify. The repository supplies no matching WebSocket server, startup script, connection/error handling, or ready-state check ([package.json:11–14](../package.json#L11), socket code above). An absent local server fails the connection; HTTPS hosting may also block insecure `ws://` as mixed content. Browser behavior was not exercised in this documentation-only audit. A local WebSocket service is not required by the direct command-dispatch path.

@@ -4,6 +4,9 @@ import * as MC from './model_constructor.js';
 import {PostProcessing, UpdatePostProcessingEffect, CloseGui} from './effects.js';
 import * as GE from './geometry_editor.js';
 import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from './mode.mjs';
+import { parseUtc } from './utc.mjs';
+import { createController } from './commands.mjs';
+import { createTerminalSession } from './terminal.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -33,16 +36,6 @@ function setSimHeld(held){
 function setSimTime(ms){
     sim.baseMs = ms;
     sim.basePerf = performance.now();
-}
-
-/** Parse an ISO-like UTC date ("2035-01-01", "2035-01-01T12:00", "...Z"); NaN if invalid. */
-function parseUtc(text){
-    const t = String(text).trim();
-    if (!/^[+-]?\d{4,6}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?Z?$/.test(t)) return NaN;
-    let iso = t.replace(' ', 'T');
-    if (iso.length <= 10 || /^[+-]\d{6}-\d{2}-\d{2}$/.test(iso)) iso += 'T00:00:00';
-    if (!iso.endsWith('Z')) iso += 'Z';
-    return Date.parse(iso);
 }
 
 /** Date and time to the millisecond with a time-scale label, e.g. "2030-01-01 00:00:00.000 TDB". */
@@ -85,7 +78,7 @@ function updateFollow(){
     followLast.copy(_fv);
 }
 
-let camera, scene, renderer, cameraControls,
+let camera, scene, renderer, cameraControls, controller,
 escala, UA;
 
 // ---------------------------------------------------------------------------------------------
@@ -111,11 +104,8 @@ function SetMode(next, updateUrl = true){
 
 function InitModeSwitch(){
     // Opening mode from ?mode=normal|scientific; Normal by default. The URL is left as given.
+    // The Normal / Scientific buttons are wired with the other controls (controller.bindControls).
     SetMode(modeFromSearch(window.location.search), false);
-    MODES.forEach(function (name) {
-        const button = document.getElementById("mode_" + name);
-        if (button) button.addEventListener('click', function () { SetMode(name); });
-    });
 }
 
  var tm = new Date();
@@ -209,76 +199,50 @@ class App {
         cameraControls.verticalDragToForward = true;
 
         
-        //Travel Menu
-        const buttonSol = document.getElementById( "Sol");
-        buttonSol.addEventListener( 'click', function () {
-
-            GoPlanet(scene.getObjectByName('Sun'));
-
-        }, false );
-
-        const buttonMer = document.getElementById( "Mercurio");        
-        buttonMer.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Mercury'));
-
-        }, false );
-
-        const buttonVen = document.getElementById( "Venus");        
-        buttonVen.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Venus'));
-
-        }, false );
-
-        const buttonTi = document.getElementById( "Tierra");        
-        buttonTi.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Earth'));
-
-        }, false );
-
-        const buttonLu = document.getElementById( "Luna");        
-        buttonLu.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Moon'));
-
-        }, false );
-
-        const buttonMar = document.getElementById( "Marte");        
-        buttonMar.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Mars'));
-
-        }, false );
-
-        const buttonJup = document.getElementById( "Jupiter");        
-        buttonJup.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Jupiter'));
-
-        }, false );
-
-        const buttonSat = document.getElementById( "Saturno");        
-        buttonSat.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Saturn'));
-
-        }, false );
-
-        const buttonUr = document.getElementById( "Urano");        
-        buttonUr.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Uranus'));
-
-        }, false );
-
-        const buttonNe = document.getElementById( "Neptuno");        
-        buttonNe.addEventListener( 'click', function () {
-            
-            GoPlanet(scene.getObjectByName('Neptune'));
-
-        }, false );
+        // Terminal and on-screen controls (travel menu, mode switch, date) share one controller,
+        // so a command and its button act on the same scene state.
+        controller = createController({
+            scene: scene,
+            camera: camera,
+            cameraControls: cameraControls,
+            escala: escala,
+            follow: follow,
+            followed: function () { return followed; },
+            mode: { get: function () { return mode; }, set: SetMode },
+            clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
+            hooks: {
+                postProcessing: function (on) {
+                    Postprocess = on;
+                    if (on) PostProcessing(renderer); else CloseGui();
+                },
+                solarFilter: function (on) {
+                    const sun = scene.getObjectByName('Sun'), crown = scene.getObjectByName('crown');
+                    if (on) {
+                        const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
+                        sun.material = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
+                    } else {
+                        sun.material = new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
+                    }
+                    crown.material.opacity = on ? 0.3 : 1;
+                },
+                venusAtmosphere: function (shown) {
+                    const file = shown ? 'textures/4k_venus_atmosphere.jpg' : 'textures/8k_venus_surface.jpg';
+                    scene.getObjectByName('Venus').material = new THREE.MeshStandardMaterial({map: new THREE.TextureLoader().load(file)});
+                },
+                referenceSphere: function () { MC.SkyReference(100*UA, scene); },
+                splineEditor: function (open) {
+                    if (open){
+                        const InitialPoint = new THREE.Vector3();
+                        cameraControls.getPosition(InitialPoint);
+                        GE.InitLineEditor(scene, camera, renderer, document, cameraControls, escala, InitialPoint);
+                    } else {
+                        GE.CloseLineEditor();
+                    }
+                    LineEditing = open;
+                }
+            }
+        });
+        controller.bindControls(document);
 
         animate();
     }
@@ -292,316 +256,14 @@ class App {
         return mode;
     }
 
-    /** Snapshot of the state a mode switch must preserve (used for verification). */
+    /** Snapshot of the state a mode switch or a command must preserve (used for verification). */
     SceneState(){
-        const target = new THREE.Vector3();
-        cameraControls.getTarget(target);
-        return {
-            mode: mode,
-            selected: followed ? followed.name : null,
-            camera: camera.position.toArray(),
-            target: target.toArray(),
-            zoom: camera.zoom,
-            simMs: simNowMs()
-        };
+        return controller.sceneState();
     }
 
+    /** Run a terminal command in the page; returns the text to print. */
     CommandExecute(COMMAND){
-        var response, curr_line;
-    
-        if ( COMMAND.match(/^mode(\s|$)/)) {
-
-            // mode | mode normal | mode scientific
-            const arg = COMMAND.slice(4).trim();
-            if (arg != "" && SetMode(arg) == null)
-                return "\r\n Unknown mode. Use: mode normal, or mode scientific";
-            response = "\r\n Mode: " + mode;
-
-        } else if ( COMMAND.match(/^date(\s|$)/)) {
-
-            // date | date now | date YYYY-MM-DD[THH:MM[:SS]]  (UTC)
-            const arg = COMMAND.slice(4).trim();
-            if (arg == "now") {
-                setSimTime(Date.now());
-            } else if (arg != "") {
-                const ms = parseUtc(arg);
-                if (isNaN(ms)) return "\r\n Invalid date. Use: date YYYY-MM-DD[THH:MM[:SS]] (UTC), or date now";
-                setSimTime(ms);
-            }
-            response = "\r\n " + DescribeSimTime(simNowMs());
-
-        } else if ( COMMAND.match(/goto .*/)) {
-            
-            // find target
-            const SplitArray = COMMAND.split(" ");
-            var Target;
-            if (SplitArray.length > 1) {
-                Target = scene.getObjectByName(SplitArray[1]);
-                if (Target != undefined){
-                    GoPlanet(Target, true);
-                    response = "\r\n Traveling to " + Target.name; 
-                }
-                else{
-                    response = "\r\n Object not found."; 
-                }
-            }
-    
-        } else if ( COMMAND.match(/jump to .*/)) {
-            
-            // find target
-            const SplitArray = COMMAND.split(" ");
-            var Target;
-            if (SplitArray.length > 2) {
-                Target = scene.getObjectByName(SplitArray[2]);
-                if (Target != undefined){
-                    GoPlanet(Target, false);
-                    response = "\r\n Jumping to " + Target.name;
-                }
-                else{
-                    response = "\r\n Object not found."; 
-                }
-            }
-    
-        } else if ( COMMAND.match(/target .*/)) {
-            
-                // find target
-                const SplitArray = COMMAND.split(" ");
-                var Target;
-                if (SplitArray.length > 1) {
-                    Target = scene.getObjectByName(SplitArray[1]);
-                    if (Target != undefined){
-                        var pos =  new THREE.Vector3();
-                        Target.getWorldPosition(pos);
-                        cameraControls.setTarget(pos.x,pos.y,pos.z, true)
-                        follow(Target);
-                        response = "\r\n Target set to " + Target.name; 
-                    }
-                    else{
-                        response = "\r\n Target not found."; 
-                    }
-                }
-    
-        } else if ( COMMAND == "approach") {
-            
-            var tar = new THREE.Vector3();
-            cameraControls.getTarget( tar );
-            const l = tar.distanceTo(camera.position)/6;
-            cameraControls.dolly(l, true );
-            response = "\r\n Apporaching target.";   
-    
-        } else if ( COMMAND == "away") {
-            
-            var tar = new THREE.Vector3();
-            cameraControls.getTarget( tar );
-            const l = tar.distanceTo(camera.position)/6;
-            cameraControls.dolly(-l, true );
-            response = "\r\n Away from target.";    
-    
-        } else if ( COMMAND == "zoom") {
-            cameraControls.zoom( camera.zoom / 2, true )
-            response = "\r\n zoom in.";  
-    
-        } else if ( COMMAND == "-zoom") {
-            cameraControls.zoom( -camera.zoom / 2, true )
-            response = "\r\n zoom out.";    
-          
-        } else if ( COMMAND == "around") {
-            cameraControls.rotate( Math.PI/2, 0, true )
-            response = "\r\n Camera rotation around target enabled."; 
-    
-        } else if ( COMMAND == "-around") {
-            cameraControls.rotate( -Math.PI/2, 0, true )
-            response = "\r\n Camera rotation around target enabled."; 
-          
-        } else if ( COMMAND == "post processor on") {
-            Postprocess = true;
-            PostProcessing(renderer);
-            response = "\r\n post processor on";  
-    
-        } else if ( COMMAND == "post processor off") {
-            Postprocess = false;
-            CloseGui();
-            response = "\r\n post processor off";  
-    
-        } else if ( COMMAND == "filters") {
-            response = "\r\n (1) solar filter";  
-    
-        } else if ( COMMAND == "solar filter on") {
-            //cargar textura solar
-            const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
-            scene.getObjectByName('Sun').material = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
-            //ocultar la corona
-            scene.getObjectByName('crown').material.opacity = 0.3;
-            //crown.visible = false;
-            response = "\r\n solar filter applied. STEREO Heliographic data.";  
-          
-        } else if ( COMMAND == "solar filter off") {
-    
-        scene.getObjectByName('Sun').material =  new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
-        //mostrar la corona
-        scene.getObjectByName('crown').material.opacity = 1;
-        //crown.visible = true;
-        response = "\r\n solar filter removed."; 
-    
-        } else if ( COMMAND == "create spline") {
-        var InitialPoint = new THREE.Vector3();
-        cameraControls.getPosition(InitialPoint);
-        GE.InitLineEditor(scene, camera, renderer, document, cameraControls, escala, InitialPoint);
-        LineEditing = true;
-        response = "\r\n spline editor opened";  
-    
-        } else if ( COMMAND == "close spline editor") {
-        GE.CloseLineEditor();
-        LineEditing = false;
-        response = "\r\n spline editor opened";  
-        
-        } else if ( COMMAND == "create reference sphere") {
-    
-            const sph = scene.getObjectByName('reference sphere');
-            if (sph == undefined){
-                MC.SkyReference(100*UA,scene);
-                response = "\r\n reference sphere created";  
-            }
-            else{
-                sph.visible = true;
-                response = "\r\n reference sphere already existed: shown.";  
-            }
-          
-        } else if ( COMMAND == "hide venus atmosphere") {
-            const NewVenusSurface = new THREE.TextureLoader().load('textures/8k_venus_surface.jpg');
-            scene.getObjectByName('Venus').material = new THREE.MeshStandardMaterial({map: NewVenusSurface});
-            response = "\r\n Venus atmosphere hidden";  
-          
-        } else if ( COMMAND == "show venus atmosphere") {
-            scene.getObjectByName('Venus').material = new THREE.MeshStandardMaterial({map:new THREE.TextureLoader().load('textures/4k_venus_atmosphere.jpg')});
-            response = "\r\n Venus atmosphere shown";  
-    
-        } else if ( COMMAND == "hide lens flares") {
-            scene.getObjectByName('LensFlare').visible = false;
-            response = "\r\n Lens flares off";  
-    
-        } else if ( COMMAND == "show lens flares") {
-            scene.getObjectByName('LensFlare').visible = true;
-            response = "\r\n Lens flares on";  
-    
-        
-    
-        } else if ( COMMAND == "clear") {
-          curr_line = "";
-        
-        } else if ( COMMAND == "hide orbits") {
-            
-            /*for(var i = 1;scene.children.length;i++){
-                const item = scene.children[i];
-                console.log(item);*/
-                //if ( item.name.match(/OrbitOf.*/)) {
-                  /*       item.visible = false;
-                           console.log("hiden orbit of " + item.name);
-                        }
-            }*/
-            
-            
-            scene.getObjectByName('OrbitOfMercury').visible=false;   
-            scene.getObjectByName('OrbitOfVenus').visible=false;
-            scene.getObjectByName('OrbitOfEarth').visible = false;
-            scene.getObjectByName('OrbitOfMars').visible=false;
-            scene.getObjectByName('OrbitOfJupiter').visible = false;
-            scene.getObjectByName('OrbitOfSaturn').visible = false;
-            scene.getObjectByName('OrbitOfUranus').visible = false;
-            scene.getObjectByName('OrbitOfNeptune').visible = false;
-            scene.getObjectByName('OrbitOfMoon').visible = false;
-            scene.getObjectByName('OrbitOfIo').visible=false;   
-            scene.getObjectByName('OrbitOfEuropa').visible=false;   
-            scene.getObjectByName('OrbitOfGanymede').visible=false;   
-            scene.getObjectByName('OrbitOfCallisto').visible=false;   
-            scene.getObjectByName('OrbitOfMimas').visible=false;   
-            scene.getObjectByName('OrbitOfCeres').visible=false;   
-            scene.getObjectByName('OrbitOfPluto').visible=false;   
-            scene.getObjectByName('OrbitOfEnceladus').visible=false;   
-            scene.getObjectByName('OrbitOfPhobos').visible=false;   
-            scene.getObjectByName('OrbitOfDeimos').visible=false;   
-            
-            response = "\r\n orbits hidden";  
-    
-        } else if ( COMMAND == "show orbits") {
-    
-            scene.getObjectByName('OrbitOfMercury').visible=true;
-            scene.getObjectByName('OrbitOfVenus').visible=true;
-            scene.getObjectByName('OrbitOfEarth').visible = true;
-            scene.getObjectByName('OrbitOfMars').visible=true;
-            scene.getObjectByName('OrbitOfJupiter').visible = true;
-            scene.getObjectByName('OrbitOfSaturn').visible = true;
-            scene.getObjectByName('OrbitOfUranus').visible = true;
-            scene.getObjectByName('OrbitOfNeptune').visible = true;
-            scene.getObjectByName('OrbitOfMoon').visible = true;
-            scene.getObjectByName('OrbitOfIo').visible=true;   
-            scene.getObjectByName('OrbitOfEuropa').visible=true;   
-            scene.getObjectByName('OrbitOfGanymede').visible=true;   
-            scene.getObjectByName('OrbitOfCallisto').visible=true;
-            scene.getObjectByName('OrbitOfMimas').visible=true;   
-            scene.getObjectByName('OrbitOfCeres').visible=true;
-            scene.getObjectByName('OrbitOfPluto').visible=true; 
-            scene.getObjectByName('OrbitOfEnceladus').visible=true;
-            scene.getObjectByName('OrbitOfPhobos').visible=true;
-            scene.getObjectByName('OrbitOfDeimos').visible=true;
-            
-            response = "\r\n orbits shown"; 
-            
-        } else if ( COMMAND.match(/hide .*/)) {
-        
-            // find target
-            const SplitArray = COMMAND.split(" ");
-            var Object;
-            if (SplitArray.length > 1) {
-                SplitArray.shift();
-                const ObjectName = SplitArray.join(" ");
-                Object = scene.getObjectByName(ObjectName);
-                if (Object != undefined){
-                    Object.visible = false;
-                    response =  "\r\n" + Object.name + " hiden"; 
-                }
-                else{
-                    response = "\r\n Object not found."; 
-                }
-            }
-    
-        } else if ( COMMAND.match(/show .*/)) {
-        
-            // find target
-            const SplitArray = COMMAND.split(" ");
-            var Object;
-            if (SplitArray.length > 1) {
-                SplitArray.shift();
-                const ObjectName = SplitArray.join(" ");
-                Object = scene.getObjectByName(ObjectName);
-                if (Object != undefined){
-                    Object.visible = true;
-                    response =  "\r\n" + Object.name + " shown"; 
-                }
-                else{
-                    response = "\r\n Object not found."; 
-                }
-            }
-       
-        } else if ( COMMAND == "load xyz") {
-    
-        /*// creating input on-the-fly
-        var input = document.createElement("input");
-        input.attr("type", "file");
-        // add onchange handler if you wish to get the file :)
-        input.trigger("click"); // opening dialog
-        //return false; // avoiding navigation
-        var file = document.getElementById("file").files[0];
-    
-        //scene.add(GE.LoadXYZ(file));*/
-    
-        response = "\r\n not implemented fucntion";
-            
-        } else {
-            curr_line = COMMAND;
-            response = "\r\n Unknown command <<" + curr_line + ">>";  
-        }
-        return response;
+        return controller.execute(COMMAND);
     }
 }
     
@@ -655,31 +317,6 @@ var saveFile = function (strData, filename) {
 }    
     
 
-//terminal & commands
-
-
-
-function GoPlanet(object, transition = true){
-       
-        var pos = new THREE.Vector3(); 
-        object.getWorldPosition(pos);
-        follow(object);
-       
-        cameraControls.setTarget(
-            pos.x, 
-            pos.y, 
-            pos.z, 
-            transition
-        );
-        var d = object.UserData.Radius;
-       
-        if (object.name == 'Sun') d = d * 5;
-        const l = pos.distanceTo(camera.position) - (d * 2.5 + escala * 2.5);
-        cameraControls.dolly(l, transition );
-
-}
-
-
 // ---------------------------------------------------------------------------------------------
 // Simulation time and data-status panel (#sim_panel in app/solarsystem.html)
 
@@ -710,14 +347,7 @@ function InitSimPanel(){
     const input = el("sim_date");
     const toInput = function (ms) { return new Date(ms).toISOString().slice(0, 16); };
     input.value = toInput(simNowMs());
-    el("sim_set").addEventListener('click', function () {
-        const ms = parseUtc(input.value);
-        if (!isNaN(ms)) setSimTime(ms);
-    });
-    el("sim_now").addEventListener('click', function () {
-        setSimTime(Date.now());
-        input.value = toInput(simNowMs());
-    });
+    // "Set" and "Now" of the Normal skin are wired in controller.bindControls.
 
     // Scientific skin: exact entry in UTC or TDB (to the millisecond), fixed steps and a clock hold.
     const exact = el("sim_exact"), scaleSel = el("sim_exact_scale"), msg = el("sim_exact_msg");
@@ -860,4 +490,4 @@ function onWindowResize() {
 window.addEventListener('resize', onWindowResize, false);
 
     
-export { App }
+export { App, createTerminalSession }
