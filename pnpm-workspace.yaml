@@ -1,0 +1,23 @@
+# Workspace packages: apps/solarsystem, apps/website and packages/shared.
+#
+# The patterns are written as '*/<name>' on purpose; please don't change them to 'apps/*' and 'packages/*'.
+# The Netlify CLI (`netlify deploy`, `netlify build`, `netlify dev`) stops in CI with "Projects detected:
+# ... Configure the project you want to work with" when it finds more than one workspace package and
+# gets no --filter flag, and the Agent Runner's deploy passes none. The CLI expands '*/<name>' only one
+# directory level deep, so it sees no packages and treats the repository root (netlify.toml, dist/,
+# netlify/functions) as the project, as before the move. pnpm expands these patterns normally and
+# finds all three packages.
+packages:
+  - '*/solarsystem'
+  - '*/website'
+  - '*/shared'
+
+# camera-controls@1.26 declares a peer range of three@^0.123 while the model uses three@0.125.
+# Accept that existing mismatch (npm used legacy-peer-deps for it) instead of warning on every install.
+peerDependencyRules:
+  allowedVersions:
+    camera-controls>three: '0.125'
+
+# Packages whose install scripts may run (pnpm 10 skips all others).
+onlyBuiltDependencies:
+  - esbuild

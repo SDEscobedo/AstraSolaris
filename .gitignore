@@ -1,3 +1,25 @@
-node_modules
-build
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Build outputs
+dist/
+build/
+*.tsbuildinfo
+coverage/
+
+# Environment files
 .env
+.env.local
+.env.*.local
+
+# Logs
+*.log
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Lock files (pnpm-lock.yaml is the only lockfile)
+package-lock.json
+yarn.lock

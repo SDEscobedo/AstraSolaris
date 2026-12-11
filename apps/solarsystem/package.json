@@ -1,0 +1,27 @@
+{
+  "name": "@astra-solaris/solarsystem",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Interactive Solar System model and Gallery of standalone visualizations (served at /app/)",
+  "scripts": {
+    "build": "node scripts/verify-accuracy.mjs && rollup -c rollup_config.js",
+    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-accuracy.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs && node scripts/verify-illumination.mjs && node scripts/verify-position-sources.mjs && node scripts/verify-bibliography.mjs",
+    "fetch:bibliography": "node scripts/fetch-bibliography.mjs",
+    "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation && node scripts/fetch-horizons.mjs --accuracy && node scripts/fetch-illumination.mjs",
+    "clean": "rm -rf build"
+  },
+  "license": "MIT",
+  "dependencies": {
+    "camera-controls": "^1.26.0",
+    "three": "^0.125.2",
+    "xterm": "^4.10.0"
+  },
+  "devDependencies": {
+    "@rollup/plugin-node-resolve": "^7.1.1",
+    "rollup": "^2.3.2",
+    "rollup-plugin-terser": "^5.3.0"
+  },
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}
