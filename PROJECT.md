@@ -28,12 +28,12 @@ The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both sk
 
 ## Scientific workflows
 
-**Object-linked bibliography.** In Scientific mode, selecting a body should show relevant papers alongside the scene. Store each DOI once and associate it with one or more bodies, with a note about why it belongs under each body. The first milestone is a curated collection for one planet and one of its moons: Mars and Phobos, stored in Netlify Database (Postgres) on the sponsored team. See [data/bibliography/README.md](data/bibliography/README.md).
+**Object-linked bibliography.** In Scientific mode, selecting a body should show relevant papers alongside the scene. Store each DOI once and associate it with one or more bodies, with a note about why it belongs under each body. The first milestone is a curated collection for one planet and one of its moons: Mars and Phobos, stored in Netlify Database (Postgres) on the sponsored team. See [apps/solarsystem/data/bibliography/README.md](apps/solarsystem/data/bibliography/README.md).
 
 **Trajectory import.** Let scientists load timestamped positions from their own mission analysis, with units, reference frame, origin, and time scale. Display the spacecraft path against moving Solar System bodies and let users inspect an event such as closest approach. The first milestone is to validate an imported published flyby against its documented event geometry. Generation from orbital parameters can follow, with a documented propagation model.
 
 ## Delivery and maintenance
 
-The refactored-setup branch provides a landing page and a shared package. The two-site split, shared model mode integration, bibliography, trajectory workflow, and compiler are project targets. Check current code before assuming a capability is implemented.
+The pnpm workspace holds the Solar System app and Gallery (`apps/solarsystem`), the landing page from the refactored-setup branch (`apps/website`) and a shared package (`packages/shared`). The two-site split, shared model mode integration, bibliography, trajectory workflow, and compiler are project targets. Check current code before assuming a capability is implemented.
 
 The hosting target is the sponsored Netlify team. Establish a repeatable build and verify a preview there before moving production traffic. Use GitHub checks and Netlify Deploy Previews to make proposed changes reviewable. Agent Runners can prepare bounded changes while the existing production release remains online. A maintainer can approve and merge changes when ready.

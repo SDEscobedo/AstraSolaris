@@ -1,19 +1,24 @@
 {
-  "name": "astrasolaris",
+  "name": "astra-solaris",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Astra Solaris: open-source scientific visualization, with the interactive Solar System as its flagship app",
   "repository": {
     "type": "git",
     "url": "https://github.com/SDEscobedo/AstraSolaris"
   },
   "scripts": {
-    "prebuild": "node scripts/verify-accuracy.mjs",
-    "build": "rollup -c \"rollup_config.js\"",
-    "start": "serve",
-    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-accuracy.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs && node scripts/verify-illumination.mjs && node scripts/verify-position-sources.mjs && node scripts/verify-bibliography.mjs",
-    "fetch:bibliography": "node scripts/fetch-bibliography.mjs",
-    "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation && node scripts/fetch-horizons.mjs --accuracy && node scripts/fetch-illumination.mjs"
+    "build": "pnpm -r build && node scripts/assemble-site.mjs",
+    "build:website": "pnpm --filter @astra-solaris/website build",
+    "build:solarsystem": "pnpm --filter @astra-solaris/solarsystem build",
+    "start": "serve dist",
+    "dev:website": "pnpm --filter @astra-solaris/website dev",
+    "preview:website": "pnpm --filter @astra-solaris/website preview",
+    "test": "pnpm --filter @astra-solaris/solarsystem test",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "fetch:bibliography": "pnpm --filter @astra-solaris/solarsystem fetch:bibliography",
+    "fetch:ephemeris": "pnpm --filter @astra-solaris/solarsystem fetch:ephemeris",
+    "clean": "pnpm -r --if-present clean && rm -rf dist"
   },
   "author": "Salvador D. Escobedo",
   "license": "MIT",
@@ -33,17 +38,16 @@
   "homepage": "https://www.astrasolaris.org/",
   "dependencies": {
     "@netlify/database": "^2.0.4",
-    "camera-controls": "^1.26.0",
-    "drizzle-orm": "^1.0.0-beta.22",
-    "three": "^0.125.2",
-    "xterm": "^4.10.0"
+    "drizzle-orm": "^1.0.0-beta.22"
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^7.1.1",
     "dotenv": "^8.2.0",
     "drizzle-kit": "^1.0.0-beta.22",
-    "rollup": "^2.3.2",
-    "rollup-plugin-terser": "^5.3.0",
     "serve": "^11.3.2"
-  }
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@10.30.3"
 }

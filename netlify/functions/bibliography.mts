@@ -8,7 +8,7 @@
 import { eq } from "drizzle-orm";
 import { db } from "../../db/index.js";
 import { objects, paperObjects, papers } from "../../db/schema.js";
-import { objectSlug, shapeBibliography } from "../../src/bibliography.mjs";
+import { objectSlug, shapeBibliography } from "../../apps/solarsystem/src/bibliography.mjs";
 
 const json = (body: unknown, status = 200, headers: Record<string, string> = {}) =>
   Response.json(body, {

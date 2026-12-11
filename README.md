@@ -36,6 +36,42 @@ To collaborate this way you can join in the [discussions](https://github.com/SDE
 
 If you will participate please follow the [code of conduct](.github/CODE_OF_CONDUCT.md).
 
+## Development
+
+The repository is a [pnpm](https://pnpm.io/) workspace. Use Node.js 22 (see `.nvmrc`) and the pnpm version pinned in `package.json` (`corepack enable` installs it).
+
+```bash
+pnpm install --frozen-lockfile   # install every workspace package
+pnpm test                        # Solar System checks (ephemeris, accuracy, modes, commands, lighting, bibliography)
+pnpm build                       # build all packages and assemble the site in dist/
+pnpm start                       # serve dist/ locally
+pnpm dev:website                 # new landing page (apps/website) with Vite
+```
+
+| Path | Contents |
+| --- | --- |
+| `apps/solarsystem` | Solar System model and Gallery (Orbital Elements, Sky, Bennu, planet sizes, periodic table), their sources, data and checks |
+| `apps/website` | New landing page (built, not published yet) |
+| `packages/shared` | Shared constants, utilities and types |
+| `index.html`, `site/`, `img_as/` | Current homepage and site pages |
+| `netlify/`, `db/` | Netlify Functions and Netlify Database migrations and schema |
+
+### Netlify build settings
+
+The settings are in [netlify.toml](netlify.toml), which takes precedence over the project's UI settings:
+
+| Setting | Value |
+| --- | --- |
+| Base directory | repository root (empty) |
+| Package directory | empty (the root workspace builds every package) |
+| Build command | `pnpm build` |
+| Publish directory | `dist` |
+| Functions directory | `netlify/functions` |
+| Node.js | from `.nvmrc` (22) |
+| Package manager | pnpm, detected from `pnpm-lock.yaml`; version from `packageManager` in `package.json` |
+
+`dist/` keeps the same URL tree as before the workspace move (`/`, `/site/`, `/app/solarsystem`, `/app/gallery/…`, `/build/`, `/css/`, `/data/`), and `_redirects` keeps the old `/solarsystem` and `/galery/…` URLs working.
+
 ## Working with agents
 
 Contributors and AI agents should read [AGENTS.md](AGENTS.md) for workspace instructions and verification guidance, and [PROJECT.md](PROJECT.md) for the project identity, architecture, and planned workflows. Before changing the Solar System model, its scientific data, or its rendering, read [SOLAR-SYSTEM-MODEL.md](SOLAR-SYSTEM-MODEL.md) for model requirements and validation expectations.

@@ -1,0 +1,504 @@
+#!/usr/bin/env node
+// Retrieve the Solar System model's ephemeris data from JPL Horizons and the NAIF
+// leap-seconds kernel, and write it to data/horizons/ together with its provenance.
+//
+//   node scripts/fetch-horizons.mjs              # ephemerides, moon elements, time scale, PROVENANCE.md
+//   node scripts/fetch-horizons.mjs --validation # reference states used by scripts/verify-ephemeris.mjs
+//   node scripts/fetch-horizons.mjs --accuracy   # reference positions used by scripts/verify-accuracy.mjs
+//
+// Every value written by this script comes from the HTTP responses it receives; nothing is
+// typed in by hand. The exact query URL and the verbatim Horizons header are stored with each
+// file so that the retrieval can be repeated and compared. Requires Node.js 18+ (global fetch).
+
+import { writeFile, mkdir } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const OUT = join(ROOT, 'data', 'horizons');
+const API = 'https://ssd.jpl.nasa.gov/api/horizons.api';
+const LSK_URL = 'https://naif.jpl.nasa.gov/pub/naif/generic_kernels/lsk/naif0012.tls';
+
+// Declared coverage of the tabulated data (TDB), which includes all of 2030. Each table starts
+// at START_JD and ends on the first sample at or after STOP_JD.
+const START_JD = 2451544.5; // 2000-01-01 00:00 TDB
+const STOP_JD = 2462867.5; // 2031-01-01 00:00 TDB
+
+// Bodies whose positions are tabulated. `name` is the name used in data/*_run.csv and in the
+// scene; `expect` must appear in the "Target body name" line Horizons returns, which confirms
+// that the ID refers to the intended body. Steps (days) keep the cubic Hermite interpolation
+// error below the tolerance in scripts/verify-ephemeris.mjs.
+//
+// The giant planets and Pluto use their system barycenters: their body centers wobble around
+// the barycenter with their moons' periods of days, which a coarse table cannot resolve. The
+// scene places the body at that barycenter; `bodyCenter` is fetched only for validation, which
+// reports the center-to-barycenter offset.
+export const TABULATED = [
+  { name: 'Mercury', command: '199', center: '500@10', step: 1, expect: 'Mercury', point: 'body center' },
+  { name: 'Venus', command: '299', center: '500@10', step: 4, expect: 'Venus', point: 'body center' },
+  { name: 'Earth', command: '399', center: '500@10', step: 4, expect: 'Earth', point: 'body center' },
+  { name: 'Moon', command: '301', center: '500@399', step: 2, expect: 'Moon', point: 'body center' },
+  { name: 'Mars', command: '499', center: '500@10', step: 8, expect: 'Mars', point: 'body center' },
+  { name: 'Jupiter', command: '5', center: '500@10', step: 30, expect: 'Jupiter', point: 'system barycenter', bodyCenter: '599' },
+  { name: 'Saturn', command: '6', center: '500@10', step: 40, expect: 'Saturn', point: 'system barycenter', bodyCenter: '699' },
+  { name: 'Uranus', command: '7', center: '500@10', step: 60, expect: 'Uranus', point: 'system barycenter', bodyCenter: '799' },
+  { name: 'Neptune', command: '8', center: '500@10', step: 60, expect: 'Neptune', point: 'system barycenter', bodyCenter: '899' },
+  { name: 'Ceres', command: '1;', center: '500@10', step: 10, expect: 'Ceres', point: 'body center' },
+  { name: 'Vesta', command: '4;', center: '500@10', step: 10, expect: 'Vesta', point: 'body center' },
+  { name: 'Pluto', command: '9', center: '500@10', step: 60, expect: 'Pluto', point: 'system barycenter', bodyCenter: '999' },
+];
+
+// Moons that are not tabulated: osculating elements relative to the parent's body equator,
+// sampled at the epoch and at four further instants to fit a mean-longitude rate.
+const MOON_EPOCH_JD = 2461406.5; // 2027-01-01 00:00 TDB
+const MOON_FIT = [-182.5, -15, 15, 182.5]; // days from the epoch
+export const ELEMENT_MOONS = [
+  { name: 'Phobos', command: '401', center: '500@499', expect: 'Phobos' },
+  { name: 'Deimos', command: '402', center: '500@499', expect: 'Deimos' },
+  { name: 'Io', command: '501', center: '500@599', expect: 'Io' },
+  { name: 'Europa', command: '502', center: '500@599', expect: 'Europa' },
+  { name: 'Ganymede', command: '503', center: '500@599', expect: 'Ganymede' },
+  { name: 'Callisto', command: '504', center: '500@599', expect: 'Callisto' },
+  { name: 'Mimas', command: '601', center: '500@699', expect: 'Mimas' },
+  { name: 'Enceladus', command: '602', center: '500@699', expect: 'Enceladus' },
+  { name: 'Tethys', command: '603', center: '500@699', expect: 'Tethys' },
+];
+
+// Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that
+// measure the labelled approximate model.
+const VALIDATION_IN = [
+  ...Array.from({ length: 40 }, (_, k) => Number((START_JD + 7.3 + (k * (STOP_JD - START_JD - 14.6)) / 39).toFixed(6))),
+  2461385.0, // 2026-12-10 12:00 TDB
+  2462866.875,
+];
+const VALIDATION_OUT = [START_JD - 365, START_JD - 30, STOP_JD + 30, STOP_JD + 365, STOP_JD + 3652.5];
+
+// Accuracy reference (scripts/verify-accuracy.mjs, issue #24): Horizons positions of the planets
+// and the Moon at UTC instants inside coverage. The instants are given to Horizons as UT calendar
+// dates (TIME_TYPE=UT), so the test also exercises the model's own UTC -> TDB conversion, as the
+// app does when it places bodies at the simulation time. The list includes both ends of coverage,
+// both sides of the 2006-01-01 leap second (data/horizons/time-scale.json) and the retrieval date.
+const ACCURACY_UTC = [
+  '2000-01-01T00:00:00Z',
+  '2002-05-17T06:45:00Z',
+  '2005-12-31T23:59:30Z',
+  '2006-01-01T00:00:30Z',
+  '2010-09-09T13:13:00Z',
+  '2015-03-20T09:46:00Z',
+  '2019-07-02T19:24:00Z',
+  '2023-04-20T04:17:00Z',
+  '2026-12-11T00:00:00Z',
+  '2028-02-29T12:00:00Z',
+  '2030-12-31T23:58:00Z',
+];
+// One entry per comparison. `body` is the model body; `heliocentric` compares the Moon's
+// heliocentric position (Earth + Moon, as used for its sunlight) instead of its stored geocentric
+// state. The giant planets are compared twice: with the point the model places (system
+// barycenter) and with the planet's body center, which the scene does not resolve.
+const ACCURACY = [
+  { id: 'Mercury', body: 'Mercury', command: '199', center: '500@10', expect: 'Mercury', point: 'body center' },
+  { id: 'Venus', body: 'Venus', command: '299', center: '500@10', expect: 'Venus', point: 'body center' },
+  { id: 'Earth', body: 'Earth', command: '399', center: '500@10', expect: 'Earth', point: 'body center' },
+  { id: 'Moon', body: 'Moon', command: '301', center: '500@399', expect: 'Moon', point: 'body center' },
+  { id: 'Moon (heliocentric)', body: 'Moon', heliocentric: true, command: '301', center: '500@10', expect: 'Moon', point: 'body center' },
+  { id: 'Mars', body: 'Mars', command: '499', center: '500@10', expect: 'Mars', point: 'body center' },
+  { id: 'Jupiter barycenter', body: 'Jupiter', command: '5', center: '500@10', expect: 'Jupiter', point: 'system barycenter' },
+  { id: 'Jupiter center', body: 'Jupiter', command: '599', center: '500@10', expect: 'Jupiter', point: 'body center' },
+  { id: 'Saturn barycenter', body: 'Saturn', command: '6', center: '500@10', expect: 'Saturn', point: 'system barycenter' },
+  { id: 'Saturn center', body: 'Saturn', command: '699', center: '500@10', expect: 'Saturn', point: 'body center' },
+  { id: 'Uranus barycenter', body: 'Uranus', command: '7', center: '500@10', expect: 'Uranus', point: 'system barycenter' },
+  { id: 'Uranus center', body: 'Uranus', command: '799', center: '500@10', expect: 'Uranus', point: 'body center' },
+  { id: 'Neptune barycenter', body: 'Neptune', command: '8', center: '500@10', expect: 'Neptune', point: 'system barycenter' },
+  { id: 'Neptune center', body: 'Neptune', command: '899', center: '500@10', expect: 'Neptune', point: 'body center' },
+];
+// Center relative to the system barycenter, from the planet's satellite ephemeris alone. It
+// separates the physical offset from the difference between that ephemeris and DE441, which
+// both enter the "center" comparisons above (reported, not tested).
+const ACCURACY_OFFSETS = [
+  { body: 'Jupiter', command: '599', center: '500@5', expect: 'Jupiter' },
+  { body: 'Saturn', command: '699', center: '500@6', expect: 'Saturn' },
+  { body: 'Uranus', command: '799', center: '500@7', expect: 'Uranus' },
+  { body: 'Neptune', command: '899', center: '500@8', expect: 'Neptune' },
+];
+
+const COMMON_VECTORS = {
+  format: 'text', OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
+  REF_PLANE: 'ECLIPTIC', REF_SYSTEM: 'ICRF', VEC_TABLE: '2', VEC_CORR: 'NONE',
+  OUT_UNITS: 'AU-D', CSV_FORMAT: 'YES', TIME_TYPE: 'TDB', VEC_LABELS: 'NO',
+};
+const COMMON_ELEMENTS = {
+  format: 'text', OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'ELEMENTS',
+  REF_SYSTEM: 'ICRF', OUT_UNITS: 'AU-D', CSV_FORMAT: 'YES', TIME_TYPE: 'TDB',
+};
+
+function horizonsUrl(params) {
+  const q = new URLSearchParams();
+  for (const [k, v] of Object.entries(params)) q.set(k, k === 'format' ? v : `'${v}'`);
+  return `${API}?${q.toString()}`;
+}
+
+async function get(url, attempts = 3) {
+  let last;
+  for (let i = 0; i < attempts; i++) {
+    try {
+      const res = await fetch(url, { headers: { 'User-Agent': 'astra-solaris-ephemeris-fetch' } });
+      if (!res.ok) throw new Error(`HTTP ${res.status}`);
+      return await res.text();
+    } catch (e) {
+      last = e;
+      await new Promise((r) => setTimeout(r, 2000 * (i + 1)));
+    }
+  }
+  throw new Error(`Request failed after ${attempts} attempts: ${url}\n${last}`);
+}
+
+// Split a Horizons text response into header, data rows and API version.
+function parseHorizons(text, expect) {
+  const soe = text.indexOf('$$SOE');
+  const eoe = text.indexOf('$$EOE');
+  if (soe < 0 || eoe < 0) throw new Error(`No ephemeris in Horizons response:\n${text.slice(0, 2000)}`);
+  const apiVersion = (text.match(/API VERSION:\s*(\S+)/) || [])[1] || null;
+  const headerStart = text.indexOf('*******');
+  const header = text.slice(headerStart, soe).trimEnd();
+  const target = (header.match(/Target body name:\s*(.+?)\s{2,}/) || [])[1];
+  if (!target || !target.includes(expect)) throw new Error(`Unexpected target "${target}" (expected ${expect})`);
+  const line = (label) => {
+    const m = header.match(new RegExp(`${label}\\s*:\\s*(.+)`));
+    return m ? m[1].trim() : null;
+  };
+  const rows = text.slice(soe + 5, eoe).trim().split('\n').map((l) => l.split(',').map((s) => s.trim()));
+  return {
+    apiVersion, header, target,
+    center: (header.match(/Center body name:\s*(.+?)\s{2,}/) || [])[1],
+    targetSource: (header.match(/Target body name:.*\{source:\s*([^}]+)\}/) || [])[1] || null,
+    centerSource: (header.match(/Center body name:.*\{source:\s*([^}]+)\}/) || [])[1] || null,
+    frame: line('Reference frame'), outputType: line('Output type'), units: line('Output units'),
+    gm: (() => { const m = header.match(/Keplerian GM\s*:\s*([-+0-9.Ee]+)\s*(\S+)/); return m ? { value: Number(m[1]), units: m[2] } : null; })(),
+    rows,
+  };
+}
+
+const sig = (x, n) => Number(Number(x).toPrecision(n));
+
+async function fetchTabulated(body, retrieved) {
+  const stopJd = START_JD + Math.ceil((STOP_JD - START_JD) / body.step) * body.step;
+  const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: body.command, CENTER: body.center, START_TIME: `JD ${START_JD}`, STOP_TIME: `JD ${stopJd}`, STEP_SIZE: `${body.step} d` });
+  const r = parseHorizons(await get(url), body.expect);
+  const jd0 = Number(r.rows[0][0]);
+  const states = r.rows.map((row, i) => {
+    const jd = Number(row[0]);
+    if (Math.abs(jd - (jd0 + i * body.step)) > 1e-6) throw new Error(`${body.name}: irregular sample at row ${i}`);
+    const v = row.slice(2, 8).map(Number);
+    if (v.length !== 6 || v.some((x) => !Number.isFinite(x))) throw new Error(`${body.name}: bad row ${i}`);
+    return [...v.slice(0, 3).map((x) => sig(x, 11)), ...v.slice(3).map((x) => sig(x, 9))];
+  });
+
+  // GM used by Horizons for this target/center pair, read from a one-row ELEMENTS query.
+  // The same row is kept as a fixture for the state-to-elements conversion.
+  const gmUrl = horizonsUrl({ ...COMMON_ELEMENTS, COMMAND: body.command, CENTER: body.center, REF_PLANE: 'ECLIPTIC', TLIST: String(jd0), TLIST_TYPE: 'JD' });
+  const g = parseHorizons(await get(gmUrl), body.expect);
+  if (!g.gm) throw new Error(`${body.name}: no Keplerian GM in header`);
+  const el = g.rows[0];
+
+  return {
+    name: body.name,
+    kind: 'tabulated-state-vectors',
+    source: 'JPL Horizons API',
+    apiVersion: r.apiVersion,
+    retrieved,
+    query: url,
+    target: { command: body.command, name: r.target, source: r.targetSource },
+    center: { command: body.center, name: r.center, source: r.centerSource },
+    frame: r.frame,
+    referenceSystem: 'ICRF',
+    outputType: r.outputType,
+    aberration: 'none (geometric states)',
+    timeScale: 'TDB',
+    units: { position: 'au', velocity: 'au/d', time: 'Julian Date (TDB)' },
+    point: body.point,
+    precision: 'positions rounded to 11 and velocities to 9 significant digits',
+    start: jd0,
+    step: body.step,
+    count: states.length,
+    stop: jd0 + (states.length - 1) * body.step,
+    interpolation: 'cubic Hermite on position and velocity between adjacent samples',
+    gm: { ...g.gm, query: gmUrl, note: 'Keplerian GM reported by Horizons for this target and center; used for osculating orbit lines and for the labelled two-body extrapolation outside coverage' },
+    elementsCheck: {
+      jdTdb: Number(el[0]), EC: Number(el[2]), QR: Number(el[3]), IN: Number(el[4]), OM: Number(el[5]), W: Number(el[6]),
+      MA: Number(el[9]), TA: Number(el[10]), A: Number(el[11]), units: g.units,
+    },
+    header: r.header,
+    columns: ['X', 'Y', 'Z', 'VX', 'VY', 'VZ'],
+    states,
+  };
+}
+
+const wrap = (deg) => ((deg % 360) + 360) % 360;
+
+async function fetchMoonElements(moon) {
+  const tlist = [MOON_EPOCH_JD, ...MOON_FIT.map((d) => MOON_EPOCH_JD + d)].sort((a, b) => a - b);
+  const url = horizonsUrl({ ...COMMON_ELEMENTS, COMMAND: moon.command, CENTER: moon.center, REF_PLANE: 'BODY', TLIST: tlist.join(' '), TLIST_TYPE: 'JD' });
+  const r = parseHorizons(await get(url), moon.expect);
+  const rows = r.rows.map((row) => ({
+    jd: Number(row[0]), EC: Number(row[2]), IN: Number(row[4]), OM: Number(row[5]), W: Number(row[6]),
+    N: Number(row[8]), MA: Number(row[9]), A: Number(row[11]),
+  }));
+  const at = (jd) => rows.find((x) => Math.abs(x.jd - jd) < 1e-6);
+  const e0 = at(MOON_EPOCH_JD);
+  const lambda = (x) => x.OM + x.W + x.MA;
+  // Fit the mean-longitude rate: the short baseline resolves whole revolutions using the
+  // osculating mean motion, the long baseline then refines the rate.
+  const rate = (a, b, nGuess) => {
+    const dt = b.jd - a.jd;
+    const raw = lambda(b) - lambda(a);
+    const k = Math.round((nGuess * dt - raw) / 360);
+    return (raw + 360 * k) / dt;
+  };
+  const nShort = rate(at(MOON_EPOCH_JD + MOON_FIT[1]), at(MOON_EPOCH_JD + MOON_FIT[2]), e0.N);
+  const nLong = rate(at(MOON_EPOCH_JD + MOON_FIT[0]), at(MOON_EPOCH_JD + MOON_FIT[3]), nShort);
+  return {
+    name: moon.name,
+    query: url,
+    target: { command: moon.command, name: r.target, source: r.targetSource },
+    center: { command: moon.center, name: r.center, source: r.centerSource },
+    frame: r.frame,
+    outputType: r.outputType,
+    units: r.units,
+    gm: r.gm,
+    epochJdTdb: MOON_EPOCH_JD,
+    elements: { EC: e0.EC, IN: e0.IN, OM: e0.OM, W: e0.W, MA: e0.MA, A: e0.A, N_osculating: e0.N },
+    meanLongitudeRate: { value: nLong, units: 'deg/d', method: `fitted to Horizons mean longitude (OM+W+MA) between epoch${MOON_FIT[0]} d and epoch+${MOON_FIT[3]} d` },
+    samples: rows,
+    header: r.header,
+  };
+}
+
+async function fetchTimeScale(retrieved) {
+  const text = await get(LSK_URL);
+  const data = text.slice(text.indexOf('\\begindata'));
+  const num = (key) => {
+    const m = data.match(new RegExp(`${key.replace('/', '\\/')}\\s*=\\s*\\(?\\s*([-+0-9.D]+)(?:\\s+([-+0-9.D]+))?`));
+    if (!m) throw new Error(`LSK: ${key} not found`);
+    return m.slice(1).filter(Boolean).map((s) => Number(s.replace('D', 'E')));
+  };
+  const months = { JAN: 1, FEB: 2, MAR: 3, APR: 4, MAY: 5, JUN: 6, JUL: 7, AUG: 8, SEP: 9, OCT: 10, NOV: 11, DEC: 12 };
+  const block = data.match(/DELTET\/DELTA_AT\s*=\s*\(([\s\S]*?)\)/)[1];
+  const leapSeconds = [...block.matchAll(/(\d+),\s*@(\d{4})-([A-Z]{3})-(\d+)/g)].map((m) => ({
+    utc: `${m[2]}-${String(months[m[3]]).padStart(2, '0')}-${String(m[4]).padStart(2, '0')}T00:00:00Z`,
+    taiMinusUtc: Number(m[1]),
+  }));
+  const [M0, M1] = num('DELTET/M');
+  return {
+    source: 'NAIF generic leapseconds kernel',
+    url: LSK_URL,
+    retrieved,
+    ttMinusTai: num('DELTET/DELTA_T_A')[0],
+    tdbMinusTt: { K: num('DELTET/K')[0], EB: num('DELTET/EB')[0], M0, M1, formula: 'TDB - TT = K sin(E), E = M + EB sin(M), M = M0 + M1 t, t = seconds past J2000 TDB (SPICE DELTET)' },
+    leapSeconds,
+    note: 'UTC instants are converted to TDB as UTC + (TAI-UTC) + (TT-TAI) + (TDB-TT). Leap seconds after the kernel was published are not known; future dates assume the last TAI-UTC value.',
+  };
+}
+
+async function writeJson(file, obj, rowsKey) {
+  let text;
+  if (rowsKey && Array.isArray(obj[rowsKey])) {
+    const rows = obj[rowsKey];
+    const head = JSON.stringify({ ...obj, [rowsKey]: '__ROWS__' }, null, 2);
+    text = head.replace('"__ROWS__"', `[\n${rows.map((r) => '    ' + JSON.stringify(r)).join(',\n')}\n  ]`);
+  } else {
+    text = JSON.stringify(obj, null, 2);
+  }
+  await writeFile(file, text + '\n');
+}
+
+const jdToIso = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().replace('.000Z', '').replace('T00:00:00', '');
+
+function provenanceMarkdown(manifest, bodies, moons, ts) {
+  const lines = [];
+  lines.push('# Ephemeris data provenance', '');
+  lines.push('This file is generated by `node scripts/fetch-horizons.mjs` from the responses it received. Do not edit by hand; rerun the script to refresh the data.', '');
+  lines.push(`- Retrieved: ${manifest.retrieved}`);
+  lines.push(`- Source: [JPL Horizons API](https://ssd-api.jpl.nasa.gov/doc/horizons.html), API version ${bodies[0].apiVersion}; manual: <https://ssd.jpl.nasa.gov/horizons/manual.html>`);
+  lines.push(`- Declared coverage: JD ${manifest.coverage.startJdTdb} to ${manifest.coverage.stopJdTdb} TDB (${manifest.coverage.start} to ${manifest.coverage.stop} TDB). Tables with longer steps end on the first sample after the stop date; the model treats only the declared range as covered.`);
+  lines.push('- Output: geometric Cartesian states (no light-time or aberration), position in au and velocity in au/d, sampled at a fixed step in TDB.');
+  lines.push(`- Frame: ${bodies[0].frame} with REF_SYSTEM=ICRF, as reported by Horizons. The Horizons footer defines it as the ecliptic at J2000.0 with the IAU76 obliquity relative to the ICRF X-Y plane and the X axis along ICRF X.`);
+  lines.push('- Origin: Sun body center (500@10) for the planets, Ceres, Vesta and Pluto; Earth body center (500@399) for the Moon. The target point is the body center, except for the system barycenters listed below.');
+  lines.push(`- Interpolation: ${bodies[0].interpolation}. Interpolation errors measured against off-grid Horizons states are listed by \`pnpm test\` (scripts/verify-ephemeris.mjs).`);
+  lines.push('');
+  lines.push('## Tabulated bodies', '');
+  lines.push('| Body | Horizons target | Point used | Center | Ephemeris source | Step (d) | Samples | Keplerian GM (au³/d²) | File |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  for (const b of bodies) {
+    lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
+  }
+  lines.push('', 'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation.');
+  lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
+  lines.push('## Outside coverage', '');
+  lines.push('Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.', '');
+  lines.push('## Moons without tabulated states', '');
+  lines.push(`Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use an approximate two-body orbit. Osculating elements come from Horizons at JD ${MOON_EPOCH_JD} TDB (${jdToIso(MOON_EPOCH_JD)}), relative to the parent's body equator (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements ${-MOON_FIT[0]} days either side of that epoch. The model places these orbits in the parent's displayed equatorial plane. The parent pole orientation is not modeled yet, so these positions are labeled approximate at every date.`, '');
+  lines.push('| Moon | Horizons target | Center | Source | Frame | Fitted mean-longitude rate (deg/d) |');
+  lines.push('| --- | --- | --- | --- | --- | --- |');
+  for (const m of moons) lines.push(`| ${m.name} | ${m.target.name} | ${m.center.name} | ${m.target.source || ''} | ${m.frame} | ${m.meanLongitudeRate.value.toFixed(6)} |`);
+  lines.push('', 'Queries and the sampled elements are stored in [moons.json](moons.json).', '');
+  lines.push('## Time scale', '');
+  lines.push(`The simulation clock is kept in UTC (JavaScript time). The model converts it to TDB with the NAIF leapseconds kernel <${ts.url}>: TT − TAI = ${ts.ttMinusTai} s, TAI − UTC from the kernel's table (last entry ${ts.leapSeconds.at(-1).taiMinusUtc} s from ${ts.leapSeconds.at(-1).utc}), and TDB − TT from the kernel's periodic term (K = ${ts.tdbMinusTt.K} s). Values are stored in [time-scale.json](time-scale.json).`, '');
+  lines.push('## Model frame', '');
+  lines.push('Scene coordinates are a fixed rotation of the ecliptic J2000 frame: scene X = −X, scene Y = Z (ecliptic north), scene Z = Y. One astronomical unit equals the model constant `UA` in scene units. Positions are computed in au and scaled only when applied to the scene.', '');
+  return lines.join('\n');
+}
+
+async function main() {
+  const validation = process.argv.includes('--validation');
+  await mkdir(OUT, { recursive: true });
+  const retrieved = new Date().toISOString();
+
+  if (validation) {
+    const ref = { retrieved, note: 'Horizons geometric states at off-grid instants inside coverage (inside) and outside coverage (outside). Same frame, origin and units as the tabulated files.', bodies: {} };
+    for (const b of TABULATED) {
+      const all = [...VALIDATION_IN, ...VALIDATION_OUT];
+      const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: b.command, CENTER: b.center, TLIST: all.join(' '), TLIST_TYPE: 'JD' });
+      const r = parseHorizons(await get(url), b.expect);
+      const states = r.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) }));
+      ref.bodies[b.name] = {
+        query: url,
+        point: b.point,
+        inside: states.filter((s) => VALIDATION_IN.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
+        outside: states.filter((s) => VALIDATION_OUT.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
+      };
+      if (b.bodyCenter) {
+        const cUrl = horizonsUrl({ ...COMMON_VECTORS, COMMAND: b.bodyCenter, CENTER: b.center, TLIST: VALIDATION_IN.join(' '), TLIST_TYPE: 'JD' });
+        const c = parseHorizons(await get(cUrl), b.expect);
+        ref.bodies[b.name].bodyCenter = { command: b.bodyCenter, name: c.target, query: cUrl, states: c.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) })) };
+      }
+      console.log(`validation ${b.name}: ${states.length} states`);
+    }
+    // Reference TDB - UT from Horizons (observer quantity 30) for checking the UTC -> TDB conversion.
+    const utJds = [2451970.5, 2455000.25, 2457754.5, 2461384.5, 2462682.5];
+    const tsUrl = horizonsUrl({ format: 'text', COMMAND: '10', OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'OBSERVER', CENTER: '500@399', TLIST: utJds.join(' '), TLIST_TYPE: 'JD', TIME_TYPE: 'UT', QUANTITIES: '30', CSV_FORMAT: 'YES' });
+    const tsText = await get(tsUrl);
+    const tsRows = tsText.slice(tsText.indexOf('$$SOE') + 5, tsText.indexOf('$$EOE')).trim().split('\n').map((l) => l.split(',').map((x) => x.trim()));
+    const mon = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+    ref.tdbMinusUt = {
+      query: tsUrl,
+      note: 'Horizons observer quantity 30 (TDB-UT, seconds) at UT instants; UT is UTC for these dates',
+      samples: tsRows.map((r) => {
+        const m = r[0].match(/(\d{4})-(\w{3})-(\d{2}) (\d{2}:\d{2}:\d{2}\.\d+)/);
+        return { utc: `${m[1]}-${mon[m[2]]}-${m[3]}T${m[4]}Z`, tdbMinusUtSeconds: Number(r[r.length - 2] || r[r.length - 1]) };
+      }),
+    };
+    await mkdir(join(ROOT, 'test', 'fixtures'), { recursive: true });
+    await writeJson(join(ROOT, 'test', 'fixtures', 'horizons-reference-states.json'), ref);
+    return;
+  }
+
+  if (process.argv.includes('--accuracy')) {
+    const MON = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+    // horizonsUrl() quotes each value, so joining with "' '" yields TLIST='date 1' 'date 2' ...
+    const tlist = ACCURACY_UTC.map((u) => u.replace('T', ' ').replace('Z', '')).join("' '");
+    const query = async (c) => {
+      const url = horizonsUrl({ ...COMMON_VECTORS, VEC_TABLE: '1', TIME_TYPE: 'UT', COMMAND: c.command, CENTER: c.center, TLIST: tlist });
+      const r = parseHorizons(await get(url), c.expect);
+      const samples = r.rows.map((row) => {
+        const m = row[1].match(/(\d{4})-(\w{3})-(\d{2}) (\d{2}:\d{2}:\d{2})\.(\d+)/);
+        if (!m || Number(m[5]) !== 0) throw new Error(`${c.command}: unexpected time tag ${row[1]}`);
+        const position = row.slice(2, 5).map(Number);
+        if (position.length !== 3 || position.some((x) => !Number.isFinite(x))) throw new Error(`${c.command}: bad row ${row}`);
+        return { utc: `${m[1]}-${MON[m[2]]}-${m[3]}T${m[4]}Z`, jdUt: Number(row[0]), position };
+      });
+      const got = samples.map((x) => x.utc).sort().join();
+      if (got !== [...ACCURACY_UTC].sort().join()) throw new Error(`${c.command}: Horizons returned instants ${got}`);
+      return { url, r, samples };
+    };
+    const refs = [];
+    let apiVersion = null;
+    for (const c of ACCURACY) {
+      const { url, r, samples } = await query(c);
+      apiVersion = apiVersion || r.apiVersion;
+      refs.push({
+        id: c.id, body: c.body, heliocentric: Boolean(c.heliocentric), point: c.point, query: url,
+        target: { command: c.command, name: r.target, source: r.targetSource },
+        center: { command: c.center, name: r.center, source: r.centerSource },
+        frame: r.frame, outputType: r.outputType, units: r.units, samples,
+      });
+      console.log(`accuracy ${c.id}: ${samples.length} positions (${r.target}, ${r.targetSource})`);
+    }
+    const offsets = [];
+    for (const c of ACCURACY_OFFSETS) {
+      const { url, r, samples } = await query(c);
+      offsets.push({ body: c.body, query: url, target: { command: c.command, name: r.target, source: r.targetSource }, center: { command: c.center, name: r.center, source: r.centerSource }, samples });
+      console.log(`offset ${c.body}: ${r.target} from ${r.center}`);
+    }
+    // TDB - UT at the same instants (observer quantity 30), to check the model's UTC -> TDB step.
+    const tdbUrl = horizonsUrl({ format: 'text', COMMAND: '10', OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'OBSERVER', CENTER: '500@399', TIME_TYPE: 'UT', QUANTITIES: '30', CSV_FORMAT: 'YES', TLIST: tlist });
+    const tdbText = await get(tdbUrl);
+    const tdbRows = tdbText.slice(tdbText.indexOf('$$SOE') + 5, tdbText.indexOf('$$EOE')).trim().split('\n').map((l) => l.split(',').map((x) => x.trim()));
+    const tdbMinusUt = {
+      query: tdbUrl,
+      note: 'Horizons observer quantity 30 (TDB-UT, seconds) at the same UT instants; UT is UTC for these dates',
+      samples: tdbRows.map((row) => {
+        const m = row[0].match(/(\d{4})-(\w{3})-(\d{2}) (\d{2}:\d{2}:\d{2})\.(\d+)/);
+        const value = Number(row.filter(Boolean).at(-1));
+        if (!m || !Number.isFinite(value)) throw new Error(`TDB-UT: bad row ${row}`);
+        return { utc: `${m[1]}-${MON[m[2]]}-${m[3]}T${m[4]}Z`, tdbMinusUtSeconds: value };
+      }),
+    };
+    if (tdbMinusUt.samples.length !== ACCURACY_UTC.length) throw new Error('TDB-UT: wrong number of rows');
+    await mkdir(join(ROOT, 'test', 'fixtures'), { recursive: true });
+    await writeJson(join(ROOT, 'test', 'fixtures', 'horizons-accuracy-reference.json'), {
+      retrieved,
+      generator: 'node scripts/fetch-horizons.mjs --accuracy',
+      source: 'JPL Horizons API',
+      apiVersion,
+      note: 'Geometric positions (VEC_TABLE=1, VEC_CORR=NONE) at UTC instants given as UT calendar dates (TIME_TYPE=UT); ecliptic of J2000.0 (REF_PLANE=ECLIPTIC, REF_SYSTEM=ICRF); au. Each reference stores its exact query URL. Used by scripts/verify-accuracy.mjs.',
+      instantsUtc: ACCURACY_UTC,
+      timeScale: 'UTC (Horizons UT for these dates); Horizons converts to TDB internally, the model with data/horizons/time-scale.json',
+      units: { position: 'au' },
+      tdbMinusUt,
+      references: refs,
+      centerFromBarycenter: offsets,
+    });
+    return;
+  }
+
+  const bodies = [];
+  for (const b of TABULATED) {
+    const data = await fetchTabulated(b, retrieved);
+    await writeJson(join(OUT, `${b.name.toLowerCase()}.json`), data, 'states');
+    console.log(`${b.name}: ${data.count} samples, step ${b.step} d, ${data.target.source || data.target.name}`);
+    bodies.push(data);
+  }
+  const moons = [];
+  for (const m of ELEMENT_MOONS) {
+    moons.push(await fetchMoonElements(m));
+    console.log(`${m.name}: elements at JD ${MOON_EPOCH_JD}`);
+  }
+  await writeJson(join(OUT, 'moons.json'), {
+    kind: 'osculating-elements-two-body', source: 'JPL Horizons API', retrieved,
+    validity: 'approximate at all dates; not validated', moons,
+  });
+  const ts = await fetchTimeScale(retrieved);
+  await writeJson(join(OUT, 'time-scale.json'), ts);
+
+  if (bodies.some((b) => b.start > START_JD || b.stop < STOP_JD)) throw new Error('A table does not span the declared coverage');
+  const startJd = START_JD;
+  const stopJd = STOP_JD;
+  const manifest = {
+    dataset: 'Astra Solaris Horizons ephemerides',
+    generator: 'node scripts/fetch-horizons.mjs',
+    retrieved,
+    coverage: { startJdTdb: startJd, stopJdTdb: stopJd, start: jdToIso(startJd), stop: jdToIso(stopJd), timeScale: 'TDB' },
+    frame: bodies[0].frame,
+    units: bodies[0].units,
+    sceneFrame: 'scene X = -X_ecl, scene Y = Z_ecl, scene Z = Y_ecl (proper rotation; Y is ecliptic north)',
+    tabulated: bodies.map((b) => ({ name: b.name, file: `${b.name.toLowerCase()}.json`, center: b.center.command, step: b.step })),
+    moons: 'moons.json',
+    timeScaleFile: 'time-scale.json',
+    provenance: 'PROVENANCE.md',
+  };
+  await writeJson(join(OUT, 'manifest.json'), manifest);
+  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts));
+  console.log('done');
+}
+
+main().catch((e) => { console.error(e); process.exit(1); });

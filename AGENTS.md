@@ -4,11 +4,23 @@ Read [PROJECT.md](PROJECT.md) for the project identity, audiences, architecture,
 
 ## Workspace
 
-Check which branch you are on; the layout differs.
+The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or newer works) and the pnpm version pinned in `packageManager` in the root package.json (`corepack enable` picks it up). `pnpm-lock.yaml` is the only lockfile; do not add a `package-lock.json`.
 
-- **develop and master** (current site): npm with `package-lock.json`. Install with `npm ci`, build with `npm run build` (Rollup), serve locally with `npm start`. The site pages are in `site/` and `app/`, sources in `src/`, data in `data/`.
-- **refactored-setup** (new layout): Node.js 20 or newer and the pnpm version pinned in the root package.json; the landing page is in `apps/website`, shared code in `packages/shared`. Install with `pnpm install --frozen-lockfile`, start with `pnpm dev:website --host 127.0.0.1`, build with `pnpm build:website`.
-- Run relevant tests where they exist.
+- Install with `pnpm install --frozen-lockfile`.
+- Build everything with `pnpm build`: it builds each workspace package and assembles the deployed site in `dist/`. Serve that locally with `pnpm start`, or run `pnpm build` and then `netlify dev --port 8889` to include `_redirects` and the `/api/bibliography` function.
+- Test with `pnpm test` (the Solar System checks in `apps/solarsystem/scripts/`). Run relevant tests where they exist.
+
+| Path | Contents | URL on the site |
+| --- | --- | --- |
+| `apps/solarsystem` | Solar System model (`app/solarsystem.html`) and Gallery (`app/gallery/`), sources in `src/`, data in `data/`, checks in `scripts/` and `test/`, model docs in `docs/`. Rollup builds `build/`. | `/app/`, `/build/`, `/css/`, `/data/`, `/docs/` |
+| `index.html`, `site/`, `img_as/` | Current homepage and site pages | `/`, `/site/`, `/img_as/` |
+| `apps/website` | New landing page from `refactored-setup` (Vite). Built by `pnpm build` but not published yet. Start it with `pnpm dev:website --host 127.0.0.1`. | none yet |
+| `packages/shared` | Shared constants, utilities and types | none |
+| `netlify/`, `db/`, `drizzle.config.ts` | Netlify Functions, Netlify Database migrations and schema | `/api/bibliography/:object` |
+
+Keep the `*/<name>` patterns in `pnpm-workspace.yaml` (see the comment there): with `apps/*` and `packages/*`, the Netlify CLI finds several projects and `netlify deploy` fails in the Agent Runner.
+
+The Gallery and the model reference each other with relative paths (`../build/`, `../../css/`), so `scripts/assemble-site.mjs` keeps these directories as siblings at the root of `dist/`. Old URLs are redirected in `_redirects`.
 - For UI changes, verify the affected behavior in a local browser or Deploy Preview. Report any checks you could not run.
 
 ## Agent Runner workflow
