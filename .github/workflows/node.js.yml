@@ -1,4 +1,9 @@
 # Build and smoke-test the site on pull requests and on pushes to develop and master.
+#
+# The repository is moving from npm to a pnpm workspace (issue #21). While both layouts exist on
+# different branches, the job picks the layout from the lockfile:
+#   pnpm-lock.yaml     -> pnpm install, pnpm build, pnpm test; the site is served from dist/
+#   package-lock.json  -> npm ci, npm run build; the site is served from the repository root
 name: CI
 
 on:
@@ -17,14 +22,38 @@ jobs:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - uses: actions/setup-node@v4
+
+      # pnpm workspace
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        uses: actions/setup-node@v4
+        with:
+          node-version-file: .nvmrc
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        name: Install with pnpm
+        run: |
+          corepack enable
+          pnpm --version
+          pnpm install --frozen-lockfile
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm build
+      - if: hashFiles('pnpm-lock.yaml') != ''
+        run: pnpm test
+
+      # npm (before the pnpm workspace)
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        uses: actions/setup-node@v4
         with:
           node-version: 20
-      - run: npm ci --no-audit --no-fund
-      - run: npm run build
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm ci --no-audit --no-fund
+      - if: hashFiles('pnpm-lock.yaml') == ''
+        run: npm run build
+
       - name: Smoke test
         run: |
-          python3 -m http.server 8080 --bind 127.0.0.1 >/dev/null 2>&1 &
+          root=.
+          if [ -f pnpm-lock.yaml ]; then root=dist; fi
+          python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root" >/dev/null 2>&1 &
           sleep 2
           for p in / /app/solarsystem.html /app/gallery/orbital_elements.html /build/astra.js /build/orbital_elements.js; do
             curl -fsS -o /dev/null "http://127.0.0.1:8080$p" && echo "ok $p"
