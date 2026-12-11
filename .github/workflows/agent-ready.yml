@@ -100,19 +100,35 @@ jobs:
           gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify Agent Runner started from \`$BASE\` (run \`$run\`; $AGENT, $MODEL, effort $EFFORT). When it finishes, a PR into \`$BASE\` opens automatically; it merges once CI passes."
           echo "run=$run" >> "$GITHUB_OUTPUT"
 
-          # Wait for the run, then open its PR.
+          # Wait for the run, then open its PR and confirm it was accepted.
           api=https://api.netlify.com/api/v1; auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          stall() {  # report a run that ended without a PR, so the backlog does not stop silently
+            gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Agent run \`$run\` ended without a PR: $1. Labelled agent-stalled for the maintainer."
+            gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent-running --add-label agent-stalled || true
+            echo "::error::Run $run: $1"; exit 1
+          }
           for _ in $(seq 1 240); do
             sleep 30
             info=$(curl -fsS -H "$auth" "$api/agent_runners/$run") || continue
             state=$(jq -r .state <<<"$info")
             case "$state" in new|running) continue ;; esac
             echo "Run $run ended: $state"
-            if [ "$state" = done ] && [ "$(jq -r '.has_result_diff // false' <<<"$info")" = true ] && [ -z "$(jq -r '.pr_url // ""' <<<"$info")" ]; then
-              code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "$auth" -H 'Content-Type: application/json' \
-                -d "{\"base\":\"$BASE\",\"draft\":false}" "$api/agent_runners/$run/pull_request")
-              echo "PR request: HTTP $code"
-            fi
-            exit 0
+            [ "$state" = done ] || stall "state $state"
+            # has_result_diff and pr fields can settle a few seconds after "done"
+            for _ in $(seq 1 10); do
+              info=$(curl -fsS -H "$auth" "$api/agent_runners/$run") || { sleep 15; continue; }
+              [ -n "$(jq -r '.pr_url // ""' <<<"$info")" ] && { echo "PR: $(jq -r .pr_url <<<"$info")"; exit 0; }
+              err=$(jq -r '.pr_error // ""' <<<"$info")
+              [ -n "$err" ] && stall "$err"
+              if [ "$(jq -r '.has_result_diff // false' <<<"$info")" = true ] && [ "$(jq -r '.pr_is_being_created // false' <<<"$info")" != true ]; then
+                code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "$auth" -H 'Content-Type: application/json' \
+                  -d "{\"base\":\"$BASE\",\"draft\":false}" "$api/agent_runners/$run/pull_request")
+                echo "PR request: HTTP $code"
+                case "$code" in 200|201|202|409) ;; *) stall "PR request HTTP $code $(head -c 300 resp.json)" ;; esac
+              fi
+              sleep 15
+            done
+            [ "$(jq -r '.has_result_diff // false' <<<"$info")" = true ] || stall "the run finished with no changes"
+            stall "PR not confirmed after 2.5 minutes"
           done
           echo "::notice::Run $run still active after 2 hours; the scheduled workflow will open its PR."
