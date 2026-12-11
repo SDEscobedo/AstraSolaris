@@ -41,4 +41,31 @@ These requirements apply to new model work and changes to the existing model. A 
 - Check representative body positions and orientations at multiple dates. For lighting changes, check a known phase or terminator geometry and confirm that switching skins or moving the camera does not move the day–night boundary. For eclipse or trajectory changes, check a documented event and report deviations.
 - State what you verified in the pull request and identify any display approximations or untested claims. Scientific changes require maintainer review.
 
+### Verified position accuracy
+
+`scripts/verify-accuracy.mjs` compares the model's positions of the planets and the Moon with JPL Horizons. It is part of `npm test` and runs as `prebuild`, so `npm run build` fails in CI and in Netlify builds when a tolerance is exceeded. The test starts from UTC simulation instants and evaluates them as the app does: the model's UTC to TDB conversion, then the body's tabulated ephemeris at that instant. Horizons evaluates the same UTC instants with its own time conversion.
+
+- Reference values: [test/fixtures/horizons-accuracy-reference.json](test/fixtures/horizons-accuracy-reference.json), retrieved from the Horizons API on 2026-12-11. The file stores the exact query URL of every reference. Refresh it with `node scripts/fetch-horizons.mjs --accuracy`, which also runs as part of `npm run fetch:ephemeris`.
+- Dates: 11 UTC instants inside the data coverage from 2000-01-01T00:00Z to 2030-12-31T23:58Z. They include both ends of coverage, 30 s on each side of the 2006-01-01 leap second, and the retrieval date.
+- Frame and units: ecliptic of J2000.0 (Horizons `REF_PLANE=ECLIPTIC`, `REF_SYSTEM=ICRF`). Positions are geometric, with no light-time or aberration correction, in au; errors are reported in km (1 au = 149 597 870.700 km, from the Horizons output).
+- Origins: the Sun's center (`500@10`) for the planets, and the Earth's center (`500@399`) for the Moon as it is placed in the scene. The Moon is also compared heliocentrically, because that position sets its sunlight.
+- Time scale: the model's TDB − UTC must match Horizons TDB − UT within 1 ms at every instant.
+- Use case: visual placement of bodies and of the Sun direction in the interactive model. These are not eclipse, occultation or navigation tolerances. Each tolerance is about 1.5 to 2 times the largest error measured with the data retrieved on 2026-12-10. That margin lets the gate catch a regression in the data, the interpolation, the frame or the time scale. A 1 s time error alone moves Earth about 30 km.
+
+| Comparison | Horizons target (source) | Tolerance | Largest error measured |
+| --- | --- | --- | --- |
+| Mercury | 199 (DE441) | 25 km | 10.4 km |
+| Venus | 299 (DE441) | 75 km | 45.8 km |
+| Earth | 399 (DE441) | 30 km | 19.6 km |
+| Moon, from Earth | 301 from 500@399 (DE441) | 100 km | 60.8 km |
+| Moon, heliocentric | 301 (DE441) | 100 km | 47.5 km |
+| Mars | 499 (mar099) | 50 km | 20.7 km |
+| Jupiter, Saturn, Uranus and Neptune system barycenters (the points the scene places) | 5, 6, 7, 8 (DE441) | 20 km each | 7.4 km |
+| Jupiter body center | 599 (jup365_merged) | 300 km | 203 km |
+| Saturn body center | 699 (sat441l) | 400 km | 305 km |
+| Uranus body center | 799 (ura184_merged) | 2 500 km | 1 678 km |
+| Neptune body center | 899 (nep098_merged) | 600 km | 413 km |
+
+The scene places each giant planet at its system barycenter, so its body-center tolerance includes an approximation, not only interpolation error. For Jupiter and Saturn, the difference is the planet's offset from the barycenter, up to 206 km and 305 km at the reference dates. For Uranus and Neptune, the offset is small (up to 36 km and 74 km). Most of the difference comes from a disagreement between two Horizons sources. The heliocentric center comes from the satellite ephemeris (ura184, nep098), and the barycenter comes from DE441; the two differ by up to 1 691 km and 430 km. The test prints this breakdown. Positions outside the coverage, Pluto, Ceres, Vesta and the moons that use two-body elements are not part of this gate. See `scripts/verify-ephemeris.mjs` for the off-grid interpolation and extrapolation reports.
+
 Reference documentation includes [JPL Horizons](https://ssd.jpl.nasa.gov/horizons/manual.html), [NAIF SPICE reference frames](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/frames.html), and [NAIF planetary constants](https://naif.jpl.nasa.gov/pub/naif/toolkit_docs/C/req/pck.html).
