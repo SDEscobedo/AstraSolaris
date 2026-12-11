@@ -113,7 +113,16 @@ jobs:
             state=$(jq -r .state <<<"$info")
             case "$state" in new|running) continue ;; esac
             echo "Run $run ended: $state"
-            [ "$state" = done ] || stall "state $state"
+            if [ "$state" != done ]; then
+              # Out of credits: pause instead of stalling; the backlog sequencer resumes the run.
+              if curl -fsS -H "$auth" "$api/agent_runners/$run/sessions" | jq -e 'sort_by(.created_at) | last |
+                   (.interrupt_reason // "" | test("credit")) or (.credit_limit_exceeded // false)' >/dev/null; then
+                gh issue edit "$ISSUE" -R "$GITHUB_REPOSITORY" --remove-label agent-running --add-label agent-waiting-credits || true
+                gh issue comment "$ISSUE" -R "$GITHUB_REPOSITORY" -b "Netlify stopped run \`$run\` for lack of credits. Marked \`agent-waiting-credits\`; the backlog sequencer resumes it when credits are available."
+                exit 0
+              fi
+              stall "state $state"
+            fi
             # has_result_diff and pr fields can settle a few seconds after "done"
             for _ in $(seq 1 10); do
               info=$(curl -fsS -H "$auth" "$api/agent_runners/$run") || { sleep 15; continue; }
