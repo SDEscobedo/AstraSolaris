@@ -2,11 +2,18 @@
 #
 # Every hour (and when an issue closes):
 #   1. For each issue labelled agent-running, look up its Netlify run (id from the start comment):
-#      PR merged → close the issue; PR closed unmerged, run failed, cancelled, waiting for input,
+#      PR merged → close the issue; run interrupted because the team ran out of credits →
+#      relabel agent-waiting-credits; PR closed unmerged, run failed, cancelled, waiting for input,
 #      or finished without changes → relabel agent-stalled and comment; otherwise the run is in progress.
 #   2. If a run is in progress, stop.
-#   3. Otherwise label the next issue agent-ready and start it: the lowest-numbered open issue in
-#      the milestone without maintainer-review / agent-* labels whose "Depends on: #N" issues are closed.
+#   3. Estimate the credits left (.github/scripts/credits.sh). Below MIN_CREDITS, stop until the
+#      next usage period.
+#   4. Resume the oldest agent-waiting-credits issue: a follow-up session on its run continues
+#      the interrupted work.
+#   5. Otherwise label the next issue agent-ready and start it: in the oldest open milestone that
+#      has one, the lowest-numbered open issue without maintainer-review / agent-* labels whose
+#      "Depends on: #N" issues are closed.
+#   6. If nothing is ready, start the backlog manager (it skips itself if it ran recently).
 # Issues labelled maintainer-review are left for the maintainer to start.
 #
 # Requires NETLIFY_AUTH_TOKEN. Runs from the default branch (master).
@@ -26,30 +33,44 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  MILESTONE: v1.0 foundation
+  SITE_ID: 5f48f41b-2e10-460d-ba4c-7ba8c78695a6
+  ACCOUNT_ID: 603982f660cf860091b04820
+  MIN_CREDITS: 300
+  RESERVE: 1000
 
 jobs:
   sequence:
     runs-on: ubuntu-latest
     permissions:
+      contents: read
       issues: write
       actions: write
     steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
       - env:
           GH_TOKEN: ${{ github.token }}
           NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
         run: |
           set -euo pipefail
           if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then echo "::notice::NETLIFY_AUTH_TOKEN is not set."; exit 0; fi
-          repo=$GITHUB_REPOSITORY
+          repo=$GITHUB_REPOSITORY; api=https://api.netlify.com/api/v1; auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+          gh label create agent-waiting-credits -R "$repo" -c fbca04 -d "Agent run paused until Netlify credits renew" 2>/dev/null || true
           stall() { gh issue edit "$1" -R "$repo" --remove-label agent-running --add-label agent-stalled >/dev/null
-                    gh issue comment "$1" -R "$repo" -b "Backlog sequencer: $2 Marked \`agent-stalled\`; the maintainer decides how to continue."; }
+                    gh issue comment "$1" -R "$repo" -b "Backlog sequencer: $2 Marked \`agent-stalled\`; the backlog manager or the maintainer decides how to continue."; }
+          run_of() {  # the Netlify run id from the issue's latest start comment
+            gh api --paginate "repos/$repo/issues/$1/comments" --jq '.[].body' | grep -oE 'run `[0-9a-f]{16,}`' | tail -n1 | tr -d '`' | cut -d' ' -f2 || true; }
+          out_of_credits() {  # did Netlify stop the run's latest session for lack of credits?
+            curl -fsS -H "$auth" "$api/agent_runners/$1/sessions" | jq -e 'sort_by(.created_at) | last |
+              (.interrupt_reason // "" | test("credit")) or (.credit_limit_exceeded // false)' >/dev/null; }
 
           busy=false
           for n in $(gh api "repos/$repo/issues?state=all&labels=agent-running&per_page=100" --jq '.[] | select(.pull_request == null) | .number'); do
-            run=$(gh api --paginate "repos/$repo/issues/$n/comments" --jq '.[].body' | grep -oE 'run `[0-9a-f]{16,}`' | tail -n1 | tr -d '`' | cut -d' ' -f2 || true)
+            run=$(run_of "$n")
             if [ -z "$run" ]; then stall "$n" "no Netlify run id found in the comments."; continue; fi
-            info=$(curl -fsS -H "Authorization: Bearer $NETLIFY_AUTH_TOKEN" "https://api.netlify.com/api/v1/agent_runners/$run")
+            info=$(curl -fsS -H "$auth" "$api/agent_runners/$run")
             state=$(jq -r .state <<<"$info"); pr_state=$(jq -r '.pr_state // ""' <<<"$info")
             pr=$(jq -r '.pr_number // ""' <<<"$info"); diff=$(jq -r '.has_result_diff // false' <<<"$info")
             echo "#$n run=$run state=$state pr=$pr pr_state=$pr_state diff=$diff"
@@ -59,8 +80,13 @@ jobs:
               closed) stall "$n" "PR #$pr was closed without merging." ;;
               open|draft) busy=true ;;
               *) case "$state" in
-                   error|cancelled|archived) stall "$n" "the Netlify run ended with state \`$state\`." ;;
-                   await_input|interrupted) stall "$n" "the Netlify run is waiting (\`$state\`)." ;;
+                   interrupted|error)
+                     if out_of_credits "$run"; then
+                       gh issue edit "$n" -R "$repo" --remove-label agent-running --add-label agent-waiting-credits >/dev/null
+                       gh issue comment "$n" -R "$repo" -b "Backlog sequencer: Netlify stopped run \`$run\` for lack of credits. Marked \`agent-waiting-credits\`; the run resumes where it stopped when credits are available."
+                     else stall "$n" "the Netlify run ended with state \`$state\`."; fi ;;
+                   cancelled|archived) stall "$n" "the Netlify run ended with state \`$state\`." ;;
+                   await_input) stall "$n" "the Netlify run is waiting (\`$state\`)." ;;
                    done) if [ "$diff" = true ]; then busy=true; else stall "$n" "the run finished without changes."; fi ;;
                    *) busy=true ;;
                  esac ;;
@@ -70,22 +96,48 @@ jobs:
           if gh api "repos/$repo/issues?state=open&labels=agent-ready&per_page=1" --jq 'length' | grep -qv '^0$'; then
             echo "An issue is already labelled agent-ready."; exit 0; fi
 
-          ms=$(gh api "repos/$repo/milestones?state=open&per_page=100" --jq ".[] | select(.title == \"$MILESTONE\") | .number")
-          if [ -z "$ms" ]; then echo "Milestone \"$MILESTONE\" not found or closed."; exit 0; fi
-          candidates=$(gh api --paginate "repos/$repo/issues?milestone=$ms&state=open&per_page=100" \
-            --jq '.[] | select(.pull_request == null) | select([.labels[].name] | any(. == "maintainer-review" or . == "agent-ready" or . == "agent-running" or . == "agent-stalled") | not) | .number' | sort -n)
-          for n in $candidates; do
-            # The issue list can lag right after a close; check the issue itself.
-            [ "$(gh api "repos/$repo/issues/$n" --jq .state)" = open ] || continue
-            deps=$(gh api "repos/$repo/issues/$n" --jq '.body // ""' | grep -iE '^Depends on:' | grep -oE '#[0-9]+' | tr -d '#' || true)
-            ready=true
-            for d in $deps; do
-              [ "$(gh api "repos/$repo/issues/$d" --jq .state)" = closed ] || { ready=false; break; }
-            done
-            if [ "$ready" = true ]; then
-              gh issue edit "$n" -R "$repo" --add-label agent-ready >/dev/null
-              gh workflow run agent-ready.yml -R "$repo" --ref "$GITHUB_REF_NAME" -f issue="$n"
-              echo "Started #$n."; exit 0
+          credits=$(RESERVE=$RESERVE .github/scripts/credits.sh); echo "$credits"
+          available=$(jq -r .available <<<"$credits")
+          if [ "$available" -lt "$MIN_CREDITS" ]; then
+            echo "::notice::$available credits available (< $MIN_CREDITS); waiting for the period starting $(jq -r .next_period_start <<<"$credits")."
+            exit 0
+          fi
+
+          waiting=$(gh api "repos/$repo/issues?state=open&labels=agent-waiting-credits&per_page=100" --jq '.[] | select(.pull_request == null) | .number' | sort -n | head -n1)
+          if [ -n "$waiting" ]; then
+            run=$(run_of "$waiting")
+            prompt="Netlify stopped this run because the team ran out of credits; credits are available again. Continue the work on GitHub issue #$waiting where you stopped, verify it as AGENTS.md describes, and end your summary with \"Closes #$waiting\". Do not merge or publish."
+            code=$(curl -sS -o resp.json -w '%{http_code}' -X POST -H "$auth" -H 'Content-Type: application/json' \
+              -d "$(jq -n --arg p "$prompt" '{prompt:$p}')" "$api/agent_runners/$run/sessions")
+            if [ "$code" = 200 ] || [ "$code" = 201 ]; then
+              gh issue edit "$waiting" -R "$repo" --remove-label agent-waiting-credits --add-label agent-running >/dev/null
+              gh issue comment "$waiting" -R "$repo" -b "Backlog sequencer: resumed run \`$run\` with a follow-up session (~$available credits available)."
+              echo "Resumed #$waiting."
+            else
+              gh issue edit "$waiting" -R "$repo" --remove-label agent-waiting-credits --add-label agent-stalled >/dev/null
+              gh issue comment "$waiting" -R "$repo" -b "Backlog sequencer: could not resume run \`$run\` (Netlify HTTP $code). Marked \`agent-stalled\`."
+              echo "::warning::Resume of #$waiting failed: HTTP $code $(head -c 300 resp.json)"
             fi
+            exit 0
+          fi
+
+          for ms in $(gh api "repos/$repo/milestones?state=open&per_page=100" --jq 'sort_by(.number) | .[].number'); do
+            candidates=$(gh api --paginate "repos/$repo/issues?milestone=$ms&state=open&per_page=100" \
+              --jq '.[] | select(.pull_request == null) | select([.labels[].name] | any(. == "maintainer-review" or (. | startswith("agent-"))) | not) | .number' | sort -n)
+            for n in $candidates; do
+              # The issue list can lag right after a close; check the issue itself.
+              [ "$(gh api "repos/$repo/issues/$n" --jq .state)" = open ] || continue
+              deps=$(gh api "repos/$repo/issues/$n" --jq '.body // ""' | grep -iE '^Depends on:' | grep -oE '#[0-9]+' | tr -d '#' || true)
+              ready=true
+              for d in $deps; do
+                [ "$(gh api "repos/$repo/issues/$d" --jq .state)" = closed ] || { ready=false; break; }
+              done
+              if [ "$ready" = true ]; then
+                gh issue edit "$n" -R "$repo" --add-label agent-ready >/dev/null
+                gh workflow run agent-ready.yml -R "$repo" --ref "$GITHUB_REF_NAME" -f issue="$n"
+                echo "Started #$n."; exit 0
+              fi
+            done
           done
-          echo "No issue is ready (remaining ones are blocked or need the maintainer)."
+          echo "No issue is ready (remaining ones are blocked or need the maintainer); starting the backlog manager."
+          gh workflow run backlog-manager.yml -R "$repo" --ref "$GITHUB_REF_NAME" -f reason="queue empty"
