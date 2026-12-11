@@ -4,6 +4,7 @@
 //
 //   node scripts/fetch-horizons.mjs              # ephemerides, moon elements, time scale, PROVENANCE.md
 //   node scripts/fetch-horizons.mjs --validation # reference states used by scripts/verify-ephemeris.mjs
+//   node scripts/fetch-horizons.mjs --accuracy   # reference positions used by scripts/verify-accuracy.mjs
 //
 // Every value written by this script comes from the HTTP responses it receives; nothing is
 // typed in by hand. The exact query URL and the verbatim Horizons header are stored with each
@@ -71,6 +72,54 @@ const VALIDATION_IN = [
   2462866.875,
 ];
 const VALIDATION_OUT = [START_JD - 365, START_JD - 30, STOP_JD + 30, STOP_JD + 365, STOP_JD + 3652.5];
+
+// Accuracy reference (scripts/verify-accuracy.mjs, issue #24): Horizons positions of the planets
+// and the Moon at UTC instants inside coverage. The instants are given to Horizons as UT calendar
+// dates (TIME_TYPE=UT), so the test also exercises the model's own UTC -> TDB conversion, as the
+// app does when it places bodies at the simulation time. The list includes both ends of coverage,
+// both sides of the 2006-01-01 leap second (data/horizons/time-scale.json) and the retrieval date.
+const ACCURACY_UTC = [
+  '2000-01-01T00:00:00Z',
+  '2002-05-17T06:45:00Z',
+  '2005-12-31T23:59:30Z',
+  '2006-01-01T00:00:30Z',
+  '2010-09-09T13:13:00Z',
+  '2015-03-20T09:46:00Z',
+  '2019-07-02T19:24:00Z',
+  '2023-04-20T04:17:00Z',
+  '2026-12-11T00:00:00Z',
+  '2028-02-29T12:00:00Z',
+  '2030-12-31T23:58:00Z',
+];
+// One entry per comparison. `body` is the model body; `heliocentric` compares the Moon's
+// heliocentric position (Earth + Moon, as used for its sunlight) instead of its stored geocentric
+// state. The giant planets are compared twice: with the point the model places (system
+// barycenter) and with the planet's body center, which the scene does not resolve.
+const ACCURACY = [
+  { id: 'Mercury', body: 'Mercury', command: '199', center: '500@10', expect: 'Mercury', point: 'body center' },
+  { id: 'Venus', body: 'Venus', command: '299', center: '500@10', expect: 'Venus', point: 'body center' },
+  { id: 'Earth', body: 'Earth', command: '399', center: '500@10', expect: 'Earth', point: 'body center' },
+  { id: 'Moon', body: 'Moon', command: '301', center: '500@399', expect: 'Moon', point: 'body center' },
+  { id: 'Moon (heliocentric)', body: 'Moon', heliocentric: true, command: '301', center: '500@10', expect: 'Moon', point: 'body center' },
+  { id: 'Mars', body: 'Mars', command: '499', center: '500@10', expect: 'Mars', point: 'body center' },
+  { id: 'Jupiter barycenter', body: 'Jupiter', command: '5', center: '500@10', expect: 'Jupiter', point: 'system barycenter' },
+  { id: 'Jupiter center', body: 'Jupiter', command: '599', center: '500@10', expect: 'Jupiter', point: 'body center' },
+  { id: 'Saturn barycenter', body: 'Saturn', command: '6', center: '500@10', expect: 'Saturn', point: 'system barycenter' },
+  { id: 'Saturn center', body: 'Saturn', command: '699', center: '500@10', expect: 'Saturn', point: 'body center' },
+  { id: 'Uranus barycenter', body: 'Uranus', command: '7', center: '500@10', expect: 'Uranus', point: 'system barycenter' },
+  { id: 'Uranus center', body: 'Uranus', command: '799', center: '500@10', expect: 'Uranus', point: 'body center' },
+  { id: 'Neptune barycenter', body: 'Neptune', command: '8', center: '500@10', expect: 'Neptune', point: 'system barycenter' },
+  { id: 'Neptune center', body: 'Neptune', command: '899', center: '500@10', expect: 'Neptune', point: 'body center' },
+];
+// Center relative to the system barycenter, from the planet's satellite ephemeris alone. It
+// separates the physical offset from the difference between that ephemeris and DE441, which
+// both enter the "center" comparisons above (reported, not tested).
+const ACCURACY_OFFSETS = [
+  { body: 'Jupiter', command: '599', center: '500@5', expect: 'Jupiter' },
+  { body: 'Saturn', command: '699', center: '500@6', expect: 'Saturn' },
+  { body: 'Uranus', command: '799', center: '500@7', expect: 'Uranus' },
+  { body: 'Neptune', command: '899', center: '500@8', expect: 'Neptune' },
+];
 
 const COMMON_VECTORS = {
   format: 'text', OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'VECTORS',
@@ -340,6 +389,75 @@ async function main() {
     };
     await mkdir(join(ROOT, 'test', 'fixtures'), { recursive: true });
     await writeJson(join(ROOT, 'test', 'fixtures', 'horizons-reference-states.json'), ref);
+    return;
+  }
+
+  if (process.argv.includes('--accuracy')) {
+    const MON = { Jan: '01', Feb: '02', Mar: '03', Apr: '04', May: '05', Jun: '06', Jul: '07', Aug: '08', Sep: '09', Oct: '10', Nov: '11', Dec: '12' };
+    // horizonsUrl() quotes each value, so joining with "' '" yields TLIST='date 1' 'date 2' ...
+    const tlist = ACCURACY_UTC.map((u) => u.replace('T', ' ').replace('Z', '')).join("' '");
+    const query = async (c) => {
+      const url = horizonsUrl({ ...COMMON_VECTORS, VEC_TABLE: '1', TIME_TYPE: 'UT', COMMAND: c.command, CENTER: c.center, TLIST: tlist });
+      const r = parseHorizons(await get(url), c.expect);
+      const samples = r.rows.map((row) => {
+        const m = row[1].match(/(\d{4})-(\w{3})-(\d{2}) (\d{2}:\d{2}:\d{2})\.(\d+)/);
+        if (!m || Number(m[5]) !== 0) throw new Error(`${c.command}: unexpected time tag ${row[1]}`);
+        const position = row.slice(2, 5).map(Number);
+        if (position.length !== 3 || position.some((x) => !Number.isFinite(x))) throw new Error(`${c.command}: bad row ${row}`);
+        return { utc: `${m[1]}-${MON[m[2]]}-${m[3]}T${m[4]}Z`, jdUt: Number(row[0]), position };
+      });
+      const got = samples.map((x) => x.utc).sort().join();
+      if (got !== [...ACCURACY_UTC].sort().join()) throw new Error(`${c.command}: Horizons returned instants ${got}`);
+      return { url, r, samples };
+    };
+    const refs = [];
+    let apiVersion = null;
+    for (const c of ACCURACY) {
+      const { url, r, samples } = await query(c);
+      apiVersion = apiVersion || r.apiVersion;
+      refs.push({
+        id: c.id, body: c.body, heliocentric: Boolean(c.heliocentric), point: c.point, query: url,
+        target: { command: c.command, name: r.target, source: r.targetSource },
+        center: { command: c.center, name: r.center, source: r.centerSource },
+        frame: r.frame, outputType: r.outputType, units: r.units, samples,
+      });
+      console.log(`accuracy ${c.id}: ${samples.length} positions (${r.target}, ${r.targetSource})`);
+    }
+    const offsets = [];
+    for (const c of ACCURACY_OFFSETS) {
+      const { url, r, samples } = await query(c);
+      offsets.push({ body: c.body, query: url, target: { command: c.command, name: r.target, source: r.targetSource }, center: { command: c.center, name: r.center, source: r.centerSource }, samples });
+      console.log(`offset ${c.body}: ${r.target} from ${r.center}`);
+    }
+    // TDB - UT at the same instants (observer quantity 30), to check the model's UTC -> TDB step.
+    const tdbUrl = horizonsUrl({ format: 'text', COMMAND: '10', OBJ_DATA: 'NO', MAKE_EPHEM: 'YES', EPHEM_TYPE: 'OBSERVER', CENTER: '500@399', TIME_TYPE: 'UT', QUANTITIES: '30', CSV_FORMAT: 'YES', TLIST: tlist });
+    const tdbText = await get(tdbUrl);
+    const tdbRows = tdbText.slice(tdbText.indexOf('$$SOE') + 5, tdbText.indexOf('$$EOE')).trim().split('\n').map((l) => l.split(',').map((x) => x.trim()));
+    const tdbMinusUt = {
+      query: tdbUrl,
+      note: 'Horizons observer quantity 30 (TDB-UT, seconds) at the same UT instants; UT is UTC for these dates',
+      samples: tdbRows.map((row) => {
+        const m = row[0].match(/(\d{4})-(\w{3})-(\d{2}) (\d{2}:\d{2}:\d{2})\.(\d+)/);
+        const value = Number(row.filter(Boolean).at(-1));
+        if (!m || !Number.isFinite(value)) throw new Error(`TDB-UT: bad row ${row}`);
+        return { utc: `${m[1]}-${MON[m[2]]}-${m[3]}T${m[4]}Z`, tdbMinusUtSeconds: value };
+      }),
+    };
+    if (tdbMinusUt.samples.length !== ACCURACY_UTC.length) throw new Error('TDB-UT: wrong number of rows');
+    await mkdir(join(ROOT, 'test', 'fixtures'), { recursive: true });
+    await writeJson(join(ROOT, 'test', 'fixtures', 'horizons-accuracy-reference.json'), {
+      retrieved,
+      generator: 'node scripts/fetch-horizons.mjs --accuracy',
+      source: 'JPL Horizons API',
+      apiVersion,
+      note: 'Geometric positions (VEC_TABLE=1, VEC_CORR=NONE) at UTC instants given as UT calendar dates (TIME_TYPE=UT); ecliptic of J2000.0 (REF_PLANE=ECLIPTIC, REF_SYSTEM=ICRF); au. Each reference stores its exact query URL. Used by scripts/verify-accuracy.mjs.',
+      instantsUtc: ACCURACY_UTC,
+      timeScale: 'UTC (Horizons UT for these dates); Horizons converts to TDB internally, the model with data/horizons/time-scale.json',
+      units: { position: 'au' },
+      tdbMinusUt,
+      references: refs,
+      centerFromBarycenter: offsets,
+    });
     return;
   }
 
