@@ -1,0 +1,15 @@
+{
+  "name": "@astra-solaris/science",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Scientific site of Astra Solaris (served at /science/): research tools, the Astra specification, compiler and documentation",
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "clean": "rm -rf dist"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": ">=20.0.0"
+  }
+}

@@ -8,19 +8,20 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 
 - Install with `pnpm install --frozen-lockfile`.
 - Build everything with `pnpm build`: it builds each workspace package and assembles the deployed site in `dist/`. Serve that locally with `pnpm start`, or run `pnpm build` and then `netlify dev --port 8889` to include `_redirects` and the `/api/bibliography` function.
-- Test with `pnpm test` (the Solar System checks in `apps/solarsystem/scripts/`). Run relevant tests where they exist.
+- Test with `pnpm test` (the Solar System checks in `apps/solarsystem/scripts/`, then `scripts/verify-sites.mjs` for the two sites and their links into the model). Run relevant tests where they exist.
 
 | Path | Contents | URL on the site |
 | --- | --- | --- |
 | `apps/solarsystem` | Solar System model (`app/solarsystem.html`) and Gallery (`app/gallery/`), sources in `src/`, data in `data/`, checks in `scripts/` and `test/`, model docs in `docs/`. Rollup builds `build/`. | `/app/`, `/build/`, `/css/`, `/data/`, `/docs/` |
-| `index.html`, `site/`, `img_as/` | Current homepage and site pages | `/`, `/site/`, `/img_as/` |
-| `apps/website` | New landing page from `refactored-setup` (Vite). Built by `pnpm build` but not published yet. Start it with `pnpm dev:website --host 127.0.0.1`. | none yet |
-| `packages/shared` | Shared constants, utilities and types | none |
+| `apps/website` | Public and educational site: the immersive landing from `refactored-setup` (Vite), with the Gallery; opens the model in Normal mode. Start it with `pnpm dev:website --host 127.0.0.1`. | `/` |
+| `apps/science` | Scientific site: research tools, Astra specification, compiler and documentation pages (static HTML from `src/pages.mjs`); opens the model in Scientific mode. | `/science/` |
+| `packages/shared` | Shared constants, utilities and types. `src/sites.mjs` holds every site address and the model and Gallery link helpers; change site paths only there. | none |
+| `site/`, `img_as/` | Legacy site pages and images, kept so old links keep working | `/site/`, `/img_as/` |
 | `netlify/`, `db/`, `drizzle.config.ts` | Netlify Functions, Netlify Database migrations and schema | `/api/bibliography/:object` |
 
 Keep the `*/<name>` patterns in `pnpm-workspace.yaml` (see the comment there): with `apps/*` and `packages/*`, the Netlify CLI finds several projects and `netlify deploy` fails in the Agent Runner.
 
-The Gallery and the model reference each other with relative paths (`../build/`, `../../css/`), so `scripts/assemble-site.mjs` keeps these directories as siblings at the root of `dist/`. Old URLs are redirected in `_redirects`.
+The Gallery and the model reference each other with relative paths (`../build/`, `../../css/`), so `scripts/assemble-site.mjs` keeps these directories as siblings at the root of `dist/`, places the public site at the root and the scientific site at its path from `sites.mjs`. Old URLs are redirected in `_redirects`.
 - For UI changes, verify the affected behavior in a local browser or Deploy Preview. Report any checks you could not run.
 
 ## Agent Runner workflow

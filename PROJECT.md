@@ -34,6 +34,6 @@ The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both sk
 
 ## Delivery and maintenance
 
-The pnpm workspace holds the Solar System app and Gallery (`apps/solarsystem`), the landing page from the refactored-setup branch (`apps/website`) and a shared package (`packages/shared`). The two-site split, shared model mode integration, bibliography, trajectory workflow, and compiler are project targets. Check current code before assuming a capability is implemented.
+The pnpm workspace holds the Solar System app and Gallery (`apps/solarsystem`), the public site built from the refactored-setup landing page (`apps/website`, served at `/`), the scientific site (`apps/science`, served at `/science/`) and a shared package (`packages/shared`). For now both sites share one domain; their addresses are kept in `packages/shared/src/sites.mjs` so they can move to subdomains with redirects. The trajectory workflow and compiler are project targets. Check current code before assuming a capability is implemented.
 
 The hosting target is the sponsored Netlify team. Establish a repeatable build and verify a preview there before moving production traffic. Use GitHub checks and Netlify Deploy Previews to make proposed changes reviewable. Agent Runners can prepare bounded changes while the existing production release remains online. A maintainer can approve and merge changes when ready.

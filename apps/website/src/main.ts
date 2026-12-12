@@ -6,12 +6,23 @@ import { Hero } from '@components/hero';
 import { Starfield } from '@components/starfield';
 import { AboutPage } from '@pages/about';
 import { CommunityPage } from '@pages/community';
+import { GalleryPage } from '@pages/gallery';
 import { HomePage } from '@pages/home';
+
+import { SITES, modelUrl } from '@astra-solaris/shared/sites.mjs';
 
 import '@styles/variables.css';
 import '@styles/main.css';
 
-type PageName = 'home' | 'about' | 'community';
+type PageName = 'home' | 'gallery' | 'about' | 'community';
+
+const PAGES: PageName[] = ['home', 'gallery', 'about', 'community'];
+
+/** Page named by the address hash (#gallery, #about, #community), so links such as /#gallery open it. */
+function getInitialPage(): PageName {
+  const hash = window.location.hash.slice(1).toLowerCase() as PageName;
+  return PAGES.includes(hash) ? hash : 'home';
+}
 
 interface AppState {
   currentPage: PageName;
@@ -21,7 +32,7 @@ interface AppState {
 
 class AstraSolarisApp {
   private readonly state: AppState = {
-    currentPage: 'home',
+    currentPage: getInitialPage(),
     isLoading: true,
     starfield: null,
   };
@@ -124,13 +135,7 @@ class AstraSolarisApp {
 
   private getPageFromHash(): PageName {
     const hash = window.location.hash.slice(1).toLowerCase();
-    const validPages: PageName[] = ['home', 'about', 'community'];
-
-    if (validPages.includes(hash as PageName)) {
-      return hash as PageName;
-    }
-
-    return 'home';
+    return PAGES.includes(hash as PageName) ? (hash as PageName) : 'home';
   }
 
   async navigateTo(page: PageName, updateHistory = true): Promise<void> {
@@ -175,6 +180,9 @@ class AstraSolarisApp {
     switch (page) {
       case 'home':
         return this.createHomePage(container);
+      case 'gallery':
+        container.appendChild(new GalleryPage().render());
+        return container;
       case 'about':
         return this.createAboutPage(container);
       case 'community':
@@ -220,8 +228,9 @@ class AstraSolarisApp {
     }
   }
 
+  /** The public site opens the shared Solar System model in its mode (Normal). */
   private openPlayground(): void {
-    window.open('/playground/', '_blank');
+    window.location.assign(modelUrl(SITES.public.mode));
   }
 
   private hideLoadingScreen(): void {

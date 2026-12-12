@@ -1,9 +1,13 @@
+import { modelUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
+
 interface Feature {
   id: string;
   title: string;
   description: string;
   icon: string;
   gradient?: string;
+  /** Where the card leads (a page of one of the two sites, or the model). */
+  href: string;
 }
 
 class FeatureCards {
@@ -14,14 +18,15 @@ class FeatureCards {
   private readonly features: Feature[] = [
     {
       id: 'natural-language',
-      title: 'Natural Language DSL',
+      title: 'The Astra Language',
       description:
-        'Write space scenarios in plain English with the Astra language. No complex syntax—just describe what you want to see.',
+        'A language for describing space scenes in plain English. Its specification is being written; the model\'s terminal already runs Astra commands.',
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M12 20h9"/>
         <path d="M16.5 3.5a2.121 2.121 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/>
       </svg>`,
       gradient: 'linear-gradient(135deg, #6366f1 0%, #8b5cf6 100%)',
+      href: siteUrl('science', 'astra/'),
     },
     {
       id: '3d-visualization',
@@ -35,23 +40,25 @@ class FeatureCards {
         <circle cx="12" cy="12" r="2"/>
       </svg>`,
       gradient: 'linear-gradient(135deg, #3b82f6 0%, #06b6d4 100%)',
+      href: modelUrl('normal'),
     },
     {
       id: 'scientific-accuracy',
-      title: 'Scientific Accuracy',
+      title: 'Positions from JPL Horizons',
       description:
-        'High-precision ephemeris calculations ensure astronomical accuracy. Built on proven algorithms trusted by researchers.',
+        'Planet and Moon positions come from JPL Horizons tables, and every build checks them against Horizons before the site is published.',
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="3"/>
         <path d="M12 1v2M12 21v2M4.22 4.22l1.42 1.42M18.36 18.36l1.42 1.42M1 12h2M21 12h2M4.22 19.78l1.42-1.42M18.36 5.64l1.42-1.42"/>
       </svg>`,
       gradient: 'linear-gradient(135deg, #f59e0b 0%, #ef4444 100%)',
+      href: siteUrl('science', 'docs/'),
     },
     {
-      id: 'offline-ready',
-      title: 'Offline Ready',
+      id: 'two-modes',
+      title: 'One Model, Two Modes',
       description:
-        'Full offline support with service workers. Access your simulations anywhere, anytime—no internet required.',
+        'Normal mode keeps the controls simple. Scientific mode adds the time scale, frame, units and data sources. Switch at any time without losing your view.',
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M5 12.55a11 11 0 0 1 14.08 0"/>
         <path d="M1.42 9a16 16 0 0 1 21.16 0"/>
@@ -60,12 +67,13 @@ class FeatureCards {
         <line x1="2" y1="2" x2="22" y2="22"/>
       </svg>`,
       gradient: 'linear-gradient(135deg, #10b981 0%, #059669 100%)',
+      href: siteUrl('science'),
     },
     {
-      id: 'zero-backend',
-      title: 'Zero Backend',
+      id: 'gallery',
+      title: 'Gallery of Visualizations',
       description:
-        '100% client-side execution. Deploy to any static host—GitHub Pages, Netlify, Vercel, or your own CDN.',
+        'Standalone visualizations such as Orbital Elements, Planet Sizes and Bennu, each focused on one idea you can explore on its own.',
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <rect x="2" y="3" width="20" height="14" rx="2" ry="2"/>
         <line x1="8" y1="21" x2="16" y2="21"/>
@@ -74,6 +82,7 @@ class FeatureCards {
         <line x1="12" y1="14" x2="17" y2="14"/>
       </svg>`,
       gradient: 'linear-gradient(135deg, #ec4899 0%, #8b5cf6 100%)',
+      href: siteUrl('public', '#gallery'),
     },
     {
       id: 'educational-focus',
@@ -85,6 +94,7 @@ class FeatureCards {
         <path d="M22 3h-6a4 4 0 0 0-4 4v14a3 3 0 0 1 3-3h7z"/>
       </svg>`,
       gradient: 'linear-gradient(135deg, #14b8a6 0%, #3b82f6 100%)',
+      href: siteUrl('public', '#gallery'),
     },
   ];
 
@@ -181,6 +191,7 @@ class FeatureCards {
     card.className = 'feature-card reveal';
     card.setAttribute('role', 'listitem');
     card.setAttribute('data-feature', feature.id);
+    card.setAttribute('data-href', feature.href);
     card.style.setProperty('--card-index', String(index));
 
     if (feature.gradient) {
@@ -252,9 +263,9 @@ class FeatureCards {
     });
 
     card.addEventListener('click', () => {
-      const featureId = card.getAttribute('data-feature');
-      if (featureId) {
-        window.open(`/docs/features/${featureId}`, '_self');
+      const href = card.getAttribute('data-href');
+      if (href) {
+        window.location.assign(href);
       }
     });
 
