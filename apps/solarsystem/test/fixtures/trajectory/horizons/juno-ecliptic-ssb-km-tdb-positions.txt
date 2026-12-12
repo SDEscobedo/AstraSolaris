@@ -1,0 +1,104 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+
+*******************************************************************************
+Ephemeris / API_USER Sat Dec 12 08:00:28 2026 Pasadena, USA      / Horizons
+*******************************************************************************
+Target body name: Juno (spacecraft) (-61)         {source: Juno_merged}
+Center body name: Solar System Barycenter (0)     {source: DE441}
+Center-site name: BODY CENTER
+*******************************************************************************
+Start time      : A.D. 2013-Oct-09 18:20:00.0000 TDB
+Stop  time      : A.D. 2013-Oct-09 20:20:00.0000 TDB
+Step-size       : 10 minutes
+*******************************************************************************
+Center geodetic : 0.0, 0.0, 0.0                   {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center radii    : (undefined)
+Output units    : KM-D
+Calendar mode   : Mixed Julian/Gregorian
+Output type     : GEOMETRIC cartesian states
+Output format   : 1 (position only)
+Reference frame : Ecliptic of J2000.0
+*******************************************************************************
+            JDTDB,            Calendar Date (TDB),                      X,                      Y,                      Z,
+**************************************************************************************************************************
+$$SOE
+2456575.263888889, A.D. 2013-Oct-09 18:20:00.0000,  1.433485406805832E+08,  4.186102590356705E+07, -1.820177098160237E+04,
+2456575.270833333, A.D. 2013-Oct-09 18:30:00.0000,  1.433485071631301E+08,  4.188229848480531E+07, -1.816819659518078E+04,
+2456575.277777778, A.D. 2013-Oct-09 18:40:00.0000,  1.433485347044761E+08,  4.190364849305707E+07, -1.812305899929255E+04,
+2456575.284722222, A.D. 2013-Oct-09 18:50:00.0000,  1.433486473079297E+08,  4.192511743078905E+07, -1.805729418997653E+04,
+2456575.291666667, A.D. 2013-Oct-09 19:00:00.0000,  1.433488831491847E+08,  4.194679047799450E+07, -1.794891325121373E+04,
+2456575.298611111, A.D. 2013-Oct-09 19:10:00.0000,  1.433492921592307E+08,  4.196888072515517E+07, -1.772897876524925E+04,
+2456575.305555556, A.D. 2013-Oct-09 19:20:00.0000,  1.433497216929037E+08,  4.199201377226716E+07, -1.710349287089147E+04,
+2456575.312500000, A.D. 2013-Oct-09 19:30:00.0000,  1.433486839670660E+08,  4.201653872633260E+07, -1.547982521406375E+04,
+2456575.319444444, A.D. 2013-Oct-09 19:40:00.0000,  1.433459707344948E+08,  4.204085493019471E+07, -1.342833345247246E+04,
+2456575.326388889, A.D. 2013-Oct-09 19:50:00.0000,  1.433426950224544E+08,  4.206473694644204E+07, -1.137752336997911E+04,
+2456575.333333333, A.D. 2013-Oct-09 20:00:00.0000,  1.433392071938201E+08,  4.208836587921434E+07, -9.362482333010063E+03,
+2456575.340277778, A.D. 2013-Oct-09 20:10:00.0000,  1.433356141402725E+08,  4.211183921098214E+07, -7.377238928122446E+03,
+2456575.347222222, A.D. 2013-Oct-09 20:20:00.0000,  1.433319590981613E+08,  4.213520816380060E+07, -5.414723425539210E+03,
+$$EOE
+**************************************************************************************************************************
+ 
+TIME
+
+  Barycentric Dynamical Time ("TDB" or T_eph) output was requested. This
+continuous coordinate time is equivalent to the relativistic proper time
+of a clock at rest in a reference frame co-moving with the solar system
+barycenter but outside the system's gravity well. It is the independent
+variable in the solar system relativistic equations of motion.
+
+  TDB runs at a uniform rate of one SI second per second and is independent
+of irregularities in Earth's rotation.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+REFERENCE FRAME AND COORDINATES
+
+  Ecliptic at the standard reference epoch
+
+    Reference epoch: J2000.0
+    X-Y plane: adopted Earth orbital plane at the reference epoch
+               Note: IAU76 obliquity of 84381.448 arcseconds wrt ICRF X-Y plane
+    X-axis   : ICRF
+    Z-axis   : perpendicular to the X-Y plane in the directional (+ or -) sense
+               of Earth's north pole at the reference epoch.
+
+  Symbol meaning [1 day=86400.0 s]:
+
+    JDTDB    Julian Day Number, Barycentric Dynamical Time
+      X      X-component of position vector (km)
+      Y      Y-component of position vector (km)
+      Z      Z-component of position vector (km)
+
+ABERRATIONS AND CORRECTIONS
+
+ Geometric state vectors have NO corrections or aberrations applied.
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+*******************************************************************************

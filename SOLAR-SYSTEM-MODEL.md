@@ -33,6 +33,7 @@ These requirements apply to new model work and changes to the existing model. A 
 ## Imported trajectories
 
 - Require timestamped positions with units, frame, origin, and time scale. Support velocity only when its units and interpretation are defined. Flag ambiguous or unsupported metadata before plotting a trajectory as scientific data.
+- The input format and its validation are specified in [apps/solarsystem/docs/trajectory-import.md](apps/solarsystem/docs/trajectory-import.md) (version 1, pending maintainer review).
 - Transform the trajectory into the shared model frame and evaluate it against the bodies at the same time. Document interpolation and show sample boundaries. Label imported, interpolated, and propagated values where the distinction matters. Propagated results need a stated model, assumptions, and validity range.
 
 ## Verification for model changes
