@@ -31,13 +31,26 @@ export declare const APP_PATHS: {
   ephemerisProvenance: string;
   bibliographyData: string;
   bibliographyApi: string;
+  /** Trajectory import documentation (format, transform, loading; issue #71). */
+  trajectoryDocs: string;
+  /** Bundled example trajectory file, loadable with modelUrl(..., { trajectory }). */
+  trajectoryExample: string;
 };
 export declare const REPOSITORY: { url: string; branch: string; issues: string; discussions: string };
 export declare const EXTERNAL_LINKS: { facebook: string; artastra: string };
 export declare const GALLERY: GalleryItem[];
 
 export declare function appUrl(path: string): string;
-export declare function modelUrl(mode: ModelMode, options?: { body?: string; date?: string; hash?: string }): string;
+export declare function modelUrl(
+  mode: ModelMode,
+  options?: {
+    body?: string;
+    date?: string;
+    /** Path on the same site to an astra-trajectory/1 file to load when the model opens (?trajectory=). */
+    trajectory?: string;
+    hash?: string;
+  },
+): string;
 export declare function galleryUrl(id: string): string;
 export declare function siteUrl(siteId: SiteId, page?: string): string;
 export declare function siteForMode(mode: string): Site;
