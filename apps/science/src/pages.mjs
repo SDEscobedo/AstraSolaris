@@ -94,9 +94,13 @@ export const pages = [
       </p>
     </li>
     <li>
-      <div class="entry-head"><h3>Trajectory import</h3>${status('planned')}</div>
-      <p>Load timestamped positions from your own mission analysis, with units, frame, origin and time scale, and inspect events such as closest approach against the moving bodies. The first milestone is to validate a published flyby against its documented geometry.</p>
-      <p class="links">${ext(repositoryUrl('PROJECT.md') + '#scientific-workflows', 'Workflow description')}</p>
+      <div class="entry-head"><h3>Trajectory import</h3>${status('progress')}</div>
+      <p>Load timestamped positions from your own mission analysis, with units, frame, origin and time scale, and inspect events such as closest approach against the moving bodies. A file in the documented format can now be loaded in the model (<code>load xyz</code> or the simulation panel) and is shown as imported data, with its metadata, sample range and interpolation. Pending maintainer review. The first milestone, validating a published flyby against its documented geometry, is not done yet.</p>
+      <p class="links">
+        <a href="${modelUrl('scientific', { date: '2013-10-09T19:20', body: 'Juno', trajectory: APP_PATHS.trajectoryExample })}">Juno Earth flyby example in the model</a>
+        <a href="${appUrl(APP_PATHS.trajectoryDocs)}">Format, transform and loading</a>
+        ${ext(repositoryUrl('PROJECT.md') + '#scientific-workflows', 'Workflow description')}
+      </p>
     </li>
   </ul>
 </section>

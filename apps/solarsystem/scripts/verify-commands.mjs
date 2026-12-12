@@ -11,6 +11,11 @@
 //      for the travel buttons, the Normal/Scientific switch and the date controls.
 //   4. Typing a line into the terminal session runs it the same way, and switching skins keeps
 //      the scene state.
+//   5. `load xyz` (issue #71), with a stubbed file source: a valid trajectory fixture adds the
+//      imported object (path and marker at the simulation time, hidden outside the samples), an
+//      invalid one adds nothing and reports its errors, `goto`/`target`/`unload` work with it, the
+//      panel control and ?trajectory= go through the same function, and the other commands are
+//      unchanged. The real ephemerides from data/horizons/ are used.
 //
 // The scene is real three.js objects; camera controls and the clock are small stand-ins that apply
 // each call at once, so both routes can be compared exactly. No browser or network is used.
@@ -24,6 +29,8 @@ import { createController, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src
 import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
 import { normalizeMode } from '../src/mode.mjs';
+import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
+import { EXAMPLE_TRAJECTORY } from '../src/trajectory-layer.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -34,8 +41,16 @@ const BODIES = { Sun: [0, 0, 0, 696], Mercury: [900, 0, 100, 2], Venus: [1500, 0
     Moon: [2330, 10, 400, 1.4], Mars: [3500, 0, 800, 3], Jupiter: [12000, 0, -900, 55], Saturn: [21000, 0, 1500, 47],
     Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19] };
 
-/** A model of the page: scene, camera, camera controls, clock, mode and the buttons. */
-function createHarness(initialMode = 'normal', positionStatus = undefined) {
+const EPH = await loadEphemerides(async (f) => JSON.parse(await readFile(join(ROOT, 'data', 'horizons', f), 'utf8')));
+const JUNO = await readFile(join(ROOT, 'test', 'fixtures', 'trajectory', 'juno-earth-flyby-2013.csv'), 'utf8');
+const UNITS_PER_AU = 23454.8 * 5;   // the scene's scale in src/astra.js (UA = 23454.8 * escala)
+
+/**
+ * A model of the page: scene, camera, camera controls, clock, mode and the buttons.
+ * options.eph: ephemerides (imported trajectories need them); options.source: stubbed
+ * trajectorySource { pick(), fetch(url) }.
+ */
+function createHarness(initialMode = 'normal', positionStatus = undefined, options = {}) {
     const scene = new THREE.Scene();
     for (const [name, [x, y, z, r]] of Object.entries(BODIES)) {
         const o = new THREE.Object3D();
@@ -66,9 +81,14 @@ function createHarness(initialMode = 'normal', positionStatus = undefined) {
     };
 
     let followed = null, mode = initialMode, simMs = Date.UTC(2026, 11, 10, 0, 0, 0);
-    const hooksCalled = [], copied = [];
+    const hooksCalled = [], copied = [], trajectoryMessages = [];
     const controller = createController({
         scene, camera, cameraControls, escala: 5, positionStatus,
+        sceneUnitsPerAu: UNITS_PER_AU,
+        ...(options.eph ? { ephemerides: () => options.eph } : {}),
+        ...(options.source ? { trajectorySource: options.source } : {}),
+        clearFollow: () => { followed = null; },
+        onTrajectoryChange: (m) => trajectoryMessages.push(m),
         pageHref: () => 'https://example.org/app/solarsystem.html?mode=normal',
         copyText: (t) => { copied.push(t); return Promise.resolve(); },
         follow: (o) => { followed = o; },
@@ -85,12 +105,13 @@ function createHarness(initialMode = 'normal', positionStatus = undefined) {
     const element = (id) => (elements[id] ||= { id, value: '', handlers: [],
         addEventListener(type, fn) { if (type === 'click') this.handlers.push(fn); },
         click() { this.handlers.forEach((fn) => fn()); } });
-    const ids = [...TRAVEL_BUTTONS.map((p) => p[0]), 'mode_normal', 'mode_scientific', 'sim_date', 'sim_set', 'sim_now', 'sim_copy_link'];
+    const ids = [...TRAVEL_BUTTONS.map((p) => p[0]), 'mode_normal', 'mode_scientific', 'sim_date', 'sim_set', 'sim_now', 'sim_copy_link',
+        'traj_load', 'traj_example', 'traj_unload'];
     ids.forEach(element);
     controller.bindControls({ getElementById: (id) => elements[id] || null });
 
     return { scene, camera, cameraControls, controller, click: (id) => elements[id].click(), field: (id) => elements[id],
-        hooksCalled, copied, state: () => controller.sceneState(), run: (cmd) => controller.execute(cmd) };
+        hooksCalled, copied, trajectoryMessages, state: () => controller.sceneState(), run: (cmd) => controller.execute(cmd) };
 }
 
 const checks = [];
@@ -114,11 +135,11 @@ check('the terminal is outside the Normal-only and Scientific-only parts of the 
     assert.equal((before.match(/<div\b/g) || []).length, (before.match(/<\/div>/g) || []).length);
 });
 
-check('every listed command is recognized', () => {
+check('every listed command is recognized', async () => {
     const h = createHarness();
     for (const c of COMMANDS) {
         const cmd = c.replace('<object>', 'Mars').replace('YYYY-MM-DD[THH:MM[:SS]]', '2030-06-01');
-        assert.doesNotMatch(h.run(cmd), /Unknown command/, c);
+        assert.doesNotMatch(await h.run(cmd), /Unknown command/, c);
     }
 });
 
@@ -161,7 +182,7 @@ check('every existing command answers as before', () => {
         ['show Moon', '\r\nMoon shown'],
         ['hide Nowhere', '\r\n Object not found.'],
         ['show Nowhere', '\r\n Object not found.'],
-        ['load xyz', '\r\n not implemented fucntion'],
+        ['unload', '\r\n No imported trajectory to unload.'],
         ['clear', ''],
         ['fly me home', '\r\n Unknown command <<fly me home>>'],
     ];
@@ -345,6 +366,221 @@ check("'view <object> from <object>' looks at the target from the observer's sur
     const toSun = new THREE.Vector3(0, 0, 0).sub(moon), toEarth = earth.clone().sub(moon);
     const alpha = toSun.angleTo(toEarth) * 180 / Math.PI;
     assert.match(out, new RegExp('^\\r\\n Viewing Moon from Earth\\. Phase angle ' + alpha.toFixed(1).replace('.', '\\.') + ' deg, '));
+});
+
+// ---------------------------------------------------------------------------------------------
+// load xyz (issue #71), with a stubbed file source.
+
+/** A file source whose picker returns the given files in turn (null: the picker was dismissed). */
+function stubSource(...files) {
+    const source = { picked: 0, fetched: [],
+        pick() { this.picked++; return Promise.resolve(files.length ? files.shift() : null); },
+        fetch(url) { this.fetched.push(url); return Promise.resolve({ name: url.split('/').pop(), text: JUNO }); } };
+    return source;
+}
+const juno = { name: 'juno-earth-flyby-2013.csv', text: JUNO };
+const names = (scene) => scene.children.map((o) => o.name);
+const marker = (h) => h.scene.getObjectByName('Juno marker');
+
+check("'load xyz' with a valid fixture adds the imported object, path and samples", async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    const before = names(h.scene), state = h.state();
+    const out = await h.run('load xyz');
+    assert.match(out, /^\r\n Loaded Juno \(spacecraft\) · imported from juno-earth-flyby-2013\.csv: 13 samples, 2013-10-09 18:20:00\.000 TDB to 2013-10-09 20:20:00\.000 TDB, interpolation cubic Hermite/);
+    assert.match(out, /File: ECLIPJ2000, origin Earth center \(399\), TDB, km and km\/s\. Source: JPL Horizons API, target ephemeris Juno_merged\./);
+    // The clock (2026-12-10) is after the samples: no data, and a date inside them is suggested.
+    assert.match(out, /No data at the simulation time \(after the last sample\).*Try: date 2013-10-09T18:18:53/);
+    assert.deepEqual(names(h.scene), [...before, 'Juno path', 'Juno'], 'only the path and the object are added');
+    assert.deepEqual(h.state(), state, 'loading does not move the camera, the clock or the selection');
+    const path = h.scene.getObjectByName('Juno path');
+    assert.equal(path.getObjectByName('Juno samples').geometry.getAttribute('position').count, 13);
+    assert.ok(path.getObjectByName('Juno start') && path.getObjectByName('Juno end'), 'first and last samples are marked');
+    assert.ok(path.getObjectByName('Juno path line').geometry.getAttribute('position').count > 13 * 10, 'path follows the interpolation');
+    assert.equal(marker(h).visible, false, 'no marker outside the samples');
+    const info = h.controller.trajectoryInfo();
+    assert.equal(info.loaded, true);
+    assert.equal(info.inRange, false);
+    assert.match(info.brief, /^Juno \(spacecraft\) · imported: no data at this time/);
+    assert.deepEqual(info.errors, []);
+    assert.equal(h.trajectoryMessages.length, 1);
+});
+
+check('the imported marker is at the transformed position, and hidden outside the samples', async () => {
+    const h = createHarness('scientific', undefined, { eph: EPH, source: stubSource(juno) });
+    await h.run('load xyz');
+    const object = h.scene.getObjectByName('Juno');
+    const lines = JUNO.split('\n').filter((l) => /^\d/.test(l));
+    const first = Number(lines[0].split(',')[0]), last = Number(lines.at(-1).split(',')[0]);
+    // Instants in TDB, as the per-frame update passes them (the Scientific skin's TDB entry sets
+    // the clock to the exact UTC instant of a TDB time, so a sample instant can be reached).
+    const sec = 1 / 86400;
+    const cases = [
+        [first - sec, 'out-of-range', /before the first sample/],
+        [first, 'sample', /sample 1 of 13 \(line 16\), the value in the file/],
+        [first + 25 * 60 * sec, 'interpolated', /interpolated between sample 3 of 13 \(line 18\) and sample 4/],
+        [last, 'sample', /sample 13 of 13 \(line 28\)/],
+        [last + sec, 'out-of-range', /after the last sample/],
+    ];
+    for (const [jd, mode, text] of cases) {
+        const at = h.controller.updateTrajectory(jd);
+        assert.equal(at.mode, mode, String(jd));
+        const info = h.controller.trajectoryInfo(jd);
+        assert.match(info.now, text);
+        assert.equal(marker(h).visible, mode !== 'out-of-range');
+        if (at.r) {
+            const p = toScene(at.r).map((v) => v * UNITS_PER_AU);
+            assert.ok(object.position.distanceTo(new THREE.Vector3(...p)) < 1e-9);
+            // The Earth-centered file: the marker is the file's sample plus the model's Earth.
+            const earth = EPH.bodies.Earth.stateAt(jd).r;
+            assert.ok(Math.hypot(...at.r.map((v, k) => v - earth[k])) * 149597870.7 < 1e5, 'near Earth during the flyby');
+            assert.match(info.lines.join('\n'), /frame ECLIPJ2000 .* origin Earth center \(NAIF 399\) · time scale TDB, JD · units km, km\/s/);
+            assert.match(info.lines.join('\n'), /Samples: 13, 2013-10-09 18:20:00\.000 TDB to 2013-10-09 20:20:00\.000 TDB/);
+            assert.match(info.lines.join('\n'), /Interpolation: cubic Hermite/);
+            assert.match(info.sourceUrl, /^https:\/\/ssd\.jpl\.nasa\.gov\/api\/horizons\.api\?/);
+        } else {
+            assert.match(info.brief, /no data at this time/);
+        }
+    }
+});
+
+check("'goto', 'jump to' and 'target' work with the imported object", async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    await h.run('load xyz');
+    h.run('date 2013-10-09T19:20');
+    assert.equal(h.run('goto Juno'), '\r\n Traveling to Juno (imported trajectory)');
+    assert.equal(h.state().selected, 'Juno');
+    const p = h.scene.getObjectByName('Juno').position.toArray();
+    assert.deepEqual(h.state().target, p);
+    assert.equal(h.run('target Earth'), '\r\n Target set to Earth', 'bodies answer as before');
+    assert.equal(h.run('target Juno'), '\r\n Target set to Juno (imported trajectory)');
+    assert.equal(h.run('jump to Juno'), '\r\n Jumping to Juno (imported trajectory)');
+    h.run('date 2030-01-01');
+    assert.equal(h.run('goto Juno'), '\r\n Traveling to Juno (imported trajectory; no data at this time, shown at the nearer end of its samples)');
+    assert.match(h.run('view Juno from Earth'), /Juno is an imported trajectory point: it has no disk, phase or surface/);
+    // hide/show act on the marker and the path together.
+    assert.equal(h.run('hide Juno'), '\r\nJuno hiden');
+    assert.equal(h.scene.getObjectByName('Juno path').visible, false);
+    assert.equal(h.run('show Juno'), '\r\nJuno shown');
+    assert.equal(h.scene.getObjectByName('Juno path').visible, true);
+});
+
+check('an invalid file adds nothing, reports its errors, and keeps the loaded trajectory', async () => {
+    const broken = { name: 'broken.csv', text: JUNO.replace('# TIME_SCALE: TDB', '# TIME_SCALE: TT').replace(/^(2456575\.284722222),/m, '$1,x,') };
+    const barycentric = { name: 'ssb.csv', text: JUNO.replace('# ORIGIN: 399', '# ORIGIN: 0') };
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(broken, barycentric, juno, broken) });
+    const before = names(h.scene);
+    let out = await h.run('load xyz');
+    assert.match(out, /^\r\n Not loaded: broken\.csv has 2 errors; nothing was plotted\./);
+    assert.match(out, /\r\n  error line 4: TIME_SCALE "TT" is not supported/);
+    assert.match(out, /\r\n  error line 19: Row has 8 fields; the header has 7$/);
+    assert.deepEqual(names(h.scene), before, 'nothing added');
+    let info = h.controller.trajectoryInfo();
+    assert.equal(info.loaded, false);
+    assert.equal(info.errorFile, 'broken.csv');
+    assert.ok(info.errors.length === 2 && info.errors.every((e) => /^line \d+: /.test(e)));
+    // A file the parser accepts but the transform refuses (barycentric origin) is refused too.
+    out = await h.run('load xyz');
+    assert.match(out, /^\r\n Not loaded: ssb\.csv has 1 error; nothing was plotted\.\r\n  error The trajectory is relative to the Solar System barycenter/);
+    assert.deepEqual(names(h.scene), before);
+    // A valid file, then a broken one: the valid one stays.
+    await h.run('load xyz');
+    out = await h.run('load xyz');
+    assert.match(out, /The trajectory already loaded \(Juno \(spacecraft\) · imported\) is unchanged\./);
+    assert.deepEqual(names(h.scene), [...before, 'Juno path', 'Juno']);
+    info = h.controller.trajectoryInfo();
+    assert.equal(info.loaded, true);
+    assert.equal(info.errors.length, 2, 'the failed load is still reported');
+});
+
+check("warnings are reported with the trajectory; 'unload' and reloading replace it", async () => {
+    const noSource = { name: 'nosource.csv', text: JUNO.replace(/^# SOURCE.*\n/gm, '') };
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(noSource, juno, null) });
+    const before = names(h.scene);
+    const out = await h.run('load xyz');
+    assert.match(out, /\r\n  warning Neither SOURCE nor SOURCE_URL/);
+    assert.match(out, /Source: source not stated\./);
+    assert.equal(h.controller.trajectoryInfo().warnings.length, 1);
+    h.run('date 2013-10-09T19:20'); h.run('goto Juno');
+    // Reloading replaces it (one object), and keeps it selected.
+    await h.run('load xyz');
+    assert.deepEqual(names(h.scene), [...before, 'Juno path', 'Juno']);
+    assert.equal(h.state().selected, 'Juno');
+    assert.deepEqual(h.controller.trajectoryInfo().warnings, []);
+    // Dismissing the picker changes nothing.
+    assert.equal(await h.run('load xyz'), '\r\n No file chosen; nothing loaded.');
+    assert.deepEqual(names(h.scene), [...before, 'Juno path', 'Juno']);
+    assert.equal(h.run('unload'), '\r\n Unloaded Juno (spacecraft) · imported (trajectory removed from the scene).');
+    assert.deepEqual(names(h.scene), before);
+    assert.equal(h.state().selected, null, 'the removed object is no longer selected');
+    assert.equal(h.run('goto Juno'), '\r\n Object not found.');
+    assert.equal(h.run('unload'), '\r\n No imported trajectory to unload.');
+});
+
+check("the panel's load control and 'load xyz' use the same function and give the same scene state", async () => {
+    const viaTerminal = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    const viaButton = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    await viaTerminal.run('load xyz');
+    viaButton.click('traj_load');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(names(viaButton.scene), names(viaTerminal.scene));
+    assert.deepEqual(viaButton.trajectoryMessages, viaTerminal.trajectoryMessages);
+    for (const h of [viaTerminal, viaButton]) { h.run('date 2013-10-09T19:00'); h.run('goto Juno'); }
+    assert.deepEqual(viaButton.state(), viaTerminal.state());
+    viaButton.click('traj_unload');
+    assert.equal(viaButton.scene.getObjectByName('Juno'), undefined);
+});
+
+check('the bundled example and ?trajectory= load same-origin files only', async () => {
+    const example = await readFile(join(ROOT, 'data', 'trajectories', 'juno-earth-flyby-2013.csv'), 'utf8');
+    assert.equal(example, JUNO, 'data/trajectories/ holds an exact copy of the #69 fixture');
+    assert.equal(EXAMPLE_TRAJECTORY.path, '../data/trajectories/juno-earth-flyby-2013.csv');
+    assert.match(EXAMPLE_TRAJECTORY.title, /JPL Horizons, Juno_merged/);
+    const source = stubSource();
+    const h = createHarness('scientific', undefined, { eph: EPH, source });
+    h.click('traj_example');
+    await new Promise((r) => setTimeout(r, 0));
+    assert.deepEqual(source.fetched, ['https://example.org/data/trajectories/juno-earth-flyby-2013.csv']);
+    assert.ok(h.scene.getObjectByName('Juno'));
+    // A link reopens it, with the imported object selected.
+    h.run('date 2013-10-09T19:20'); h.run('goto Juno');
+    assert.equal(h.run('link').trim(), 'https://example.org/app/solarsystem.html?mode=scientific&date=2013-10-09T19%3A20%3A00Z&body=Juno&trajectory=%2Fdata%2Ftrajectories%2Fjuno-earth-flyby-2013.csv');
+    assert.match(await h.controller.loadTrajectoryUrl('https://elsewhere.example/juno.csv'), /Refused: the trajectory address https:\/\/elsewhere\.example\/juno\.csv is not on this site/);
+    assert.match(await h.controller.loadTrajectoryUrl('//elsewhere.example/juno.csv'), /Refused/);
+    assert.equal(source.fetched.length, 1, 'nothing fetched from another origin');
+    // A file from the picker cannot be reopened from a link: the link leaves it out.
+    const local = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    await local.run('load xyz'); local.run('goto Juno');
+    assert.doesNotMatch(local.run('link'), /body=|trajectory=/);
+});
+
+check("without ephemerides or a file source, 'load xyz' adds nothing and says why", async () => {
+    const noSource = createHarness('normal', undefined, { eph: EPH });
+    assert.equal(await noSource.run('load xyz'), '\r\n load xyz is not available here.');
+    const loading = createHarness('normal', undefined, { source: stubSource(juno) });
+    assert.equal(await loading.run('load xyz'), '\r\n Ephemeris data still loading; load the trajectory again in a moment.');
+    assert.equal(loading.scene.getObjectByName('Juno'), undefined);
+});
+
+check("typing 'load xyz' prints the answer when the file has been read, then the prompt", async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    const out = [];
+    const session = createTerminalSession({ write: (t) => out.push(t) }, (c) => h.run(c));
+    for (const ch of 'load xyz') session.key(ch, ch.charCodeAt(0));
+    session.key('\r', 13);
+    await new Promise((r) => setTimeout(r, 0));
+    assert.match(out.join(''), /load xyz\r\n Loaded Juno \(spacecraft\) · imported[^]*Commands: goto Juno, target Juno, unload\.\r\n\*> $/);
+});
+
+check('switching skins with the imported object selected keeps the body, camera and time', async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
+    await h.run('load xyz');
+    h.run('date 2013-10-09T19:23'); h.run('goto Juno');
+    const { mode: _m, ...before } = h.state();
+    h.run('mode scientific'); h.click('mode_normal'); h.click('mode_scientific');
+    const { mode, ...after } = h.state();
+    assert.equal(mode, 'scientific');
+    assert.deepEqual(after, before);
+    assert.equal(before.selected, 'Juno');
 });
 
 let failures = 0;

@@ -114,6 +114,16 @@
             </ul>
         </p>
 
+        <p>
+            <h3>Trayectorias importadas</h3>
+            <ul>
+                <li><b>load xyz</b> Abre un selector de archivos y carga una trayectoria en formato <i>astra-trajectory/1</i> (CSV con encabezado de metadatos; ver <a href="../docs/trajectory-import.md">docs/trajectory-import.md</a>). Se dibujan la trayectoria, sus muestras (la primera en verde, la última en rojo) y un marcador en la posición del tiempo de simulación, etiquetados como <i>imported</i>. Fuera del intervalo de muestras el marcador se oculta y el panel indica que no hay datos. Un archivo con errores no se dibuja y se listan sus errores con el número de línea. El botón <i>Load file…</i> del panel de simulación hace lo mismo; <i>Load example</i> carga el sobrevuelo de la Tierra de Juno (JPL Horizons). <br>
+                Ejemplo: <i>load xyz</i>, luego <i>date 2013-10-09T19:20</i> y <i>goto Juno</i>.</li>
+                <li><b>unload</b> Quita la trayectoria importada (también el botón <i>Remove</i>). Cargar otro archivo la reemplaza.</li>
+                <li><b>goto</b>, <b>jump to</b>, <b>target</b>, <b>hide</b> y <b>show</b> funcionan con el nombre de la trayectoria importada (por ejemplo <i>Juno</i>).</li>
+                <li>El enlace <i>solarsystem.html?trajectory=/data/trajectories/juno-earth-flyby-2013.csv</i> carga un archivo del mismo sitio al abrir la página.</li>
+            </ul>
+        </p>
         <p>     
 
              </ul>

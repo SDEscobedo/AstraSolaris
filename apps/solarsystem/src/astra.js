@@ -3,7 +3,7 @@ import CameraControls from 'camera-controls';
 import * as MC from './model_constructor.js';
 import {PostProcessing, UpdatePostProcessingEffect, CloseGui} from './effects.js';
 import * as GE from './geometry_editor.js';
-import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from './mode.mjs';
+import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode, TRAJECTORY_PARAM } from './mode.mjs';
 import { siteForMode } from '../../../packages/shared/src/sites.mjs';
 import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
@@ -11,6 +11,7 @@ import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
 import { describePositionSources, sceneOrigin } from './position-sources.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
+import { EXAMPLE_TRAJECTORY } from './trajectory-layer.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -68,7 +69,17 @@ function follow(object){
     selectedName = object.name;
     biblioChoice = null;
     const label = document.getElementById("sel_body");
-    if (label) label.textContent = object.name;
+    // An imported trajectory is labeled as such ("Juno (spacecraft) (imported)").
+    if (label) label.textContent = object.UserData && object.UserData.imported ? object.UserData.label : object.name;
+    UpdateBibliography();
+}
+
+/** Deselect (the selected imported trajectory was removed); the camera stays where it is. */
+function clearFollow(){
+    followed = null;
+    selectedName = null;
+    const label = document.getElementById("sel_body");
+    if (label) label.textContent = "none";
     UpdateBibliography();
 }
 
@@ -188,6 +199,9 @@ class App {
         // Body positions: JPL Horizons ephemerides (data/horizons/)
         MC.LoadEphemerides().then(function (eph) {
             EPHEMERIS = eph;
+            // ?trajectory=<path on this site>: load an astra-trajectory/1 file (tests, demos; issue #71).
+            const trajectoryParam = new URLSearchParams(window.location.search).get(TRAJECTORY_PARAM);
+            if (trajectoryParam) controller.loadTrajectoryUrl(trajectoryParam).then(function (text) { console.info(text.trim()); });
         }).catch(function (err) {
             ephemerisError = err;
             console.error("Ephemeris data unavailable: " + err);
@@ -225,6 +239,13 @@ class App {
                     ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard"));
             },
             positionStatus: PositionStatusNow,
+            // Imported trajectories (issue #71): same scale as the bodies, files from a picker or this site.
+            ephemerides: function () { return EPHEMERIS; },
+            sceneUnitsPerAu: UA,
+            trajectorySource: { pick: PickTrajectoryFile, fetch: FetchTrajectory },
+            createLabel: CreateLabel,
+            clearFollow: clearFollow,
+            onTrajectoryChange: RenderTrajectoryChange,
             hooks: {
                 postProcessing: function (on) {
                     Postprocess = on;
@@ -258,6 +279,7 @@ class App {
             }
         });
         controller.bindControls(document);
+        InitTrajectoryPanel();
         InitBibliography();
 
         animate();
@@ -294,6 +316,7 @@ function animate() {
         const ms = simNowMs();
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
+        controller.updateTrajectory(t ? t.jdTdb : NaN);
         updateFollow();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
@@ -348,7 +371,8 @@ function DescribeSimTime(ms){
     if (!EPHEMERIS) return text + ". Ephemeris data still loading.";
     const t = EPHEMERIS.timeScale.fromUnixMs(ms);
     text += " (TDB = UTC + " + t.tdbMinusUtc.toFixed(3) + " s). ";
-    return text + PositionSources(t.jdTdb).line;
+    const tr = controller ? controller.trajectoryInfo(t.jdTdb) : null;
+    return text + PositionSources(t.jdTdb).line + (tr && tr.loaded ? " " + tr.brief : "");
 }
 
 /**
@@ -516,9 +540,17 @@ function UpdateSimPanel(ms, t){
     const panel = el("sim_panel");
     if (!panel) return;
     el("sim_time").textContent = formatUtc(ms);
-    if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
-    el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
-    el("sim_frame").textContent = DescribeBodyFrame(selectedName);
+    const tr = UpdateTrajectoryPanel(t);
+    if (tr && tr.loaded && selectedName === tr.name){
+        // The selected object is the imported trajectory: its own data, not a body's.
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an imported trajectory point (no disk or phase).";
+        el("sim_body_data").textContent = tr.label + ": imported trajectory, not a model body. " + tr.now + " Details under Imported trajectory below.";
+        el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Sun center (file origin " + tr.originText + ", converted with the model's ephemeris) · units: au · time scale: TDB";
+    } else {
+        if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
+        el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
+        el("sim_frame").textContent = DescribeBodyFrame(selectedName);
+    }
     el("sim_clock").textContent = sim.held ? "held" : "running at 1 s per s";
     const status = el("sim_status");
     // Plain-language status for the Normal skin; the full status is shown in Scientific.
@@ -543,6 +575,137 @@ function UpdateSimPanel(ms, t){
     panel.dataset.state = d.state;
     status.textContent = d.status;
     brief.textContent = d.brief;
+}
+
+// ---------------------------------------------------------------------------------------------
+// Imported trajectory (#traj_section in the simulation panel; issue #71). Loading, removing and
+// the scene objects are in the controller (src/commands.mjs, src/trajectory-layer.mjs); here are
+// the browser parts: the file picker, same-origin fetch, text labels and the panel text. File
+// content is only ever written with textContent.
+
+/** Open the file picker; resolves to {name, text}, or null when the picker is dismissed. */
+function PickTrajectoryFile(){
+    const input = el("traj_file");
+    if (!input) throw new Error("no file input on this page");
+    return new Promise(function (resolve, reject) {
+        const done = function () { input.removeEventListener('change', onChange); input.removeEventListener('cancel', onCancel); };
+        const onCancel = function () { done(); resolve(null); };
+        const onChange = function () {
+            done();
+            const file = input.files && input.files[0];
+            if (!file) return resolve(null);
+            const reader = new FileReader();
+            reader.onload = function () { resolve({ name: file.name, text: String(reader.result) }); };
+            reader.onerror = function () { reject(reader.error || new Error("the file could not be read")); };
+            reader.readAsText(file);
+        };
+        input.addEventListener('change', onChange);
+        input.addEventListener('cancel', onCancel);
+        input.value = "";            // so the same file can be chosen again (reload)
+        input.click();               // in the same key or click event, as browsers require
+    });
+}
+
+/** Fetch a trajectory file from this site; resolves to {name, text}. */
+function FetchTrajectory(url){
+    return fetch(url, { credentials: "same-origin", headers: { Accept: "text/csv, text/plain" } }).then(function (res) {
+        if (res.url && new URL(res.url).origin !== window.location.origin) throw new Error("redirected to another site");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text().then(function (text) {
+            const name = decodeURIComponent(new URL(res.url || url, window.location.href).pathname.split("/").pop() || "trajectory");
+            return { name: name, text: text };
+        });
+    });
+}
+
+/** Text label that keeps its size on screen, drawn up and to the right of its position. */
+function CreateLabel(text, color){
+    const canvas = document.createElement("canvas");
+    const g = canvas.getContext("2d");
+    const font = "26px sans-serif";
+    g.font = font;
+    const w = Math.ceil(g.measureText(text).width) + 14, h = 36;
+    canvas.width = w; canvas.height = h;
+    g.font = font;
+    g.fillStyle = "rgba(20, 24, 28, 0.72)";
+    g.fillRect(0, 0, w, h);
+    g.fillStyle = "#" + color.toString(16).padStart(6, "0");
+    g.textBaseline = "middle";
+    g.fillText(text, 7, h / 2 + 1);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.minFilter = THREE.LinearFilter;
+    const sprite = new THREE.Sprite(new THREE.SpriteMaterial({ map: texture, sizeAttenuation: false, depthTest: false, transparent: true }));
+    const height = 0.028;
+    sprite.scale.set(height * w / h, height, 1);
+    sprite.center.set(-0.06, -0.35);
+    sprite.renderOrder = 10;
+    return sprite;
+}
+
+let trajectoryMessage = "";
+
+function fillList(id, items, heading){
+    const list = el(id);
+    if (!list) return;
+    list.textContent = "";
+    list.hidden = items.length === 0;
+    if (!items.length) return;
+    const head = document.createElement("li");
+    head.className = "traj-head";
+    head.textContent = heading;
+    list.appendChild(head);
+    items.slice(0, 10).forEach(function (text) {
+        const li = document.createElement("li");
+        li.textContent = text;
+        list.appendChild(li);
+    });
+    if (items.length > 10){
+        const li = document.createElement("li");
+        li.textContent = "… and " + (items.length - 10) + " more";
+        list.appendChild(li);
+    }
+}
+
+/** After a load, a failed load or an unload: message, errors and warnings (changed only then). */
+function RenderTrajectoryChange(message){
+    trajectoryMessage = /^Loaded /.test(message) ? "" : message;
+    const info = controller.trajectoryInfo();
+    fillList("traj_errors", info.errors, "Errors in " + info.errorFile + " (nothing was plotted):");
+    fillList("traj_warnings", info.warnings, "Warnings:");
+    UpdateTrajectoryPanel(EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(simNowMs()) : null);
+    // The section is at the end of the panel, which scrolls in the Scientific skin: show the result.
+    const section = el("traj_section");
+    if (section && section.scrollIntoView) section.scrollIntoView({ block: "nearest" });
+}
+
+function InitTrajectoryPanel(){
+    if (el("traj_example")) el("traj_example").title = EXAMPLE_TRAJECTORY.title;
+}
+
+/** Panel text for the imported trajectory at this instant; returns the controller's info. */
+function UpdateTrajectoryPanel(t){
+    const section = el("traj_section");
+    if (!section || !controller) return null;
+    const info = controller.trajectoryInfo(t ? t.jdTdb : undefined);
+    section.dataset.state = info.loaded ? (info.inRange ? "shown" : "no-data") : (info.errors.length ? "error" : "none");
+    el("traj_unload").hidden = !info.loaded;
+    el("traj_msg").textContent = trajectoryMessage;
+    el("traj_msg").hidden = !trajectoryMessage;
+    el("traj_brief").textContent = info.loaded ? info.brief : "No imported trajectory.";
+    const sci = el("traj_sci");
+    if (info.loaded){
+        if (sci.childNodes.length !== info.lines.length) {
+            sci.textContent = "";
+            info.lines.forEach(function () { sci.appendChild(document.createElement("div")); });
+        }
+        info.lines.forEach(function (line, i) { sci.childNodes[i].textContent = line; });
+    } else {
+        sci.textContent = "No imported trajectory. Load an astra-trajectory/1 file (format: docs/trajectory-import.md).";
+    }
+    const link = el("traj_source_link");
+    link.hidden = !(info.loaded && info.sourceUrl);
+    if (info.loaded && info.sourceUrl) link.href = info.sourceUrl;
+    return info;
 }
 
 // ---------------------------------------------------------------------------------------------
