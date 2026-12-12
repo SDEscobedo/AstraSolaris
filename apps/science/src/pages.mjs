@@ -41,7 +41,8 @@ export const pages = [
     <h2 id="model-title">Solar System model</h2>
     <p>The same model as the public site, opened in Scientific mode. The view shows the simulation time and its time scale, the frame and units, where each position comes from, and which display approximations are active. You can switch to Normal mode at any time; the selected body, camera and simulation time stay as they are.</p>
     <dl class="spec">
-      <div><dt>Positions</dt><dd>JPL Horizons tables, geometric (no light-time or aberration)</dd></div>
+      <div><dt>Positions</dt><dd>Planets, Moon, Ceres, Vesta, Pluto: JPL Horizons tables, geometric (no light-time or aberration), 2000-01-01 to 2031-01-01 TDB</dd></div>
+      <div><dt>Approximate</dt><dd>Moons of Mars, Jupiter and Saturn at every date (two-body orbits from Horizons elements at 2027-01-01 TDB); every body outside the covered dates</dd></div>
       <div><dt>Frame</dt><dd>Ecliptic of J2000.0, <code>REF_SYSTEM=ICRF</code></dd></div>
       <div><dt>Units</dt><dd>au, au/d</dd></div>
       <div><dt>Time</dt><dd>UTC input, evaluated in TDB</dd></div>

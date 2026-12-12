@@ -135,6 +135,18 @@ check('public site: no placeholder links or hard-coded site paths', async () => 
     assert.deepEqual(offenders, []);
 });
 
+check('site copy discloses the approximate moon positions where it cites Horizons', async () => {
+    // The model labels the moons of Mars, Jupiter and Saturn approximate at every date
+    // (data/horizons/PROVENANCE.md, "Data, frame and approximations" in app/solarsystem.html).
+    const provenance = await readFile(join(SOLARSYSTEM, 'data', 'horizons', 'PROVENANCE.md'), 'utf8');
+    assert.match(provenance, /labeled approximate at every date/);
+    const science = await readFile(join(tmp, 'index.html'), 'utf8');
+    assert.match(science, /Moons of Mars, Jupiter and Saturn at every date/);
+    const gallery = await readFile(join(WEBSITE, 'src', 'pages', 'gallery.ts'), 'utf8');
+    assert.doesNotMatch(gallery, /moons, placed from JPL Horizons/);
+    assert.match(gallery, /moons of Mars, Jupiter and Saturn follow simplified orbits/);
+});
+
 check('model: title link follows the mode to its site', async () => {
     const html = await readFile(join(SOLARSYSTEM, 'app', 'solarsystem.html'), 'utf8');
     assert.match(html, /<a id="site_link" href="\/"/);

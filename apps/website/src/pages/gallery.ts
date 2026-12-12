@@ -64,8 +64,10 @@ class GalleryPage {
             <span class="gallery-feature-kicker">Flagship</span>
             <span class="gallery-feature-title">The Solar System</span>
             <span class="gallery-card-text">
-              The Sun, planets, dwarf planets and moons, placed from JPL Horizons data at the date you choose.
-              Pick a body to fly to it, change the date, or type commands in the terminal.
+              The Sun, planets, dwarf planets and moons at the date you choose. The planets and our Moon
+              are placed from JPL Horizons data; the moons of Mars, Jupiter and Saturn follow simplified orbits,
+              and the model labels them as approximate. Pick a body to fly to it, change the date, or type
+              commands in the terminal.
             </span>
             <span class="btn btn-primary">Explore the Solar System</span>
           </span>
