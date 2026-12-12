@@ -117,6 +117,10 @@
   html[data-mode="normal"] .sci-only { display: none; }
   html[data-mode="scientific"] .normal-only { display: none; }
   html:not([data-mode]) .sci-only { display: none; }
+  /* #sim_panel .sim-controls (above) has an id and outranks the rules above, so the date rows need their own hiding rules. */
+  html[data-mode="normal"] #sim_panel .sim-controls.sci-only,
+  html[data-mode="scientific"] #sim_panel .sim-controls.normal-only,
+  html:not([data-mode]) #sim_panel .sim-controls.sci-only { display: none; }
   @media screen and (max-width: 900px) {
     #mode_switch { top: auto; bottom: 10px; right: 10px; }
   }

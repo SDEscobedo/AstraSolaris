@@ -4,6 +4,7 @@
 //   node scripts/verify-mode.mjs   (part of pnpm test)
 
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from '../src/mode.mjs';
 
 const checks = [
@@ -29,6 +30,29 @@ const checks = [
             'https://example.org/app/solarsystem?mode=scientific');
         assert.equal(urlWithMode('https://example.org/app/solarsystem?date=2030-06-01&mode=scientific#x', 'normal'),
             'https://example.org/app/solarsystem?date=2030-06-01&mode=normal#x');
+    }],
+    ['skin-specific rows are not shown by the flex rule (issue #65)', () => {
+        const css = readFileSync(new URL('../app/solarsystem.html', import.meta.url), 'utf8')
+            .replace(/\/\*[\s\S]*?\*\//g, '');
+        // Specificity as [ids, classes/attributes/pseudo-classes, elements].
+        const spec = (sel) => [
+            (sel.match(/#[\w-]+/g) || []).length,
+            (sel.match(/\.[\w-]+|\[[^\]]+\]|:not\(/g) || []).length,
+            (sel.match(/(?:^|[\s>+~])[a-z][\w-]*/gi) || []).length,
+        ];
+        const cmp = (a, b) => a[0] - b[0] || a[1] - b[1] || a[2] - b[2];
+        const rules = [...css.matchAll(/([^{}]+)\{([^{}]*)\}/g)].flatMap(([, sels, body]) =>
+            sels.split(',').map((s) => ({ sel: s.replace(/\/\*[\s\S]*?\*\//g, '').trim(), body })));
+        const display = (re) => rules.filter((r) => re.test(r.sel) && /display\s*:/.test(r.body));
+        for (const [mode, cls] of [['normal', 'sci-only'], ['scientific', 'normal-only']]) {
+            const shown = display(/^#sim_panel \.sim-controls$/);
+            const hide = display(new RegExp(`^html\\[data-mode="${mode}"\\].*\\.sim-controls\\.${cls}$`));
+            assert.ok(shown.length && hide.length, `rules for ${cls} rows in ${mode} mode exist`);
+            for (const s of shown) for (const h of hide) {
+                assert.ok(cmp(spec(h.sel), spec(s.sel)) > 0, `"${h.sel}" must outrank "${s.sel}"`);
+                assert.match(h.body, /display\s*:\s*none/);
+            }
+        }
     }],
 ];
 
