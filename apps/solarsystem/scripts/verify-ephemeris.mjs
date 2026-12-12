@@ -31,6 +31,9 @@ const AU_KM = 149597870.7; // from the Horizons footer: "1 au= 149597870.700 km"
 // from Earth). It is not an eclipse- or occultation-grade tolerance.
 const TOLERANCE_KM = 100;
 
+// Bodies the scene places at their system barycenter (used only to label the informational report).
+const GIANT_PLANETS = new Set(['Jupiter', 'Saturn', 'Uranus', 'Neptune']);
+
 let failures = 0;
 const fail = (msg) => { failures++; console.log(`  FAIL ${msg}`); };
 const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * AU_KM;
@@ -77,12 +80,19 @@ for (const [name, r] of Object.entries(ref.bodies)) {
   console.log(`  ${name.padEnd(8)} ${parts.join(' | ')}`);
 }
 
-console.log('\n   Body center vs system barycenter used in the scene (informational)');
+// Informational only (no tolerance). Each figure is the distance between the Horizons body-center
+// position and the position the scene uses for that body. For the giant planets the scene uses the
+// system barycenter, so the figure is the planet's physical center-barycenter offset plus the
+// difference between the two Horizons sources (satellite ephemeris vs DE441). It is not interpolation
+// error. scripts/verify-accuracy.mjs prints that breakdown separately.
+console.log('\n   Distance between the Horizons body-center position and the position the scene uses (informational)');
+console.log('   Giant planets: scene position = system barycenter, so each figure = center-barycenter offset + source difference (see verify-accuracy.mjs)');
 for (const [name, r] of Object.entries(ref.bodies)) {
   if (!r.bodyCenter) continue;
   let worst = 0;
   for (const s of r.bodyCenter.states) worst = Math.max(worst, km(eph.bodies[name].stateAt(s.jdTdb).r, s.state));
-  console.log(`  ${name.padEnd(8)} max ${worst.toFixed(0)} km from ${r.bodyCenter.name} over ${r.bodyCenter.states.length} instants`);
+  const scene = GIANT_PLANETS.has(name) ? 'system barycenter' : 'scene position';
+  console.log(`  ${name.padEnd(8)} max ${worst.toFixed(0)} km between ${r.bodyCenter.name} and the ${scene}, over ${r.bodyCenter.states.length} instants`);
 }
 
 console.log('\n3. State -> osculating elements vs Horizons ELEMENTS');
