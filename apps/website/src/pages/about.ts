@@ -38,7 +38,7 @@ class AboutPage {
       id: 'accessible',
       title: 'Accessible to Everyone',
       description:
-        'From students to researchers, AstraSolaris breaks down barriers to astronomical visualization with plain English scripting.',
+        'From students to researchers, AstraSolaris lowers the barriers to astronomical visualization, and Astra aims to make scenes describable in plain English.',
       icon: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
         <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"/>
         <circle cx="9" cy="7" r="4"/>
@@ -232,7 +232,7 @@ class AboutPage {
     const description = document.createElement('p');
     description.className = 'about-hero-description';
     description.textContent =
-      'AstraSolaris is an open-source platform for astronomical simulation, built around Astra—a domain-specific scripting language that lets anyone describe space scenarios in plain English and create stunning interactive 3D visualizations.';
+      'AstraSolaris is an open-source platform for astronomical visualization. Its interactive Solar System runs in the browser today, and Astra, a domain-specific language for describing space scenes in plain English, is being specified.';
 
     const stats = this.createHeroStats();
 
@@ -422,13 +422,13 @@ class AboutPage {
     description.className = 'about-astra-description';
     description.innerHTML = `
       <p>
-        At the heart of AstraSolaris is <strong>Astra</strong>—a domain-specific language that reads like natural English. 
-        No cryptic syntax, no steep learning curve. Just describe what you want to see, and watch it come to life.
+        At the heart of AstraSolaris is <strong>Astra</strong>, a domain-specific language designed to read like natural English.
+        Its specification is in progress and the compiler is planned; today, the Solar System model's terminal runs the Astra 1.0 commands.
       </p>
       <p>
         Astra was designed with one principle in mind: <em>if you can describe it, you can visualize it</em>. 
         Whether you're a student exploring the solar system for the first time or a researcher presenting complex orbital mechanics, 
-        Astra speaks your language.
+        Astra is meant to speak your language.
       </p>
     `;
 

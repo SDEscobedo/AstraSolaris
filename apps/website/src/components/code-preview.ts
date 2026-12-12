@@ -195,7 +195,7 @@ Start output scene`,
     const title = document.createElement('h2');
     title.id = 'code-preview-title';
     title.className = 'code-preview-title';
-    title.innerHTML = `Write space scenarios in<br><span class="text-gradient">plain English</span>`;
+    title.innerHTML = `Coming next: space scenarios in<br><span class="text-gradient">plain English</span>`;
 
     const description = document.createElement('p');
     description.className = 'code-preview-description';

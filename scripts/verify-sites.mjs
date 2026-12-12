@@ -147,6 +147,22 @@ check('site copy discloses the approximate moon positions where it cites Horizon
     assert.match(gallery, /moons of Mars, Jupiter and Saturn follow simplified orbits/);
 });
 
+check('public site presents Astra as in development, not as a usable language', async () => {
+    // The specification is in progress and the compiler is planned (scientific site, PROJECT.md).
+    const sources = [join(WEBSITE, 'index.html'), ...['components/hero.ts', 'components/code-preview.ts', 'pages/about.ts']
+        .map((f) => join(WEBSITE, 'src', f))];
+    const current = /Describe space scenarios in|Write space scenarios in|produce (stunning )?interactive 3D visualizations with the Astra|lets anyone describe space scenarios|reads like natural English|Astra speaks your language/;
+    const offenders = [];
+    for (const f of sources) if (current.test(await readFile(f, 'utf8'))) offenders.push(f.slice(ROOT.length + 1));
+    assert.deepEqual(offenders, []);
+    const html = await readFile(join(WEBSITE, 'index.html'), 'utf8');
+    for (const tag of ['name="description"', 'property="og:description"', 'name="twitter:description"']) {
+        const m = html.match(new RegExp(`<meta\\s+${tag}\\s+content="([^"]+)"`));
+        assert.ok(m, `missing ${tag}`);
+        assert.match(m[1], /in development/, `${tag} should say Astra is in development`);
+    }
+});
+
 check('model: title link follows the mode to its site', async () => {
     const html = await readFile(join(SOLARSYSTEM, 'app', 'solarsystem.html'), 'utf8');
     assert.match(html, /<a id="site_link" href="\/"/);

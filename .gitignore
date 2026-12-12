@@ -23,3 +23,6 @@ Thumbs.db
 # Lock files (pnpm-lock.yaml is the only lockfile)
 package-lock.json
 yarn.lock
+
+# Local Netlify folder
+.netlify

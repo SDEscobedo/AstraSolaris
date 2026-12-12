@@ -261,8 +261,8 @@ class Hero {
     const description = document.createElement('p');
     description.className = 'hero-description';
     description.innerHTML = `
-      Describe space scenarios in <strong>plain English</strong> using the Astra language 
-      and produce stunning interactive <strong>3D visualizations</strong>. 
+      Explore an interactive <strong>3D Solar System</strong> and a gallery of visualizations,
+      with Astra, a <strong>plain-English</strong> language for describing space scenes, in development.
       Built for scientists, educators, and space enthusiasts.
     `;
 
