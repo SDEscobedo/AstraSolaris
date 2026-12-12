@@ -43,13 +43,9 @@ jobs:
           auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
           runs=$(curl -fsS -H "$auth" "$api/agent_runners?site_id=$SITE_ID&account_id=$ACCOUNT_ID&branch=$BASE&state=done&from=$RUNS_SINCE&per_page=100")
           ids=$(jq -r '.[] | select(.has_result_diff == true and (.pr_url // "") == "" and (.pr_is_being_created // false) == false and (.pr_error // "") == "") | .id' <<<"$runs")
-          # Runs Netlify refused to open a PR for are reported, not skipped silently.
-          errs=$(jq -r '.[] | select(.has_result_diff == true and (.pr_url // "") == "" and (.pr_error // "") != "") | "\(.id)\t\(.pr_error)"' <<<"$runs")
-          if [ -n "$errs" ]; then
-            while IFS=$'\t' read -r id err; do echo "::error::Run $id has no PR: $err"; done <<<"$errs"
-            failed=1
-          fi
-          if [ -z "$ids" ]; then echo "No finished runs waiting for a PR."; exit "${failed:-0}"; fi
+          # The sequencer reports stored PR errors on the corresponding tracked issue.
+          if [ -z "$ids" ]; then echo "No finished runs waiting for a PR."; exit 0; fi
+          failed=0
           for id in $ids; do
             title=$(jq -r --arg id "$id" '.[] | select(.id == $id) | .title // ""' <<<"$runs")
             echo "Opening PR for run $id: $title"
@@ -58,7 +54,7 @@ jobs:
             case "$code" in
               200|201|202) echo "  queued" ;;
               409) echo "  a PR already exists or is being created" ;;
-              *) echo "::warning::Run $id: HTTP $code $(head -c 300 resp.json)" ;;
+              *) echo "::error::Run $id: HTTP $code $(head -c 300 resp.json)"; failed=1 ;;
             esac
           done
-          exit "${failed:-0}"
+          exit "$failed"
