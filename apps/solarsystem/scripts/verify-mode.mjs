@@ -4,10 +4,30 @@
 //   node scripts/verify-mode.mjs   (part of pnpm test)
 
 import assert from 'node:assert/strict';
+import { parseUtc } from '../src/utc.mjs';
+import { bodyFromSearch } from '../src/bibliography.mjs';
 import { readFileSync } from 'node:fs';
-import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from '../src/mode.mjs';
+import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode, sceneLink } from '../src/mode.mjs';
 
 const checks = [
+    ['scene link round-trips mode, time and body', () => {
+        const page = 'https://example.org/app/solarsystem.html?mode=normal&x=1#bibliography';
+        const t = Date.UTC(2031, 2, 4, 5, 6, 7);
+        const url = new URL(sceneLink(page, { mode: 'scientific', simTimeMs: t, body: 'Mars' }));
+        assert.equal(url.origin + url.pathname, 'https://example.org/app/solarsystem.html');
+        assert.equal(url.hash, '');
+        assert.equal(url.searchParams.get('date'), '2031-03-04T05:06:07Z');
+        assert.equal(modeFromSearch(url.search), 'scientific');
+        assert.equal(parseUtc(url.searchParams.get('date')), t);
+        assert.equal(bodyFromSearch(url.search), 'Mars');
+        const ms = new URL(sceneLink(page, { mode: 'normal', simTimeMs: t + 250, body: 'Alpha Centauri' }));
+        assert.equal(parseUtc(ms.searchParams.get('date')), t + 250);
+        assert.equal(bodyFromSearch(ms.search), 'Alpha Centauri');
+        assert.equal(modeFromSearch(ms.search), 'normal');
+        const none = new URL(sceneLink(page, { mode: 'normal', simTimeMs: t, body: null }));
+        assert.equal(none.searchParams.has('body'), false);
+        assert.equal(bodyFromSearch(none.search), null);
+    }],
     ['two modes, Normal by default', () => {
         assert.deepEqual(MODES, ['normal', 'scientific']);
         assert.equal(DEFAULT_MODE, 'normal');
