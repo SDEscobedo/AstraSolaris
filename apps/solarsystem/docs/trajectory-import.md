@@ -1,8 +1,8 @@
-# Trajectory import: input format and model frame
+# Trajectory import: input format, model frame and loading
 
-Issues #69 and #70, the first two of four trajectory-import steps. Requirements: [Imported trajectories](../../../SOLAR-SYSTEM-MODEL.md#imported-trajectories). This page specifies version 1 of the `astra-trajectory` input format and what the importer does with each problem it finds, then how a parsed trajectory is placed in the model's frame, origin, unit and time scale ([Transformation into the model frame](#transformation-into-the-model-frame)). The parser is [src/trajectory.mjs](../src/trajectory.mjs) (`parseTrajectory`). It is pure JavaScript, with no Node, DOM or Three.js dependency, so the app and the Node checks use the same code. The checks are in [scripts/verify-trajectory.mjs](../scripts/verify-trajectory.mjs), part of `pnpm test`.
+Issues #69, #70 and #71, the first three of four trajectory-import steps. Requirements: [Imported trajectories](../../../SOLAR-SYSTEM-MODEL.md#imported-trajectories). This page specifies version 1 of the `astra-trajectory` input format and what the importer does with each problem it finds, then how a parsed trajectory is placed in the model's frame, origin, unit and time scale ([Transformation into the model frame](#transformation-into-the-model-frame)), and how to load a file in the model and what it shows ([Loading a trajectory in the model](#loading-a-trajectory-in-the-model)). The parser is [src/trajectory.mjs](../src/trajectory.mjs) (`parseTrajectory`). It is pure JavaScript, with no Node, DOM or Three.js dependency, so the app and the Node checks use the same code. The checks are in [scripts/verify-trajectory.mjs](../scripts/verify-trajectory.mjs), part of `pnpm test`.
 
-**Status: proposal, pending maintainer review.** Nothing is drawn yet. The transformation into the model frame (#70) is a pure module with no rendering; the interface comes in #71. The terminal's `load xyz` command is unchanged and still answers "not implemented".
+**Status: proposal, pending maintainer review.** The format (#69) and the transformation (#70) are pure modules. Loading and display in the model (#71) are described [below](#loading-a-trajectory-in-the-model). The flyby's event geometry (closest approach) is not validated yet; that is #72.
 
 ## Design
 
@@ -303,3 +303,75 @@ The fixtures are the Juno (NAIF −61) Horizons responses listed in [Test fixtur
 The interpolation error is concentrated around the Earth encounter. The checks print it at the midpoint of each 10-minute interval, with Juno's distance from the model's Earth. Of the 1-minute instants, the one closest to Earth is 19:23 TDB, about 6 950 km from Earth's center. With Hermite interpolation, the error at the midpoints more than 30 minutes from that instant is below 0.3 km. It is 2.1 km and 10.7 km on the two intervals before it, and 21.2 km and 5.0 km on the two after it. The closest-approach time and distance themselves are computed and validated in #72.
 
 **Validated range.** Juno over 2013-10-09 18:20 to 20:20 TDB, at the sample spacings above, within the model's Earth coverage. The tolerances apply only to these data. They are interpolation and model-ephemeris bounds for visual placement and for the later event check (#72), not navigation accuracy. Barycentric files and Earth-centered files outside 2000–2031 are refused rather than approximated.
+
+## Loading a trajectory in the model
+
+Issue #71. A file in the format above is loaded in the Solar System model and shown against the moving bodies, in both skins. The loader is in [src/commands.mjs](../src/commands.mjs) (`loadTrajectory`, shared by every route below) and the scene objects and their text in [src/trajectory-layer.mjs](../src/trajectory-layer.mjs). The checks are in [scripts/verify-commands.mjs](../scripts/verify-commands.mjs), part of `pnpm test`.
+
+**Status: pending maintainer review (visible model change).**
+
+### How to load a file
+
+All routes end in the same function, so they give the same result.
+
+| Route | How |
+| --- | --- |
+| Terminal | Type `load xyz` and press Enter. A file picker opens; choose an `astra-trajectory/1` file (`.csv` or `.txt`). The answer is printed when the file has been read. |
+| Simulation panel | **Load file…** under *Trajectory* (both skins). |
+| Example | **Load example** in the panel loads [data/trajectories/juno-earth-flyby-2013.csv](../data/trajectories/juno-earth-flyby-2013.csv), an exact copy of the #69 fixture: Juno (NAIF −61) over its Earth flyby, 2013-10-09 18:20 to 20:20 TDB, every 10 minutes, Earth-centered, ecliptic J2000, km and km/s, from the JPL Horizons API (`Juno_merged`), retrieved 2026-12-12. The query URL is in the file. The checks confirm that the copy equals the fixture. |
+| Link | `?trajectory=<path>` loads a file from the same site when the page opens, for tests and demos, for example `/app/solarsystem?mode=scientific&date=2013-10-09T19:20&body=Juno&trajectory=/data/trajectories/juno-earth-flyby-2013.csv`. The path is resolved against the page. Another origin is refused, and so is a redirect to one. `body=` selects the imported object once it is loaded. |
+
+The file is read in the browser. Nothing is uploaded. Files over 20 million characters are refused. The ephemerides must have finished loading first; otherwise the loader says so and adds nothing.
+
+One trajectory is loaded at a time. Loading another file replaces it, and if it was selected, the new one is selected. `unload` in the terminal, or **Remove** in the panel, removes it. A file with errors adds nothing and leaves an already loaded trajectory as it was.
+
+### Terminal commands
+
+| Command | With the imported object |
+| --- | --- |
+| `load xyz` | Opens the file picker and loads the file. The name is kept from the original terminal. |
+| `unload` | Removes the imported trajectory and deselects it if it was selected. |
+| `goto <name>`, `jump to <name>`, `target <name>` | Work as for a body. The answer says "(imported trajectory)", and adds "no data at this time" when the simulation time is outside the samples; the object then stays at the nearer end of its samples. |
+| `hide <name>`, `show <name>` | Hide or show the path and the marker together. |
+| `view <name> from <object>` | Refused: a trajectory point has no disk, phase or surface. |
+| `link`, **Copy scene link** | Include `trajectory=` and select it with `body=` when it was loaded from a path on this site. A file from the picker cannot be reopened from a link, so the link leaves it out. |
+
+`<name>` is one word made from `OBJECT_NAME` without its parenthesized part (`Juno (spacecraft)` → `Juno`), with words joined by hyphens. If `OBJECT_NAME` and `OBJECT_ID` are both missing, the file name is used. If the name is already taken by a scene object, `-imported` is added. The load answer gives the name.
+
+### What is shown
+
+- **Path** (orange): the trajectory between its first and last sample, in the scene's Sun-centered frame and the scene's scale (1 au = 117 274 scene units, as for the bodies; axes mapped with `toScene` in [src/ephemeris.mjs](../src/ephemeris.mjs)). Each point is evaluated with `trajectory.at()` at its own instant, so an Earth-centered file includes the model's Earth at that instant. Between samples, the path follows the trajectory's interpolation at up to 32 points per interval. Bodies move meanwhile, so the path of a flyby does not curve around the Earth as it is drawn at one instant. The marker and the Earth meet at the time of the encounter.
+- **Samples**: a dot at every sample. The first sample is green and the last red, each with a label.
+- **Marker** (white, labeled "*name* · imported"): the position at the simulation time, from `trajectory.atUnixMs()` with the same UTC → TDB conversion as the bodies, updated every frame. It moves with the bodies when the clock runs or steps. Outside the sample range it is hidden, and the panel says the trajectory has no data at that time. Nothing is extrapolated.
+- Path, dots and marker are unlit display aids with a fixed size on screen. Geometry is stored relative to the first sample, so vertex precision does not depend on the distance from the Sun.
+
+The panel's *Trajectory* section, in both skins:
+
+| Skin | Shows |
+| --- | --- |
+| Normal | One line: "*name* · imported: shown at the simulation time", or "no data at this time" with the sample range. |
+| Scientific | Object name and NAIF ID, file name and terminal name; the file's frame, origin, time scale and time format, units and correction; source, retrieval date and a link to the source URL; the number of samples and their range in TDB and UTC; the interpolation method and the origin's model ephemeris; whether the current point is a sample (number and line) or interpolated (between which samples), or that there is no data; and the position in au (ecliptic J2000, from the Sun's center) with its TDB Julian Date. When the imported object is selected, the body data, frame and lighting lines describe it instead of a body. |
+| Both | The errors of a refused file with their line numbers, and the warnings of the loaded file (up to 10 of each, then a count). |
+
+The `date` command adds the trajectory's status at the new time. A selected trajectory stays selected when switching skins, and the camera and simulation time are kept.
+
+### Checks
+
+`scripts/verify-commands.mjs` loads the fixture through a stubbed file source and the real ephemerides in `data/horizons/`:
+
+- Loading a valid fixture adds only the path and the object, and does not move the camera, the clock or the selection. It marks the first and last samples and draws 13 sample dots.
+- At the first and last sample the marker is in `sample` mode. Between them it is interpolated, and one second outside it is hidden with "no data". Its scene position is `toScene(at(jd).r)` × the scene scale, and the reported frame, origin, units, sample range and interpolation match the file.
+- A file with parser errors, and a file the transform refuses (barycentric origin), add nothing and report every error. An already loaded trajectory stays.
+- Warnings are reported. Reloading replaces the object, `unload` removes it and deselects it, and a dismissed picker changes nothing.
+- `goto`, `jump to`, `target`, `hide`, `show` and `view` behave as above. The panel control and `load xyz` give the same scene state. The bundled example equals the fixture. `?trajectory=` refuses another origin. Typing `load xyz` prints the answer and then the prompt. Switching skins keeps the selection, camera and time.
+- Every existing command answers as before.
+
+### Browser check
+
+Run on 2026-12-12 in headless Chromium (SwiftShader WebGL), with the source modules served directly; Netlify builds the deployed bundle. These screenshots are in [docs/trajectory/](trajectory/):
+
+- [example-scientific.jpg](trajectory/example-scientific.jpg) and [example-normal.jpg](trajectory/example-normal.jpg): the documented link (`?mode=scientific&date=2013-10-09T18:50&body=Juno&trajectory=/data/trajectories/juno-earth-flyby-2013.csv`), with the clock held. They show Earth, the path with its sample dots, the first sample in green and the labeled marker. Switching to Normal left the selected object, camera position and target, zoom and simulation time identical (compared through `SceneState()`).
+- [no-data-normal-panel.jpg](trajectory/no-data-normal-panel.jpg): `date 2013-10-09T18:18:00`, before the first sample. The marker is hidden and the panel says there is no data at this time.
+- [invalid-file-scientific-panel.jpg](trajectory/invalid-file-scientific-panel.jpg): a file with two errors loaded with **Load file…**. Its errors are listed with line numbers, and the loaded trajectory is unchanged.
+
+Stepping the Scientific clock by 1 s from 18:18:50 UTC showed "no data" up to the first sample (18:18:52.817 UTC = 18:20:00 TDB), then "interpolated between sample 1 and sample 2". From 20:19:58 TDB it showed "interpolated between samples 12 and 13", "sample 13 of 13 (line 28)" at 20:20:00 TDB, and then "no data". At 19:23 TDB, seen from where `goto Juno` places the camera, Juno is behind Earth's unlit night side. The path and marker are then hidden by the planet, as expected, while their labels stay visible.

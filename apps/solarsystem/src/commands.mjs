@@ -19,6 +19,14 @@
 //   copyText(text)                    optional: copies text to the clipboard; returns a Promise
 //   positionStatus(name)              optional: data status of a body's position at the current
 //                                     simulation time ({status, notes}, see src/illumination.mjs)
+//   ephemerides()                     optional: loadEphemerides() result, or null while loading
+//   sceneUnitsPerAu                   scene units per au (the scene's scale), for imported trajectories
+//   trajectorySource: { pick(), fetch(url) }   optional: where trajectory files come from (#71).
+//                                     pick() opens a file picker; both resolve to {name, text}
+//                                     (pick() to null when nothing was chosen).
+//   createLabel(text, color)          optional: a text label Object3D for the scene
+//   clearFollow()                     optional: deselect (an unloaded trajectory was selected)
+//   onTrajectoryChange(message)       optional: called after a trajectory load, failure or unload
 //   hooks: { ... }                    effects that need the browser (see HOOKS below)
 // }
 //
@@ -28,6 +36,7 @@
 import * as THREE from 'three';
 import { sceneLink } from './mode.mjs';
 import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
+import { importTrajectory, createTrajectoryLayer, describeTrajectory, dateInside, problemText, formatJdTdb, importedLabel, EXAMPLE_TRAJECTORY, IMPORTED, INTERPOLATION_TEXT } from './trajectory-layer.mjs';
 
 /** On-screen travel buttons (element id -> body name in the scene). */
 export const TRAVEL_BUTTONS = [
@@ -54,8 +63,11 @@ export const COMMANDS = [
     'hide venus atmosphere', 'show venus atmosphere',
     'hide lens flares', 'show lens flares',
     'hide orbits', 'show orbits', 'hide <object>', 'show <object>',
-    'load xyz', 'clear'
+    'load xyz', 'unload', 'clear'
 ];
+
+/** Problems listed in the terminal and the panel at most; the rest are counted. */
+const MAX_LISTED = 10;
 
 export function createController(ctx) {
     const hooks = ctx.hooks || {};
@@ -70,6 +82,7 @@ export function createController(ctx) {
 
     /** Select an object, aim the camera at it and move close to it (travel buttons, goto, jump to). */
     function goPlanet(object, transition = true) {
+        if (isImported(object)) updateTrajectory();
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
         ctx.follow(object);
@@ -82,6 +95,7 @@ export function createController(ctx) {
 
     /** Aim the camera at an object and select it, without moving closer (target). */
     function setTarget(object) {
+        if (isImported(object)) updateTrajectory();
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
         ctx.cameraControls.setTarget(pos.x, pos.y, pos.z, true);
@@ -137,8 +151,11 @@ export function createController(ctx) {
     /** Link to the current scene (mode, simulation time, selected body); used by `link` and the copy control. */
     function currentSceneLink() {
         const sel = ctx.followed();
+        // An imported trajectory can be reopened only when it was loaded from a URL of this site.
+        const url = imported ? imported.url : null;
+        const body = sel && (!isImported(sel) || url) ? sel.name : null;
         return sceneLink(ctx.pageHref ? ctx.pageHref() : 'https://example.invalid/', {
-            mode: ctx.mode.get(), simTimeMs: ctx.clock.now(), body: sel ? sel.name : null
+            mode: ctx.mode.get(), simTimeMs: ctx.clock.now(), body, trajectory: url
         });
     }
 
@@ -152,8 +169,154 @@ export function createController(ctx) {
     function setVisible(name, visible) {
         const object = named(name);
         if (object == undefined) return null;
-        object.visible = visible;
+        if (isImported(object)) imported.layer.setVisible(visible);   // marker and path together
+        else object.visible = visible;
         return object;
+    }
+
+    // -----------------------------------------------------------------------------------------
+    // Imported trajectory (issue #71). One at a time: loading another replaces it, `unload`
+    // removes it. A file with errors adds nothing and leaves the loaded one as it was.
+    let imported = null;       // { result, layer, url }
+    let lastAttempt = null;    // last importTrajectory() result (errors and warnings for the panel)
+
+    function eph() { return ctx.ephemerides ? ctx.ephemerides() : null; }
+
+    function isImported(object) { return !!(imported && object && object === imported.layer.object); }
+
+    function simJdTdb() {
+        const e = eph();
+        return e ? e.timeScale.fromUnixMs(ctx.clock.now()).jdTdb : NaN;
+    }
+
+    /** Place the imported object at the simulation instant (jdTdb, TDB; default: the clock). */
+    function updateTrajectory(jdTdb) {
+        if (!imported) return null;
+        return imported.layer.update(jdTdb === undefined ? simJdTdb() : jdTdb);
+    }
+
+    /** Pass a load or unload answer to the page (without the listed errors and warnings, which it shows itself). */
+    function notify(text) {
+        if (ctx.onTrajectoryChange) {
+            const lines = text.split("\r\n").filter(function (l) { return l && !/^  /.test(l); });
+            ctx.onTrajectoryChange(lines.map(function (l) { return l.trim(); }).join(" "));
+        }
+        return text;
+    }
+
+    function listProblems(kind, list) {
+        const shown = list.slice(0, MAX_LISTED).map(function (p) { return "\r\n  " + kind + " " + problemText(p); });
+        if (list.length > MAX_LISTED) shown.push("\r\n  … and " + (list.length - MAX_LISTED) + " more");
+        return shown.join("");
+    }
+
+    function removeImported() {
+        if (!imported) return null;
+        const was = imported;
+        const selected = isImported(ctx.followed());
+        imported = null;
+        was.layer.dispose();
+        if (selected && ctx.clearFollow) ctx.clearFollow();
+        return was;
+    }
+
+    /**
+     * Load trajectory text into the scene: the one function behind `load xyz`, the panel's
+     * controls and the ?trajectory= link. Returns the report for the terminal.
+     * @param {{name?: string, text: string}} file
+     * @param {string|null} url  same-origin path the file came from, or null for a local file
+     */
+    function loadTrajectory(file, url = null) {
+        const e = eph();
+        if (!e) return notify("\r\n Ephemeris data still loading; load the trajectory again in a moment.");
+        const result = importTrajectory(file, e, function (name) {
+            const o = named(name);
+            return o != undefined && !isImported(o);
+        });
+        lastAttempt = result;
+        if (!result.ok) {
+            const n = result.errors.length;
+            return notify("\r\n Not loaded: " + result.fileName + " has " + n + " error" + (n === 1 ? "" : "s") + "; nothing was plotted."
+                + listProblems("error", result.errors) + listProblems("warning", result.warnings)
+                + (imported ? "\r\n The trajectory already loaded (" + importedLabel(imported.result.displayName) + ") is unchanged." : ""));
+        }
+        const reselect = isImported(ctx.followed());
+        removeImported();
+        const layer = createTrajectoryLayer(result, ctx.sceneUnitsPerAu, ctx.createLabel);
+        ctx.scene.add(layer.path);
+        ctx.scene.add(layer.object);
+        imported = { result, layer, url };
+        const state = updateTrajectory();
+        if (reselect) setTarget(layer.object);
+        const tr = result.trajectory, m = tr.metadata;
+        const d = describeTrajectory(result, state, e.timeScale);
+        return notify("\r\n Loaded " + d.label + " from " + result.fileName + ": " + tr.samples.length + " sample" + (tr.samples.length === 1 ? "" : "s") + ", "
+            + formatJdTdb(tr.startJdTdb) + " to " + formatJdTdb(tr.stopJdTdb) + ", interpolation " + INTERPOLATION_TEXT[tr.interpolation] + "."
+            + "\r\n File: " + m.frame + ", origin " + m.originName + " (" + m.origin + "), " + m.timeScale + ", " + m.positionUnit
+            + (m.hasVelocity ? " and " + m.velocityUnit : "") + ". Source: " + (m.source.text || m.source.url || "source not stated") + "."
+            + listProblems("warning", result.warnings)
+            + "\r\n " + d.now + (state && state.r ? "" : " Try: date " + dateInside(result, e.timeScale))
+            + "\r\n Commands: goto " + layer.object.name + ", target " + layer.object.name + ", unload.");
+    }
+
+    /** `load xyz` and the panel's "Load trajectory file" control: pick a file, then load it. */
+    function openTrajectoryFile() {
+        if (!ctx.trajectorySource || !ctx.trajectorySource.pick) return Promise.resolve(unavailable("load xyz"));
+        if (!eph()) return Promise.resolve(notify("\r\n Ephemeris data still loading; load the trajectory again in a moment."));
+        let picked;
+        try { picked = ctx.trajectorySource.pick(); }      // synchronously, inside the key or click event
+        catch (err) { return Promise.resolve(notify("\r\n Could not open a file: " + err.message + ". Nothing loaded.")); }
+        return Promise.resolve(picked).then(function (file) {
+            return file ? loadTrajectory(file, null) : "\r\n No file chosen; nothing loaded.";
+        }, function (err) {
+            return notify("\r\n Could not read the file: " + (err && err.message ? err.message : err) + ". Nothing loaded.");
+        });
+    }
+
+    /** Load a trajectory from a URL on the same site (?trajectory=, the bundled example). */
+    function loadTrajectoryUrl(href) {
+        if (!ctx.trajectorySource || !ctx.trajectorySource.fetch) return Promise.resolve(unavailable("trajectory loading"));
+        let url, base;
+        try {
+            base = new URL(ctx.pageHref ? ctx.pageHref() : 'https://example.invalid/');
+            url = new URL(String(href), base);
+        } catch (err) {
+            return Promise.resolve(notify("\r\n Invalid trajectory address: " + href + ". Nothing loaded."));
+        }
+        if (url.origin !== base.origin) {
+            return Promise.resolve(notify("\r\n Refused: the trajectory address " + url.href + " is not on this site. Only files from the same origin are loaded; nothing loaded."));
+        }
+        const path = url.pathname + url.search;
+        return Promise.resolve().then(function () { return ctx.trajectorySource.fetch(url.href); }).then(function (file) {
+            return loadTrajectory(file, path);
+        }, function (err) {
+            return notify("\r\n Could not fetch " + path + ": " + (err && err.message ? err.message : err) + ". Nothing loaded.");
+        });
+    }
+
+    function unloadTrajectory() {
+        const was = removeImported();
+        lastAttempt = null;
+        if (!was) return "\r\n No imported trajectory to unload.";
+        return notify("\r\n Unloaded " + importedLabel(was.result.displayName) + " (trajectory removed from the scene).");
+    }
+
+    /** Everything the panel shows about the imported trajectory at the simulation instant. */
+    function trajectoryInfo(jdTdb) {
+        const e = eph();
+        const failed = lastAttempt && !lastAttempt.ok ? lastAttempt : null;
+        const info = {
+            loaded: !!imported,
+            errors: failed ? failed.errors.map(problemText) : [],
+            errorFile: failed ? failed.fileName : null,
+            warnings: (failed || (imported && imported.result) || { warnings: [] }).warnings.map(problemText),
+        };
+        if (imported && e) {
+            const state = updateTrajectory(jdTdb);
+            Object.assign(info, describeTrajectory(imported.result, state, e.timeScale),
+                { name: imported.layer.object.name, inRange: !!(state && state.r) });
+        }
+        return info;
     }
 
     /** What a mode switch, a travel or a command must leave identical between skins and controls. */
@@ -172,6 +335,13 @@ export function createController(ctx) {
     }
 
     function unavailable(name) { return "\r\n " + name + " is not available here."; }
+
+    /** Added to goto/jump/target answers for an imported trajectory; empty for every other object. */
+    function importedNote(object) {
+        if (!isImported(object)) return "";
+        const state = imported.layer.state;
+        return " (" + IMPORTED + " trajectory" + (state && state.r ? ")" : "; no data at this time, shown at the nearer end of its samples)");
+    }
 
     /** Run one terminal command; returns the text to print. */
     function execute(COMMAND) {
@@ -210,6 +380,8 @@ export function createController(ctx) {
             Object3D = named(SplitArray[3]);
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
+            if (isImported(Target) || isImported(Object3D))
+                return "\r\n " + (isImported(Target) ? Target : Object3D).name + " is an " + IMPORTED + " trajectory point: it has no disk, phase or surface to view from.";
             const alpha = viewFrom(Target, Object3D);
             if (alpha === null) {
                 response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". It is at the Sun's center, the light source: no phase.";
@@ -229,7 +401,7 @@ export function createController(ctx) {
             SplitArray = COMMAND.split(" ");
             if (SplitArray.length > 1) {
                 Target = goToName(SplitArray[1], true);
-                response = Target ? "\r\n Traveling to " + Target.name : "\r\n Object not found.";
+                response = Target ? "\r\n Traveling to " + Target.name + importedNote(Target) : "\r\n Object not found.";
             }
 
         } else if (COMMAND.match(/jump to .*/)) {
@@ -237,7 +409,7 @@ export function createController(ctx) {
             SplitArray = COMMAND.split(" ");
             if (SplitArray.length > 2) {
                 Target = goToName(SplitArray[2], false);
-                response = Target ? "\r\n Jumping to " + Target.name : "\r\n Object not found.";
+                response = Target ? "\r\n Jumping to " + Target.name + importedNote(Target) : "\r\n Object not found.";
             }
 
         } else if (COMMAND.match(/target .*/)) {
@@ -247,7 +419,7 @@ export function createController(ctx) {
                 Target = named(SplitArray[1]);
                 if (Target != undefined) {
                     setTarget(Target);
-                    response = "\r\n Target set to " + Target.name;
+                    response = "\r\n Target set to " + Target.name + importedNote(Target);
                 } else {
                     response = "\r\n Target not found.";
                 }
@@ -376,7 +548,13 @@ export function createController(ctx) {
 
         } else if (COMMAND == "load xyz") {
 
-            response = "\r\n not implemented fucntion";
+            // Opens a file picker and loads an astra-trajectory/1 file (issue #71). The answer
+            // arrives when the file has been read: a Promise of the text to print.
+            return openTrajectoryFile();
+
+        } else if (COMMAND.trim() == "unload") {
+
+            response = unloadTrajectory();
 
         } else {
             response = "\r\n Unknown command <<" + COMMAND + ">>";
@@ -406,6 +584,9 @@ export function createController(ctx) {
         on('sim_set', function () { if (dateInput) setDate(dateInput.value); });
         on('sim_now', function () { setDateNow(); showTime(); });
         const copyButton = doc.getElementById('sim_copy_link');
+        on('traj_load', function () { openTrajectoryFile(); });
+        on('traj_example', function () { loadTrajectoryUrl(EXAMPLE_TRAJECTORY.path); });
+        on('traj_unload', function () { unloadTrajectory(); });
         on('sim_copy_link', function () {
             const done = function (text) {
                 if (!copyButton) return;
@@ -417,5 +598,7 @@ export function createController(ctx) {
         });
     }
 
-    return { sceneLink: currentSceneLink, execute, goPlanet, goToName, setTarget, viewFrom, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls };
+    return { sceneLink: currentSceneLink, execute, goPlanet, goToName, setTarget, viewFrom, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls,
+        loadTrajectory, openTrajectoryFile, loadTrajectoryUrl, unloadTrajectory, updateTrajectory, trajectoryInfo,
+        isImported: function (name) { return isImported(named(name)); } };
 }

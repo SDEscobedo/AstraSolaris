@@ -92,6 +92,20 @@
   @media screen and (max-width: 900px) {
     #sim_panel { bottom: auto; top: 120px; width: 300px; }
   }
+  #sim_panel { max-height: calc(100vh - 70px); overflow-y: auto; }
+
+  /* Imported trajectory (issue #71), in both skins. */
+  #traj_section { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(127,255,255,0.25); }
+  #traj_section .traj-tag { color: #000; background: #ffb020; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  #traj_section #traj_brief { color: #ffd27a; }
+  #traj_section[data-state="no-data"] #traj_brief { color: #ffcf70; font-weight: bold; }
+  #traj_section #traj_sci { color: #b9c2c8; }
+  #traj_section #traj_sci div:nth-last-child(-n+3) { color: #e6e6e6; }
+  #traj_section #traj_msg { color: #ffcf70; }
+  #traj_section ul { margin: 4px 0; padding-left: 16px; }
+  #traj_section #traj_errors { color: #ff9c9c; }
+  #traj_section #traj_warnings { color: #ffcf70; }
+  #traj_section li.traj-head { list-style: none; margin-left: -16px; }
 
   /* Interface skins (?mode=normal|scientific). Both share one scene; only these elements differ. */
   #mode_switch {
@@ -233,6 +247,22 @@
     </div>
     <div id="sim_exact_msg" role="alert"></div>
   </div>
+  <div id="traj_section" data-state="none" aria-live="polite">
+    <div class="sim-controls">
+      <span class="traj-tag" title="Trajectories loaded from a file are labeled imported">imported</span>
+      <span class="sim-label">Trajectory</span>
+      <button id="traj_load" type="button" title="Load an astra-trajectory/1 file (CSV with metadata header). Same as the terminal command: load xyz">Load file…</button>
+      <button id="traj_example" type="button">Load example</button>
+      <button id="traj_unload" type="button" hidden title="Remove the imported trajectory. Same as the terminal command: unload">Remove</button>
+      <input type="file" id="traj_file" accept=".csv,.txt,text/csv,text/plain" hidden>
+    </div>
+    <div id="traj_brief" class="normal-only">No imported trajectory.</div>
+    <div id="traj_sci" class="sci-only">No imported trajectory.</div>
+    <a id="traj_source_link" class="sci-only" href="#" target="_blank" rel="noopener" hidden>Source query</a>
+    <div id="traj_msg" hidden></div>
+    <ul id="traj_errors" hidden></ul>
+    <ul id="traj_warnings" hidden></ul>
+  </div>
   <details>
     <summary>Data, frame and approximations</summary>
     <ul>
@@ -241,6 +271,7 @@
       <li>Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.</li>
       <li>Moons of Mars, Jupiter and Saturn: approximate at every date. Two-body orbits from Horizons elements at 2027-01-01 TDB, in the parent's displayed equatorial plane.</li>
       <li>Orbit lines are osculating two-body ellipses drawn through each body (display aid).</li>
+      <li>Imported trajectories are the user's data, labeled imported. They are placed with the documented transform into this frame and interpolated only between their samples; outside them the marker is hidden. The path is drawn in the Sun-centered frame, so a flyby does not curve around a planet as drawn at one instant. Path, sample dots and marker are unlit display aids of fixed screen size. <a href="../docs/trajectory-import.md" target="_blank" rel="noopener">Format and method</a></li>
       <li>Lighting: the Sun is the only light, a point light at its center. Day sides, terminators and phases follow the model positions at the simulation time and do not depend on the camera, zoom or mode. There is no ambient or fill light, so night sides are black. Brightness is the same at every distance from the Sun (visually normalized); the inverse-square value is listed above. Surfaces are shaded as matte (Lambertian), which is not the real photometry of the Moon or planets. Saturn's rings are drawn unlit, at full brightness on both sides. Shadows, eclipses and transits are not modeled. The Sun's glow, corona and optional lens flares and post-processing are decorative.</li>
       <li>Spin axes are not yet from a pole model: each is tilted by the table's obliquity in the direction of Earth's J2000 pole, which is correct only for Earth. Rotation phases are display values. The Sun&rsquo;s displayed spin (visible with the solar filter) is a display rate of one turn in about 209 s of simulation time, not its physical rotation. Time runs at the real-time rate; Hold stops every time-dependent part of the scene.</li>
     </ul>

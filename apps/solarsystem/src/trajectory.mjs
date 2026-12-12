@@ -113,9 +113,13 @@ function parseNumber(text) {
   return { ok: false, code: 'invalid-number', message: `"${text}" is not a decimal number` };
 }
 
+// The model bundle is built with Rollup 2 and terser 4, which do not accept `?.` or `??`
+// (ES2020), so this module is written in ES2019.
+const orNull = (v) => (v === null || v === undefined ? null : v);
+
 function matchEnum(value, accepted) {
   const v = value.trim().toLowerCase();
-  return accepted.find((a) => a.toLowerCase() === v) ?? null;
+  return orNull(accepted.find((a) => a.toLowerCase() === v));
 }
 
 /**
@@ -133,7 +137,7 @@ function matchEnum(value, accepted) {
  *     velocity  [vx, vy, vz] in metadata.velocityUnit, or null
  */
 export function parseTrajectory(text, options = {}) {
-  const maxErrors = options.maxErrors ?? 100;
+  const maxErrors = options.maxErrors === null || options.maxErrors === undefined ? 100 : options.maxErrors;
   const errors = [];
   const warnings = [];
   let truncated = false;
@@ -292,8 +296,9 @@ export function parseTrajectory(text, options = {}) {
     else error('invalid-value', `OBJECT_ID "${oid.value}" is not an integer NAIF ID`, { line: oid.line, field: 'OBJECT_ID' });
   }
   if (!metadata.object.name && metadata.object.id === null) warn('missing-object', 'Neither OBJECT_NAME nor OBJECT_ID is given');
-  metadata.source.text = field('SOURCE')?.value ?? null;
-  metadata.source.url = field('SOURCE_URL')?.value ?? null;
+  const src = field('SOURCE'), srcUrl = field('SOURCE_URL');
+  metadata.source.text = src === null || src === undefined ? null : orNull(src.value);
+  metadata.source.url = srcUrl === null || srcUrl === undefined ? null : orNull(srcUrl.value);
   const ret = field('RETRIEVED');
   if (ret) {
     metadata.source.retrieved = ret.value;

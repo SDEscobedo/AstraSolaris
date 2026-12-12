@@ -70,6 +70,11 @@ const ORIGIN_BODIES = { 399: 'Earth' };
 
 const scaleVec = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
 
+// ES2019 forms of `obj?.[key] ?? fallback`: the model bundle is built with Rollup 2 and terser 4,
+// which do not accept `?.` or `??`.
+const isNil = (v) => v === null || v === undefined;
+const prop = (obj, key, fallback) => (isNil(obj) || isNil(obj[key]) ? fallback : obj[key]);
+
 function fail(code, message) {
   return { trajectory: null, errors: [{ code, message }] };
 }
@@ -141,14 +146,14 @@ export function prepareTrajectory(parsed, eph) {
   } else if (ORIGIN_BODIES[m.origin]) {
     const name = ORIGIN_BODIES[m.origin];
     const body = eph.bodies[name];
-    if (!body || !body.covers || !body.data || !/\(10\)/.test(body.data.center?.name ?? '') || body.data.point !== 'body center') {
+    if (!body || !body.covers || !body.data || !/\(10\)/.test(prop(body.data.center, 'name', '')) || body.data.point !== 'body center') {
       return fail('unsupported-origin', `The model has no heliocentric ephemeris of the ${m.originName} (NAIF ${m.origin}), so the trajectory cannot be placed in the scene.`);
     }
     if (!body.covers(startJdTdb) || !body.covers(stopJdTdb)) {
       return fail('origin-outside-coverage', `The samples span TDB JD ${startJdTdb} to ${stopJdTdb}, but the model's ${name} ephemeris covers only JD ${body.coverStart} to ${body.coverStop} TDB. Outside that range the model's ${name} position is an unvalidated extrapolation, so ${m.originName}-relative samples cannot be placed there. Give the samples relative to the Sun center (ORIGIN: 10).`);
     }
     originAt = (jd) => body.stateAt(jd).r;
-    originSource = `model ${name} ephemeris (${body.data.target?.source ?? 'JPL Horizons'}, ${body.data.target?.name ?? name} from ${body.data.center.name})`;
+    originSource = `model ${name} ephemeris (${prop(body.data.target, 'source', 'JPL Horizons')}, ${prop(body.data.target, 'name', name)} from ${body.data.center.name})`;
   } else if (m.origin === 0) {
     return fail('unsupported-origin', 'The trajectory is relative to the Solar System barycenter (ORIGIN: 0), but the model has no ephemeris of the Sun about the barycenter, so it cannot shift the samples to the scene\'s Sun-centered frame. Give the samples relative to the Sun center (ORIGIN: 10) or the Earth center (ORIGIN: 399).');
   } else {

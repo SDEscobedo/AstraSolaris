@@ -9,7 +9,8 @@ export const PROMPT = "\r\n*> ";
 
 /**
  * @param {{ write(text: string): void }} term  output side (xterm Terminal)
- * @param {(command: string) => string} execute  runs a command, returns the text to print
+ * @param {(command: string) => string|Promise<string>} execute  runs a command, returns the text to
+ *        print, or a Promise of it (the prompt is printed when it settles)
  */
 export function createTerminalSession(term, execute) {
     let line = "";
@@ -21,6 +22,17 @@ export function createTerminalSession(term, execute) {
         line = "";
         entries.push(command);
         const response = execute(command);
+        // `load xyz` answers once the chosen file has been read: a Promise of the text.
+        if (response && typeof response.then === "function") {
+            response.then(function (text) {
+                if (text) term.write(text);
+                term.write(PROMPT + line);
+            }, function (err) {
+                term.write("\r\n " + (err && err.message ? err.message : String(err)));
+                term.write(PROMPT + line);
+            });
+            return;
+        }
         if (response) term.write(response);
         term.write(PROMPT);
     }
