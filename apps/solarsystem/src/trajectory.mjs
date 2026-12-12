@@ -85,6 +85,23 @@ function parseIso(text, scale) {
   return { ok: true, days: daysFromCivil(y, mo, d), seconds: h * 3600 + mi * 60 + s };
 }
 
+// RETRIEVED: a calendar date, optionally with a time of day and a UTC designator or offset.
+const PROVENANCE_RE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-](\d{2})(?::?(\d{2}))?)?)?$/;
+
+/** True when the whole value is a valid ISO 8601 date or date-time (checked field by field). */
+function isProvenanceDate(text) {
+  const m = PROVENANCE_RE.exec(text);
+  if (!m) return false;
+  const [y, mo, d] = [m[1], m[2], m[3]].map(Number);
+  if (mo < 1 || mo > 12 || d < 1 || d > daysInMonth(y, mo)) return false;
+  if (m[4] === undefined) return true;
+  const [h, mi] = [Number(m[4]), Number(m[5])];
+  // Seconds up to 60 allow a retrieval during a UTC leap second.
+  if (h > 23 || mi > 59 || (m[6] !== undefined && Number(m[6]) > 60)) return false;
+  if (m[7] !== undefined && (Number(m[7]) > 23 || (m[8] !== undefined && Number(m[8]) > 59))) return false;
+  return true;
+}
+
 function parseNumber(text) {
   if (NUMBER_RE.test(text)) {
     const v = Number(text);
@@ -280,8 +297,9 @@ export function parseTrajectory(text, options = {}) {
   const ret = field('RETRIEVED');
   if (ret) {
     metadata.source.retrieved = ret.value;
-    const m = /^(\d{4}-\d{2}-\d{2})(T.*)?$/.exec(ret.value);
-    if (!m || !parseIso(`${m[1]}T00:00:00`, 'UTC').ok) warn('invalid-provenance', `RETRIEVED "${ret.value}" is not an ISO 8601 date`, { line: ret.line, field: 'RETRIEVED' });
+    if (!isProvenanceDate(ret.value)) {
+      warn('invalid-provenance', `RETRIEVED "${ret.value}" is not an ISO 8601 date (YYYY-MM-DD) or date-time (YYYY-MM-DDThh:mm[:ss[.fff]] with optional Z or ±hh:mm)`, { line: ret.line, field: 'RETRIEVED' });
+    }
   }
   if (!metadata.source.text && !metadata.source.url) warn('missing-provenance', 'Neither SOURCE nor SOURCE_URL is given; the data cannot be traced to its origin');
 

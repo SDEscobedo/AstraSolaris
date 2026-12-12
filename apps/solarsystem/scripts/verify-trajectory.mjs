@@ -282,6 +282,17 @@ function expectWarning(label, text, code) {
 expectWarning('no SOURCE or SOURCE_URL', build({ meta: metaLines.filter((l) => !/^# SOURCE(_URL)?:/.test(l)) }), 'missing-provenance');
 expectWarning('no OBJECT_NAME or OBJECT_ID', build({ meta: metaLines.filter((l) => !/^# OBJECT_/.test(l)) }), 'missing-object');
 expectWarning('RETRIEVED not a date', build({ meta: setMeta('RETRIEVED', 'last week') }), 'invalid-provenance');
+for (const value of ['2026-12-12Tnot-a-time', '2026-12-12T25:00', '2026-12-12T12:00:00+25:00', '2026-02-30', '2026-12-12 12:00', '2026-12-12T12', '2026-12-12T12:00:00Zjunk']) {
+  expectWarning(`RETRIEVED "${value}"`, build({ meta: setMeta('RETRIEVED', value) }), 'invalid-provenance');
+}
+check('valid RETRIEVED dates and date-times give no provenance warning', () => {
+  for (const value of ['2026-12-12', '2026-12-12T16:00', '2026-12-12T16:00:11Z', '2026-12-11T01:58:47.917Z', '2026-12-12T08:00:11-08:00', '2016-12-31T23:59:60Z']) {
+    const r = parse(build({ meta: setMeta('RETRIEVED', value) }));
+    assertClean(r, value);
+    assert.deepEqual(r.warnings, [], `${value}: ${JSON.stringify(r.warnings)}`);
+    assert.equal(r.metadata.source.retrieved, value);
+  }
+});
 expectWarning('X_ extension field', build({ meta: [...metaLines, '# X_MISSION_PHASE: Earth flyby'] }), 'extension-metadata');
 expectWarning('the same ORIGIN twice', build({ meta: [...metaLines, '# ORIGIN: 399'] }), 'duplicate-metadata');
 expectWarning('VELOCITY_UNITS without velocity columns', build(dropColumns(['vx', 'vy', 'vz'])), 'unused-velocity-units');

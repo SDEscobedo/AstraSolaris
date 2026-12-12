@@ -64,7 +64,7 @@ The full file, converted from a Horizons response, is [test/fixtures/trajectory/
 | `OBJECT_ID` | integer | NAIF ID of the object, for example `-61` for Juno (Horizons "Target body name"). |
 | `SOURCE` | text | Where the data come from: tool, ephemeris or analysis, version. |
 | `SOURCE_URL` | text | Exact query or URL that reproduces the data. |
-| `RETRIEVED` | ISO 8601 date (`YYYY-MM-DD`, optionally with a time) | When the data were retrieved or generated. |
+| `RETRIEVED` | ISO 8601 date `YYYY-MM-DD`, or date-time `YYYY-MM-DDThh:mm[:ss[.fff]]` with an optional `Z` or `±hh:mm` offset | When the data were retrieved or generated. The whole value is checked: an impossible date or time, or any other text, gives the `invalid-provenance` warning. |
 | `COMMENT` | text | Free text. It can be repeated, and every comment is kept. |
 | `X_*` | text | Extension fields, for example `X_MISSION_PHASE`. They are kept verbatim and not interpreted. |
 
@@ -125,7 +125,7 @@ The file is accepted. The importer shows each warning with the trajectory.
 | Code | Cause | What the importer does |
 | --- | --- | --- |
 | `missing-provenance` | Neither `SOURCE` nor `SOURCE_URL`. | Labels the trajectory "source not stated". |
-| `invalid-provenance` | `RETRIEVED` is not an ISO 8601 date. | Shows the value as written. |
+| `invalid-provenance` | `RETRIEVED` is not an ISO 8601 date or date-time in the form above, for example `last week` or `2026-12-12Tnot-a-time`. | Shows the value as written. |
 | `missing-object` | Neither `OBJECT_NAME` nor `OBJECT_ID`. | Names the trajectory after the file. |
 | `extension-metadata` | An `X_` field. | Keeps and displays it, but does not interpret it. |
 | `duplicate-metadata` | A field is repeated with the same value. | Uses the value. |
