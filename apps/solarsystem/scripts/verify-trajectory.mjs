@@ -30,7 +30,9 @@ const responses = {};
 for (const f of manifest.files) responses[f.file.replace(/^juno-|\.txt$/g, '')] = { ...f, text: await read(join(FIX, 'horizons', f.file)) };
 const convert = (key, time = 'jd') => horizonsToTrajectory(responses[key].text, { query: responses[key].query, retrieved: manifest.retrieved, time });
 const fixtureText = await read(join(FIX, 'juno-earth-flyby-2013.csv'));
-const docText = await read(join(ROOT, 'docs', 'trajectory-import.md'));
+// The input format part of the doc; the transformation section (#70) is checked by
+// scripts/verify-trajectory-transform.mjs.
+const docText = (await read(join(ROOT, 'docs', 'trajectory-import.md'))).split('\n## Transformation into the model frame')[0];
 const parserSource = await read(join(ROOT, 'src', 'trajectory.mjs'));
 
 let failures = 0;

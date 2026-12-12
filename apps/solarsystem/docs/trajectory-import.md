@@ -1,8 +1,8 @@
-# Trajectory import: input format
+# Trajectory import: input format and model frame
 
-Issue #69, the first of four trajectory-import steps. Requirements: [Imported trajectories](../../../SOLAR-SYSTEM-MODEL.md#imported-trajectories). This page specifies version 1 of the `astra-trajectory` input format and what the importer does with each problem it finds. The parser is [src/trajectory.mjs](../src/trajectory.mjs) (`parseTrajectory`). It is pure JavaScript, with no Node, DOM or Three.js dependency, so the app and the Node checks use the same code. The checks are in [scripts/verify-trajectory.mjs](../scripts/verify-trajectory.mjs), part of `pnpm test`.
+Issues #69 and #70, the first two of four trajectory-import steps. Requirements: [Imported trajectories](../../../SOLAR-SYSTEM-MODEL.md#imported-trajectories). This page specifies version 1 of the `astra-trajectory` input format and what the importer does with each problem it finds, then how a parsed trajectory is placed in the model's frame, origin, unit and time scale ([Transformation into the model frame](#transformation-into-the-model-frame)). The parser is [src/trajectory.mjs](../src/trajectory.mjs) (`parseTrajectory`). It is pure JavaScript, with no Node, DOM or Three.js dependency, so the app and the Node checks use the same code. The checks are in [scripts/verify-trajectory.mjs](../scripts/verify-trajectory.mjs), part of `pnpm test`.
 
-**Status: proposal, pending maintainer review.** Nothing is drawn yet. Frame and origin transforms into the model frame come in #70, the interface in #71. The terminal's `load xyz` command is unchanged and still answers "not implemented".
+**Status: proposal, pending maintainer review.** Nothing is drawn yet. The transformation into the model frame (#70) is a pure module with no rendering; the interface comes in #71. The terminal's `load xyz` command is unchanged and still answers "not implemented".
 
 ## Design
 
@@ -50,7 +50,7 @@ The full file, converted from a Horizons response, is [test/fixtures/trajectory/
 | `FORMAT` | `astra-trajectory/1` | Format name and version. Another version is refused, not read as version 1. |
 | `TIME_SCALE` | `TDB`, `UTC` | Time scale of the `time` column. `TDB` is Barycentric Dynamical Time, the Horizons vector default and the scale of the model's ephemerides. `UTC` is Coordinated Universal Time (Horizons `TIME_TYPE=UT` for dates from 1962 on). TT, UT1, TAI, GPS and spacecraft clock times are not accepted. |
 | `TIME_FORMAT` | `JD`, `ISO8601` | `JD`: Julian Date in the stated scale, a decimal number (Horizons `JDTDB` or `JDUT` column). Modified Julian Dates are not accepted. `ISO8601`: `YYYY-MM-DDThh:mm:ss` with optional decimal seconds, in the proleptic Gregorian calendar. The time is required. `Z` is allowed only when `TIME_SCALE` is `UTC`. UTC offsets such as `+02:00` are refused. |
-| `POSITION_UNITS` | `km`, `au` | Unit of `x`, `y`, `z`. The parser does not convert them. For conversion, #70 uses 1 au = 149 597 870.700 km, as stated in the Horizons output (`Symbol meaning [1 au= 149597870.700 km, 1 day= 86400.0 s]` in the fixture responses). |
+| `POSITION_UNITS` | `km`, `au` | Unit of `x`, `y`, `z`. The parser does not convert them. For conversion, the transform (#70) uses 1 au = 149 597 870.700 km, as stated in the Horizons output (`Symbol meaning [1 au= 149597870.700 km, 1 day= 86400.0 s]` in the fixture responses). |
 | `REFERENCE_FRAME` | `ECLIPJ2000`, `ICRF` | `ECLIPJ2000`: ecliptic and mean equinox of J2000.0, the model's frame (Horizons `REF_PLANE=ECLIPTIC`, `REF_SYSTEM=ICRF`, "Reference frame : Ecliptic of J2000.0"). `ICRF`: International Celestial Reference Frame, equatorial axes (Horizons `REF_PLANE=FRAME`, `REF_SYSTEM=ICRF`). `J2000` and `EME2000` are refused with an explanation. They differ from the ICRF by a small frame bias, so the file must state which frame it uses. |
 | `ORIGIN` | `10`, `0`, `399` | NAIF ID of the origin: `10` the Sun's center (Horizons `500@10`), `0` the Solar System barycenter (`500@0`), `399` the Earth's center (`500@399`). Only body centers (or the barycenter) are accepted. Write the NAIF ID, not the Horizons `500@` form. |
 | `CORRECTION` | `NONE` | Aberration correction of the states (Horizons `VEC_CORR`, SPICE `abcorr`). Only geometric states (`NONE`) are accepted. Light-time and stellar-aberration corrections (`LT`, `LT+S`, `CN`, `CN+S`, and the `X` forms) are recognized and refused. This field is not listed in issue #69. It is required because an apparent state otherwise looks the same as a geometric one. |
@@ -164,7 +164,7 @@ Without the script, you can convert by hand: keep the rows between `$$SOE` and `
 
 ## Test fixtures
 
-[test/fixtures/trajectory/horizons/](../test/fixtures/trajectory/horizons/) holds five verbatim Horizons API responses for Juno (NAIF ID −61) over its Earth flyby, 2013-10-09 18:20 to 20:20, every 10 minutes. They were retrieved with `curl` on 2026-12-12. Their exact query URLs are in [queries.json](../test/fixtures/trajectory/horizons/queries.json):
+[test/fixtures/trajectory/horizons/](../test/fixtures/trajectory/horizons/) holds nine verbatim Horizons API responses for Juno (NAIF ID −61) over its Earth flyby, 2013-10-09 18:20 to 20:20, every 10 minutes unless stated. They were retrieved with `curl` on 2026-12-12. Their exact query URLs are in [queries.json](../test/fixtures/trajectory/horizons/queries.json):
 
 | File | Frame | Origin | Units | Time scale | Columns |
 | --- | --- | --- | --- | --- | --- |
@@ -173,8 +173,12 @@ Without the script, you can convert by hand: keep the rows between `$$SOE` and `
 | `juno-ecliptic-earth-km-utc.txt` | ecliptic J2000 | Earth (399) | km, km/s | UTC (`TIME_TYPE=UT`) | position and velocity |
 | `juno-icrf-sun-au-tdb.txt` | ICRF | Sun (10) | au, au/d | TDB | position and velocity |
 | `juno-ecliptic-ssb-km-tdb-positions.txt` | ecliptic J2000 | barycenter (0) | km | TDB | position only (`VEC_TABLE=1`) |
+| `juno-ecliptic-sun-km-tdb.txt` (#70) | ecliptic J2000 | Sun (10) | km, km/s | TDB | position and velocity |
+| `juno-icrf-earth-km-tdb.txt` (#70) | ICRF | Earth (399) | km, km/s | TDB | position and velocity |
+| `juno-ecliptic-sun-km-utc.txt` (#70) | ecliptic J2000 | Sun (10) | km, km/s | UTC (`TIME_TYPE=UT`) | position and velocity |
+| `juno-ecliptic-sun-km-tdb-1min.txt` (#70) | ecliptic J2000 | Sun (10) | km, km/s | TDB, every minute (121 samples) | position and velocity |
 
-The checks confirm the following:
+The first five are the #69 parser fixtures; the four marked #70 are the references for the [transformation checks](#validation). The parser checks confirm the following:
 
 - [juno-earth-flyby-2013.csv](../test/fixtures/trajectory/juno-earth-flyby-2013.csv) is exactly the converter output for the first response, and every parsed value equals its Horizons number.
 - The JD and ISO 8601 forms of the same Horizons table agree within 0.1 ms, in TDB and in UTC. Horizons prints Julian Dates to 10⁻⁹ d, about 86 µs.
@@ -183,3 +187,119 @@ The checks confirm the following:
 - Every error and warning code above is produced by at least one check.
 
 The flyby's event geometry is not validated here. That is the goal of the later milestone in [PROJECT.md](../../../PROJECT.md#scientific-workflows).
+
+## Transformation into the model frame
+
+Issue #70. [src/trajectory-transform.mjs](../src/trajectory-transform.mjs) takes a parsed trajectory and gives its position in the model's frame at any instant inside its samples. It uses the same time-scale conversion and body ephemerides as the rest of the model. Like the parser, it is pure JavaScript with no imports and no rendering. The checks are in [scripts/verify-trajectory-transform.mjs](../scripts/verify-trajectory-transform.mjs), part of `pnpm test`.
+
+**Status: pending maintainer review (scientific change).**
+
+```js
+import { prepareTrajectory } from './trajectory-transform.mjs';
+const { trajectory, errors } = prepareTrajectory(parseTrajectory(text), eph); // eph: loadEphemerides()
+const p = trajectory.at(jdTdb);          // or trajectory.atUnixMs(simulationMs)
+// p = { r: [x, y, z] | null, mode: 'sample' | 'interpolated' | 'out-of-range', jdTdb, sample?, between? }
+```
+
+`prepareTrajectory(parsed, eph)` returns `{ trajectory, errors }`. When `errors` is not empty, `trajectory` is `null` and nothing may be drawn. The trajectory has `startJdTdb` and `stopJdTdb` (the first and last sample, in TDB), `samples` (each converted sample: `line`, `timeText`, `jdTdb`, and `r` and `v` in au and au/d on ecliptic axes, still relative to the stated origin), `interpolation` (the method below), `originSource` (where the origin's position comes from), and `frame`, `origin`, `unit` and `timeScale` of the output. The parsed input is not modified.
+
+### Model frame
+
+| Quantity | Model convention | Source |
+| --- | --- | --- |
+| Frame | Ecliptic of J2000.0 as Horizons defines it: X-Y plane at the IAU76 obliquity to the ICRF X-Y plane, X axis along ICRF X (`REF_PLANE=ECLIPTIC`, `REF_SYSTEM=ICRF`). The frame of every table in `data/horizons/`. | Horizons footer, below |
+| Origin | The Sun's center (NAIF 10), the scene origin. The planets are tabulated from `500@10`. | [data/horizons/PROVENANCE.md](../data/horizons/PROVENANCE.md) |
+| Unit | au | |
+| Time scale | TDB, as a Julian Date. The UTC simulation clock is converted with `createTimeScale` in [src/ephemeris.mjs](../src/ephemeris.mjs). | |
+
+`trajectory.at(jdTdb)` takes the same TDB Julian Date that the bodies' `stateAt(jdTdb)` takes, so the trajectory and the bodies are evaluated at the same instant. `trajectory.atUnixMs(ms)` converts a UTC simulation instant first, exactly as the app does for the bodies. Mapping to scene axes (`toScene`) and scene units stays with the renderer (#71).
+
+### Time scale
+
+- `TIME_SCALE: TDB`: sample times are used as given.
+- `TIME_SCALE: UTC`: each sample's UTC instant is converted to TDB with the model's own conversion, `createTimeScale` in `src/ephemeris.mjs`. It uses the NAIF leapseconds kernel `naif0012.tls` (TAI − UTC table, TT − TAI = 32.184 s, and the kernel's TDB − TT periodic term). `scripts/verify-accuracy.mjs` checks that TDB − UTC matches Horizons within 1 ms. Interpolation then runs in TDB. UTC times before 1972-01-01, the start of the leap-second table, are refused.
+
+### Units
+
+Positions in km are divided by 1 au = 149 597 870.700 km. Velocities in km/s are multiplied by 86 400 s/d and divided by the same au. Velocities in km/d are divided by the au. These values are printed in the Horizons output, `Symbol meaning [1 au= 149597870.700 km, 1 day= 86400.0 s]` (for example in `juno-icrf-sun-au-tdb.txt`, retrieved 2026-12-12). [SOLAR-SYSTEM-MODEL.md](../../../SOLAR-SYSTEM-MODEL.md#verified-position-accuracy) uses the same value. The checks read both values from every stored au response and compare them with the constants.
+
+### Frame
+
+`ECLIPJ2000` samples are already in the model frame. `ICRF` samples are rotated about the ICRF X axis by the obliquity ε:
+
+```text
+x_ecl = x
+y_ecl =  cos ε · y + sin ε · z
+z_ecl = −sin ε · y + cos ε · z        ε = 84381.448″
+```
+
+The value and the definition of the axes come from the footer of every Horizons ecliptic vector table: "Ecliptic at the standard reference epoch … X-Y plane: adopted Earth orbital plane at the reference epoch. Note: IAU76 obliquity of 84381.448 arcseconds wrt ICRF X-Y plane. X-axis: ICRF". The source is `test/fixtures/trajectory/horizons/juno-ecliptic-sun-km-tdb.txt`, retrieved 2026-12-12 from `https://ssd.jpl.nasa.gov/api/horizons.api` (the exact query is in `queries.json`). The checks read the value from each stored ecliptic response. This is the Horizons ecliptic, defined from the ICRF. It is not the SPICE `ECLIPJ2000` frame, which is defined from J2000 (EME2000), a frame that differs from the ICRF by a small frame bias.
+
+Velocities are rotated in the same way.
+
+### Origin
+
+Samples stay relative to the stated origin. When the trajectory is evaluated, the origin's position from the model, at the same TDB instant, is added. The scene's positions do not depend on where that sum is formed. But a file's motion relative to its own origin (the flyby hyperbola of a geocentric file) is what the samples describe, so it is interpolated before the origin's motion is added.
+
+| `ORIGIN` | Handling |
+| --- | --- |
+| `10` Sun center | Nothing is added: this is the scene origin. Accepted at any date, because no model ephemeris is needed. Bodies outside their coverage are still labeled approximate by the model. |
+| `399` Earth center | The model's Earth ephemeris is added (Horizons 399 from `500@10`, DE441, 4-day table with cubic Hermite interpolation). Accepted only when every sample is inside that table's coverage, 2000-01-01 to 2031-01-01 TDB. Outside it, the model's Earth is an unvalidated two-body extrapolation, so the file is refused (`origin-outside-coverage`). |
+| `0` Solar System barycenter | Refused (`unsupported-origin`). The model has no ephemeris of the Sun about the barycenter, so it cannot shift these samples to the Sun-centered scene. Adding a Horizons table of the Sun (10) from `500@0` to `data/horizons/` would make this possible. That is a data change for the maintainer to decide. |
+
+Consequence: for a geocentric file, the position relative to the model's Earth equals the file's geocentric sample exactly (within 1 m in the checks), whatever the model's Earth error. For a heliocentric file, the position relative to the model's Earth differs from the true geocentric position by the model's Earth error (13.0 km at the Juno flyby). This matters for the flyby event geometry (#72).
+
+### Interpolation
+
+`at(jdTdb)` returns one of three modes:
+
+| `mode` | When | `r` |
+| --- | --- | --- |
+| `sample` | `jdTdb` is within 10⁻⁹ d (86 µs) of a sample time. Horizons prints Julian Dates to 10⁻⁹ d. | The sample, transformed. `sample` is its index. |
+| `interpolated` | Between two samples. | Interpolated in the stated origin, then shifted. `between` gives the indices of the two samples. |
+| `out-of-range` | Before the first sample, after the last, or not a finite number. | `null`. Nothing is extrapolated. |
+
+The method is fixed by the file and reported as `trajectory.interpolation`:
+
+- **`cubic-hermite`** (the file has velocities): on each interval [t₀, t₁] with h = t₁ − t₀ and s = (t − t₀)/h, r(t) = h₀₀(s) r₀ + h₁₀(s) h v₀ + h₀₁(s) r₁ + h₁₁(s) h v₁. The Hermite basis is h₀₀ = 2s³ − 3s² + 1, h₁₀ = s³ − 2s² + s, h₀₁ = −2s³ + 3s², h₁₁ = s³ − s². Each interval has its own h, so the spacing may vary. The curve passes through every sample with the stated velocity there. This is the method the model uses for its body tables.
+- **`cubic-lagrange`** (positions only): the cubic polynomial through four samples, the two on each side of the interval. Near the ends of the file, the four are taken inside the file instead, so nothing is extrapolated. Files with two or three samples use the line or parabola through them. The curve passes through every sample and is continuous, but its slope can jump at a sample.
+- **`none`** (one sample): only that instant is available.
+
+`at()` does not return a velocity. Velocities are used only as interpolation input, and a transformed velocity has not been validated.
+
+The interpolation error depends on how the sample spacing compares with how fast the trajectory curves. The importer cannot know it for an arbitrary file. Its measured size for the Juno flyby is given below. For an encounter, give samples densely around closest approach, or with velocities.
+
+### Refusals
+
+`errors` holds one `{ code, message }`. The `message` is written for the user.
+
+| Code | Cause |
+| --- | --- |
+| `invalid-trajectory` | The parse result has errors or no samples. |
+| `unsupported-origin` | An origin the model cannot evaluate: the Solar System barycenter (`0`), or a body without a heliocentric body-center ephemeris in the model. |
+| `origin-outside-coverage` | Earth-centered samples outside the model's Earth table coverage (2000-01-01 to 2031-01-01 TDB). |
+| `time-scale-unavailable` | A UTC sample before 1972-01-01, the start of the model's leap-second table. |
+| `non-monotonic-tdb` | Two samples are not in increasing order after conversion to TDB. This is a safeguard; a parsed file cannot produce it. |
+| `unsupported-frame` | A frame other than `ECLIPJ2000` or `ICRF`. This is a safeguard; the parser accepts only those. |
+| `unsupported-unit` | A unit other than those in the format. This is a safeguard. |
+| `unsupported-time-scale` | A time scale other than `TDB` or `UTC`. This is a safeguard. |
+
+### Validation
+
+The fixtures are the Juno (NAIF −61) Horizons responses listed in [Test fixtures](#test-fixtures), covering 2013-10-09 18:20 to 20:20 around the Earth flyby. They were retrieved with `curl` on 2026-12-12, and every query URL is in `queries.json`. All of them come from the Horizons `Juno_merged` source. The checks convert each response with `scripts/horizons-to-trajectory.mjs` and parse it with `parseTrajectory`, as a user's file would be handled. They then transform it and compare the result with the heliocentric ecliptic km Horizons table. That table is already in the model frame, so only the km → au scaling is applied to it.
+
+| Comparison | Measured (2026-12-12 data) | Tolerance | Why this tolerance |
+| --- | --- | --- | --- |
+| Heliocentric ICRF (au) vs heliocentric ecliptic (km) Horizons, at the 13 samples | 0.07 mm | 1 m | The same Horizons state in another frame and unit, printed to 16 significant digits. 1 m catches an obliquity error of about 2 µas or a wrong au. |
+| Geocentric ecliptic (km and au) and geocentric ICRF (km), plus the model's Earth, vs heliocentric Horizons, at the samples | 12.99 km | 30 km | The difference is the model's Earth ephemeris error at these instants. The checks show this directly: it equals model Earth − Horizons Earth within 1 m, with Horizons Earth taken as heliocentric Juno − geocentric Juno. 30 km is the Earth tolerance of `scripts/verify-accuracy.mjs`. |
+| Geocentric ecliptic in UTC, plus the model's Earth, vs the heliocentric Horizons UTC table, at the same instants | 12.98 km | 30 km | As above. The UTC samples are converted with the model's time scale. |
+| Combinations with the same origin vs each other | below 1 m | 1 m | Frame and unit conversions only. |
+| Horizons UTC states vs the Horizons TDB trajectory (1-minute table) at the model's TDB for each UTC instant, 12 instants | 3.1 m (0.08 ms along the track) | 100 m | 1 ms of TDB − UTC error, the verify-accuracy bound, moves Juno about 40 m. The rest of the margin covers the 1-minute table's own interpolation error. |
+| Off-sample: 10-minute samples with velocities (cubic Hermite) vs Horizons every minute, 108 instants | 21.2 km, at 19:25 TDB | 40 km | About 2 × the measured value. Heliocentric ecliptic and ICRF give the same result. |
+| Off-sample: geocentric 10-minute samples (ecliptic and ICRF), plus the model's Earth | 32.6 km | 70 km | Interpolation tolerance plus Earth tolerance (40 km + 30 km). |
+| Off-sample: 10-minute samples, positions only (cubic Lagrange) | 105 km | 200 km | About 2 × the measured value. |
+| Off-sample: 2-minute samples with velocities (every other row of the 1-minute table) at the odd minutes, 60 instants | 0.052 km | 100 m | The error falls about 400 times for a step 5 times shorter, close to the h⁴ scaling of cubic Hermite (625). |
+
+The interpolation error is concentrated around the Earth encounter. The checks print it at the midpoint of each 10-minute interval, with Juno's distance from the model's Earth. Of the 1-minute instants, the one closest to Earth is 19:23 TDB, about 6 950 km from Earth's center. With Hermite interpolation, the error at the midpoints more than 30 minutes from that instant is below 0.3 km. It is 2.1 km and 10.7 km on the two intervals before it, and 21.2 km and 5.0 km on the two after it. The closest-approach time and distance themselves are computed and validated in #72.
+
+**Validated range.** Juno over 2013-10-09 18:20 to 20:20 TDB, at the sample spacings above, within the model's Earth coverage. The tolerances apply only to these data. They are interpolation and model-ephemeris bounds for visual placement and for the later event check (#72), not navigation accuracy. Barycentric files and Earth-centered files outside 2000–2031 are refused rather than approximated.
