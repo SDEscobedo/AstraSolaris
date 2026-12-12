@@ -102,6 +102,8 @@
   #traj_section #traj_sci { color: #b9c2c8; }
   #traj_section #traj_sci div:nth-last-child(-n+3) { color: #e6e6e6; }
   #traj_section #traj_msg { color: #ffcf70; }
+  #traj_section #traj_closest_out { color: #e6e6e6; }
+  #traj_section #traj_closest_out div:first-child { color: #ffd27a; }
   #traj_section ul { margin: 4px 0; padding-left: 16px; }
   #traj_section #traj_errors { color: #ff9c9c; }
   #traj_section #traj_warnings { color: #ffcf70; }
@@ -259,6 +261,15 @@
     <div id="traj_brief" class="normal-only">No imported trajectory.</div>
     <div id="traj_sci" class="sci-only">No imported trajectory.</div>
     <a id="traj_source_link" class="sci-only" href="#" target="_blank" rel="noopener" hidden>Source query</a>
+    <div id="traj_closest" class="sci-only" hidden>
+      <div class="sim-controls">
+        <label class="sim-label" for="traj_closest_body">Closest approach to</label>
+        <select id="traj_closest_body" aria-label="Body for the closest approach"><option>Earth</option></select>
+        <button id="traj_closest_run" type="button" title="Closest approach of the imported trajectory to the body's center over its samples. Same as the terminal command: closest &lt;body&gt;">Compute</button>
+        <button id="traj_closest_go" type="button" hidden title="Set the simulation time to the closest approach">Go to event</button>
+      </div>
+      <div id="traj_closest_out"></div>
+    </div>
     <div id="traj_msg" hidden></div>
     <ul id="traj_errors" hidden></ul>
     <ul id="traj_warnings" hidden></ul>
@@ -271,7 +282,7 @@
       <li>Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.</li>
       <li>Moons of Mars, Jupiter and Saturn: approximate at every date. Two-body orbits from Horizons elements at 2027-01-01 TDB, in the parent's displayed equatorial plane.</li>
       <li>Orbit lines are osculating two-body ellipses drawn through each body (display aid).</li>
-      <li>Imported trajectories are the user's data, labeled imported. They are placed with the documented transform into this frame and interpolated only between their samples; outside them the marker is hidden. The path is drawn in the Sun-centered frame, so a flyby does not curve around a planet as drawn at one instant. Path, sample dots and marker are unlit display aids of fixed screen size. <a href="../docs/trajectory-import.md" target="_blank" rel="noopener">Format and method</a></li>
+      <li>Imported trajectories are the user's data, labeled imported. They are placed with the documented transform into this frame and interpolated only between their samples; outside them the marker is hidden. The path is drawn in the Sun-centered frame, so a flyby does not curve around a planet as drawn at one instant. Path, sample dots and marker are unlit display aids of fixed screen size. The closest approach is that of the interpolated trajectory to the body's model center (1 ms search tolerance); its accuracy depends on the file's sampling. It is validated only for the Juno Earth flyby of 2013-10-09 with 1-minute samples. <a href="../docs/trajectory-import.md" target="_blank" rel="noopener">Format and method</a></li>
       <li>Lighting: the Sun is the only light, a point light at its center. Day sides, terminators and phases follow the model positions at the simulation time and do not depend on the camera, zoom or mode. There is no ambient or fill light, so night sides are black. Brightness is the same at every distance from the Sun (visually normalized); the inverse-square value is listed above. Surfaces are shaded as matte (Lambertian), which is not the real photometry of the Moon or planets. Saturn's rings are drawn unlit, at full brightness on both sides. Shadows, eclipses and transits are not modeled. The Sun's glow, corona and optional lens flares and post-processing are decorative.</li>
       <li>Spin axes are not yet from a pole model: each is tilted by the table's obliquity in the direction of Earth's J2000 pole, which is correct only for Earth. Rotation phases are display values. The Sun&rsquo;s displayed spin (visible with the solar filter) is a display rate of one turn in about 209 s of simulation time, not its physical rotation. Time runs at the real-time rate; Hold stops every time-dependent part of the scene.</li>
     </ul>

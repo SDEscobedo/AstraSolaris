@@ -1,0 +1,79 @@
+{
+  "event": "Juno (NAIF -61) Earth flyby gravity assist, closest approach on 2013-10-09",
+  "issue": 72,
+  "body": { "name": "Earth", "naifId": 399 },
+  "retrieved": "2026-12-12",
+  "retrievedWith": "curl -sS --max-time 60 -o <file> \"<query>\" (Horizons); curl -sSL for the web pages",
+  "choice": "Inside the model's ephemeris coverage (2000-2031 TDB), a NASA mission whose agency pages give both the time and the altitude of closest approach, and whose spacecraft ephemeris (Juno_merged) is in JPL Horizons. It is also the trajectory already used by the #69-#71 checks, so the event check reuses validated parser and transform paths. The geocentric speed (about 14.9 km/s) and the 1-minute sampling make it a demanding but well-resolved test of the search and the interpolation.",
+  "published": [
+    {
+      "use": "reference",
+      "agency": "NASA (Planetary Data System Imaging Node, JPL)",
+      "title": "Juno Imaging Node Mission Page",
+      "url": "https://pds-imaging.jpl.nasa.gov/portal/juno_mission.html",
+      "retrieved": "2026-12-12",
+      "file": "pds-imaging-juno-mission.html",
+      "quote": "Juno made one Earth flyby on 9 October 2013 with a closest approach of about 559 km at 19:21 UT (3:21 p.m. EST).",
+      "timeUtc": "2013-10-09T19:21",
+      "timeResolution": "minute; the page does not say whether it is rounded or truncated",
+      "altitudeKm": 559,
+      "altitudeResolution": "1 km, stated as \"about\"; the reference surface is not stated",
+      "notes": "\"EST\" on the page: 19:21 UT is 3:21 p.m. EDT (UTC-4) on that date; the UT value is used. UT1 and UTC differ by less than 0.9 s, far below the minute resolution."
+    },
+    {
+      "use": "context",
+      "agency": "NASA Jet Propulsion Laboratory",
+      "title": "Juno's Two Deep Space Maneuvers are 'Back-To-Back Home Runs' (news release 2012-291)",
+      "url": "https://www.jpl.nasa.gov/news/news.php?release=2012-291",
+      "archivedUrl": "https://web.archive.org/web/20131215061512/http://www.jpl.nasa.gov/news/news.php?release=2012-291",
+      "retrieved": "2026-12-12 (the JPL site answered HTTP 403 to curl; the Internet Archive copy was read)",
+      "quote": "The closest approach to Earth, on Oct. 9, 2013, will occur when Juno is at an altitude of about 348 miles (560 kilometers).",
+      "altitudeKm": 560,
+      "notes": "A prediction made a year before the flyby, after the second deep-space maneuver. Consistent with the reference value."
+    },
+    {
+      "use": "not used",
+      "agency": "NASA Jet Propulsion Laboratory",
+      "title": "Juno Jupiter Orbit Insertion press kit, Overview",
+      "url": "https://www.jpl.nasa.gov/news/press_kits/juno/overview/",
+      "archivedUrl": "https://web.archive.org/web/20161216124719/http://www.jpl.nasa.gov/news/press_kits/juno/overview/",
+      "retrieved": "2026-12-12 (Internet Archive copy, as above)",
+      "quote": "Closest approach to Earth occurred on Oct. 9, 2013, at an altitude of 310 miles (500 kilometers).",
+      "altitudeKm": 500,
+      "notes": "Disagrees by about 60 km with the reference page, the 2012 release and Horizons (561.5 km above the mean radius). Not used; reported as a deviation between agency sources."
+    }
+  ],
+  "horizons": {
+    "source": "JPL Horizons API (https://ssd.jpl.nasa.gov/api/horizons.api), target ephemeris Juno_merged",
+    "files": [
+      {
+        "file": "juno-ecliptic-earth-km-tdb-1min.txt",
+        "role": "the fixture trajectory: converted to ../juno-earth-flyby-2013-1min.csv (astra-trajectory/1) by scripts/horizons-to-trajectory.mjs",
+        "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&CENTER=%27500%40399%27&REF_PLANE=%27ECLIPTIC%27&VEC_TABLE=%272%27&OUT_UNITS=%27KM-S%27&TIME_TYPE=%27TDB%27&VEC_DELTA_T=%27NO%27&START_TIME=%272013-10-09+18%3A20%27&STOP_TIME=%272013-10-09+20%3A20%27&STEP_SIZE=%271+m%27"
+      },
+      {
+        "file": "juno-ecliptic-earth-km-tdb-1s.txt",
+        "role": "the dense reference: Earth-centered states every second (STEP_SIZE 900 equal intervals over 15 minutes) with TDB - UT (VEC_DELTA_T=YES)",
+        "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&CENTER=%27500%40399%27&REF_PLANE=%27ECLIPTIC%27&VEC_TABLE=%272%27&OUT_UNITS=%27KM-S%27&TIME_TYPE=%27TDB%27&VEC_DELTA_T=%27YES%27&START_TIME=%272013-10-09+19%3A15%27&STOP_TIME=%272013-10-09+19%3A30%27&STEP_SIZE=%27900%27"
+      },
+      {
+        "file": "physical-399.txt",
+        "role": "Earth's mean radius (and the other physical-<id>.txt files for src/body-radii.mjs)",
+        "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27399%27&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27NO%27"
+      }
+    ]
+  },
+  "horizonsClosestApproach": {
+    "method": "Smallest geocentric distance among the 1-second rows of juno-ecliptic-earth-km-tdb-1s.txt, refined with the parabola through it and its two neighbours (vertex time and value). Cross-checked with the zero of the range rate r.v/|r| interpolated linearly between rows. Recomputed by scripts/verify-closest-approach.mjs.",
+    "frame": "ecliptic J2000 (Horizons REF_PLANE=ECLIPTIC, REF_SYSTEM=ICRF); the distance does not depend on the frame",
+    "origin": "Earth center (500@399)",
+    "timeScale": "TDB; UTC from the Horizons TDB - UT of that row",
+    "jdTdb": 2456575.3073152243,
+    "tdb": "2013-10-09T19:22:32.0353",
+    "tdbMinusUtS": 67.182377,
+    "utc": "2013-10-09T19:21:24.8530",
+    "distanceKm": 6932.49262,
+    "altitudeAboveMeanRadiusKm": 561.48262,
+    "speedKmS": 14.93083
+  }
+}

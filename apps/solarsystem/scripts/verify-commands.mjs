@@ -16,6 +16,9 @@
 //      invalid one adds nothing and reports its errors, `goto`/`target`/`unload` work with it, the
 //      panel control and ?trajectory= go through the same function, and the other commands are
 //      unchanged. The real ephemerides from data/horizons/ are used.
+//   6. `closest <body>` (issue #72) gives the values of src/closest-approach.mjs, the Scientific
+//      panel's control gives the same, and Go to event sets the clock to the event. The values
+//      themselves are validated in scripts/verify-closest-approach.mjs.
 //
 // The scene is real three.js objects; camera controls and the clock are small stand-ins that apply
 // each call at once, so both routes can be compared exactly. No browser or network is used.
@@ -30,7 +33,8 @@ import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
 import { normalizeMode } from '../src/mode.mjs';
 import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
-import { EXAMPLE_TRAJECTORY } from '../src/trajectory-layer.mjs';
+import { EXAMPLE_TRAJECTORY, importTrajectory } from '../src/trajectory-layer.mjs';
+import { closestApproach, describeClosestApproach } from '../src/closest-approach.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 
@@ -106,7 +110,7 @@ function createHarness(initialMode = 'normal', positionStatus = undefined, optio
         addEventListener(type, fn) { if (type === 'click') this.handlers.push(fn); },
         click() { this.handlers.forEach((fn) => fn()); } });
     const ids = [...TRAVEL_BUTTONS.map((p) => p[0]), 'mode_normal', 'mode_scientific', 'sim_date', 'sim_set', 'sim_now', 'sim_copy_link',
-        'traj_load', 'traj_example', 'traj_unload'];
+        'traj_load', 'traj_example', 'traj_unload', 'traj_closest_body', 'traj_closest_run', 'traj_closest_go'];
     ids.forEach(element);
     controller.bindControls({ getElementById: (id) => elements[id] || null });
 
@@ -581,6 +585,63 @@ check('switching skins with the imported object selected keeps the body, camera 
     assert.equal(mode, 'scientific');
     assert.deepEqual(after, before);
     assert.equal(before.selected, 'Juno');
+});
+
+const JUNO_1MIN = await readFile(join(ROOT, 'test', 'fixtures', 'trajectory', 'juno-earth-flyby-2013-1min.csv'), 'utf8');
+const juno1min = { name: 'juno-earth-flyby-2013-1min.csv', text: JUNO_1MIN };
+
+check("'closest <body>' reports the closest approach of the imported trajectory, without moving the scene", async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno1min) });
+    assert.equal(h.run('closest Earth'), '\r\n No imported trajectory. Load one with load xyz (or the simulation panel), then: closest <body>.');
+    await h.run('load xyz');
+    const state = h.state();
+    const out = h.run('closest Earth');
+    const expected = closestApproach(importTrajectory(juno1min, EPH).trajectory, EPH, 'Earth').result;
+    const lines = describeClosestApproach(expected, importTrajectory(juno1min, EPH).trajectory, 'Juno (spacecraft) · imported');
+    assert.equal(out, '\r\n ' + lines.join('\r\n ') + '\r\n Show it: date 2013-10-09T19:21:25 (UTC), or Go to event in the Scientific panel.');
+    assert.match(out, /Time: 2013-10-09 19:22:32\.03\d TDB = 2013-10-09 19:21:24\.85\d UTC/);
+    assert.match(out, /altitude above the mean radius \(6371\.01 km, JPL Horizons\): 561\.4\d\d km/);
+    assert.match(out, /Interpolation: cubic Hermite/);
+    assert.deepEqual(h.state(), state, 'closest does not move the camera, the clock or the selection');
+    assert.equal(h.run('closest earth'), out, 'body names are case-insensitive');
+    assert.match(h.run('closest'), /^\r\n Use: closest <body>, for example closest Earth\. Bodies: Sun, Mercury, Venus, Earth, Moon, Mars, Ceres, Vesta\.$/);
+    assert.match(h.run('closest Jupiter'), /^\r\n No closest approach to Jupiter: The model places Jupiter at its system barycenter/);
+    assert.match(h.run('closest Nowhere'), /Unknown body "Nowhere"/);
+    // The date the answer suggests puts the marker at the event.
+    h.run('date 2013-10-09T19:21:25');
+    assert.equal(h.controller.trajectoryInfo().inRange, true);
+});
+
+check("the Scientific panel's closest-approach control gives the same values, and Go to event sets the clock", async () => {
+    const h = createHarness('scientific', undefined, { eph: EPH, source: stubSource(juno1min) });
+    await h.run('load xyz');
+    assert.equal(h.controller.trajectoryInfo().closest, null);
+    assert.equal(h.controller.trajectoryInfo().originBody, 'Earth center');
+    const typed = h.run('closest Earth');
+    const fromCommand = h.controller.trajectoryInfo().closest;
+    h.field('traj_closest_body').value = 'Mars';
+    h.click('traj_closest_run');
+    assert.equal(h.controller.trajectoryInfo().closest.body, 'Mars');
+    h.field('traj_closest_body').value = 'Earth';
+    h.click('traj_closest_run');
+    const fromPanel = h.controller.trajectoryInfo().closest;
+    assert.deepEqual(fromPanel, fromCommand);
+    assert.equal('\r\n ' + fromPanel.lines.join('\r\n '), typed.split('\r\n Show it:')[0]);
+    h.click('traj_closest_go');
+    assert.equal(h.state().simMs, Math.round(fromPanel.utcMs));
+    assert.equal(new Date(h.state().simMs).toISOString(), '2013-10-09T19:21:24.852Z');
+    const at = h.controller.trajectoryInfo();
+    assert.equal(at.inRange, true);
+    assert.match(at.now, /interpolated between sample 63 of 121/);
+    // A refused body replaces the readout with the reason; unloading clears it.
+    h.field('traj_closest_body').value = 'Saturn';
+    h.click('traj_closest_run');
+    assert.equal(h.controller.trajectoryInfo().closest.ok, false);
+    const before = h.state().simMs;
+    h.click('traj_closest_go');
+    assert.equal(h.state().simMs, before, 'no event, no time change');
+    h.run('unload');
+    assert.equal(h.controller.trajectoryInfo().closest, undefined);
 });
 
 let failures = 0;

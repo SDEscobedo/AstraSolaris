@@ -35,6 +35,8 @@ export declare const APP_PATHS: {
   trajectoryDocs: string;
   /** Bundled example trajectory file, loadable with modelUrl(..., { trajectory }). */
   trajectoryExample: string;
+  /** Bundled 1-minute trajectory of the validated flyby (closest approach, issue #72). */
+  trajectoryFlybyValidation: string;
 };
 export declare const REPOSITORY: { url: string; branch: string; issues: string; discussions: string };
 export declare const EXTERNAL_LINKS: { facebook: string; artastra: string };

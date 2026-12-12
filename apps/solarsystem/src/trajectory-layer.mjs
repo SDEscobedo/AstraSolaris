@@ -23,7 +23,7 @@
 import * as THREE from 'three';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory, INTERPOLATION, TRAJECTORY_MODE } from './trajectory-transform.mjs';
-import { toScene, jdToUnixMs } from './ephemeris.mjs';
+import { toScene, jdToUnixMs, tdbJdToUtcMs } from './ephemeris.mjs';
 
 /** The word that labels an imported object everywhere it appears. */
 export const IMPORTED = 'imported';
@@ -55,14 +55,8 @@ export function formatJdTdb(jd) {
     return isNaN(d.getTime()) ? 'JD ' + jd + ' TDB' : d.toISOString().replace('T', ' ').replace('Z', ' TDB');
 }
 
-/** UTC instant (ms since 1970) of a TDB Julian Date, with the model's time scale. */
-export function tdbJdToUtcMs(timeScale, jd) {
-    const tdbMs = jdToUnixMs(jd);
-    let utc = tdbMs;
-    // TDB - UTC changes by milliseconds per day at most, so three passes converge.
-    for (let k = 0; k < 3; k++) utc = tdbMs - timeScale.fromUnixMs(utc).tdbMinusUtc * 1000;
-    return utc;
-}
+/** UTC instant (ms since 1970) of a TDB Julian Date, with the model's time scale (now in src/ephemeris.mjs). */
+export { tdbJdToUtcMs };
 
 /** How an imported object is named in the panel and in the scene: "Juno (spacecraft) · imported". */
 export function importedLabel(displayName) {
