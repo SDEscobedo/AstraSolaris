@@ -12,7 +12,9 @@ change files in this run: no commits, no pull request. Your output is GitHub iss
 ## How the pipeline works
 - The backlog sequencer (GitHub Actions) starts one issue at a time: the lowest-numbered open issue,
   in the oldest open milestone, without the labels `maintainer-review` or `agent-*`, whose
-  `Depends on:` issues are closed. It labels it `agent-ready` and a Netlify agent builds it.
+  `Depends on:` issues are closed. If no milestone has eligible work, the sequencer applies
+  the same rules to issues without a milestone. It labels the selected issue `agent-ready`
+  and a Netlify agent builds it.
 - The agent's PR into `develop` goes through CI and an agent review, and merges automatically.
   The maintainer reviews `develop` on staging and promotes it to `master`.
 - Agents cannot change `.github/`; pipeline changes are made by the maintainer.
@@ -21,14 +23,15 @@ change files in this run: no commits, no pull request. Your output is GitHub iss
 1. **Stalled work.** For each issue labelled `agent-stalled`, read its comments and the run or PR.
    Either rewrite the issue so the next attempt can succeed (smaller scope, clearer steps, a
    missing dependency) and remove `agent-stalled`, or close it with a short reason, or label it
-   `maintainer-review` when the maintainer must decide. Never retry unchanged.
+   `maintainer-review` only for a permission or production decision described below. Never retry unchanged.
 2. **Review findings.** Turn unresolved findings from agent reviews and merged PRs ("not checked",
    follow-ups, known limits) into issues when they matter for correctness or the project goals.
 3. **Next work.** Compare `PROJECT.md` with what is implemented and write the next issues toward
    its goals. Prefer correctness and scientific traceability, then the stated project targets,
    then polish.
-4. **Order.** Keep the backlog in a sensible order: milestones for coherent goals (create a new
-   milestone when the current one is done), `Depends on:` lines for real dependencies.
+4. **Order.** Use `Depends on:` lines for real dependencies. Group work into milestones when
+   possible. When you cannot create or assign a milestone, file the issues without one so the
+   sequencer can pick them up. Do not request milestone assignment from the maintainer.
 
 ## Writing an issue
 - One focused, verifiable change that one agent run can finish (roughly 150–500 credits).
@@ -39,13 +42,17 @@ change files in this run: no commits, no pull request. Your output is GitHub iss
   cross-cutting work; `claude claude-sonnet-5-5 medium` for routine changes;
   `claude claude-haiku-5-5 low` for trivial ones.
 - Then: the goal, the acceptance checks, and the files or docs that matter.
-- Add it to a milestone. Use the labels `enhancement`, `bug` or `documentation`.
-- Label `maintainer-review` instead when the issue needs a decision only the maintainer can make:
-  project direction or scope, visible design of the sites, licences or data sources with terms,
-  anything that costs money, accounts or secrets, and changes to `.github/`.
+- Use the labels `enhancement`, `bug` or `documentation`. Assign an appropriate milestone if available.
+- Make routine design, scope and implementation decisions within the goals in `PROJECT.md`.
+  Define acceptance checks and deliver the result to `develop` for the maintainer's review.
+  When a decision is uncertain, prefer a reversible implementation and record the assumption.
+- Reserve `maintainer-review` for actions outside the agents' permissions, such as workflow
+  changes, production publication, purchase commitments or changes to account access, secrets
+  or licensing terms. When possible, split out implementation work that can reach `develop`
+  without those actions.
 
 ## Limits
-- Never add or remove the labels `agent-ready`, `agent-running` or `agent-waiting-credits`; the
+- Never add or remove the labels `agent-ready`, `agent-running`, `agent-awaiting-pr` or `agent-waiting-credits`; the
   sequencer owns them. Never merge, close or approve pull requests.
 - Create at most MAX_NEW issues in this run (the number is given below), and no new issues when the
   available credits are below 300. Do not duplicate existing issues; update them instead.

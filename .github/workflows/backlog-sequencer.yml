@@ -12,7 +12,7 @@
 #      the interrupted work.
 #   5. Otherwise label the next issue agent-ready and start it: in the oldest open milestone that
 #      has one, the lowest-numbered open issue without maintainer-review / agent-* labels whose
-#      "Depends on: #N" issues are closed.
+#      "Depends on: #N" issues are closed. Consider issues without a milestone last.
 #   6. If nothing is ready, start the backlog manager (it skips itself if it ran recently).
 # Issues labelled maintainer-review are left for the maintainer to start.
 #
@@ -111,7 +111,15 @@ jobs:
                 gh issue close "$n" -R "$repo" -c "Done in #$pr, merged into develop."
                 continue ;;
               closed) stall "$n" "PR #$pr was closed without merging."; continue ;;
-              open|draft) state=done ;;
+              open|draft)
+                if [ -n "$pr" ]; then
+                  labels=$(gh api "repos/$repo/issues/$pr" --jq '.labels[].name')
+                  if grep -qx changes-requested <<<"$labels"; then
+                    stall "$n" "PR #$pr exhausted automated review or needs a new approach."
+                    continue
+                  fi
+                fi
+                state=done ;;
             esac
             case "$state" in
               done)
@@ -184,9 +192,10 @@ jobs:
             exit 0
           fi
 
-          for ms in $(gh api "repos/$repo/milestones?state=open&per_page=100" --jq 'sort_by(.number) | .[].number'); do
+          milestones=$(gh api --paginate "repos/$repo/milestones?state=open&sort=due_on&per_page=100" --jq '.[].number' | sort -n)
+          for ms in $milestones none; do
             candidates=$(gh api --paginate "repos/$repo/issues?milestone=$ms&state=open&per_page=100" \
-              --jq '.[] | select(.pull_request == null) | select([.labels[].name] | any(. == "maintainer-review" or (. | startswith("agent-"))) | not) | .number' | sort -n)
+              --jq '.[] | select(.pull_request == null) | select([.labels[].name] | any(. == "maintainer-review" or . == "backlog-manager" or (. | startswith("agent-"))) | not) | .number' | sort -n)
             for n in $candidates; do
               # The issue list can lag right after a close; check the issue itself.
               [ "$(gh api "repos/$repo/issues/$n" --jq .state)" = open ] || continue
