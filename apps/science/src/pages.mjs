@@ -95,10 +95,13 @@ export const pages = [
     </li>
     <li>
       <div class="entry-head"><h3>Trajectory import</h3>${status('progress')}</div>
-      <p>Load timestamped positions from your own mission analysis, with units, frame, origin and time scale, and inspect events such as closest approach against the moving bodies. A file in the documented format can now be loaded in the model (<code>load xyz</code> or the simulation panel) and is shown as imported data, with its metadata, sample range and interpolation. Pending maintainer review. The first milestone, validating a published flyby against its documented geometry, is not done yet.</p>
+      <p>Load timestamped positions from your own mission analysis, with units, frame, origin and time scale, and inspect events such as closest approach against the moving bodies. A file in the documented format can be loaded in the model (<code>load xyz</code> or the simulation panel) and is shown as imported data, with its metadata, sample range and interpolation. <code>closest &lt;body&gt;</code> and the Scientific panel give the closest approach to a body over the samples: time in TDB and UTC, distance from the body's center, altitude above its mean radius and relative speed, with the interpolation used.</p>
+      <p>Validated on one event: the Juno Earth flyby of 2013-10-09, from a JPL Horizons file of Earth-centered positions and velocities every minute (ecliptic J2000, TDB). The model finds closest approach at 19:22:32.034 TDB (19:21:24.852 UTC), 6,932.489 km from Earth's center, 561.479 km above the mean radius, at 14.931 km/s. That is within 1.0 ms, 3.2 m and 0.033 m/s of the closest approach computed from Horizons states every second. NASA's published value is about 559 km at 19:21 UT. The model's time is in that minute, and its altitude is 2.5 km higher, within the stated 7.6 km tolerance (rounding, and the reference surface is not stated). With the bundled 10-minute example, the result is 4 s and 10.8 km off. Other bodies, events and samplings are not validated. Pending maintainer review.</p>
       <p class="links">
         <a href="${modelUrl('scientific', { date: '2013-10-09T19:20', body: 'Juno', trajectory: APP_PATHS.trajectoryExample })}">Juno Earth flyby example in the model</a>
+        <a href="${modelUrl('scientific', { date: '2013-10-09T19:21:25', body: 'Juno', trajectory: APP_PATHS.trajectoryFlybyValidation })}">Validated flyby (1-minute samples): type closest Earth</a>
         <a href="${appUrl(APP_PATHS.trajectoryDocs)}">Format, transform and loading</a>
+        <a href="${appUrl(APP_PATHS.trajectoryDocs)}#closest-approach">Closest-approach validation</a>
         ${ext(repositoryUrl('PROJECT.md') + '#scientific-workflows', 'Workflow description')}
       </p>
     </li>

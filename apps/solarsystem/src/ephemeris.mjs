@@ -69,6 +69,18 @@ export function createTimeScale(ts) {
   };
 }
 
+/**
+ * UTC instant (ms since 1970, JavaScript time) of a TDB Julian Date, with a createTimeScale()
+ * conversion. Inverts fromUnixMs(): TDB - UTC changes by milliseconds per day at most, so three
+ * passes converge. Leap seconds themselves cannot be represented in JavaScript time.
+ */
+export function tdbJdToUtcMs(timeScale, jd) {
+  const tdbMs = jdToUnixMs(jd);
+  let utc = tdbMs;
+  for (let k = 0; k < 3; k++) utc = tdbMs - timeScale.fromUnixMs(utc).tdbMinusUtc * 1000;
+  return utc;
+}
+
 // ---------------------------------------------------------------------------------------------
 // Vector helpers
 

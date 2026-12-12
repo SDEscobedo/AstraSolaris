@@ -12,6 +12,7 @@ import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, 
 import { describePositionSources, sceneOrigin } from './position-sources.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { EXAMPLE_TRAJECTORY } from './trajectory-layer.mjs';
+import { closestApproachBodies } from './closest-approach.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -199,6 +200,7 @@ class App {
         // Body positions: JPL Horizons ephemerides (data/horizons/)
         MC.LoadEphemerides().then(function (eph) {
             EPHEMERIS = eph;
+            FillClosestBodies(eph);
             // ?trajectory=<path on this site>: load an astra-trajectory/1 file (tests, demos; issue #71).
             const trajectoryParam = new URLSearchParams(window.location.search).get(TRAJECTORY_PARAM);
             if (trajectoryParam) controller.loadTrajectoryUrl(trajectoryParam).then(function (text) { console.info(text.trim()); });
@@ -705,7 +707,46 @@ function UpdateTrajectoryPanel(t){
     const link = el("traj_source_link");
     link.hidden = !(info.loaded && info.sourceUrl);
     if (info.loaded && info.sourceUrl) link.href = info.sourceUrl;
+    UpdateClosestPanel(info);
     return info;
+}
+
+// Closest approach (issue #72): the Scientific readout of the same values as `closest <body>`.
+let closestSelectedFor = null;     // trajectory the body choice was defaulted for
+
+/** Bodies the closest approach can use: those whose center the model tabulates. */
+function FillClosestBodies(eph){
+    const select = el("traj_closest_body");
+    if (!select) return;
+    select.textContent = "";
+    closestApproachBodies(eph).forEach(function (name) {
+        const option = document.createElement("option");
+        option.value = name; option.textContent = name;
+        select.appendChild(option);
+    });
+    select.value = "Earth";
+}
+
+function UpdateClosestPanel(info){
+    const box = el("traj_closest");
+    if (!box) return;
+    box.hidden = !info.loaded;
+    if (!info.loaded) { closestSelectedFor = null; return; }
+    // Default the body to the file's origin body when the model tabulates it (Earth for a geocentric file).
+    const select = el("traj_closest_body");
+    if (closestSelectedFor !== info.name + "|" + info.originBody){
+        closestSelectedFor = info.name + "|" + info.originBody;
+        const origin = String(info.originBody || "").replace(/ (center|barycenter)$/i, "");
+        if (Array.prototype.some.call(select.options, function (o) { return o.value === origin; })) select.value = origin;
+    }
+    const out = el("traj_closest_out");
+    const lines = info.closest ? info.closest.lines : ["Choose a body and Compute: time (TDB and UTC), distance, altitude and relative speed at the closest approach within the samples."];
+    if (out.childNodes.length !== lines.length) {
+        out.textContent = "";
+        lines.forEach(function () { out.appendChild(document.createElement("div")); });
+    }
+    lines.forEach(function (line, i) { if (out.childNodes[i].textContent !== line) out.childNodes[i].textContent = line; });
+    el("traj_closest_go").hidden = !(info.closest && info.closest.ok);
 }
 
 // ---------------------------------------------------------------------------------------------

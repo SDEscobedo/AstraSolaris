@@ -37,6 +37,7 @@ import * as THREE from 'three';
 import { sceneLink } from './mode.mjs';
 import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { importTrajectory, createTrajectoryLayer, describeTrajectory, dateInside, problemText, formatJdTdb, importedLabel, EXAMPLE_TRAJECTORY, IMPORTED, INTERPOLATION_TEXT } from './trajectory-layer.mjs';
+import { closestApproach, describeClosestApproach, closestDateArgument, closestApproachBodies } from './closest-approach.mjs';
 
 /** On-screen travel buttons (element id -> body name in the scene). */
 export const TRAVEL_BUTTONS = [
@@ -63,7 +64,7 @@ export const COMMANDS = [
     'hide venus atmosphere', 'show venus atmosphere',
     'hide lens flares', 'show lens flares',
     'hide orbits', 'show orbits', 'hide <object>', 'show <object>',
-    'load xyz', 'unload', 'clear'
+    'load xyz', 'unload', 'closest <object>', 'clear'
 ];
 
 /** Problems listed in the terminal and the panel at most; the rest are counted. */
@@ -179,6 +180,7 @@ export function createController(ctx) {
     // removes it. A file with errors adds nothing and leaves the loaded one as it was.
     let imported = null;       // { result, layer, url }
     let lastAttempt = null;    // last importTrajectory() result (errors and warnings for the panel)
+    let lastClosest = null;    // last closest approach of the loaded trajectory (issue #72): { result, lines }
 
     function eph() { return ctx.ephemerides ? ctx.ephemerides() : null; }
 
@@ -215,6 +217,7 @@ export function createController(ctx) {
         const was = imported;
         const selected = isImported(ctx.followed());
         imported = null;
+        lastClosest = null;
         was.layer.dispose();
         if (selected && ctx.clearFollow) ctx.clearFollow();
         return was;
@@ -301,6 +304,37 @@ export function createController(ctx) {
         return notify("\r\n Unloaded " + importedLabel(was.result.displayName) + " (trajectory removed from the scene).");
     }
 
+    /**
+     * Closest approach of the loaded trajectory to a body (issue #72): the one function behind
+     * `closest <body>` and the Scientific panel's control. The result is kept for the panel until
+     * another is computed or the trajectory is replaced or removed.
+     * @returns {{ok: boolean, text: string, result?: object, lines?: string[]}}
+     */
+    function computeClosestApproach(bodyName) {
+        const e = eph();
+        if (!e) return { ok: false, text: "Ephemeris data still loading; try again in a moment." };
+        if (!imported) return { ok: false, text: "No imported trajectory. Load one with load xyz (or the simulation panel), then: closest <body>." };
+        const name = String(bodyName || "").trim();
+        if (!name) return { ok: false, text: "Use: closest <body>, for example closest Earth. Bodies: " + closestApproachBodies(e).join(", ") + "." };
+        const c = closestApproach(imported.result.trajectory, e, name);
+        if (!c.ok) {
+            const text = "No closest approach to " + name + ": " + c.error.message;
+            lastClosest = { result: null, lines: [text] };
+            return { ok: false, text };
+        }
+        const lines = describeClosestApproach(c.result, imported.result.trajectory, importedLabel(imported.result.displayName));
+        lastClosest = { result: c.result, lines };
+        return { ok: true, text: lines.join("\r\n ") + "\r\n Show it: date " + closestDateArgument(c.result) + " (UTC), or Go to event in the Scientific panel.", result: c.result, lines };
+    }
+
+    /** Set the simulation clock to the last computed closest approach (UTC, to the millisecond). */
+    function goToClosestApproach() {
+        if (!lastClosest || !lastClosest.result) return null;
+        ctx.clock.set(Math.round(lastClosest.result.utcMs));
+        updateTrajectory();
+        return ctx.clock.now();
+    }
+
     /** Everything the panel shows about the imported trajectory at the simulation instant. */
     function trajectoryInfo(jdTdb) {
         const e = eph();
@@ -314,7 +348,11 @@ export function createController(ctx) {
         if (imported && e) {
             const state = updateTrajectory(jdTdb);
             Object.assign(info, describeTrajectory(imported.result, state, e.timeScale),
-                { name: imported.layer.object.name, inRange: !!(state && state.r) });
+                { name: imported.layer.object.name, inRange: !!(state && state.r),
+                  originBody: imported.result.trajectory.metadata.originName,
+                  closest: !lastClosest ? null : lastClosest.result
+                      ? { ok: true, body: lastClosest.result.body, lines: lastClosest.lines, utcMs: lastClosest.result.utcMs, date: closestDateArgument(lastClosest.result) }
+                      : { ok: false, lines: lastClosest.lines } });
         }
         return info;
     }
@@ -395,6 +433,11 @@ export function createController(ctx) {
                     + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1)
                     + " % of the disk lit, " + phaseQualifier(status);
             }
+
+        } else if (COMMAND.match(/^closest(\s|$)/)) {
+
+            // closest <body>: closest approach of the imported trajectory to a body (issue #72)
+            response = "\r\n " + computeClosestApproach(COMMAND.slice(7)).text;
 
         } else if (COMMAND.match(/goto .*/)) {
 
@@ -587,6 +630,11 @@ export function createController(ctx) {
         on('traj_load', function () { openTrajectoryFile(); });
         on('traj_example', function () { loadTrajectoryUrl(EXAMPLE_TRAJECTORY.path); });
         on('traj_unload', function () { unloadTrajectory(); });
+        on('traj_closest_run', function () {
+            const select = doc.getElementById('traj_closest_body');
+            computeClosestApproach(select ? select.value : '');
+        });
+        on('traj_closest_go', function () { goToClosestApproach(); });
         on('sim_copy_link', function () {
             const done = function (text) {
                 if (!copyButton) return;
@@ -600,5 +648,6 @@ export function createController(ctx) {
 
     return { sceneLink: currentSceneLink, execute, goPlanet, goToName, setTarget, viewFrom, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls,
         loadTrajectory, openTrajectoryFile, loadTrajectoryUrl, unloadTrajectory, updateTrajectory, trajectoryInfo,
+        closestApproach: computeClosestApproach, goToClosestApproach,
         isImported: function (name) { return isImported(named(name)); } };
 }

@@ -1,8 +1,8 @@
-# Trajectory import: input format, model frame and loading
+# Trajectory import: input format, model frame, loading and closest approach
 
-Issues #69, #70 and #71, the first three of four trajectory-import steps. Requirements: [Imported trajectories](../../../SOLAR-SYSTEM-MODEL.md#imported-trajectories). This page specifies version 1 of the `astra-trajectory` input format and what the importer does with each problem it finds, then how a parsed trajectory is placed in the model's frame, origin, unit and time scale ([Transformation into the model frame](#transformation-into-the-model-frame)), and how to load a file in the model and what it shows ([Loading a trajectory in the model](#loading-a-trajectory-in-the-model)). The parser is [src/trajectory.mjs](../src/trajectory.mjs) (`parseTrajectory`). It is pure JavaScript, with no Node, DOM or Three.js dependency, so the app and the Node checks use the same code. The checks are in [scripts/verify-trajectory.mjs](../scripts/verify-trajectory.mjs), part of `pnpm test`.
+Issues #69, #70, #71 and #72, the four steps of the first trajectory-import milestone. Requirements: [Imported trajectories](../../../SOLAR-SYSTEM-MODEL.md#imported-trajectories). This page specifies version 1 of the `astra-trajectory` input format and what the importer does with each problem it finds, then how a parsed trajectory is placed in the model's frame, origin, unit and time scale ([Transformation into the model frame](#transformation-into-the-model-frame)), how to load a file in the model and what it shows ([Loading a trajectory in the model](#loading-a-trajectory-in-the-model)), and the closest approach to a body with its validation on a published flyby ([Closest approach](#closest-approach)). The parser is [src/trajectory.mjs](../src/trajectory.mjs) (`parseTrajectory`). It is pure JavaScript, with no Node, DOM or Three.js dependency, so the app and the Node checks use the same code. The checks are in [scripts/verify-trajectory.mjs](../scripts/verify-trajectory.mjs), part of `pnpm test`.
 
-**Status: proposal, pending maintainer review.** The format (#69) and the transformation (#70) are pure modules. Loading and display in the model (#71) are described [below](#loading-a-trajectory-in-the-model). The flyby's event geometry (closest approach) is not validated yet; that is #72.
+**Status: proposal, pending maintainer review.** The format (#69) and the transformation (#70) are pure modules. Loading and display in the model (#71) are described [below](#loading-a-trajectory-in-the-model). The closest approach (#72) is validated for one event, the Juno Earth flyby of 2013-10-09, against JPL Horizons and the published NASA time and altitude ([Closest approach](#closest-approach)).
 
 ## Design
 
@@ -186,7 +186,7 @@ The first five are the #69 parser fixtures; the four marked #70 are the referenc
 - Layout variants (line endings, byte-order mark, case, spacing, field and column order) give identical samples.
 - Every error and warning code above is produced by at least one check.
 
-The flyby's event geometry is not validated here. That is the goal of the later milestone in [PROJECT.md](../../../PROJECT.md#scientific-workflows).
+The flyby's event geometry is validated in [Closest approach](#closest-approach) (#72).
 
 ## Transformation into the model frame
 
@@ -300,7 +300,7 @@ The fixtures are the Juno (NAIF −61) Horizons responses listed in [Test fixtur
 | Off-sample: 10-minute samples, positions only (cubic Lagrange) | 105 km | 200 km | About 2 × the measured value. |
 | Off-sample: 2-minute samples with velocities (every other row of the 1-minute table) at the odd minutes, 60 instants | 0.052 km | 100 m | The error falls about 400 times for a step 5 times shorter, close to the h⁴ scaling of cubic Hermite (625). |
 
-The interpolation error is concentrated around the Earth encounter. The checks print it at the midpoint of each 10-minute interval, with Juno's distance from the model's Earth. Of the 1-minute instants, the one closest to Earth is 19:23 TDB, about 6 950 km from Earth's center. With Hermite interpolation, the error at the midpoints more than 30 minutes from that instant is below 0.3 km. It is 2.1 km and 10.7 km on the two intervals before it, and 21.2 km and 5.0 km on the two after it. The closest-approach time and distance themselves are computed and validated in #72.
+The interpolation error is concentrated around the Earth encounter. The checks print it at the midpoint of each 10-minute interval, with Juno's distance from the model's Earth. Of the 1-minute instants, the one closest to Earth is 19:23 TDB, about 6 950 km from Earth's center. With Hermite interpolation, the error at the midpoints more than 30 minutes from that instant is below 0.3 km. It is 2.1 km and 10.7 km on the two intervals before it, and 21.2 km and 5.0 km on the two after it. The closest-approach time and distance themselves are computed and validated in [Closest approach](#closest-approach).
 
 **Validated range.** Juno over 2013-10-09 18:20 to 20:20 TDB, at the sample spacings above, within the model's Earth coverage. The tolerances apply only to these data. They are interpolation and model-ephemeris bounds for visual placement and for the later event check (#72), not navigation accuracy. Barycentric files and Earth-centered files outside 2000–2031 are refused rather than approximated.
 
@@ -375,3 +375,108 @@ Run on 2026-12-12 in headless Chromium (SwiftShader WebGL), with the source modu
 - [invalid-file-scientific-panel.jpg](trajectory/invalid-file-scientific-panel.jpg): a file with two errors loaded with **Load file…**. Its errors are listed with line numbers, and the loaded trajectory is unchanged.
 
 Stepping the Scientific clock by 1 s from 18:18:50 UTC showed "no data" up to the first sample (18:18:52.817 UTC = 18:20:00 TDB), then "interpolated between sample 1 and sample 2". From 20:19:58 TDB it showed "interpolated between samples 12 and 13", "sample 13 of 13 (line 28)" at 20:20:00 TDB, and then "no data". At 19:23 TDB, seen from where `goto Juno` places the camera, Juno is behind Earth's unlit night side. The path and marker are then hidden by the planet, as expected, while their labels stay visible.
+
+## Closest approach
+
+Issue #72. [src/closest-approach.mjs](../src/closest-approach.mjs) finds the closest approach of an imported trajectory to a body over the trajectory's samples. It gives the time in TDB and UTC, the distance from the body's center, the altitude above the body's mean radius, and the relative speed when the file has velocities. It is pure JavaScript, like the parser and the transform. The checks are in [scripts/verify-closest-approach.mjs](../scripts/verify-closest-approach.mjs), part of `pnpm test`.
+
+**Status: pending maintainer review (scientific claim).**
+
+```js
+import { closestApproach } from './closest-approach.mjs';
+const c = closestApproach(trajectory, eph, 'Earth');   // trajectory: prepareTrajectory().trajectory
+// c = { ok: true, result: { jdTdb, utcMs, distanceKm, altitudeKm, speedKmS, mode, between, interpolation, atBoundary, ... } }
+//   or { ok: false, error: { code, message } }
+```
+
+### Method and numerical tolerance
+
+1. **Search.** The distance between the trajectory (`trajectory.at()`, the [interpolation](#interpolation) of the file) and the body's center (the model ephemeris, at the same TDB instant) is evaluated at every sample and at 15 evenly spaced instants inside each sample interval. A file with more than about 6 000 samples gets fewer points per interval (100 000 evaluations at most).
+2. **Refinement.** A golden-section search for the minimum runs on the interpolant, between the grid points on either side of the smallest distance, until the bracket is shorter than **1 ms**. That is the numerical tolerance in time. Near a minimum the distance changes with the square of the time offset, so its numerical error is below 1 mm at flyby speeds.
+3. **Values.** Time: TDB Julian Date, and UTC with the model's time scale (`tdbJdToUtcMs` in [src/ephemeris.mjs](../src/ephemeris.mjs)). Distance: from the body's center, in km (1 au = 149 597 870.700 km). Altitude: distance minus the body's mean radius. Relative speed: the time derivative of the cubic Hermite interpolant plus the origin body's model velocity, minus the target body's model velocity. A positions-only file has no relative speed, because its Lagrange interpolant's slope can jump at a sample.
+
+The result is the closest approach of the *interpolated* trajectory. The interpolation error relative to the real trajectory depends on the file's sampling and is not included in the 1 ms. It is measured below for the validated event. Nothing is extrapolated. If the smallest distance is at the first or last sample (`atBoundary`), the readout says that the real closest approach may be outside the file. If the distance has several local minima within the samples, the smallest is given and the count is reported.
+
+### Bodies and radii
+
+`closest` measures from the point the model places for the body. It accepts only bodies whose center the model tabulates: Sun, Mercury, Venus, Earth, Moon (tabulated from the Earth, plus the model's Earth), Mars, Ceres and Vesta. The Sun is at the scene origin at every date. For the others, every sample must be inside the body's ephemeris coverage (2000-01-01 to 2031-01-01 TDB); otherwise the result is refused (`body-outside-coverage`). Jupiter, Saturn, Uranus, Neptune and Pluto are refused (`barycenter-body`), because the model places them at their system barycenters. Moons with approximate two-body orbits are refused too (`approximate-body`).
+
+Mean radii are in [src/body-radii.mjs](../src/body-radii.mjs). Each is the "Vol. mean radius" (the radius of the sphere with the body's volume) from the JPL Horizons physical-data block, `https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27<id>%27&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27NO%27`, retrieved with `curl` on 2026-12-12. The verbatim responses are in `test/fixtures/trajectory/closest-approach/physical-<id>.txt`, and the checks compare every value with them.
+
+| Body | Mean radius (km) | Horizons text |
+| --- | --- | --- |
+| Sun (10) | 695 700 | `Vol. mean radius, km  = 695700` |
+| Mercury (199) | 2 439.4 ± 0.1 | `Vol. Mean Radius (km) =  2439.4+-0.1` |
+| Venus (299) | 6 051.84 ± 0.01 | `Vol. Mean Radius (km) =  6051.84+-0.01` |
+| Earth (399) | 6 371.01 ± 0.02 | `Vol. Mean Radius (km)    = 6371.01+-0.02` |
+| Moon (301) | 1 737.53 ± 0.03 | `Vol. mean radius, km  = 1737.53+-0.03` |
+| Mars (499) | 3 389.92 ± 0.04 | `Vol. mean radius (km) = 3389.92+-0.04` |
+
+Ceres and Vesta get a distance without an altitude, because the model has no cited mean radius for them.
+
+### In the model
+
+| Where | What |
+| --- | --- |
+| Terminal, both skins | `closest <body>`, for example `closest Earth` (body names are case-insensitive). The answer gives the values below and ends with the `date` command of the event, to the second. It does not change the scene. Without an imported trajectory, a body, or ephemerides, it says why. |
+| Simulation panel, Scientific skin | Under *Trajectory*: **Closest approach to** a body (the file's origin body by default), **Compute**, and **Go to event**, which sets the simulation clock to the event, to the millisecond in UTC. The readout gives the same lines as the terminal. It stays until another body is computed or the trajectory is replaced or removed. |
+
+The readout lists the object and the sample range; the time in TDB and UTC with TDB − UTC and the TDB Julian Date; the distance from the center and the altitude above the mean radius with its value and source; the relative speed and the range rate; the interpolation used and the samples it lies between; whether the relative position comes straight from the file's samples (a file centered on the same body, where the model's ephemeris of that body cancels) or includes the model's ephemeris errors; and the method.
+
+### Validated event: Juno Earth flyby, 2013-10-09
+
+**Why this event.** The checks need a flyby inside the model's ephemeris coverage, with closest-approach time and altitude published by the mission agency, and a spacecraft ephemeris in JPL Horizons. Juno's Earth gravity assist meets all three. NASA publishes its time and altitude, and Horizons has Juno (−61, `Juno_merged`). It is also the trajectory used by the #69–#71 checks, so the event check goes through parser and transform paths that are already validated. At about 14.9 km/s relative to Earth and 561 km up, it tests the search and the interpolation hard.
+
+**Published values** (retrieved with `curl` on 2026-12-12; quotes, URLs and roles in [juno-earth-flyby-2013-event.json](../test/fixtures/trajectory/closest-approach/juno-earth-flyby-2013-event.json)):
+
+| Source | Text | Use |
+| --- | --- | --- |
+| NASA Planetary Data System Imaging Node (JPL), [Juno mission page](https://pds-imaging.jpl.nasa.gov/portal/juno_mission.html), stored as `pds-imaging-juno-mission.html` | "Juno made one Earth flyby on 9 October 2013 with a closest approach of about 559 km at 19:21 UT (3:21 p.m. EST)." | Reference. "EST" should read EDT; the UT value is used. |
+| JPL news release [2012-291](https://www.jpl.nasa.gov/news/news.php?release=2012-291) (read through the [Internet Archive](https://web.archive.org/web/20131215061512/http://www.jpl.nasa.gov/news/news.php?release=2012-291), because jpl.nasa.gov answered HTTP 403 to `curl`) | "The closest approach to Earth, on Oct. 9, 2013, will occur when Juno is at an altitude of about 348 miles (560 kilometers)." | Context: a prediction from a year before. |
+| JPL Juno Jupiter Orbit Insertion [press kit](https://www.jpl.nasa.gov/news/press_kits/juno/overview/) ([archived copy](https://web.archive.org/web/20161216124719/http://www.jpl.nasa.gov/news/press_kits/juno/overview/)) | "Closest approach to Earth occurred on Oct. 9, 2013, at an altitude of 310 miles (500 kilometers)." | Not used. It is 61.5 km below Horizons and about 60 km below the other two agency figures. Reported as a disagreement between agency sources. |
+
+**Horizons data.** Both tables are Juno relative to Earth's center (`500@399`), ecliptic J2000, geometric, km and km/s, TDB. The exact queries are in the event file.
+
+- `juno-ecliptic-earth-km-tdb-1min.txt`: every minute, 2013-10-09 18:20 to 20:20 TDB. It is converted by `scripts/horizons-to-trajectory.mjs` to [test/fixtures/trajectory/juno-earth-flyby-2013-1min.csv](../test/fixtures/trajectory/juno-earth-flyby-2013-1min.csv), 121 samples in the format above. That is the fixture, and it is bundled as [data/trajectories/juno-earth-flyby-2013-1min.csv](../data/trajectories/juno-earth-flyby-2013-1min.csv) (an exact copy, checked).
+- `juno-ecliptic-earth-km-tdb-1s.txt`: the dense reference, every second from 19:15 to 19:30 TDB (`STEP_SIZE='900'`, 900 equal intervals), with TDB − UT (`VEC_DELTA_T=YES`).
+
+**Horizons closest approach** (computed directly from the 1-second table, without the app's code): the parabola through the smallest geocentric distance and its two neighbours. The zero of the range rate r·v/|r| agrees with it to better than 1 ms. The result is **2013-10-09 19:22:32.0353 TDB**. With Horizons' TDB − UT of 67.182377 s, that is **19:21:24.853 UTC**. Distance **6 932.4926 km**, altitude above the mean radius **561.4826 km**, speed relative to Earth **14.93083 km/s**. These values are stored in the event file, and the checks recompute them.
+
+**The app's path.** The checks read the 1-minute file with `parseTrajectory`, then `prepareTrajectory` and `closestApproach(…, 'Earth')`, exactly as `closest Earth` does after `load xyz`. They compare the result with the Horizons closest approach and with the published values:
+
+| Comparison | Model result | Deviation | Tolerance | Why this tolerance |
+| --- | --- | --- | --- | --- |
+| (a) Time vs Horizons 1 s, TDB | 19:22:32.034 TDB | −1.0 ms | 10 ms | Cubic Hermite with a 1-minute step has about 3 m of position error near the encounter. The #70 checks measured 52 m at a 2-minute step, and the error scales with h⁴. Along a 14.9 km/s track that is a fraction of a millisecond. The tolerance is about 10 × the measured value, so it still catches a sampling or time-scale error. |
+| (a) Time vs Horizons 1 s, UTC | 19:21:24.852 UTC | −1.0 ms | 10 ms | As above. The model's TDB − UTC is 67.182348 s and Horizons' TDB − UT is 67.182377 s, a 0.03 ms difference, within the 1 ms bound of `verify-accuracy.mjs`. |
+| (a) Distance (and altitude) | 6 932.489 km (561.479 km) | −3.2 m | 10 m | About 3 × the measured value, which matches the expected Hermite error. |
+| (a) Relative speed | 14.93080 km/s | −33 mm/s | 100 mm/s | About 3 × the measured value. This is the derivative of the interpolant, which is less accurate than its value. |
+| (b) Time vs published "19:21 UT" | 19:21:24.852 UTC | 24.9 s after 19:21:00 | from 19:20:30 to 19:22:00 UTC | The page gives a minute, not a second, and does not say whether it is rounded (19:20:30–19:21:30) or truncated (19:21:00–19:22:00). The check accepts either reading. The model time is inside both. UT1 − UTC (below 0.9 s) and the 23 ms light time to Earth are negligible here. |
+| (b) Altitude vs published "about 559 km" | 561.479 km | +2.48 km | 7.6 km | 0.5 km for rounding to the kilometre, plus 7.127 km because the page does not say which surface the altitude is measured from. The model uses Earth's mean radius (6 371.01 km). Measured from the equatorial radius (6 378.137 km), the same distance gives 554.35 km. Measured from the WGS-84 ellipsoid at the sub-spacecraft geocentric latitude of −34.2° (equatorial radius and flattening from the same Horizons response; J2000 equator, precession neglected), it gives 561.14 km. The published value lies between these readings. |
+
+**Deviations reported** (`pnpm test` prints them):
+
+- The published altitude, 559 km, is 2.5 km below the Horizons and model value above the mean radius (561.5 km), and 2.1 km below it above the ellipsoid (561.1 km). The 2012 prediction (560 km) is 1.5 km below. The press kit's 500 km is 61.5 km below and is not used.
+- The published time, 19:21 UT, is consistent with 19:21:24.9 UTC under both readings of the minute.
+- The model's time, distance and speed reproduce Horizons within 1.0 ms, 3.2 m and 33 mm/s with 1-minute samples.
+
+The same flyby with other samplings and origins, as a user might load it:
+
+| File | Deviation from the Horizons 1 s closest approach | Tolerance | Notes |
+| --- | --- | --- | --- |
+| Bundled example [juno-earth-flyby-2013.csv](../data/trajectories/juno-earth-flyby-2013.csv), 10-minute samples (**Load example**) | +4.03 s, −10.81 km, −0.072 km/s (altitude 550.7 km) | 8 s, 22 km, 0.15 km/s | About 2 × the measured values. The 10-minute interpolation error at the encounter (10.7 km and 21.2 km on the intervals around it, #70) dominates. This file is **not** validated against the published altitude: 550.7 km is 8.3 km from 559 km, outside the 7.6 km tolerance. Use the 1-minute file for the event. |
+| The 1-minute file without velocities (cubic Lagrange) | −5.7 ms, −28 m; no relative speed | 20 ms, 100 m | About 3 × the measured values. |
+| Horizons 1-minute heliocentric table (`juno-ecliptic-sun-km-tdb-1min.txt`, #70 fixture) against the model's Earth | −1.07 s, +3.68 km | 2.5 s, 30 km | The model's Earth ephemeris error enters (13 km at this time, #70). 30 km is the Earth tolerance of `verify-accuracy.mjs`, which is 2 s along the track. |
+
+The checks also run the method on synthetic straight-line trajectories past the Sun. Both interpolations reproduce linear motion exactly, so the closest approach is known exactly; it is found within 2 ms and 1 mm. They check that a minimum after the last sample is flagged at that sample and not extrapolated, that the refusals above happen, and that the readout carries the same values as the result.
+
+**Validated range.** One event: Juno's Earth flyby, closest approach at 2013-10-09 19:22:32 TDB. The validated input is the Earth-centered, ecliptic J2000, TDB, km and km/s file with 1-minute samples (cubic Hermite), with the tolerances in the tables above. They are interpolation and model bounds for inspecting a published flyby, not navigation accuracy. Other bodies, events and samplings use the same code but are not validated. Their accuracy depends on the sample spacing relative to the encounter speed, and, for a file centered on a body other than the target, on the model's ephemeris errors for both bodies.
+
+### Browser check
+
+Run on 2026-12-12 in headless Chromium (SwiftShader WebGL, Playwright). The model bundle was built with the project's Rollup and terser configuration into a temporary directory and served with `app/`, `css/`, `data/` and `docs/`; Netlify builds the deployed bundle. The page was opened with `?mode=scientific&date=2013-10-09T19:20&body=Juno&trajectory=/data/trajectories/juno-earth-flyby-2013-1min.csv`, and the clock was held:
+
+- Scientific skin: `closest Earth`, typed in the terminal, printed the values above (19:22:32.034 TDB = 19:21:24.852 UTC, 6 932.489 km, 561.479 km, 14.9308 km/s, between samples 63 and 64). **Compute** in the panel showed the same lines. **Go to event** set the clock to 2013-10-09 19:21:24.852 UTC (19:22:32.034 TDB in the time-scale line), and the marker was interpolated between samples 63 and 64.
+- Normal skin: switching to **Normal** left the selected object, camera position and target, zoom and simulation time identical (compared through `SceneState()`). `closest Earth` printed exactly the same answer. The panel readout is hidden in this skin.
+- **Load example** (the 10-minute file) and then `closest Earth` gave 19:22:36.068 TDB = 19:21:28.886 UTC and 6 921.686 km (altitude 550.676 km): the coarse-sampling deviation listed above.
+
+Screenshots: [closest-scientific.jpg](trajectory/closest-scientific.jpg), with the panel scrolled to the readout after **Go to event** and `goto Juno`, and [closest-normal.jpg](trajectory/closest-normal.jpg). At this instant Juno is behind Earth's unlit night side as seen from where `goto Juno` places the camera, so Earth looks black and the path is partly hidden. The only failed request was `/api/bibliography/juno`, the Netlify Function, which the static server does not run.

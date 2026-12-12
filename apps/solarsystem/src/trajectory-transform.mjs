@@ -139,9 +139,11 @@ export function prepareTrajectory(parsed, eph) {
 
   // Origin
   let originAt;
+  let originVelocityAt;
   let originSource;
   if (m.origin === SUN) {
     originAt = () => [0, 0, 0];
+    originVelocityAt = () => [0, 0, 0];
     originSource = 'scene origin (Sun center)';
   } else if (ORIGIN_BODIES[m.origin]) {
     const name = ORIGIN_BODIES[m.origin];
@@ -153,6 +155,7 @@ export function prepareTrajectory(parsed, eph) {
       return fail('origin-outside-coverage', `The samples span TDB JD ${startJdTdb} to ${stopJdTdb}, but the model's ${name} ephemeris covers only JD ${body.coverStart} to ${body.coverStop} TDB. Outside that range the model's ${name} position is an unvalidated extrapolation, so ${m.originName}-relative samples cannot be placed there. Give the samples relative to the Sun center (ORIGIN: 10).`);
     }
     originAt = (jd) => body.stateAt(jd).r;
+    originVelocityAt = (jd) => body.stateAt(jd).v;
     originSource = `model ${name} ephemeris (${prop(body.data.target, 'source', 'JPL Horizons')}, ${prop(body.data.target, 'name', name)} from ${body.data.center.name})`;
   } else if (m.origin === 0) {
     return fail('unsupported-origin', 'The trajectory is relative to the Solar System barycenter (ORIGIN: 0), but the model has no ephemeris of the Sun about the barycenter, so it cannot shift the samples to the scene\'s Sun-centered frame. Give the samples relative to the Sun center (ORIGIN: 10) or the Earth center (ORIGIN: 399).');
@@ -222,6 +225,36 @@ export function prepareTrajectory(parsed, eph) {
     return { r: add(interpolateRelative(jdTdb, i)), mode: TRAJECTORY_MODE.INTERPOLATED, jdTdb, between: [i, i + 1] };
   }
 
+  /** Time derivative of the cubic Hermite interpolant on interval i, in au/d, relative to the origin. */
+  function hermiteVelocity(jd, i) {
+    const a = samples[i], b = samples[i + 1];
+    const h = b.jdTdb - a.jdTdb;
+    const s = (jd - a.jdTdb) / h;
+    const s2 = s * s;
+    const d00 = 6 * s2 - 6 * s, d10 = 3 * s2 - 4 * s + 1, d01 = -6 * s2 + 6 * s, d11 = 3 * s2 - 2 * s;
+    return [0, 1, 2].map((k) => (d00 * a.r[k] + d10 * h * a.v[k] + d01 * b.r[k] + d11 * h * b.v[k]) / h);
+  }
+
+  /**
+   * Position and velocity at a TDB instant (issue #72, closest approach), in the frame and origin
+   * of at(). The velocity is the time derivative of the cubic Hermite interpolant (at a sample:
+   * the stated velocity), plus the origin body's model velocity. It is null when the file has no
+   * velocities: a positions-only file has no stated velocity, and the slope of its Lagrange
+   * interpolant can jump at a sample.
+   * @param {number} jdTdb  Julian Date in TDB
+   * @returns {{r:number[]|null, v:number[]|null, mode:string, jdTdb:number, sample?:number, between?:number[]}}
+   */
+  function stateAt(jdTdb) {
+    const p = at(jdTdb);
+    let v = null;
+    if (p.r && interpolation === INTERPOLATION.HERMITE) {
+      const rel = p.mode === TRAJECTORY_MODE.SAMPLE ? samples[p.sample].v : hermiteVelocity(jdTdb, p.between[0]);
+      const o = originVelocityAt(jdTdb);
+      v = [rel[0] + o[0], rel[1] + o[1], rel[2] + o[2]];
+    }
+    return Object.assign(p, { v });
+  }
+
   const trajectory = {
     metadata: m,
     samples,
@@ -234,6 +267,7 @@ export function prepareTrajectory(parsed, eph) {
     timeScale: 'TDB',
     originSource,
     at,
+    stateAt,
     /** Position at a UTC simulation instant (ms since 1970, JavaScript time), converted to TDB like the bodies. */
     atUnixMs(ms) {
       return at(eph.timeScale.fromUnixMs(ms).jdTdb);

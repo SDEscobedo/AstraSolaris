@@ -48,6 +48,7 @@ export const APP_PATHS = {
     bibliographyApi: '/api/bibliography/',
     trajectoryDocs: '/docs/trajectory-import.md',
     trajectoryExample: '/data/trajectories/juno-earth-flyby-2013.csv',
+    trajectoryFlybyValidation: '/data/trajectories/juno-earth-flyby-2013-1min.csv',
 };
 
 /** Source repository; documents that are not deployed (PROJECT.md, SOLAR-SYSTEM-MODEL.md) link here. */
