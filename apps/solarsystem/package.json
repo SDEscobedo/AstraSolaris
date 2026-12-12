@@ -5,7 +5,7 @@
   "description": "Interactive Solar System model and Gallery of standalone visualizations (served at /app/)",
   "scripts": {
     "build": "node scripts/verify-accuracy.mjs && rollup -c rollup_config.js",
-    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-accuracy.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs && node scripts/verify-illumination.mjs && node scripts/verify-position-sources.mjs && node scripts/verify-bibliography.mjs",
+    "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-accuracy.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs && node scripts/verify-illumination.mjs && node scripts/verify-position-sources.mjs && node scripts/verify-bibliography.mjs && node scripts/verify-trajectory.mjs",
     "fetch:bibliography": "node scripts/fetch-bibliography.mjs",
     "fetch:ephemeris": "node scripts/fetch-horizons.mjs && node scripts/fetch-horizons.mjs --validation && node scripts/fetch-horizons.mjs --accuracy && node scripts/fetch-illumination.mjs",
     "clean": "rm -rf build"
