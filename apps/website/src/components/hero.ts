@@ -1,3 +1,5 @@
+import { REPOSITORY } from '@astra-solaris/shared/sites.mjs';
+
 interface HeroOptions {
   onExploreClick: () => void;
   onPlaygroundClick: () => void;
@@ -316,7 +318,7 @@ class Hero {
     `;
 
     const text = document.createElement('span');
-    text.textContent = 'Try Playground';
+    text.textContent = 'Explore the Solar System';
 
     button.appendChild(iconWrapper);
     button.appendChild(text);
@@ -360,7 +362,7 @@ class Hero {
   private createGithubButton(): HTMLAnchorElement {
     const link = document.createElement('a');
     link.className = 'btn btn-ghost btn-xl hero-btn-github';
-    link.href = 'https://github.com/astra-solaris/astra-solaris';
+    link.href = REPOSITORY.url;
     link.target = '_blank';
     link.rel = 'noopener noreferrer';
     link.setAttribute('aria-label', 'View source on GitHub');
@@ -468,7 +470,7 @@ class Hero {
     stats.setAttribute('aria-label', 'Project statistics');
 
     const statsData = [
-      { value: '100%', label: 'Client-Side', icon: '⚡' },
+      { value: 'JPL', label: 'Horizons data', icon: '🛰️' },
       { value: 'MIT', label: 'Licensed', icon: '📜' },
       { value: '3D', label: 'Interactive', icon: '🌍' },
     ];

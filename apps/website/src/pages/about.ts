@@ -1,3 +1,5 @@
+import { REPOSITORY, modelUrl, repositoryUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
+
 interface MissionPoint {
   id: string;
   title: string;
@@ -279,7 +281,7 @@ class AboutPage {
 
     const statsData = [
       { value: '100%', label: 'Open Source' },
-      { value: '0', label: 'Server Dependencies' },
+      { value: '1', label: 'Shared Solar System model' },
       { value: 'MIT', label: 'Licensed' },
     ];
 
@@ -817,7 +819,7 @@ class AboutPage {
     actions.className = 'about-contribution-actions';
 
     const primaryBtn = document.createElement('a');
-    primaryBtn.href = 'https://github.com/astra-solaris/astra-solaris';
+    primaryBtn.href = REPOSITORY.url;
     primaryBtn.target = '_blank';
     primaryBtn.rel = 'noopener noreferrer';
     primaryBtn.className = 'btn btn-primary btn-lg';
@@ -829,7 +831,7 @@ class AboutPage {
     `;
 
     const secondaryBtn = document.createElement('a');
-    secondaryBtn.href = '/docs/contributing/';
+    secondaryBtn.href = repositoryUrl('.github/CONTRIBUTING.md');
     secondaryBtn.className = 'btn btn-secondary btn-lg';
     secondaryBtn.innerHTML = `
       <span>Contributing Guide</span>
@@ -876,20 +878,20 @@ class AboutPage {
     actions.className = 'about-cta-actions';
 
     const primaryBtn = document.createElement('a');
-    primaryBtn.href = '/playground/';
+    primaryBtn.href = modelUrl('normal');
     primaryBtn.className = 'btn btn-primary btn-xl';
     primaryBtn.innerHTML = `
       <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <polygon points="5 3 19 12 5 21 5 3"/>
       </svg>
-      <span>Launch Playground</span>
+      <span>Explore the Solar System</span>
     `;
 
     const secondaryBtn = document.createElement('a');
-    secondaryBtn.href = '/docs/guide/quick-start';
+    secondaryBtn.href = siteUrl('science');
     secondaryBtn.className = 'btn btn-secondary btn-xl';
     secondaryBtn.innerHTML = `
-      <span>Quick Start Guide</span>
+      <span>Scientific site</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <line x1="5" y1="12" x2="19" y2="12"/>
         <polyline points="12 5 19 12 12 19"/>

@@ -1,3 +1,5 @@
+import { modelUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
+
 interface CodeExample {
   id: string;
   title: string;
@@ -198,7 +200,7 @@ Start output scene`,
     const description = document.createElement('p');
     description.className = 'code-preview-description';
     description.textContent =
-      'Astra is a domain-specific language designed to make astronomical visualization accessible. Describe celestial objects, set your observer position, and produce stunning 3D scenes—all with human-readable syntax.';
+      'Astra is a domain-specific language designed to make astronomical visualization accessible. Describe celestial objects, set your observer position, and produce 3D scenes with human-readable syntax. These examples show the planned syntax: the specification is in progress, and the Solar System model\'s terminal runs the Astra 1.0 commands today.';
 
     const features = this.createFeaturesList();
 
@@ -206,7 +208,7 @@ Start output scene`,
     actions.className = 'code-preview-actions';
 
     const primaryBtn = document.createElement('a');
-    primaryBtn.href = '/docs/language/';
+    primaryBtn.href = siteUrl('science', 'astra/');
     primaryBtn.className = 'btn btn-primary btn-lg';
     primaryBtn.innerHTML = `
       <span>Learn Astra</span>
@@ -217,10 +219,10 @@ Start output scene`,
     `;
 
     const secondaryBtn = document.createElement('a');
-    secondaryBtn.href = '/playground/';
+    secondaryBtn.href = modelUrl('normal');
     secondaryBtn.className = 'btn btn-secondary btn-lg';
     secondaryBtn.innerHTML = `
-      <span>Try Playground</span>
+      <span>Try the model's terminal</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <circle cx="12" cy="12" r="10"/>
         <polygon points="10 8 16 12 10 16 10 8"/>

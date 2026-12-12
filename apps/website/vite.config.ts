@@ -2,8 +2,18 @@ import { resolve } from 'path';
 
 import { defineConfig } from 'vite';
 
+import { REPOSITORY, siteUrl } from '../../packages/shared/src/sites.mjs';
+
+// Site addresses in index.html (%SCIENCE_URL%, %REPOSITORY_URL%) come from packages/shared/src/sites.mjs.
+const siteAddresses = {
+  name: 'astra-site-addresses',
+  transformIndexHtml: (html: string) =>
+    html.replaceAll('%SCIENCE_URL%', siteUrl('science')).replaceAll('%REPOSITORY_URL%', REPOSITORY.url),
+};
+
 export default defineConfig({
   root: __dirname,
+  plugins: [siteAddresses],
   publicDir: resolve(__dirname, 'public'),
   server: {
     port: 5176,

@@ -4,6 +4,7 @@ import * as MC from './model_constructor.js';
 import {PostProcessing, UpdatePostProcessingEffect, CloseGui} from './effects.js';
 import * as GE from './geometry_editor.js';
 import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode } from './mode.mjs';
+import { siteForMode } from '../../../packages/shared/src/sites.mjs';
 import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
@@ -95,6 +96,9 @@ function SetMode(next, updateUrl = true){
     if (m == null) return null;
     mode = m;
     document.documentElement.dataset.mode = m;
+    // The title link leads to the site for this mode: public site (Normal) or scientific site (Scientific).
+    const siteLink = document.getElementById("site_link");
+    if (siteLink) siteLink.setAttribute("href", siteForMode(m).url);
     MODES.forEach(function (name) {
         const button = document.getElementById("mode_" + name);
         if (button) button.setAttribute("aria-pressed", String(name === m));

@@ -1,4 +1,6 @@
-type PageName = 'home' | 'about' | 'community';
+import { REPOSITORY, SITES, modelUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
+
+type PageName = 'home' | 'gallery' | 'about' | 'community';
 
 interface HeaderOptions {
   onNavigate: (page: PageName) => void;
@@ -24,10 +26,11 @@ class Header {
 
   private readonly navItems: NavItem[] = [
     { label: 'Home', page: 'home' },
+    { label: 'Gallery', page: 'gallery' },
     { label: 'About', page: 'about' },
     { label: 'Community', page: 'community' },
-    { label: 'Docs', href: '/docs/', external: false },
-    { label: 'Playground', href: '/playground/', external: false },
+    { label: 'Solar System', href: modelUrl(SITES.public.mode) },
+    { label: 'Science', href: siteUrl('science') },
   ];
 
   constructor(options: HeaderOptions) {
@@ -151,7 +154,7 @@ class Header {
 
     const githubLink = document.createElement('a');
     githubLink.className = 'btn btn-ghost btn-icon';
-    githubLink.href = 'https://github.com/astra-solaris/astra-solaris';
+    githubLink.href = REPOSITORY.url;
     githubLink.target = '_blank';
     githubLink.rel = 'noopener noreferrer';
     githubLink.setAttribute('aria-label', 'View on GitHub');
@@ -227,7 +230,7 @@ class Header {
 
     const githubLink = document.createElement('a');
     githubLink.className = 'mobile-menu-link mobile-menu-github';
-    githubLink.href = 'https://github.com/astra-solaris/astra-solaris';
+    githubLink.href = REPOSITORY.url;
     githubLink.target = '_blank';
     githubLink.rel = 'noopener noreferrer';
     githubLink.innerHTML = `

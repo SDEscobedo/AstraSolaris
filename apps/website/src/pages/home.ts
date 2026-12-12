@@ -1,3 +1,5 @@
+import { modelUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
+
 interface UseCase {
   id: string;
   title: string;
@@ -99,8 +101,8 @@ class HomePage {
 
   private readonly stats: Stat[] = [
     {
-      value: '100%',
-      label: 'Client-Side',
+      value: '2',
+      label: 'Interface modes',
       icon: '🌐',
     },
     {
@@ -109,8 +111,8 @@ class HomePage {
       icon: '📜',
     },
     {
-      value: '0',
-      label: 'Server Dependencies',
+      value: 'JPL',
+      label: 'Horizons positions',
       icon: '🚀',
     },
     {
@@ -437,13 +439,13 @@ class HomePage {
     const description = document.createElement('p');
     description.className = 'cta-description';
     description.textContent =
-      'Start creating stunning astronomical visualizations today. No installation required—just your imagination and a web browser.';
+      'Open the Solar System in your browser, no installation required. Researchers can start from the scientific site, which opens the same model in Scientific mode.';
 
     const actions = document.createElement('div');
     actions.className = 'cta-actions';
 
     const primaryBtn = document.createElement('a');
-    primaryBtn.href = '/playground/';
+    primaryBtn.href = modelUrl('normal');
     primaryBtn.className = 'btn btn-primary btn-xl cta-btn-primary';
     primaryBtn.innerHTML = `
       <span class="cta-btn-icon">
@@ -451,14 +453,14 @@ class HomePage {
           <polygon points="5 3 19 12 5 21 5 3"/>
         </svg>
       </span>
-      <span>Launch Playground</span>
+      <span>Explore the Solar System</span>
     `;
 
     const secondaryBtn = document.createElement('a');
-    secondaryBtn.href = '/docs/guide/quick-start';
+    secondaryBtn.href = siteUrl('science');
     secondaryBtn.className = 'btn btn-secondary btn-xl';
     secondaryBtn.innerHTML = `
-      <span>Read the Docs</span>
+      <span>Scientific site</span>
       <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
         <line x1="5" y1="12" x2="19" y2="12"/>
         <polyline points="12 5 19 12 12 19"/>

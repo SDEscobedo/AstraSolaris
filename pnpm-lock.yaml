@@ -25,6 +25,8 @@ importers:
         specifier: ^11.3.2
         version: 11.3.2
 
+  apps/science: {}
+
   apps/solarsystem:
     dependencies:
       camera-controls:

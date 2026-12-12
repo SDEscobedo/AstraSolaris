@@ -45,15 +45,16 @@ pnpm install --frozen-lockfile   # install every workspace package
 pnpm test                        # Solar System checks (ephemeris, accuracy, modes, commands, lighting, bibliography)
 pnpm build                       # build all packages and assemble the site in dist/
 pnpm start                       # serve dist/ locally
-pnpm dev:website                 # new landing page (apps/website) with Vite
+pnpm dev:website                 # public site (apps/website) with Vite
 ```
 
 | Path | Contents |
 | --- | --- |
 | `apps/solarsystem` | Solar System model and Gallery (Orbital Elements, Sky, Bennu, planet sizes, periodic table), their sources, data and checks |
-| `apps/website` | New landing page (built, not published yet) |
-| `packages/shared` | Shared constants, utilities and types |
-| `index.html`, `site/`, `img_as/` | Current homepage and site pages |
+| `apps/website` | Public and educational site at `/`: landing page and Gallery, opens the model in Normal mode |
+| `apps/science` | Scientific site at `/science/`: research tools, Astra specification, compiler and documentation, opens the model in Scientific mode |
+| `packages/shared` | Shared constants, utilities and types; site addresses in `src/sites.mjs` |
+| `site/`, `img_as/` | Legacy site pages and images |
 | `netlify/`, `db/` | Netlify Functions and Netlify Database migrations and schema |
 
 ### Netlify build settings
@@ -70,7 +71,7 @@ The settings are in [netlify.toml](netlify.toml), which takes precedence over th
 | Node.js | from `.nvmrc` (22) |
 | Package manager | pnpm, detected from `pnpm-lock.yaml`; version from `packageManager` in `package.json` |
 
-`dist/` keeps the same URL tree as before the workspace move (`/`, `/site/`, `/app/solarsystem`, `/app/gallery/…`, `/build/`, `/css/`, `/data/`), and `_redirects` keeps the old `/solarsystem` and `/galery/…` URLs working.
+`dist/` holds the public site at `/`, the scientific site at `/science/`, the Solar System app and Gallery at `/app/solarsystem` and `/app/gallery/…` (with `/build/`, `/css/`, `/data/`, `/docs/`), and the legacy pages at `/site/`. `_redirects` keeps the old `/solarsystem` and `/galery/…` URLs working. Site addresses are defined once in `packages/shared/src/sites.mjs`.
 
 ## Working with agents
 
