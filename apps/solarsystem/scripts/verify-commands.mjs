@@ -66,9 +66,11 @@ function createHarness(initialMode = 'normal', positionStatus = undefined) {
     };
 
     let followed = null, mode = initialMode, simMs = Date.UTC(2026, 11, 10, 0, 0, 0);
-    const hooksCalled = [];
+    const hooksCalled = [], copied = [];
     const controller = createController({
         scene, camera, cameraControls, escala: 5, positionStatus,
+        pageHref: () => 'https://example.org/app/solarsystem.html?mode=normal',
+        copyText: (t) => { copied.push(t); return Promise.resolve(); },
         follow: (o) => { followed = o; },
         followed: () => followed,
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
@@ -83,12 +85,12 @@ function createHarness(initialMode = 'normal', positionStatus = undefined) {
     const element = (id) => (elements[id] ||= { id, value: '', handlers: [],
         addEventListener(type, fn) { if (type === 'click') this.handlers.push(fn); },
         click() { this.handlers.forEach((fn) => fn()); } });
-    const ids = [...TRAVEL_BUTTONS.map((p) => p[0]), 'mode_normal', 'mode_scientific', 'sim_date', 'sim_set', 'sim_now'];
+    const ids = [...TRAVEL_BUTTONS.map((p) => p[0]), 'mode_normal', 'mode_scientific', 'sim_date', 'sim_set', 'sim_now', 'sim_copy_link'];
     ids.forEach(element);
     controller.bindControls({ getElementById: (id) => elements[id] || null });
 
     return { scene, camera, cameraControls, controller, click: (id) => elements[id].click(), field: (id) => elements[id],
-        hooksCalled, state: () => controller.sceneState(), run: (cmd) => controller.execute(cmd) };
+        hooksCalled, copied, state: () => controller.sceneState(), run: (cmd) => controller.execute(cmd) };
 }
 
 const checks = [];
@@ -168,6 +170,16 @@ check('every existing command answers as before', () => {
     assert.match(h.run('date now'), /^\r\n \d{4}-\d{2}-\d{2}T/);
     // Each listed command family above was exercised; `date` and `mode` with no argument too.
     assert.match(h.run('date'), /^\r\n \d{4}/);
+});
+
+check("'link' and the copy control give the same scene link", () => {
+    const h = createHarness('scientific');
+    h.run('date 2031-03-04T05:06:07');
+    h.run('goto Mars');
+    const typed = h.run('link').trim();
+    assert.equal(typed, 'https://example.org/app/solarsystem.html?mode=scientific&date=2031-03-04T05%3A06%3A07Z&body=Mars');
+    h.click('sim_copy_link');
+    assert.deepEqual(h.copied, [typed]);
 });
 
 check('commands have their effect on the scene', () => {

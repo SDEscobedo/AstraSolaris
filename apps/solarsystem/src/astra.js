@@ -219,6 +219,11 @@ class App {
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
+            pageHref: function () { return window.location.href; },
+            copyText: function (text) {
+                return (navigator.clipboard && navigator.clipboard.writeText)
+                    ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard"));
+            },
             positionStatus: PositionStatusNow,
             hooks: {
                 postProcessing: function (on) {

@@ -15,6 +15,8 @@
 //   followed()                        the selected body or null
 //   mode: { get(), set(name) }        interface skin; set returns the new mode or null if unknown
 //   clock: { now(), set(ms), parse(text), describe(ms) }   simulation time (UTC milliseconds)
+//   pageHref()                        optional: the page's address, for `link` and the copy control
+//   copyText(text)                    optional: copies text to the clipboard; returns a Promise
 //   positionStatus(name)              optional: data status of a body's position at the current
 //                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   hooks: { ... }                    effects that need the browser (see HOOKS below)
@@ -24,6 +26,7 @@
 //   postProcessing(on), solarFilter(on), venusAtmosphere(shown), referenceSphere(),
 //   splineEditor(open)
 import * as THREE from 'three';
+import { sceneLink } from './mode.mjs';
 import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 
 /** On-screen travel buttons (element id -> body name in the scene). */
@@ -42,7 +45,7 @@ export const ORBIT_BODIES = [
 /** Every terminal command, for help text and for the verification script. */
 export const COMMANDS = [
     'mode', 'mode normal', 'mode scientific',
-    'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]',
+    'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]', 'link',
     'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
@@ -131,6 +134,14 @@ export function createController(ctx) {
         return ctx.clock.now();
     }
 
+    /** Link to the current scene (mode, simulation time, selected body); used by `link` and the copy control. */
+    function currentSceneLink() {
+        const sel = ctx.followed();
+        return sceneLink(ctx.pageHref ? ctx.pageHref() : 'https://example.invalid/', {
+            mode: ctx.mode.get(), simTimeMs: ctx.clock.now(), body: sel ? sel.name : null
+        });
+    }
+
     function setOrbits(visible) {
         ORBIT_BODIES.forEach(function (body) {
             const orbit = named('OrbitOf' + body);
@@ -174,6 +185,11 @@ export function createController(ctx) {
             if (arg != "" && ctx.mode.set(arg) == null)
                 return "\r\n Unknown mode. Use: mode normal, or mode scientific";
             response = "\r\n Mode: " + ctx.mode.get();
+
+        } else if (COMMAND.trim() == "link") {
+
+            // link: address that reopens this mode, simulation time and selected body
+            response = "\r\n " + currentSceneLink();
 
         } else if (COMMAND.match(/^date(\s|$)/)) {
 
@@ -389,7 +405,17 @@ export function createController(ctx) {
         };
         on('sim_set', function () { if (dateInput) setDate(dateInput.value); });
         on('sim_now', function () { setDateNow(); showTime(); });
+        const copyButton = doc.getElementById('sim_copy_link');
+        on('sim_copy_link', function () {
+            const done = function (text) {
+                if (!copyButton) return;
+                copyButton.textContent = text;
+                setTimeout(function () { copyButton.textContent = 'Copy scene link'; }, 1500);
+            };
+            if (!ctx.copyText) return done('Copy failed');
+            ctx.copyText(currentSceneLink()).then(function () { done('Copied'); }, function () { done('Copy failed'); });
+        });
     }
 
-    return { execute, goPlanet, goToName, setTarget, viewFrom, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls };
+    return { sceneLink: currentSceneLink, execute, goPlanet, goToName, setTarget, viewFrom, setDate, setDateNow, setOrbits, setVisible, sceneState, bindControls };
 }

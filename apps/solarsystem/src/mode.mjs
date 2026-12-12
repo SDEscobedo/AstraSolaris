@@ -7,6 +7,8 @@
 //   ?mode=normal       simple exploration controls (default)
 //   ?mode=scientific   simulation time scale, frame, units, provenance and approximations
 
+import { bodyFromSearch } from './bibliography.mjs';
+
 export const MODES = ['normal', 'scientific'];
 export const DEFAULT_MODE = 'normal';
 
@@ -31,4 +33,21 @@ export function urlWithMode(href, mode) {
     const url = new URL(href);
     url.searchParams.set('mode', normalizeMode(mode) || DEFAULT_MODE);
     return url.toString();
+}
+
+/**
+ * Link that reopens the current scene: mode, simulation time (UTC, to the second, with
+ * milliseconds only when not zero) and selected body. Built from the page's own origin and
+ * path; other parameters and the hash are dropped. The camera pose is not part of the link.
+ * Round-trips through modeFromSearch, parseUtc and bodyFromSearch.
+ */
+export function sceneLink(href, { mode, simTimeMs, body } = {}) {
+    const url = new URL(href);
+    const params = new URLSearchParams();
+    params.set('mode', normalizeMode(mode) || DEFAULT_MODE);
+    if (Number.isFinite(simTimeMs)) {
+        params.set('date', new Date(simTimeMs).toISOString().replace(/\.000Z$/, 'Z'));
+    }
+    if (body != null && bodyFromSearch('?' + new URLSearchParams({ body })) != null) params.set('body', String(body).trim());
+    return url.origin + url.pathname + '?' + params.toString();
 }
