@@ -53,6 +53,7 @@ change files in this run: no commits, no pull request. Your output is GitHub iss
   before the next period.
 
 ## Report
-Comment once on the backlog-manager tracking issue (given below) with: issues created, updated,
+Comment once on the backlog-manager tracking issue (given below). Begin with
+`**Backlog manager report**` so the sequencer can pick up the new work. List issues created, updated,
 closed or sent to the maintainer, each with one line of reason; anything the maintainer should
 know. Keep it short.
