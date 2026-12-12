@@ -2,7 +2,7 @@
   "source": "JPL Horizons API (https://ssd.jpl.nasa.gov/api/horizons.api), documentation https://ssd-api.jpl.nasa.gov/doc/horizons.html",
   "retrieved": "2026-12-12",
   "retrievedWith": "curl -sS --max-time 60 -o <file> \"<query>\"",
-  "note": "Verbatim API responses (format=text), saved unmodified. The exact request time of each file is its \"Ephemeris / API_USER\" header line (Pasadena local time, UTC-8 in December). Target -61 is Juno; the 13 samples span the 2013-10-09 Earth flyby. Converted by scripts/horizons-to-trajectory.mjs; checked by scripts/verify-trajectory.mjs.",
+  "note": "Verbatim API responses (format=text), saved unmodified. The exact request time of each file is its \"Ephemeris / API_USER\" header line (Pasadena local time, UTC-8 in December). Target -61 is Juno; the files span the 2013-10-09 Earth flyby from 18:20 to 20:20, with 13 samples every 10 minutes, except juno-ecliptic-sun-km-tdb-1min.txt (121 samples every minute), the off-sample reference for interpolation. The first five files were added for issue #69 and the last four for issue #70. Converted by scripts/horizons-to-trajectory.mjs; checked by scripts/verify-trajectory.mjs and scripts/verify-trajectory-transform.mjs.",
   "files": [
     {
       "file": "juno-ecliptic-earth-km-tdb.txt",
@@ -23,6 +23,22 @@
     {
       "file": "juno-ecliptic-ssb-km-tdb-positions.txt",
       "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&START_TIME=%272013-10-09+18%3A20%27&STOP_TIME=%272013-10-09+20%3A20%27&STEP_SIZE=%2710+m%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&VEC_DELTA_T=%27NO%27&CENTER=%27500%400%27&REF_PLANE=%27ECLIPTIC%27&VEC_TABLE=%271%27&OUT_UNITS=%27KM-D%27&TIME_TYPE=%27TDB%27"
+    },
+    {
+      "file": "juno-ecliptic-sun-km-tdb.txt",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&START_TIME=%272013-10-09+18%3A20%27&STOP_TIME=%272013-10-09+20%3A20%27&STEP_SIZE=%2710+m%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&VEC_DELTA_T=%27NO%27&CENTER=%27500%4010%27&REF_PLANE=%27ECLIPTIC%27&VEC_TABLE=%272%27&OUT_UNITS=%27KM-S%27&TIME_TYPE=%27TDB%27"
+    },
+    {
+      "file": "juno-icrf-earth-km-tdb.txt",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&START_TIME=%272013-10-09+18%3A20%27&STOP_TIME=%272013-10-09+20%3A20%27&STEP_SIZE=%2710+m%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&VEC_DELTA_T=%27NO%27&CENTER=%27500%40399%27&REF_PLANE=%27FRAME%27&VEC_TABLE=%272%27&OUT_UNITS=%27KM-S%27&TIME_TYPE=%27TDB%27"
+    },
+    {
+      "file": "juno-ecliptic-sun-km-utc.txt",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&START_TIME=%272013-10-09+18%3A20%27&STOP_TIME=%272013-10-09+20%3A20%27&STEP_SIZE=%2710+m%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&VEC_DELTA_T=%27NO%27&CENTER=%27500%4010%27&REF_PLANE=%27ECLIPTIC%27&VEC_TABLE=%272%27&OUT_UNITS=%27KM-S%27&TIME_TYPE=%27UT%27"
+    },
+    {
+      "file": "juno-ecliptic-sun-km-tdb-1min.txt",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27-61%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&START_TIME=%272013-10-09+18%3A20%27&STOP_TIME=%272013-10-09+20%3A20%27&STEP_SIZE=%271+m%27&REF_SYSTEM=%27ICRF%27&VEC_CORR=%27NONE%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27&VEC_DELTA_T=%27NO%27&CENTER=%27500%4010%27&REF_PLANE=%27ECLIPTIC%27&VEC_TABLE=%272%27&OUT_UNITS=%27KM-S%27&TIME_TYPE=%27TDB%27"
     }
   ]
 }
