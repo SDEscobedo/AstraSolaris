@@ -1,6 +1,6 @@
 import { resolve } from 'path';
 
-import { defineConfig } from 'vite';
+import { defineConfig } from 'vitest/config';
 
 import { REPOSITORY, siteUrl } from '../../packages/shared/src/sites.mjs';
 
@@ -13,6 +13,11 @@ const siteAddresses = {
 
 export default defineConfig({
   root: __dirname,
+  test: {
+    environment: 'jsdom',
+    include: ['tests/**/*.test.ts'],
+    setupFiles: ['tests/setup.ts'],
+  },
   plugins: [siteAddresses],
   publicDir: resolve(__dirname, 'public'),
   server: {

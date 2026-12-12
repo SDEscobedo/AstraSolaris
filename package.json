@@ -14,7 +14,7 @@
     "start": "serve dist",
     "dev:website": "pnpm --filter @astra-solaris/website dev",
     "preview:website": "pnpm --filter @astra-solaris/website preview",
-    "test": "pnpm --filter @astra-solaris/solarsystem test && node scripts/verify-sites.mjs",
+    "test": "pnpm --filter @astra-solaris/solarsystem test && pnpm --filter @astra-solaris/website test:run && node scripts/verify-sites.mjs",
     "test:sites": "node scripts/verify-sites.mjs",
     "build:science": "pnpm --filter @astra-solaris/science build",
     "typecheck": "pnpm -r --if-present typecheck",

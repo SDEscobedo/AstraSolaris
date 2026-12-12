@@ -8,7 +8,7 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 
 - Install with `pnpm install --frozen-lockfile`.
 - Build everything with `pnpm build`: it builds each workspace package and assembles the deployed site in `dist/`. Serve that locally with `pnpm start`, or run `pnpm build` and then `netlify dev --port 8889` to include `_redirects` and the `/api/bibliography` function.
-- Test with `pnpm test` (the Solar System checks in `apps/solarsystem/scripts/`, then `scripts/verify-sites.mjs` for the two sites and their links into the model). Run relevant tests where they exist.
+- Test with `pnpm test` (the Solar System checks in `apps/solarsystem/scripts/`, the public site's vitest suite in a jsdom environment (`pnpm --filter @astra-solaris/website test:run`), then `scripts/verify-sites.mjs` for the two sites and their links into the model). Run relevant tests where they exist.
 
 | Path | Contents | URL on the site |
 | --- | --- | --- |
