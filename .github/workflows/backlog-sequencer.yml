@@ -1,6 +1,6 @@
 # Move the backlog forward one issue at a time.
 #
-# Every hour (and when an issue closes):
+# Every hour, on issue close, after successful develop push CI, and after a manager report:
 #   1. For each issue tracked as running, waiting for credits or waiting for a PR, look up its Netlify run (id from the start comment):
 #      PR merged → close the issue; run interrupted because the team ran out of credits →
 #      relabel agent-waiting-credits; PR closed unmerged, run failed, cancelled, waiting for input,
@@ -24,6 +24,12 @@ on:
     - cron: "7 * * * *"
   issues:
     types: [closed]
+  issue_comment:
+    types: [created]
+  workflow_run:
+    workflows: [CI]
+    branches: [develop]
+    types: [completed]
   workflow_dispatch:
 
 permissions: {}
@@ -40,6 +46,14 @@ env:
 
 jobs:
   sequence:
+    if: >-
+      (github.event_name != 'workflow_run' ||
+       (github.event.workflow_run.event == 'push' &&
+        github.event.workflow_run.conclusion == 'success')) &&
+      (github.event_name != 'issue_comment' ||
+       (contains(github.event.issue.labels.*.name, 'backlog-manager') &&
+        github.event.comment.author_association == 'OWNER' &&
+        startsWith(github.event.comment.body, '**Backlog manager report')))
     runs-on: ubuntu-latest
     permissions:
       contents: read
