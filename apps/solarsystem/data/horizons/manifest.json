@@ -190,6 +190,42 @@
       "file": "didymos.json",
       "center": "500@10",
       "step": 4
+    },
+    {
+      "name": "Varuna",
+      "file": "varuna.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Quaoar",
+      "file": "quaoar.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Orcus",
+      "file": "orcus.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Sedna",
+      "file": "sedna.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Gonggong",
+      "file": "gonggong.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Arrokoth",
+      "file": "arrokoth.json",
+      "center": "500@10",
+      "step": 60
     }
   ],
   "moons": "moons.json",

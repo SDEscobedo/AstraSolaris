@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              20000 Varuna (2000 WR106)        2026-Dec-13 22:12:22
+Rec #:   20000 (+COV) Soln.date: 2026-Jun-05_17:43:19   # obs: 1364 (1954-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457833.5 ! 2017-Mar-21.00 (TDB)         Residual RMS= .10587
+   EC= .0508530728256147   QR= 40.81494714234833   TP= 2426375.6005963194
+   OM= 97.32248983734171   W=  267.6131753454264   IN= 17.18856787023719
+   A= 43.00171656653266    MA= 109.9524990636445   ADIST= 45.18848599071698
+   PER= 281.99207          N= .003495227           ANGMOM= .112658006
+   DAN= 42.98154           DDN= 42.79987           L= 4.8242178
+   B= -17.1731922          MOID= 39.85829926       TP= 1931-Feb-03.1005963194
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 450.               ROTPER= 6.3436
+   H= 3.79                 G= .150                 B-V= n.a.
+                           ALBEDO= .070            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#65, OCC=0
+2: source=ORB
+*******************************************************************************

@@ -93,7 +93,15 @@ export const TABULATED = [
   { name: 'Ida', command: '243;', center: '500@10', step: 10, expect: 'Ida', point: 'body center' },
   { name: 'Itokawa', command: '25143;', center: '500@10', step: 4, expect: 'Itokawa', point: 'body center' },
   { name: 'Ryugu', command: '162173;', center: '500@10', step: 4, expect: 'Ryugu', point: 'body center' },
-  { name: 'Didymos', command: '65803;', center: '500@10', step: 4, expect: 'Didymos', point: 'small-body orbit solution' },
+  { name: 'Didymos', command: '65803;', center: '500@10', step: 4, expect: 'Didymos', point: 'small-body orbit solution' },  // Issue #145. Trans-Neptunian objects, small-body orbit solutions. 60 d: 15.6 km against 1-day
+  // states (the same for Varuna, Sedna and Arrokoth: at these distances the error is the Sun's own
+  // wobble about the solar-system barycenter, which a 60-day table interpolates). Tolerance 100 km.
+  { name: 'Varuna', command: '20000;', center: '500@10', step: 60, expect: 'Varuna', point: 'small-body orbit solution' },
+  { name: 'Quaoar', command: '50000;', center: '500@10', step: 60, expect: 'Quaoar', point: 'small-body orbit solution' },
+  { name: 'Orcus', command: '90482;', center: '500@10', step: 60, expect: 'Orcus', point: 'small-body orbit solution' },
+  { name: 'Sedna', command: '90377;', center: '500@10', step: 60, expect: 'Sedna', point: 'small-body orbit solution' },
+  { name: 'Gonggong', command: '225088;', center: '500@10', step: 60, expect: 'Gonggong', point: 'small-body orbit solution' },
+  { name: 'Arrokoth', command: '486958;', center: '500@10', step: 60, expect: 'Arrokoth', point: 'small-body orbit solution' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.
@@ -555,7 +563,7 @@ function provenanceMarkdown(manifest, bodies, moons, ts, origins = [], extras = 
   for (const b of bodies) {
     lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | ${b.retrieved} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
   }
-  lines.push('', 'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Eris, Makemake and Haumea are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
+  lines.push('', 'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Eris, Makemake, Haumea, Didymos and the trans-Neptunian objects (Varuna, Quaoar, Orcus, Sedna, Gonggong, Arrokoth) are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
   lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
   lines.push('## Outside coverage', '');
   lines.push('Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.', '');

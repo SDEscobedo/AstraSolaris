@@ -13,6 +13,6 @@ small-body records `1;` (Ceres, file physical-ceres.txt), `4;` (Vesta, physical-
 Bennu's radius is read from
 ../gallery/horizons-101955-bennu.txt (issue #114).
 On 2026-12-14 the records `136472;` (Makemake, physical-makemake.txt) and `136108;` (Haumea,
-physical-haumea.txt) printed `RAD= n.a.`: the model draws those two as markers, not to size. The Sun, planets and the Moon use the
+physical-haumea.txt), and `50000;` (Quaoar), `90482;` (Orcus), `90377;` (Sedna), `225088;` (Gonggong) and `486958;` (Arrokoth), files physical-<name>.txt, printed `RAD= n.a.`: the model draws them as markers, not to size. Varuna's radius comes from `20000;` (physical-varuna.txt). The Sun, planets and the Moon use the
 responses in [../trajectory/closest-approach/](../trajectory/closest-approach/).
 `node scripts/verify-sizes.mjs` checks that each drawn radius is printed in its file.

@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              50000 Quaoar (2002 LM60)         2026-Dec-13 22:12:37
+Rec #:   50000 (+COV) Soln.date: 2026-Oct-09_09:29:33   # obs: 1058 (1954-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457816.5 ! 2017-Mar-04.00 (TDB)         Residual RMS= .12199
+   EC= .03581634729909364  QR= 41.94955660889401   TP= 2477141.2443836671
+   OM= 188.7521909224642   W=  150.6285914116376   IN= 7.986510092889853
+   A= 43.50784883293072    MA= 293.6308255550535   ADIST= 45.06614105696743
+   PER= 286.98528          N= .003434414           ANGMOM= .113393069
+   DAN= 44.85198           DDN= 42.13684           L= 339.6188654
+   B= 3.9074909            MOID= 40.94229889       TP= 2070-Jan-29.7443836671
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= n.a.               ROTPER= 8.84
+   H= 2.41                 G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#52, OCC=0
+2: source=ORB
+*******************************************************************************

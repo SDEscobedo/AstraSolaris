@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS               90377 Sedna (2003 VB12)         2026-Dec-13 22:12:38
+Rec #:   90377 (+COV) Soln.date: 2026-Jun-06_14:12:24    # obs: 671 (1990-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458411.5 ! 2018-Oct-20.00 (TDB)         Residual RMS= .09533
+   EC= .8413760014471603   QR= 76.12741468347414   TP= 2479523.9052901068
+   OM= 144.3680575742215   W=  311.5587641548915   IN= 11.92953899833684
+   A= 479.9236898451725    MA= 358.0208281455375   ADIST= 883.7199650068709
+   PER= 10513.96397        N= 9.3744E-5            ANGMOM= .203668198
+   DAN= 89.96465000000001  DDN= 317.26135          L= 96.54857939999999
+   B= -8.8979508           MOID= 75.15660095       TP= 2076-Aug-08.4052901068
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= n.a.               ROTPER= 10.273
+   H= 1.5                  G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#51, OCC=1
+2: source=ORB
+*******************************************************************************
