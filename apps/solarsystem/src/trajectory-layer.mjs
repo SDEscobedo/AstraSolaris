@@ -186,11 +186,22 @@ function importElements(fileName, text, eph, taken) {
         elements: parsed.elements, elementsMetadata: m, displayName, sceneName: sceneNameFor(displayName, taken) };
 }
 
-function pointsObject(positions, origin, color, size) {
+/** Positions (scene units) relative to `origin`, as float32 vertices. */
+function relativeTo(positions, origin) {
     const arr = new Float32Array(positions.length * 3);
     positions.forEach((p, i) => { arr[3 * i] = p[0] - origin[0]; arr[3 * i + 1] = p[1] - origin[1]; arr[3 * i + 2] = p[2] - origin[2]; });
+    return arr;
+}
+
+// Issue #168: the path is re-centered on the marker when the marker is farther than this from the
+// path's local origin. Within 0.05 au (5,864 scene units) of that origin a float32 vertex is within
+// 0.0005 units (under 1 km) of its value; the vertices are rewritten each time the marker has moved
+// that far.
+export const RECENTER_AU = 0.05;
+
+function pointsObject(positions, origin, color, size) {
     const geometry = new THREE.BufferGeometry();
-    geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geometry.setAttribute('position', new THREE.BufferAttribute(relativeTo(positions, origin), 3));
     return new THREE.Points(geometry, new THREE.PointsMaterial({ color, size, sizeAttenuation: false, depthWrite: false }));
 }
 
@@ -211,9 +222,12 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
 
     // Sample positions in the scene frame, each with its origin evaluated at the sample time.
     const samplePos = tr.samples.map((s) => scene(tr.at(s.jdTdb).r));
-    // Geometry is stored relative to the first sample, so float32 vertices keep their precision
-    // far from the scene origin; the group's position carries the offset in double precision.
-    const origin = samplePos[0];
+    // Geometry is stored relative to a local origin, so float32 vertices keep their precision far
+    // from the scene origin; the group's position carries the offset in double precision. The origin
+    // starts at the first sample and follows the marker (recenter, issue #168).
+    let origin = samplePos[0];
+    const pieces = [];   // { object, abs }: geometry objects and their vertices in scene units
+    const labels = [];   // { label, abs }
 
     const path = new THREE.Group();
     path.name = imported.sceneName + ' path';
@@ -230,29 +244,31 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
             for (let k = 1; k < steps; k++) pts.push(scene(tr.at(a + (b - a) * k / steps).r));
         }
         pts.push(samplePos[samplePos.length - 1]);
-        const arr = new Float32Array(pts.length * 3);
-        pts.forEach((p, i) => { arr[3 * i] = p[0] - origin[0]; arr[3 * i + 1] = p[1] - origin[1]; arr[3 * i + 2] = p[2] - origin[2]; });
         const geometry = new THREE.BufferGeometry();
-        geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+        geometry.setAttribute('position', new THREE.BufferAttribute(relativeTo(pts, origin), 3));
         const line = new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: propagated ? COLORS.propagatedPath : COLORS.path, transparent: true, opacity: 0.85 }));
         line.name = imported.sceneName + ' path line';
         path.add(line);
+        pieces.push({ object: line, abs: pts });
     }
     if (!propagated) {
         const dots = pointsObject(samplePos, origin, COLORS.samples, 3);
         dots.name = imported.sceneName + ' samples';
         path.add(dots);
+        pieces.push({ object: dots, abs: samplePos });
     }
     const ends = [['start', 0, COLORS.start], ['end', samplePos.length - 1, COLORS.stop]];
     for (const [label, index, color] of (samplePos.length > 1 ? ends : ends.slice(0, 1))) {
         const p = pointsObject([samplePos[index]], origin, color, 7);
         p.name = imported.sceneName + ' ' + label;
         path.add(p);
+        pieces.push({ object: p, abs: [samplePos[index]] });
         if (createLabel) {
             const l = createLabel(propagated ? (label === 'start' ? 'start of validity range' : 'end of validity range')
                 : samplePos.length > 1 ? (label === 'start' ? 'first sample' : 'last sample') : 'only sample', color);
             l.position.set(samplePos[index][0] - origin[0], samplePos[index][1] - origin[1], samplePos[index][2] - origin[2]);
             path.add(l);
+            labels.push({ label: l, abs: samplePos[index] });
         }
     }
 
@@ -272,12 +288,27 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
     object.add(inRange);
     object.position.set(origin[0], origin[1], origin[2]);
 
+    /** Move the path's local origin to `o` (scene units) and rewrite its vertices relative to it. */
+    function recenter(o) {
+        origin = o;
+        path.position.set(o[0], o[1], o[2]);
+        for (const piece of pieces) {
+            const attr = piece.object.geometry.getAttribute('position');
+            attr.array.set(relativeTo(piece.abs, o));
+            attr.needsUpdate = true;
+            piece.object.geometry.computeBoundingSphere();
+        }
+        for (const l of labels) l.label.position.set(l.abs[0] - o[0], l.abs[1] - o[1], l.abs[2] - o[2]);
+        path.updateMatrixWorld(true);
+    }
+
     let last = { r: null, mode: TRAJECTORY_MODE.OUT_OF_RANGE, jdTdb: NaN };
     function update(jdTdb) {
         last = tr.at(jdTdb);
         if (last.r) {
             const p = scene(last.r);
             object.position.set(p[0], p[1], p[2]);
+            if (Math.hypot(p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]) > RECENTER_AU * unitsPerAu) recenter(p);
             inRange.visible = true;
         } else {
             const end = Number.isFinite(jdTdb) && jdTdb > tr.stopJdTdb ? samplePos[samplePos.length - 1] : samplePos[0];
@@ -301,6 +332,7 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
     return {
         object, path, update, dispose,
         get state() { return last; },
+        get origin() { return origin; },
         setVisible(visible) { object.visible = visible; path.visible = visible; },
     };
 }
