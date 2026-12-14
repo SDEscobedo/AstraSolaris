@@ -236,11 +236,13 @@ const km = (x, d = 3) => x.toLocaleString('en-US', { minimumFractionDigits: d, m
 export function describeClosestApproach(result, trajectory, label) {
   const r = result;
   const n = trajectory.samples.length;
-  const sampleText = (i) => `sample ${i + 1} of ${n} (line ${trajectory.samples[i].line})`;
-  const where = r.mode === TRAJECTORY_MODE.SAMPLE ? `at ${sampleText(r.sample)}, the value in the file`
-    : `interpolated between ${sampleText(r.between[0])} and sample ${r.between[1] + 1}`;
+  // A path propagated from orbital elements (issue #86) has computed points, not file lines.
+  const propagated = trajectory.propagated === true;
+  const sampleText = (i) => propagated ? `propagated point ${i + 1} of ${n}` : `sample ${i + 1} of ${n} (line ${trajectory.samples[i].line})`;
+  const where = r.mode === TRAJECTORY_MODE.SAMPLE ? `at ${sampleText(r.sample)}, ${propagated ? 'a two-body state' : 'the value in the file'}`
+    : `interpolated between ${sampleText(r.between[0])} and ${propagated ? 'point' : 'sample'} ${r.between[1] + 1}`;
   const lines = [
-    `Closest approach of ${label} to ${r.body} (center), within its samples ${formatInstant(r.startJdTdb, 'TDB')} to ${formatInstant(r.stopJdTdb, 'TDB')}:`,
+    `Closest approach of ${label} to ${r.body} (center), within its ${propagated ? 'validity range' : 'samples'} ${formatInstant(r.startJdTdb, 'TDB')} to ${formatInstant(r.stopJdTdb, 'TDB')}:`,
     `Time: ${formatInstant(r.jdTdb, 'TDB')} = ${formatInstant(r.utcMs, 'UTC')} (TDB − UTC ${r.tdbMinusUtc.toFixed(3)} s; JD ${r.jdTdb.toFixed(8)} TDB)`,
     `Distance from ${r.body}'s center: ${km(r.distanceKm)} km` + (r.radius
       ? ` · altitude above the mean radius (${String(r.radius.km)} km, JPL Horizons): ${km(r.altitudeKm)} km`
@@ -252,7 +254,14 @@ export function describeClosestApproach(result, trajectory, label) {
       : `Relative position: file placed with the ${r.originSource}; ${r.body} from the ${r.bodySource}. Both model ephemeris errors are included.`,
     `Method: ${r.method}. Frame ecliptic J2000, geometric states, TDB.`,
   ];
-  if (r.atBoundary) lines.push(`At the ${r.jdTdb === r.startJdTdb ? 'first' : 'last'} sample: the distance is still decreasing there, so the real closest approach may be outside the file.`);
-  if (r.localMinima > 1) lines.push(`${r.localMinima} local minima of the distance within the samples; the smallest is given.`);
+  if (propagated) {
+    const v = trajectory.propagation && trajectory.propagation.validity;
+    lines.push('Positions propagated from orbital elements with a two-body model, not a tabulated trajectory'
+      + (v ? `: measured error under ${v.toleranceKm} km within ${v.withinDays} days of the epoch and under ${v.displayToleranceKm} km within ${v.displayDays} days, for ${v.measuredFor}.` : '.'));
+  }
+  if (r.atBoundary) lines.push(propagated
+    ? `At the ${r.jdTdb === r.startJdTdb ? 'start' : 'end'} of the validity range: the distance is still decreasing there, so the real closest approach may be outside it.`
+    : `At the ${r.jdTdb === r.startJdTdb ? 'first' : 'last'} sample: the distance is still decreasing there, so the real closest approach may be outside the file.`);
+  if (r.localMinima > 1) lines.push(`${r.localMinima} local minima of the distance within the ${propagated ? 'validity range' : 'samples'}; the smallest is given.`);
   return lines;
 }

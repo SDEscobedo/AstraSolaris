@@ -12,6 +12,8 @@ import { bodyFromSearch } from './bibliography.mjs';
 export const MODES = ['normal', 'scientific'];
 /** ?trajectory=<path on this site>: an astra-trajectory/1 file to load at startup (issue #71). */
 export const TRAJECTORY_PARAM = 'trajectory';
+/** ?elements=<path on this site>: an astra-elements/1 file to propagate and load at startup (issue #86). */
+export const ELEMENTS_PARAM = 'elements';
 export const DEFAULT_MODE = 'normal';
 
 /** Normalize a mode name; returns null when it is not a known mode. */
@@ -40,11 +42,12 @@ export function urlWithMode(href, mode) {
 /**
  * Link that reopens the current scene: mode, simulation time (UTC, to the second, with
  * milliseconds only when not zero), selected body and, when one was loaded from a path on this
- * site, the imported trajectory (?trajectory=, issue #71). Built from the page's own origin and
+ * site, the imported trajectory (?trajectory=, issue #71) or the orbital elements propagated from it
+ * (?elements=, issue #86). Built from the page's own origin and
  * path; other parameters and the hash are dropped. The camera pose is not part of the link.
  * Round-trips through modeFromSearch, parseUtc and bodyFromSearch.
  */
-export function sceneLink(href, { mode, simTimeMs, body, trajectory } = {}) {
+export function sceneLink(href, { mode, simTimeMs, body, trajectory, elements } = {}) {
     const url = new URL(href);
     const params = new URLSearchParams();
     params.set('mode', normalizeMode(mode) || DEFAULT_MODE);
@@ -53,5 +56,6 @@ export function sceneLink(href, { mode, simTimeMs, body, trajectory } = {}) {
     }
     if (body != null && bodyFromSearch('?' + new URLSearchParams({ body })) != null) params.set('body', String(body).trim());
     if (trajectory) params.set(TRAJECTORY_PARAM, String(trajectory));
+    if (elements) params.set(ELEMENTS_PARAM, String(elements));
     return url.origin + url.pathname + '?' + params.toString();
 }

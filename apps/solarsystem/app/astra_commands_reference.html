@@ -124,6 +124,8 @@
                 Ejemplo: abra <i>solarsystem?mode=scientific&amp;trajectory=/data/trajectories/juno-earth-flyby-2013-1min.csv</i> y escriba <i>closest Earth</i>.</li>
                 <li><b>goto</b>, <b>jump to</b>, <b>target</b>, <b>hide</b> y <b>show</b> funcionan con el nombre de la trayectoria importada (por ejemplo <i>Juno</i>).</li>
                 <li>El enlace <i>solarsystem.html?trajectory=/data/trajectories/juno-earth-flyby-2013.csv</i> carga un archivo del mismo sitio al abrir la página.</li>
+                <li><b>Elementos orbitales</b> <i>load xyz</i> y <i>Load file…</i> también aceptan un archivo <i>astra-elements/1</i> (elementos osculadores; ver <a href="../docs/elements-import.md#loading-elements-in-the-model">docs/elements-import.md</a>), reconocido por su línea <i>FORMAT</i>. Se propaga con un modelo de dos cuerpos durante su intervalo de validez (época ± 100 días) y se dibuja etiquetado como <i>propagated (two-body)</i>; fuera de ese intervalo no hay datos. El panel científico muestra la época, GM y su fuente, el modelo y el intervalo de validez. <i>closest</i> también funciona. <i>Example elements</i> carga los elementos de Bennu (JPL Horizons).<br>
+                Ejemplo: abra <i>solarsystem.html?mode=scientific&amp;date=2021-01-01T00:00:00Z&amp;elements=/data/trajectories/bennu-2021-01-01.elements</i> y escriba <i>goto Bennu</i>.</li>
             </ul>
         </p>
         <p>     
