@@ -1,361 +1,265 @@
-
-
+// Gallery page Orbital Elements (issue #112): an interactive guide to how each classical orbital
+// element is defined. Geometry in src/orbit-geometry.mjs, text in src/orbital-elements-text.mjs.
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
-import { GUI } from 'three/examples/jsm/libs/dat.gui.module';
 import { mountGalleryInfo } from './gallery-info.mjs';
+import { positionAt, orbitPoints, nodeDirection, elementArc, trueFromMean, meanFromTrue } from './orbit-geometry.mjs';
+import { ORBIT_ELEMENTS, ORBIT_TEXT } from './orbital-elements-text.mjs';
 
+const RANGES = {
+    a: { min: 1, max: 4, step: 0.01, value: 2.5 },
+    e: { min: 0, max: 0.9, step: 0.01, value: 0.5 },
+    i: { min: 0, max: 180, step: 0.5, value: 35 },
+    Omega: { min: 0, max: 360, step: 0.5, value: 60 },
+    omega: { min: 0, max: 360, step: 0.5, value: 50 },
+    nu: { min: 0, max: 360, step: 0.5, value: 40 },
+};
+const SYMBOL = { a: 'a', e: 'e', i: 'i', Omega: 'Ω', omega: 'ω', nu: 'ν' };
+const COLOR = { a: 0xffd166, e: 0xffd166, i: 0x06d6a0, Omega: 0xef476f, omega: 0x4cc9f0, nu: 0xf78c6b };
 
-let container, stats, planet, cameraControls, satellite, Orbit_Line, OrbitPlane, Orbit, time,
-dirNorm, dirY, SatPosVector, PerigeeVector, origin, orbitGroup, lineOfNodes, materialOrbit;
-let camera, cameraTarget, scene, renderer;
-let a, e, w, i, n;
-
-const GRADTORAD =   Math.PI / 180;
+const el = {};
+ORBIT_ELEMENTS.forEach(function (k) { el[k] = RANGES[k].value; });
+let lang = 'en';
+let active = 'Omega';
+let animate = false;
+let camera, scene, renderer, cameraControls;
 const clock = new THREE.Clock();
-time = 0;
+const parts = {};
+const labels = {};
+
+/** Reference frame (x to the reference direction, z up from the plane) to three.js (y up). */
+function V(p){ return new THREE.Vector3(p[0], p[2], -p[1]); }
+function line(points, color, opacity){
+    const geometry = new THREE.BufferGeometry().setFromPoints(points.map(V));
+    return new THREE.Line(geometry, new THREE.LineBasicMaterial({ color: color, transparent: opacity < 1, opacity: opacity }));
+}
+function setLine(object, points){ object.geometry.setFromPoints(points.map(V)); object.geometry.computeBoundingSphere(); }
+function marker(color, size){
+    return new THREE.Mesh(new THREE.SphereBufferGeometry(size, 16, 16), new THREE.MeshBasicMaterial({ color: color }));
+}
+function T(key){ return ORBIT_TEXT[lang][key]; }
 
 class App {
     init() {
-        mountGalleryInfo('orbital_elements');
-
-    
-        const params = {
-            Semimajor_axis: 1.7,
-            Eccentricity: 0.5,
-            Argument_of_periapsis: 50,
-            Longitude_of_ascending_node: 80,
-            Inclination: 30,
-            Background_Color : 0x16161a
-        };
-        
-        
-        a = params.Semimajor_axis;
-        e = params.Eccentricity;
-        n = params.Longitude_of_ascending_node;
-        w = params.Argument_of_periapsis;
-        i = params.Inclination;
-    
-        //scene
         scene = new THREE.Scene();
-        scene.background = new THREE.Color( 0x16161a );
-        scene.fog = new THREE.Fog( 0x72645b, 0.05, 70 );
-    
-        //gui
-        const gui = new GUI({ width: 430 });
-    
-        gui.add( params, 'Semimajor_axis' , 0.5, 5 ).step( 0.01 ).onChange( function ( value ) {
-            a = value;
-            ElementsUpdate();
-        });
-        gui.add( params, 'Eccentricity' , 0, 0.99 ).step( 0.01 ).onChange( function ( value ) {
-            e = value;
-            ElementsUpdate();
-        });
-        gui.add( params, 'Argument_of_periapsis', 0, 360 ).step( 0.1 ).onChange( function ( value ) {
-            w = value;
-            ElementsUpdate();
-        } );
-        gui.add( params, 'Longitude_of_ascending_node', 0, 360 ).step( 0.1 ).onChange( function ( value ) {
-            n = value;
-            ElementsUpdate();
-        } );
-        gui.add( params, 'Inclination', 0, 180).step( 0.1 ).onChange( function ( value ) {
-            i = value;
-            ElementsUpdate();
-        });
-        gui.addColor( params, 'Background_Color').onChange( function ( value ) {
-            scene.background = new THREE.Color( value );
-        });
-        gui.open();
-    
-        //container
-        container = document.createElement( 'div' );
-        document.body.appendChild( container );
+        scene.background = new THREE.Color(0x16161a);
+        camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.1, 200);
+        camera.position.set(9, 7, 11);
 
-         
-        
+        // Reference plane (z = 0) with the reference direction and the normal.
+        const plane = new THREE.Mesh(new THREE.CircleBufferGeometry(5, 96),
+            new THREE.MeshBasicMaterial({ color: 0x8899aa, transparent: true, opacity: 0.18, side: THREE.DoubleSide, depthWrite: false }));
+        plane.rotation.x = -Math.PI / 2;
+        scene.add(plane);
+        scene.add(new THREE.PolarGridHelper(5, 12, 4, 96, 0x445566, 0x2c3540));
+        scene.add(new THREE.ArrowHelper(V([1, 0, 0]), V([0, 0, 0]), 5.4, 0xffff66, 0.25, 0.12));
+        scene.add(new THREE.ArrowHelper(V([0, 0, 1]), V([0, 0, 0]), 2, 0x778899, 0.2, 0.1));
+        // Central body at the focus.
+        scene.add(marker(0xffcc66, 0.12));
 
+        parts.orbit = line([[0, 0, 0], [1, 0, 0]], 0x1ab1cd, 1);
+        parts.orbitPlane = new THREE.Mesh(new THREE.BufferGeometry(),
+            new THREE.MeshBasicMaterial({ color: 0x1ab1cd, transparent: true, opacity: 0.12, side: THREE.DoubleSide, depthWrite: false }));
+        parts.nodes = line([[0, 0, 0], [1, 0, 0]], 0xbb88ff, 0.9);
+        parts.periapsisLine = line([[0, 0, 0], [1, 0, 0]], 0x88aaff, 0.9);
+        parts.radius = line([[0, 0, 0], [1, 0, 0]], 0xff6666, 1);
+        parts.highlight = line([[0, 0, 0], [1, 0, 0]], 0xffffff, 1);
+        parts.highlight2 = line([[0, 0, 0], [1, 0, 0]], 0xffffff, 1);
+        parts.body = marker(0xffffff, 0.09);
+        parts.ascending = marker(0xbb88ff, 0.06);
+        parts.descending = marker(0xbb88ff, 0.05);
+        parts.periapsis = marker(0x88aaff, 0.06);
+        parts.apoapsis = marker(0x88aaff, 0.04);
+        parts.center = marker(0xffd166, 0.04);
+        ['orbit', 'orbitPlane', 'nodes', 'periapsisLine', 'radius', 'highlight', 'highlight2', 'body', 'ascending', 'descending', 'periapsis', 'apoapsis', 'center']
+            .forEach(function (k) { scene.add(parts[k]); });
 
-    
-        //camera
-        camera = new THREE.PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.3, 100 );
-        camera.position.set( 10, 4, 10 );
-        cameraTarget = new THREE.Vector3( 0, 0, 0 );
-    
-    
-        // ecuatorial plane
-        const material = new THREE.MeshPhongMaterial( { 
-            color: 0x999999,
-            specular: 0x101010,  
-            side: THREE.DoubleSide, 
-            transparent: true,
-            opacity: 0.9
-        });
-    
-        const plane = new THREE.Mesh(
-            new THREE.PlaneBufferGeometry( 4, 4 ),
-            material
-        );
-        plane.rotation.x = - Math.PI / 2;
-        plane.position.y = 0;
-        scene.add( plane );
-    
-        plane.receiveShadow = true;
-    
-        
-        //Planet
-        const planet = new THREE.Mesh(
-            new THREE.SphereBufferGeometry( 0.5, 40, 40),
-            new THREE.MeshPhongMaterial( { color: 0x999999, specular: 0x101010 } )
-        );
-        planet.position.set(0,0,0);
-        scene.add( planet );
-    
-    
-        //Vernal equinox and orthogonal axis
-        const dirX = new THREE.Vector3( 0, 0, 1 );
-        origin = new THREE.Vector3( 0, 0, 0 );
-        const VernalEquinox = new THREE.ArrowHelper( dirX, origin, 2, 0xffff00 );
-        scene.add( VernalEquinox );
-    
-        const dirZ = new THREE.Vector3( 1, 0, 0 );
-        const VernalEquinoxOrto = new THREE.ArrowHelper( dirZ, origin, 2, 0xffff00 );
-        scene.add( VernalEquinoxOrto );
-    
-        dirY = new THREE.Vector3( 0, 1, 0 );
-        const VernalEquinoxOrtoY = new THREE.ArrowHelper( dirY, origin, 2, 0xffff00 );
-        scene.add( VernalEquinoxOrtoY );
-    
-        //Line of nodes                
-        lineOfNodes = CreateLineOfNodes(n);
-    
-        //OrbitPath
-        Orbit_Line = GetOrbitLine(a,e);
-        materialOrbit = new THREE.LineBasicMaterial( { color : 0x1AB1CD } );
-    
-        // Create the final object to add to the scene
-        Orbit = new THREE.Line( GetGeometryOrbit(Orbit_Line), materialOrbit);
-    
-        //Orbiting object
-        satellite = new THREE.Mesh(
-            new THREE.SphereBufferGeometry( 0.05, 10, 20),
-            new THREE.MeshPhongMaterial( { color: 0x999999, specular: 0x101010 } )
-        );
-        const r = Orbit_Line.getPoint(0.5);
-        satellite.position.set(r.x,r.y,r.z);
-        
-        //Position Vector
-        const dirSat = satellite.position.clone();
-        dirSat.normalize();
-        SatPosVector = new THREE.ArrowHelper( dirSat, origin, origin.distanceTo(satellite.position), 0xff0000 );
-    
-        //Perigee direction
-        const per = Orbit_Line.getPoint(0.5);
-        const dirPer = new THREE.Vector3( per.x, per.y, per.z);
-        dirPer.normalize();
-        PerigeeVector = new THREE.ArrowHelper( dirPer, origin, origin.distanceTo(satellite.position), 0x000fff);
-        
-        //Normal axis to the orbit plane
-        const NormalAxis = new THREE.ArrowHelper( Orbit.normal, origin, 1.5, 0x228811 );
-        const Inpoint = Orbit_Line.getPoint(0);
-        const dirInpoint = new THREE.Vector3( Inpoint.x, Inpoint.y, Inpoint.z);
-        dirNorm = new THREE.Vector3();
-        dirNorm.crossVectors(dirInpoint, dirPer);
-        dirNorm.normalize();
-    
-        //orbit plane
-        const material2 = new THREE.MeshPhongMaterial( { 
-            color: 0xBEBEBE,
-            specular: 0x101010,  
-            side: THREE.DoubleSide, 
-            transparent: true,
-            opacity: 0.5
-        });
-    
-        OrbitPlane = new THREE.Mesh(
-            new THREE.PlaneBufferGeometry( 5.5, 4 ),
-            material2
-        );
-        OrbitPlane.receiveShadow = true;
-        
-        //Add all orbit stuff to a group
-        orbitGroup = new THREE.Group();
-        orbitGroup.add(Orbit);
-        orbitGroup.add(satellite);
-        orbitGroup.add(SatPosVector);
-        orbitGroup.add(OrbitPlane);
-        orbitGroup.add(PerigeeVector);
-        orbitGroup.add(NormalAxis);
-    
-        //rotate the group
-        dirNorm.applyQuaternion(orbitGroup.quaternion);
-        OrbitRotationParam(i * GRADTORAD, n * GRADTORAD,w * GRADTORAD, orbitGroup, dirNorm);
-    
-            
-        scene.add( lineOfNodes );
-    
-        scene.add(orbitGroup);  
-                    
-    
-        // Lights
-        scene.add( new THREE.HemisphereLight( 0x443333, 0x111122 ) );
-    
-        addShadowedLight( 1, 1, 1, 0xffffff, .8 );
-        addShadowedLight( 0.5, 1, - 1, 0xffaa00, .7 );
-    
-        // renderer
-        renderer = new THREE.WebGLRenderer( { antialias: true } );
-        renderer.setPixelRatio( window.devicePixelRatio );
-        renderer.setSize( window.innerWidth, window.innerHeight );
-        renderer.outputEncoding = THREE.sRGBEncoding;
-        renderer.shadowMap.enabled = true;
-        container.appendChild( renderer.domElement );
-    
-            //camera controls
-        CameraControls.install( { THREE: THREE } );
-        cameraControls = new CameraControls( camera, renderer.domElement );
+        renderer = new THREE.WebGLRenderer({ antialias: true });
+        renderer.setPixelRatio(window.devicePixelRatio);
+        renderer.setSize(window.innerWidth, window.innerHeight);
+        document.body.appendChild(renderer.domElement);
+        CameraControls.install({ THREE: THREE });
+        cameraControls = new CameraControls(camera, renderer.domElement);
         cameraControls.dampingFactor = 0.05;
-        cameraControls.draggingDampingFactor=0.25;
-        cameraControls.verticalDragToForward = true;
-    
-    
-        //window
-        window.addEventListener( 'resize', onWindowResize, false );
+        cameraControls.draggingDampingFactor = 0.25;
 
-        animate();
+        CreateLabels();
+        CreateControls();
+        mountGalleryInfo('orbital_elements', function (l) { lang = l; RenderText(); });
+        Update();
+        window.addEventListener('resize', onWindowResize, false);
+        loop();
     }
 }
+export { App };
 
-export { App }
+function Update(){
+    const n = 180;
+    const points = orbitPoints(el, n);
+    setLine(parts.orbit, points);
+    // Orbit plane: a fan from the focus, which lies inside the ellipse.
+    const positions = [];
+    for (let k = 0; k < n; k++){
+        [[0, 0, 0], points[k], points[k + 1]].forEach(function (p) { const v = V(p); positions.push(v.x, v.y, v.z); });
+    }
+    parts.orbitPlane.geometry.setAttribute('position', new THREE.Float32BufferAttribute(positions, 3));
+    parts.orbitPlane.geometry.computeBoundingSphere();
 
-function animate() {
+    const inPlane = el.i < 1e-9 || el.i > 180 - 1e-9;
+    const circular = el.e < 1e-9;
+    const node = nodeDirection(el);
+    const reach = el.a * (1 + el.e) + 0.6;
+    setLine(parts.nodes, [[-node[0] * reach, -node[1] * reach, 0], [node[0] * reach, node[1] * reach, 0]]);
+    parts.nodes.visible = !inPlane;
+    parts.ascending.position.copy(V(positionAt(el, -el.omega)));
+    parts.descending.position.copy(V(positionAt(el, 180 - el.omega)));
+    parts.ascending.visible = parts.descending.visible = !inPlane;
+    const peri = positionAt(el, 0), apo = positionAt(el, 180);
+    parts.periapsis.position.copy(V(peri));
+    parts.apoapsis.position.copy(V(apo));
+    setLine(parts.periapsisLine, [[0, 0, 0], peri]);
+    parts.periapsis.visible = parts.apoapsis.visible = parts.periapsisLine.visible = !circular;
+    const body = positionAt(el);
+    parts.body.position.copy(V(body));
+    setLine(parts.radius, [[0, 0, 0], body]);
 
-    requestAnimationFrame( animate );
+    // What the active element measures.
+    const center = [(peri[0] + apo[0]) / 2, (peri[1] + apo[1]) / 2, (peri[2] + apo[2]) / 2];
+    parts.center.position.copy(V(center));
+    parts.center.visible = active === 'a' || active === 'e';
+    parts.highlight2.visible = false;
+    let arc = elementArc(el, active, Math.min(1.4, el.a * (1 - el.e) * 0.8 + 0.4), 64);
+    if (active === 'a') arc = [center, peri];
+    if (active === 'e') arc = [center, [0, 0, 0]];
+    if (active === 'Omega' || active === 'i'){
+        // Also the start of the angle: the reference direction (Ω) or the reference plane (i).
+        const start = active === 'Omega' ? [1.6, 0, 0] : [-node[1] * 1.6, node[0] * 1.6, 0];
+        setLine(parts.highlight2, [[0, 0, 0], start]);
+        parts.highlight2.material.color.setHex(COLOR[active]);
+        parts.highlight2.visible = true;
+    }
+    setLine(parts.highlight, arc);
+    parts.highlight.material.color.setHex(COLOR[active]);
+    parts.highlight.visible = !(inPlane && (active === 'Omega' || active === 'i' || active === 'omega')) && !(circular && (active === 'omega' || active === 'nu' || active === 'e'));
+    RenderReadouts();
+}
 
+function CreateLabels(){
+    ['referenceDirection', 'ascendingNode', 'descendingNode', 'periapsis', 'apoapsis', 'body', 'center', 'referencePlane'].forEach(function (k) {
+        const div = document.createElement('div');
+        div.className = 'orbit-label';
+        div.setAttribute('style', 'position:absolute;color:#ddd;font:12px sans-serif;pointer-events:none;white-space:nowrap;text-shadow:0 0 3px #000;transform:translate(6px,-50%)');
+        document.body.appendChild(div);
+        labels[k] = div;
+    });
+}
+
+const LABEL_AT = {
+    referenceDirection: function () { return { p: [5.4, 0, 0], show: true }; },
+    referencePlane: function () { return { p: [-3.4, -3.4, 0], show: true }; },
+    ascendingNode: function () { return { object: parts.ascending }; },
+    descendingNode: function () { return { object: parts.descending }; },
+    periapsis: function () { return { object: parts.periapsis }; },
+    apoapsis: function () { return { object: parts.apoapsis }; },
+    body: function () { return { object: parts.body }; },
+    center: function () { return { object: parts.center }; },
+};
+const _v = new THREE.Vector3();
+function PlaceLabels(){
+    Object.keys(labels).forEach(function (k) {
+        const at = LABEL_AT[k]();
+        const show = at.object ? at.object.visible : at.show;
+        if (at.object) _v.copy(at.object.position); else _v.copy(V(at.p));
+        _v.project(camera);
+        const visible = show && _v.z < 1;
+        labels[k].style.display = visible ? 'block' : 'none';
+        if (visible){
+            labels[k].style.left = ((_v.x + 1) / 2 * window.innerWidth) + 'px';
+            labels[k].style.top = ((1 - _v.y) / 2 * window.innerHeight) + 'px';
+        }
+    });
+}
+
+function CreateControls(){
+    const panel = document.createElement('div');
+    panel.id = 'orbit_controls';
+    panel.setAttribute('style', 'position:absolute;right:10px;top:10px;width:300px;max-height:calc(100% - 20px);overflow:auto;background:rgba(0,0,0,.6);color:#eee;font:13px/1.35 sans-serif;padding:8px 12px;border-radius:6px;box-sizing:border-box');
+    let html = '<h2 id="orbit_heading" style="font-size:14px;margin:0 0 6px"></h2>';
+    ORBIT_ELEMENTS.forEach(function (k) {
+        const r = RANGES[k];
+        const color = '#' + COLOR[k].toString(16).padStart(6, '0');
+        html += '<div class="orbit-row" data-el="' + k + '" style="margin:6px 0;padding:4px 6px;border-left:3px solid ' + color + '">'
+            + '<label for="orbit_' + k + '" style="display:flex;justify-content:space-between;gap:6px"><span><b translate="no">' + SYMBOL[k] + '</b> <span class="orbit-name"></span></span><output id="orbit_' + k + '_value" translate="no"></output></label>'
+            + '<input id="orbit_' + k + '" type="range" min="' + r.min + '" max="' + r.max + '" step="' + r.step + '" value="' + r.value + '" style="width:100%">'
+            + '</div>';
+    });
+    html += '<label style="display:block;margin:6px 0"><input id="orbit_animate" type="checkbox"> <span id="orbit_animate_label"></span></label>'
+        + '<p id="orbit_definition" style="margin:6px 0 0"></p><p id="orbit_note" style="margin:6px 0 0;color:#ffd166"></p>';
+    panel.innerHTML = html;
+    document.body.appendChild(panel);
+    ORBIT_ELEMENTS.forEach(function (k) {
+        const input = document.getElementById('orbit_' + k);
+        const choose = function () { active = k; Update(); RenderText(); };
+        input.addEventListener('input', function () { el[k] = Number(input.value); if (k === 'nu') animate = SetAnimate(false); choose(); });
+        input.addEventListener('focus', choose);
+        input.parentNode.addEventListener('click', choose);
+    });
+    document.getElementById('orbit_animate').addEventListener('change', function (event) {
+        animate = SetAnimate(event.target.checked);
+        if (animate){ active = 'nu'; RenderText(); }
+    });
+}
+
+function SetAnimate(on){
+    const box = document.getElementById('orbit_animate');
+    if (box) box.checked = on;
+    return on;
+}
+
+function RenderReadouts(){
+    ORBIT_ELEMENTS.forEach(function (k) {
+        const out = document.getElementById('orbit_' + k + '_value');
+        if (!out) return;
+        const value = k === 'a' ? el[k].toFixed(2) + ' ' + T('units') : k === 'e' ? el[k].toFixed(2) : el[k].toFixed(1) + T('deg');
+        out.textContent = lang === 'es' ? value.replace('.', ',') : value;
+        const input = document.getElementById('orbit_' + k);
+        if (k === 'nu' && animate) input.value = String(el.nu);
+    });
+}
+
+function RenderText(){
+    document.getElementById('orbit_heading').textContent = T('controls');
+    document.getElementById('orbit_animate_label').textContent = T('animate');
+    Array.prototype.forEach.call(document.querySelectorAll('.orbit-row'), function (row) {
+        const k = row.getAttribute('data-el');
+        row.querySelector('.orbit-name').textContent = T('name_' + k);
+        row.style.background = k === active ? 'rgba(255,255,255,.12)' : 'transparent';
+    });
+    document.getElementById('orbit_definition').innerHTML = '<b>' + SYMBOL[active] + ' · ' + T('name_' + active) + '.</b> ' + T('def_' + active);
+    const notes = [];
+    if (el.i < 1e-9 || el.i > 180 - 1e-9) notes.push(T('noNode'));
+    if (el.e < 1e-9) notes.push(T('noPeriapsis'));
+    document.getElementById('orbit_note').textContent = notes.join(' ');
+    Object.keys(labels).forEach(function (k) { labels[k].textContent = T(k); });
+    RenderReadouts();
+}
+
+function loop(){
+    requestAnimationFrame(loop);
     const delta = clock.getDelta();
-    const updated = cameraControls.update( delta );
-
-    time += 0.0005;
-    const distance = origin.distanceTo(satellite.position);
-
-    const r = Orbit_Line.getPoint(time);
-    satellite.position.set(r.x,r.y,r.z);
-    const dirSat = satellite.position.clone();
-    dirSat.normalize();
-    SatPosVector.setDirection(dirSat);
-    SatPosVector.setLength(distance); 
-
-    render();
-
-}
-
-function render() {
-
-    camera.lookAt( cameraTarget );
-
-    renderer.render( scene, camera );
-
-}
-
-function GetOrbitLine(a,e){
-
-    const b = a * Math.sqrt(1 - Math.pow(e,2)); //semiminor axis
-    const f = a * e; //focal distance
-    
-    const OrbitPath = new THREE.EllipseCurve(
-        f,  0,            // ax, aY
-        a, b, // xRadius (semimajor axis), yRadius (semiminor axis)
-        0,  2 * Math.PI,  // aStartAngle, aEndAngle
-        false,            // aClockwise
-        0                 // aRotation
-    );
-    return OrbitPath;
-}
-
-function GetGeometryOrbit(OrbitLine){
-
-    var points = Orbit_Line.getPoints( 100 );
-
-    return  new THREE.BufferGeometry().setFromPoints( points );
-    
-}
-
-function CreateLineOfNodes(n){
-
-    const dirNodes = new THREE.Vector3(Math.sin(n),0,Math.cos(n));
-    dirNodes.normalize();
-
-    return new THREE.ArrowHelper( dirNodes, origin, 1, 0xEE11FF);
-}
-
-function ElementsUpdate(){
-
-    Orbit_Line = GetOrbitLine(a,e); //get new curve
-    Orbit.geometry.setFromPoints( Orbit_Line.getPoints(100) ); // replaces the position buffer
-    
-    if (i==0 || i== 180) {
-        OrbitPlane.visible = false;
-        lineOfNodes.visible = false;
-        //n = 0; 
+    if (animate){
+        // Mean anomaly grows uniformly (one orbit in 20 s); the true anomaly follows Kepler's equation.
+        const M = meanFromTrue(el.nu, el.e) + delta * 18;
+        el.nu = trueFromMean(M, el.e);
+        Update();
     }
-    else{ 
-        OrbitPlane.visible = true;
-        lineOfNodes.visible = true;
-    }
-
-    if (e==0) PerigeeVector.visible = false;
-    else PerigeeVector.visible = true;
-
-    OrbitRotationParam(i * GRADTORAD,n  * GRADTORAD,w * GRADTORAD,orbitGroup);
-    
+    cameraControls.update(delta);
+    renderer.render(scene, camera);
+    PlaceLabels();
 }
 
-function addShadowedLight( x, y, z, color, intensity ) {
-
-    const directionalLight = new THREE.DirectionalLight( color, intensity );
-    directionalLight.position.set( x, y, z );
-    scene.add( directionalLight );
-
-    directionalLight.castShadow = true;
-
-    const d = 1;
-    directionalLight.shadow.camera.left = - d;
-    directionalLight.shadow.camera.right = d;
-    directionalLight.shadow.camera.top = d;
-    directionalLight.shadow.camera.bottom = - d;
-
-    directionalLight.shadow.camera.near = 1;
-    directionalLight.shadow.camera.far = 4;
-
-    directionalLight.shadow.bias = - 0.002;
-
-}
-
-function onWindowResize() {
-
+function onWindowResize(){
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-
-    renderer.setSize( window.innerWidth, window.innerHeight );
-
+    renderer.setSize(window.innerWidth, window.innerHeight);
 }
-
-function OrbitRotationParam( i ,n ,w, Group){
-
-    Group.rotation.x = -90 * GRADTORAD;
-    Group.rotation.y = 0;
-    Group.rotation.z = 90 * GRADTORAD;
-    Group.rotateOnWorldAxis(dirY, n); //longitude of ascending node
-    Group.rotation.z += w; //Argument of periapsis
-
-    const dirNodes = new THREE.Vector3(Math.sin(n),0,Math.cos(n));
-    dirNodes.normalize();
-
-    if (lineOfNodes) lineOfNodes.setDirection(dirNodes);                                
-
-    Group.rotateOnWorldAxis(dirNodes, i); //Inclination
-
-}		
-        
-		

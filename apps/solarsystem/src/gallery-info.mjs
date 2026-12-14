@@ -44,27 +44,31 @@ export const PANEL_TEXT = {
  */
 export const GALLERY_INFO = {
   orbital_elements: {
-    code: ['apps/solarsystem/src/orbital_elements.js', 'apps/solarsystem/app/gallery/orbital_elements.html'],
+    code: ['apps/solarsystem/src/orbital_elements.js', 'apps/solarsystem/src/orbit-geometry.mjs', 'apps/solarsystem/src/orbital-elements-text.mjs', 'apps/solarsystem/app/gallery/orbital_elements.html'],
     sources: [
       { url: GLOSSARY + 'semimajor_axis.html', en: 'JPL Solar System Dynamics glossary: semi-major axis', es: 'Glosario de JPL Solar System Dynamics: semieje mayor' },
       { url: GLOSSARY + 'eccentricity.html', en: 'JPL glossary: eccentricity', es: 'Glosario de JPL: excentricidad' },
       { url: GLOSSARY + 'inclination.html', en: 'JPL glossary: inclination', es: 'Glosario de JPL: inclinación' },
       { url: GLOSSARY + 'node.html', en: 'JPL glossary: longitude of the ascending node', es: 'Glosario de JPL: longitud del nodo ascendente' },
+      { url: GLOSSARY + 'asc_node.html', en: 'JPL glossary: ascending node', es: 'Glosario de JPL: nodo ascendente' },
+      { url: GLOSSARY + 'line_of_nodes.html', en: 'JPL glossary: line of nodes', es: 'Glosario de JPL: línea de nodos' },
       { url: GLOSSARY + 'arg_peri.html', en: 'JPL glossary: argument of perihelion', es: 'Glosario de JPL: argumento del perihelio' },
+      { url: GLOSSARY + 'true_anomaly.html', en: 'JPL glossary: true anomaly', es: 'Glosario de JPL: anomalía verdadera' },
+      { url: GLOSSARY + 'ma.html', en: 'JPL glossary: mean anomaly', es: 'Glosario de JPL: anomalía media' },
     ],
     en: {
       title: 'Orbital Elements',
       summary: 'Keplerian elements define an elliptical orbit. Change each element and watch the orbit respond in real time.',
-      teaches: 'The Keplerian elements that set the size and shape of an orbit (semi-major axis, eccentricity) and its orientation in space (inclination, longitude of the ascending node, argument of periapsis).',
-      howTo: 'Change each element with the sliders and watch the orbit, its plane and the line of nodes move. Drag to turn the view and scroll to zoom.',
-      simplifications: ['The orbit is an ideal two-body ellipse, with no perturbations.', 'Sizes and distances are in arbitrary units and are not to scale.'],
+      teaches: 'How the six classical orbital elements are defined: the semi-major axis and eccentricity give the size and shape of the ellipse, the inclination, the longitude of the ascending node and the argument of periapsis give its orientation, and the true anomaly gives the body’s place on it.',
+      howTo: 'Move a slider, or click an element, to see what it measures: its angle or length is highlighted in its color and its definition appears below the sliders. Tick the box to let the body move, faster near periapsis as Kepler’s second law says. Drag to turn the view and scroll to zoom.',
+      simplifications: ['The orbit is an ideal two-body ellipse around a focus, with no perturbations.', 'Distances are in arbitrary units; the page shows definitions, not a real orbit.', 'The definitions use a general reference plane and direction; for planets these are the ecliptic and the vernal equinox, and periapsis is called perihelion.'],
     },
     es: {
       title: 'Elementos orbitales',
       summary: 'Los elementos keplerianos definen una órbita elíptica. Cambia cada elemento y mira cómo responde la órbita en tiempo real.',
-      teaches: 'Los elementos keplerianos que fijan el tamaño y la forma de una órbita (semieje mayor, excentricidad) y su orientación en el espacio (inclinación, longitud del nodo ascendente, argumento del periapsis).',
-      howTo: 'Cambia cada elemento con los deslizadores y mira cómo se mueven la órbita, su plano y la línea de nodos. Arrastra para girar la vista y usa la rueda para acercarte.',
-      simplifications: ['La órbita es una elipse ideal de dos cuerpos, sin perturbaciones.', 'Los tamaños y las distancias están en unidades arbitrarias y no están a escala.'],
+      teaches: 'Cómo se definen los seis elementos orbitales clásicos: el semieje mayor y la excentricidad dan el tamaño y la forma de la elipse; la inclinación, la longitud del nodo ascendente y el argumento del periapsis dan su orientación; y la anomalía verdadera da la posición del cuerpo en ella.',
+      howTo: 'Mueve un deslizador, o haz clic en un elemento, para ver qué mide: su ángulo o su longitud se resalta con su color y su definición aparece bajo los deslizadores. Marca la casilla para que el cuerpo se mueva, más rápido cerca del periapsis, como dice la segunda ley de Kepler. Arrastra para girar la vista y usa la rueda para acercarte.',
+      simplifications: ['La órbita es una elipse ideal de dos cuerpos alrededor de un foco, sin perturbaciones.', 'Las distancias están en unidades arbitrarias; la página muestra definiciones, no una órbita real.', 'Las definiciones usan un plano y una dirección de referencia generales; para los planetas son la eclíptica y el equinoccio vernal, y el periapsis se llama perihelio.'],
     },
   },
   planet_size_comp: {

@@ -82,6 +82,7 @@ check('translates with fallback and placeholders', () => {
 // Dictionary sets of the public site, the model and the Gallery register here as they are added.
 const DICTIONARIES = [
   { name: 'Solar System model', load: async () => (await import('../apps/solarsystem/src/model-i18n.mjs')).MESSAGES },
+  { name: 'Orbital Elements (Gallery)', load: async () => (await import('../apps/solarsystem/src/orbital-elements-text.mjs')).ORBIT_TEXT },
 ];
 for (const { name, load } of DICTIONARIES) {
   const dictionaries = await load();
