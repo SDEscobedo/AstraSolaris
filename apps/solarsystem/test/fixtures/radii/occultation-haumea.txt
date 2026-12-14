@@ -1,0 +1,27 @@
+Published occultation result for the size of Haumea (issue #141). Short excerpt, for checking the
+values the model uses; the paper is the source.
+
+Paper:    Ortiz, J. L. et al. 2017, "The size, shape, density and ring of the dwarf planet Haumea
+          from a stellar occultation", Nature 550, 219-223, doi:10.1038/nature24051
+Read at:  https://arxiv.org/pdf/2006.03113 (arXiv:2006.03113, the authors' manuscript),
+          retrieved with curl on 2026-12-14 and converted with pdftotext -layout
+Excerpt (main text, as converted):
+
+Since Haumea is thought to have a triaxial ellipsoid shape 1,17,18 with semi-axes
+a>b>c, the occultation alone cannot provide its three-dimensional shape unless
+we use additional information from the rotational light curve. From measurements
+performed days prior and after the occultation and given that we know Haumea's
+rotation period with high precision16 we determined the rotational phase at the
+occultation time. It turns out that Haumea was at its absolute brightness minimum,
+which means that the projected area of the body was at its minimum during the
+occultation.
+
+The magnitude change from minimum to maximum determined from the Hubble
+Space Telescope is 0.32 mag (using images that separated Haumea and Hi’iaka
+ref. 7), and using the equation 5 in ref. 19 together with the aspect angle in 2009
+(when the observations were taken7) and the occultation ellipse parameters, we
+derive the following values for semi-axes of the ellipsoid, a=1,161 ± 30 km, b=852
+± 4 km and c= 513 ± 16 km (see Methods). The resulting density of Haumea,
+using its known mass20 turns out to be 1,885 ± 80 kg/m3, and its volume-
+equivalent diameter is 1,595 km ± 11 km. This is under the assumption that the
+ring does not contribute to the total brightness. For an upper limit of 5%

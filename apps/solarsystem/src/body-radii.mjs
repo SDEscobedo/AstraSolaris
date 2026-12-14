@@ -60,7 +60,11 @@ export function meanRadiusKm(name) {
  * test/fixtures/; `printed` is the Horizons text, verbatim, and scripts/verify-sizes.mjs checks both.
  *   source    'mean' (the body's mean radius as Horizons prints it), 'rad' (RAD of a small-body
  *             record), or 'triaxial' (Horizons prints three semi-axes; the drawn radius is the
- *             radius of the sphere of equal volume, (a b c)^(1/3), rounded to 0.01 km)
+ *             radius of the sphere of equal volume, (a b c)^(1/3), rounded to 0.01 km), or
+ *             'occultation' (issue #141: Horizons prints no radius, so the semi-axes come from a
+ *             published stellar-occultation result, stored as an excerpt with the URL it was read
+ *             from; the drawn radius is again the radius of the sphere of equal volume)
+ *   url       for 'occultation', where the excerpt was read
  *   fixture   the stored response, relative to apps/solarsystem/
  *   command   the Horizons COMMAND of the query (radiusQuery for numeric IDs; small bodies use
  *             the record number with a semicolon)
@@ -124,6 +128,12 @@ export const DRAWN_RADII = {
   Triton: { command: '801', km: 1352.6, source: 'mean', printed: 'Mean radius (km)        = 1352.6 +- 2.4', fixture: RD + 'physical-801.txt' },
   Ceres: { command: '1;', km: 469.7, source: 'rad', printed: 'RAD= 469.7', fixture: RD + 'physical-ceres.txt' },
   Vesta: { command: '4;', km: 261.385, source: 'rad', printed: 'RAD= 261.385', fixture: RD + 'physical-vesta.txt' },
+  // Issue #141. Haumea: semi-axes a=1,161, b=852, c=513 km (Ortiz et al. 2017, Nature 550, 219);
+  // equal volume 797.62 km, the paper's volume-equivalent diameter of 1,595 km. Makemake: equatorial
+  // diameter 1434 km and projected polar diameter 1422 km (Brown 2013, ApJL 767, L7, reanalysing the
+  // occultation of Ortiz et al. 2012), drawn as the spheroid 717 x 717 x 711 km.
+  Haumea: { command: '136108;', km: 797.62, source: 'occultation', axes: [1161, 852, 513], printed: 'a=1,161 ± 30 km, b=852\n± 4 km and c= 513 ± 16 km', url: 'https://arxiv.org/pdf/2006.03113', fixture: RD + 'occultation-haumea.txt', note: 'triaxial ellipsoid, drawn as the sphere of equal volume' },
+  Makemake: { command: '136472;', km: 714.99, source: 'occultation', axes: [717, 717, 711], printed: 'measured equatorial diameter of 1434 +/- 14 km and a projected polar diameter of 1422 +/- 14 km', url: 'https://arxiv.org/abs/1304.1041', fixture: RD + 'occultation-makemake.txt', note: 'oblate spheroid from the equatorial and polar diameters, drawn as the sphere of equal volume' },
   Eris: { command: '920136199', km: 1163, source: 'rad', printed: 'RAD= 1163 +/- 6 km', fixture: RD + 'physical-920136199.txt', note: 'Horizons primary-body record of Eris (the model places the Eris-Dysnomia barycenter)' },
   Pallas: { command: '2;', km: 256.5, source: 'rad', printed: 'RAD= 256.5', fixture: RD + 'physical-pallas.txt' },
   Hygiea: { command: '10;', km: 203.56, source: 'rad', printed: 'RAD= 203.56', fixture: RD + 'physical-hygiea.txt' },
@@ -184,6 +194,7 @@ export function drawnRadiusKm(name) {
 
 /** Horizons physical-data query for an entry of DRAWN_RADII (any COMMAND, quoted and encoded). */
 export function drawnRadiusQuery(name) {
+  if (DRAWN_RADII[name].source === 'occultation') return DRAWN_RADII[name].url;
   return `https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=${encodeURIComponent("'" + DRAWN_RADII[name].command + "'")}&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27NO%27`;
 }
 
@@ -207,8 +218,7 @@ export function sceneRadius(name, relativeRadius, earthScale, unitsPerAu) {
  * and not a size, and the panel says so. scripts/verify-sizes.mjs checks the stored responses.
  */
 export const MARKER_BODIES = {
-  Makemake: { command: '136472;', printed: 'RAD= n.a.', fixture: RD + 'physical-makemake.txt' },
-  Haumea: { command: '136108;', printed: 'RAD= n.a.', fixture: RD + 'physical-haumea.txt' },  Quaoar: { command: '50000;', printed: 'RAD= n.a.', fixture: RD + 'physical-quaoar.txt' },
+  Quaoar: { command: '50000;', printed: 'RAD= n.a.', fixture: RD + 'physical-quaoar.txt' },
   Orcus: { command: '90482;', printed: 'RAD= n.a.', fixture: RD + 'physical-orcus.txt' },
   Sedna: { command: '90377;', printed: 'RAD= n.a.', fixture: RD + 'physical-sedna.txt' },
   Gonggong: { command: '225088;', printed: 'RAD= n.a.', fixture: RD + 'physical-gonggong.txt' },

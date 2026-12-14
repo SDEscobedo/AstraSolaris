@@ -21,3 +21,7 @@ Issue #155: `4179;` (Toutatis), `1620;` (Geographos), `1036;` (Ganymed), `1862;`
 Issue #133: `99942;` (Apophis, physical-apophis.txt).
 Issue #161: `DES=109P;CAP;` (physical-swifttuttle.txt), `DES=55P;CAP;` (physical-tempeltuttle.txt), `DES=21P;CAP;` (physical-giacobinizinner.txt).
 `node scripts/verify-sizes.mjs` checks that each drawn radius is printed in its file.
+Issue #141: Makemake and Haumea are drawn from published stellar-occultation results instead, stored as short excerpts
+with the URL each was read from: `occultation-haumea.txt` (Ortiz et al. 2017, Nature 550, 219, read at
+https://arxiv.org/pdf/2006.03113) and `occultation-makemake.txt` (Brown 2013, ApJL 767, L7, read at
+https://arxiv.org/abs/1304.1041), retrieved on 2026-12-14.
