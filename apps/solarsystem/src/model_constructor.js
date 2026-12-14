@@ -2,7 +2,7 @@
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { loadEphemerides, toScene, orbitPolyline } from './ephemeris.mjs';
+import { loadEphemerides, toScene, orbitPolyline, poleSceneAxis } from './ephemeris.mjs';
 import { sunScenePosition } from './illumination.mjs';
 
 
@@ -289,7 +289,6 @@ export function AddStars(UA, scene){
             
             // Position and orbit come from the Horizons ephemerides (UpdateBodyPositions).
             const OB = Number(MoonsData[i]["Obliquity"]) * GRADTORAD; //Obliquity
-            const RefPL = MoonsData[i]["Plane_of_reference"]; //Plane of reference
             const NAM = MoonsData[i]["Name"]; //Name
             const TextureUrl = MoonsData[i]["TextureFile"]; 
             const NormalMapUrl = MoonsData[i]["NormalMap"]; 
@@ -301,10 +300,10 @@ export function AddStars(UA, scene){
             const Modelurl = MoonsData[i]["Model"]; //Model .glb
             const ModelScale = Number(MoonsData[i]["ModelScale"]); //Model scale factor
         
-            // Moons with an "ecliptic" reference are tabulated relative to the parent's center in
-            // the ecliptic frame (the Moon). The others use elements relative to the parent's body
-            // equator, so they are placed in a frame tilted like the parent's displayed spin axis.
-            const container = (RefPL != "ecliptic") ? EquatorFrameOf(planet) : planet;
+            // Every moon is placed in the parent system's untilted frame: the Moon is tabulated in
+            // the ecliptic frame, and the moons with elements relative to the parent's body equator
+            // are rotated to the ecliptic with the parent's pole by the ephemeris (issue #87).
+            const container = planet;
             
             
             if (TextureUrl != ""){
@@ -584,22 +583,6 @@ oscul2.position.y  = Z;
 return oscul2;
 }
 
-/**
- * Parent-attached frame for moons whose orbits are given relative to the parent's body equator.
- * It is tilted like the parent's displayed spin axis (body.rotation.x = Obliquity below).
- */
-function EquatorFrameOf(planetSystem){
-    const name = planetSystem.name.replace(/ system$/, "") + " equator frame";
-    let frame = planetSystem.getObjectByName(name);
-    if (frame == undefined){
-        frame = new THREE.Group();
-        frame.name = name;
-        frame.rotation.x = planetSystem.UserData.Obliquity > 0 ? planetSystem.UserData.Obliquity : 0;
-        planetSystem.add(frame);
-    }
-    return frame;
-}
-
 function CreatePlanet(OB,Radius,EarthScale,UA,Name,OrbitColor,PlanetMaterial, MoonsData, Modelurl, ModelScale, Atmosphere, AtmosMaterial = undefined){
 //Planet (moon, object)
 const Planet = new THREE.Group();
@@ -608,6 +591,15 @@ const Planet = new THREE.Group();
     Obliquity : OB
  }
  Planet.UserData = parameters;
+
+ // Displayed spin axis (display only). The body is tilted by the table obliquity about the scene
+ // X axis (body.rotation.x) and spins with body.rotation.y. Its parent frame is the identity
+ // unless ApplyParentPoles turns it so that the tilted axis points at the pole Horizons uses for
+ // the parent's moons (Mars, Jupiter, Saturn; issue #87). Saturn's ring sits in the same frame.
+ const SpinAxisFrame = new THREE.Group();
+ SpinAxisFrame.name = Name + " spin axis frame";
+ SpinAxisFrame.UserData = { tilt: OB > 0 ? OB : 0 };
+ Planet.add(SpinAxisFrame);
 
   // Orbit line: osculating two-body ellipse from the ephemeris state, filled in by
   // UpdateBodyPositions. Its vertices are in the parent's frame (heliocentric for planets).
@@ -644,12 +636,12 @@ if (Modelurl != ""){
             body.name = Name;
             body.UserData = parameters;
             //orientation of planet polar axis
-            if (OB > 0) OB = body.rotation.x = OB;
+            if (OB > 0) body.rotation.x = OB;
             const polaraxis = new THREE.ArrowHelper(axisY,body.position,2*Radius,0xffff);
             polaraxis.name = Name + " polar axis";
             polaraxis.visible = false;
             body.add(polaraxis);
-            Planet.add(body);
+            SpinAxisFrame.add(body);
         },
 
         // called while loading is progressing
@@ -675,13 +667,14 @@ else{
     body.UserData = parameters;
 
     //orientation of planet polar axis
-    if (OB > 0){ 
+    if (OB > 0){
         body.rotation.x = OB;
         if (Name == "Saturn"){
+            // The ring lies in the equatorial plane: same tilt, same spin-axis frame.
             const ring = CreateRing(Radius);
             ring.rotation.x = OB;
-            Planet.add(ring);
-           }
+            SpinAxisFrame.add(ring);
+        }
     }
     const polaraxis = new THREE.ArrowHelper(axisY,body.position,2*Radius,0xffff);
     polaraxis.name = Name + " polar axis";
@@ -695,7 +688,7 @@ else{
         body.add(Atmos);
       }
 
-    Planet.add(body);
+    SpinAxisFrame.add(body);
 }
 
 
@@ -719,6 +712,26 @@ return Group;
 }
 
 const _dir = new THREE.Vector3();
+var polesApplied = false;
+
+/**
+ * Orient the displayed spin axis of each parent in poles.json (Mars, Jupiter, Saturn) to the pole
+ * used for its moons' orbits, at J2000.0 (issue #87). Display only: over 2000-2031 the fitted pole
+ * moves by less than 0.05 degrees, and the rotation about the axis (texture longitude) is not modeled.
+ */
+function ApplyParentPoles(scene){
+    polesApplied = true;
+    if (!EPH.poles) return;
+    for (const p of EPH.poles.parents){
+        const frame = scene.getObjectByName(p.parent + " spin axis frame");
+        if (frame == undefined) continue;
+        const a = poleSceneAxis(p, EPH.poles.ecliptic.obliquityArcsec, p.fit.epochJdTdb);
+        // The body's own tilt takes scene Y to `shown`; turn the frame so that it lands on the pole.
+        const tilt = frame.UserData ? frame.UserData.tilt : 0;
+        const shown = new THREE.Vector3(0, Math.cos(tilt), Math.sin(tilt));
+        frame.quaternion.setFromUnitVectors(shown, _dir.set(a[0], a[1], a[2]).normalize());
+    }
+}
 
 /** Write the osculating ellipse `el` (au, frame of the ephemeris) into a body's orbit line. */
 function SetOrbitLine(item, el, segments){
@@ -755,8 +768,9 @@ export function DynamicBodyNames(){
  * Returns a summary of the sampling modes used, for labelling in the interface.
  */
 export function UpdateBodyPositions(jdTdb, scene){
-    const summary = { loaded: EPH != null, tabulated: [], extrapolated: [], approximate: [], missing: [] };
+    const summary = { loaded: EPH != null, tabulated: [], extrapolated: [], validated: [], approximate: [], missing: [] };
     if (EPH == null) return summary;
+    if (scene && !polesApplied) ApplyParentPoles(scene);
     // The Sun, and with it the sunlight, at the Sun's center in the same frame and scale as the
     // bodies. The planet tables are relative to the Sun's center (Horizons 500@10), so this is the
     // frame origin; it is set here so that light and bodies always share one mapping.
@@ -779,7 +793,8 @@ export function UpdateBodyPositions(jdTdb, scene){
 
         // Refresh the orbit line when the osculating ellipse may have changed visibly:
         // after 1 % of an orbital period (at most a day), or after a jump in time.
-        const fixedEllipse = st.mode === 'approximate';
+        // Element orbits (moons) are one fixed ellipse; the parent's pole moves too slowly to show.
+        const fixedEllipse = st.mode === 'approximate' || st.mode === 'validated';
         if (item.orbitJd === null || (!fixedEllipse && Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh)
             || (item.orbitMode !== st.mode)){
             const el = eph.elementsAt(jdTdb);

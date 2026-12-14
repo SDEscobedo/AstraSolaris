@@ -1,0 +1,117 @@
+{
+  "kind": "moon-validation-windows",
+  "generator": "node scripts/verify-moons.mjs --write",
+  "issue": 87,
+  "tolerance": {
+    "fractionOfDistance": 0.01,
+    "text": "position error at most 1 % of the moon's distance from its parent"
+  },
+  "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
+  "reference": {
+    "file": "test/fixtures/horizons-moon-dense.json",
+    "retrieved": "2026-12-14T00:51:46.148Z",
+    "step": "33 h",
+    "halfSpanDays": 400
+  },
+  "moons": {
+    "Phobos": {
+      "startJdTdb": 2461368.125,
+      "stopJdTdb": 2461445.125,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 84,
+      "maxErrorFraction": 0.00904,
+      "samples": 57
+    },
+    "Deimos": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 96,
+      "maxErrorFraction": 0.00409,
+      "samples": 582
+    },
+    "Io": {
+      "startJdTdb": 2461292.5,
+      "stopJdTdb": 2461507,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 4214,
+      "maxErrorFraction": 0.00996,
+      "samples": 157
+    },
+    "Europa": {
+      "startJdTdb": 2461361.25,
+      "stopJdTdb": 2461450.625,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 6668,
+      "maxErrorFraction": 0.00985,
+      "samples": 66
+    },
+    "Ganymede": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 3175,
+      "maxErrorFraction": 0.00296,
+      "samples": 582
+    },
+    "Callisto": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 2433,
+      "maxErrorFraction": 0.00129,
+      "samples": 582
+    },
+    "Mimas": {
+      "startJdTdb": 2461394.25,
+      "stopJdTdb": 2461419,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1765,
+      "maxErrorFraction": 0.00959,
+      "samples": 19
+    },
+    "Enceladus": {
+      "startJdTdb": 2461060.125,
+      "stopJdTdb": 2461601.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 2343,
+      "maxErrorFraction": 0.00985,
+      "samples": 395
+    },
+    "Tethys": {
+      "startJdTdb": 2461254,
+      "stopJdTdb": 2461570.25,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 2921,
+      "maxErrorFraction": 0.00992,
+      "samples": 231
+    }
+  }
+}

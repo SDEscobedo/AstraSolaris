@@ -47,7 +47,7 @@ Each origin file stores its exact query URL (`query`) and the verbatim Horizons 
 
 ## Moons without tabulated states
 
-Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use an approximate two-body orbit. Osculating elements come from Horizons at JD 2461406.5 TDB (2027-01-01), relative to the parent's body equator (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements 182.5 days either side of that epoch. The model places these orbits in the parent's displayed equatorial plane. The parent pole orientation is not modeled yet, so these positions are labeled approximate at every date.
+Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body orbit. Osculating elements come from Horizons at JD 2461406.5 TDB (2027-01-01), relative to the parent's body equator and node of date (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements 182.5 days either side of that epoch.
 
 | Moon | Horizons target | Center | Source | Frame | Fitted mean-longitude rate (deg/d) |
 | --- | --- | --- | --- | --- | --- |
@@ -62,6 +62,34 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use an approxima
 | Tethys | Tethys (603) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 190.697809 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
+
+### Parent poles
+
+The model rotates each moon's position and orbit from the parent's body equator of date to the ecliptic of J2000.0 with the pole Horizons uses for REF_PLANE=BODY. In the Horizons manual (https://ssd.jpl.nasa.gov/horizons/manual.html, section "Body equator and node of date", retrieved 2026-12-14) that frame has its z axis along the body's spin pole in ICRF coordinates, from the IAU Working Group on Cartographic Coordinates and Rotational Elements models, and its x axis along the node of the body's equator on the ICRF equator. The manual's text is quoted in poles.json.
+
+The pole is measured, not typed: for one moon of each parent, Horizons states in the body frame (REF_PLANE=BODY) and in ICRF (REF_PLANE=FRAME) at the same instants, every 30 d from 2000-01-01 to 2030-12-19, give the rotation between the frames; its z axis is the pole. A straight line in time is fitted to the pole's right ascension and declination. The ecliptic of J2000.0 is the ICRF rotated about its x axis by 84381.448 arcseconds (same manual page). Stored in [poles.json](poles.json) with both query URLs per parent.
+
+| Parent | Measured with | RA at J2000.0 (deg) | RA rate (deg/day) | Dec at J2000.0 (deg) | Dec rate (deg/day) | Largest fit residual (deg) |
+| --- | --- | --- | --- | --- | --- | --- |
+| Mars | Phobos (401), mar099 | 317.269202071 | -0.00000299179956506 | 54.4325159539 | -0.00000159537440476 | 1.14e-7 |
+| Jupiter | Io (501), jup365_merged | 268.056594979 | -1.77933036887e-7 | 64.4953029895 | 6.60643010926e-8 | 3.39e-8 |
+| Saturn | Mimas (601), sat441l | 40.5890000737 | -9.85626280684e-7 | 83.5369999917 | -1.09514043447e-7 | 1.43e-7 |
+
+### Validation windows
+
+Tolerance: position error at most 1 % of the moon's distance from its parent. Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there. The positions were retrieved 2026-12-14 (test/fixtures/horizons-moon-dense.json); `node scripts/verify-moons.mjs` (part of `pnpm test`) recomputes the windows and prints the errors at 14 dates from 2000 to 2031. Inside its window a moon is labeled validated; at every other date it is labeled approximate.
+
+| Moon | Window (TDB) | Days from the epoch | Largest error inside (km) | Largest error inside (fraction of distance) |
+| --- | --- | --- | --- | --- |
+| Phobos | 2026-11-23 to 2027-02-08 | −38.4 to +38.6 | 84 | 0.90 % |
+| Deimos | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 96 | 0.41 % |
+| Io | 2026-09-09 to 2027-04-11 | −114.0 to +100.5 | 4214 | 1.00 % |
+| Europa | 2026-11-16 to 2027-02-14 | −45.3 to +44.1 | 6668 | 0.98 % |
+| Ganymede | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 3175 | 0.30 % |
+| Callisto | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 2433 | 0.13 % |
+| Mimas | 2026-12-19 to 2027-01-13 | −12.3 to +12.5 | 1765 | 0.96 % |
+| Enceladus | 2026-01-19 to 2027-07-15 | −346.4 to +195.4 | 2343 | 0.98 % |
+| Tethys | 2026-08-01 to 2027-06-13 | −152.5 to +163.8 | 2921 | 0.99 % |
 
 ## Time scale
 

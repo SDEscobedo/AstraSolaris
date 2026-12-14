@@ -11,13 +11,15 @@
  * Sort body names by the sampling mode their own position uses at jdTdb.
  *   tabulated     interpolated from JPL Horizons state tables inside their coverage
  *   extrapolated  two-body propagation from the nearest table boundary (outside coverage)
- *   approximate   two-body orbit from Horizons osculating elements at one epoch (every date)
+ *   validated     two-body orbit from Horizons osculating elements, inside the window where it
+ *                 was checked against Horizons positions (issue #87, moon-validation.json)
+ *   approximate   the same orbit at any other date
  *   missing       no ephemeris data (the scene hides these bodies)
  * Names keep their input order within each group.
- * @returns {{tabulated:string[], extrapolated:string[], approximate:string[], missing:string[]}}
+ * @returns {{tabulated:string[], extrapolated:string[], validated:string[], approximate:string[], missing:string[]}}
  */
 export function positionSources(eph, names, jdTdb) {
-  const out = { tabulated: [], extrapolated: [], approximate: [], missing: [] };
+  const out = { tabulated: [], extrapolated: [], validated: [], approximate: [], missing: [] };
   for (const name of names) {
     const body = eph && eph.bodies[name];
     if (!body) { out.missing.push(name); continue; }
@@ -36,7 +38,8 @@ const list = (names) => names.join(', ');
 
 /**
  * Data status of the displayed positions at jdTdb, as text for the interface.
- *   state     'covered'      every displayed body from Horizons tables inside coverage
+ *   state     'covered'      every displayed body from Horizons tables inside coverage, or a
+ *                            moon orbit inside its validation window
  *             'mixed'        inside coverage, but some bodies approximate or without data
  *             'approximate'  outside coverage: tabulated bodies are extrapolated
  *   status    full text, every group named (Scientific panel)
@@ -53,8 +56,11 @@ export function describePositionSources(eph, names, jdTdb) {
   const tables = 'JPL Horizons tables (' + list(tableSources(eph, s.tabulated)) + ', covered ' + covered + ')';
   const extrapolated = 'APPROXIMATE (two-body extrapolation from the Horizons state at ' + side
     + ', not validated; errors grow with distance from the coverage boundary): ' + list(s.extrapolated) + '.';
-  const approximate = 'APPROXIMATE at every date (two-body orbit from Horizons elements at one epoch, not validated): '
+  const approximate = 'APPROXIMATE at this date (two-body orbit from Horizons elements at one epoch, outside its validation window): '
     + list(s.approximate) + '.';
+  const tol = eph.moonValidation ? eph.moonValidation.tolerance.fractionOfDistance * 100 : null;
+  const validated = 'Two-body orbit from Horizons elements, within ' + tol + ' % of Horizons positions at this date (validation window): '
+    + list(s.validated) + '.';
   const hidden = 'No ephemeris data (hidden): ' + list(s.missing) + '.';
 
   const status = [], brief = [], line = [];
@@ -67,6 +73,10 @@ export function describePositionSources(eph, names, jdTdb) {
     status.push('From ' + tables + ', interpolated at this instant: ' + list(s.tabulated) + '.');
     line.push('Positions from ' + tables + ': ' + list(s.tabulated) + '.');
   }
+  if (s.validated.length) {
+    status.push(validated);
+    line.push(validated);
+  }
   if (s.approximate.length) {
     status.push(approximate);
     line.push(approximate);
@@ -76,7 +86,7 @@ export function describePositionSources(eph, names, jdTdb) {
       : s.tabulated.length === 0 ? 'Approximate positions: ' + list(s.approximate) + '.'
       : 'Positions from NASA JPL Horizons data. Approximate: ' + list(s.approximate) + '.');
   } else if (s.approximate.length) {
-    brief.push('Approximate at every date: ' + list(s.approximate) + '.');
+    brief.push('Approximate at this date: ' + list(s.approximate) + '.');
   }
   if (s.missing.length) {
     status.push(hidden);
@@ -115,4 +125,38 @@ export function sceneOrigin(eph, name) {
     return { origin: parent.data.target.name, dataOrigin, barycentric: true, parent: parentName };
   }
   return { origin: dataOrigin, dataOrigin, barycentric: false, parent: null };
+}
+
+const jdDate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 10);
+
+/**
+ * Data and frame text for a moon on a two-body element orbit (issue #87), for the Scientific
+ * panel: where the elements come from, how they are rotated to the ecliptic and whether the date
+ * is inside the moon's validation window. Null for any other body.
+ * @returns {{data:string, frame:string}|null}
+ */
+export function describeElementMoon(eph, name, jdTdb, originText) {
+  const body = eph && eph.bodies[name];
+  if (!body || body.data.kind === 'tabulated-state-vectors' || !body.data.elements) return null;
+  const d = body.data;
+  const retrieved = d.retrieved || (eph.moonsMeta && eph.moonsMeta.retrieved);
+  const head = name + ': ' + d.target.name + ' (' + d.target.source + '), relative to ' + originText
+    + '. Two-body orbit from osculating elements at JD ' + d.epochJdTdb + ' TDB (' + d.frame + ')';
+  const retrievedText = ' Retrieved ' + (retrieved ? String(retrieved).slice(0, 10) : 'date not recorded') + '.';
+  if (!body.pole) {
+    return {
+      data: head + ', placed in the parent\'s displayed equatorial plane. Approximate at every date, not validated.' + retrievedText,
+      frame: 'Frame: ' + d.frame + ' (parent pole not available)',
+    };
+  }
+  const rotated = ', rotated to the ecliptic of J2000.0 with ' + body.pole.parent + '\'s pole as Horizons uses it.';
+  const w = body.validation;
+  const tol = eph.moonValidation ? eph.moonValidation.tolerance.fractionOfDistance * 100 : null;
+  const span = w ? jdDate(w.startJdTdb) + ' to ' + jdDate(w.stopJdTdb) + ' TDB' : null;
+  const mode = body.stateAt(jdTdb).mode;
+  const status = mode === 'validated'
+    ? ' Validated at this date: within ' + tol + ' % of Horizons positions from ' + span + '.'
+    : w ? ' APPROXIMATE at this date: outside the window checked against Horizons (' + span + ', within ' + tol + ' %).'
+      : ' APPROXIMATE at every date: no window met the tolerance.';
+  return { data: head + rotated + status + retrievedText, frame: 'Frame: ecliptic of J2000.0 (elements in ' + d.frame + ', rotated with ' + body.pole.parent + '\'s pole)' };
 }

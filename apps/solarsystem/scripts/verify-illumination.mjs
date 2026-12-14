@@ -33,7 +33,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
 import {
-  heliocentricState, phaseFromBody, moonSunLongitudeDifference, sunScenePosition, centerBodyName, phaseAngle, positionStatus,
+  heliocentricState, phaseFromBody, moonSunLongitudeDifference, sunScenePosition, centerBodyName, phaseAngle, positionStatus, combinedPositionStatus,
 } from '../src/illumination.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -98,8 +98,13 @@ console.log('\n1b. Data status used to label phases (scientific values must be l
   const st = (n, jd) => positionStatus(eph, n, jd);
   ok(st('Venus', inside).status === 'tabulated' && st('Moon', inside).status === 'tabulated' && st('Sun', inside).status === 'tabulated',
     'inside coverage, Venus, the Moon (via Earth) and the Sun are tabulated');
-  const io = st('Io', inside);
-  ok(io.status === 'approximate' && /Io: two-body orbit/.test(io.notes.join()), 'Io is approximate at a covered date (two-body elements)');
+  const io = st('Io', inside), ioOff = st('Io', tdb('2020-01-01T00:00:00Z'));
+  ok(io.status === 'validated' && /Io: two-body orbit from Horizons elements, inside its validation window/.test(io.notes.join()),
+    'Io is validated inside its window (two-body elements, issue #87)');
+  ok(ioOff.status === 'approximate' && /Io: two-body orbit from Horizons elements at one epoch, outside its validation window/.test(ioOff.notes.join()),
+    'Io is approximate at a covered date outside its window');
+  ok(combinedPositionStatus([io, st('Venus', inside)]).status === 'validated' && combinedPositionStatus([io, ioOff]).status === 'approximate',
+    'a validated link does not hide an approximate one');
   const venusOut = st('Venus', outside), moonOut = st('Moon', outside);
   ok(venusOut.status === 'approximate' && /Venus: outside data coverage/.test(venusOut.notes.join()), 'Venus in 2040 is approximate (extrapolated)');
   ok(moonOut.status === 'approximate' && /Moon: outside/.test(moonOut.notes.join()) && /Earth: outside/.test(moonOut.notes.join()),

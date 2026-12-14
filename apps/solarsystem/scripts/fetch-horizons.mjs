@@ -8,6 +8,10 @@
 //   node scripts/fetch-horizons.mjs --barycenter # origin tables only (Sun from the Solar System
 //                                                # barycenter), their reference states, the manifest
 //                                                # entry and PROVENANCE.md; other files are not refetched
+//   node scripts/fetch-horizons.mjs --poles      # parent pole orientation for the element moons
+//                                                # (poles.json), moon reference vectors for
+//                                                # scripts/verify-moons.mjs, the manifest entry and
+//                                                # PROVENANCE.md; other files are not refetched
 //
 // Every value written by this script comes from the HTTP responses it receives; nothing is
 // typed in by hand. The exact query URL and the verbatim Horizons header are stored with each
@@ -16,6 +20,7 @@
 import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { moonProvenanceLines } from './moon-provenance.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const OUT = join(ROOT, 'data', 'horizons');
@@ -199,6 +204,119 @@ function parseHorizons(text, expect) {
 
 const sig = (x, n) => Number(Number(x).toPrecision(n));
 
+// ---------------------------------------------------------------------------------------------
+// Parent pole orientation (issue #87). Horizons gives the element moons relative to the parent's
+// "body equator and node of date": the IAU spin pole in ICRF, with the x axis along the node of
+// that equator on the ICRF equator (Horizons manual, "Body equator and node of date"). The pole
+// Horizons uses is recovered from the API itself: one moon's state in REF_PLANE=BODY and in
+// REF_PLANE=FRAME (ICRF) at the same instant gives the rotation between the two frames, whose z
+// axis is the pole. The pole is sampled over the coverage and fitted with a linear RA/Dec model.
+export const POLE_PARENTS = [
+  { parent: 'Mars', naif: 499, via: '401', center: '500@499', expect: 'Phobos' },
+  { parent: 'Jupiter', naif: 599, via: '501', center: '500@599', expect: 'Io' },
+  { parent: 'Saturn', naif: 699, via: '601', center: '500@699', expect: 'Mimas' },
+];
+const POLE_STEP = '30 d';
+export const POLE_EPOCH_JD = 2451545.0; // J2000.0 TDB, origin of the fitted rates
+// Moon reference instants (TDB): the elements' epoch, inside the rate-fit window, one year and
+// several years away, and the ends of the coverage.
+export const MOON_REFERENCE_JD = [2451544.5, 2455197.5, 2458849.5, 2460310.5, 2461041.5, 2461224.0, 2461396.5, 2461406.5, 2461407.25, 2461416.5, 2461589.0, 2461771.5, 2462502.5, 2462867.5];
+const MANUAL_URL = 'https://ssd.jpl.nasa.gov/horizons/manual.html';
+// Dense moon positions for the validation windows (scripts/verify-moons.mjs): every 33 hours
+// (not a multiple of any of these moons' periods) within 400 days of the elements' epoch.
+export const MOON_DENSE = { halfSpanDays: 400, step: '33 h' };
+
+function triad(r, v) {
+  const n = (a) => { const l = Math.hypot(a[0], a[1], a[2]); return [a[0] / l, a[1] / l, a[2] / l]; };
+  const c = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+  const e1 = n(r), e2 = n(c(r, v)), e3 = c(e2, e1);
+  return [e1, e2, e3];
+}
+
+/** Columns of the rotation from frame B to frame F, from one state given in both. */
+function rotationBetween(stateB, stateF) {
+  const B = triad(stateB.slice(0, 3), stateB.slice(3, 6)), F = triad(stateF.slice(0, 3), stateF.slice(3, 6));
+  const R = [0, 1, 2].map((i) => [0, 1, 2].map((j) => F[0][i] * B[0][j] + F[1][i] * B[1][j] + F[2][i] * B[2][j]));
+  return R; // R[i][j]: row i, column j
+}
+
+function linearFit(t, y) {
+  const n = t.length, mt = t.reduce((a, b) => a + b, 0) / n, my = y.reduce((a, b) => a + b, 0) / n;
+  let sxy = 0, sxx = 0;
+  for (let k = 0; k < n; k++) { sxy += (t[k] - mt) * (y[k] - my); sxx += (t[k] - mt) ** 2; }
+  const slope = sxy / sxx, at0 = my - slope * mt;
+  return { at0, slope, residual: Math.max(...t.map((x, k) => Math.abs(at0 + slope * x - y[k]))) };
+}
+
+async function fetchPole(p, retrieved) {
+  const base = { ...COMMON_VECTORS, OUT_UNITS: 'KM-S', COMMAND: p.via, CENTER: p.center, START_TIME: 'JD ' + START_JD, STOP_TIME: 'JD ' + STOP_JD, STEP_SIZE: POLE_STEP };
+  const bodyUrl = horizonsUrl({ ...base, REF_PLANE: 'BODY' });
+  const frameUrl = horizonsUrl({ ...base, REF_PLANE: 'FRAME' });
+  const body = parseHorizons(await get(bodyUrl), p.expect);
+  const frame = parseHorizons(await get(frameUrl), p.expect);
+  if (body.rows.length !== frame.rows.length) throw new Error(`${p.parent}: ${body.rows.length} body rows, ${frame.rows.length} ICRF rows`);
+  if (!/body equator and node of date/.test(body.frame || '')) throw new Error(`${p.parent}: unexpected body frame "${body.frame}"`);
+  if (frame.frame !== 'ICRF') throw new Error(`${p.parent}: unexpected frame "${frame.frame}"`);
+  const samples = [];
+  let maxNodeZ = 0;
+  for (let k = 0; k < body.rows.length; k++) {
+    const jd = Number(body.rows[k][0]);
+    if (Math.abs(jd - Number(frame.rows[k][0])) > 1e-9) throw new Error(`${p.parent}: rows ${k} at different times`);
+    const R = rotationBetween(body.rows[k].slice(2, 8).map(Number), frame.rows[k].slice(2, 8).map(Number));
+    const z = [R[0][2], R[1][2], R[2][2]];
+    // The body x axis must lie in the ICRF equator (the node): check it, do not assume it.
+    maxNodeZ = Math.max(maxNodeZ, Math.abs(R[2][0]));
+    const ra = ((Math.atan2(z[1], z[0]) * 180 / Math.PI) + 360) % 360;
+    const dec = Math.asin(z[2]) * 180 / Math.PI;
+    samples.push([jd, sig(ra, 12), sig(dec, 12)]);
+  }
+  const t = samples.map((s) => s[0] - POLE_EPOCH_JD);
+  const ra = linearFit(t, samples.map((s) => s[1])), dec = linearFit(t, samples.map((s) => s[2]));
+  return {
+    parent: p.parent, naif: p.naif,
+    poleFrame: body.header.match(/Center pole\/equ\s*:\s*(\S+)/)[1],
+    via: { command: p.via, name: body.target, source: body.targetSource },
+    queries: { body: bodyUrl, icrf: frameUrl },
+    frames: { body: body.frame, icrf: frame.frame },
+    retrieved,
+    step: POLE_STEP,
+    maxNodeOffIcrfEquator: sig(maxNodeZ, 3),
+    fit: {
+      epochJdTdb: POLE_EPOCH_JD,
+      ra0Deg: sig(ra.at0, 12), raRateDegPerDay: sig(ra.slope, 12), raMaxResidualDeg: sig(ra.residual, 3),
+      dec0Deg: sig(dec.at0, 12), decRateDegPerDay: sig(dec.slope, 12), decMaxResidualDeg: sig(dec.residual, 3),
+    },
+    samples,
+  };
+}
+
+async function fetchMoonDense() {
+  const out = [];
+  for (const m of ELEMENT_MOONS) {
+    const url = horizonsUrl({ ...COMMON_VECTORS, VEC_TABLE: '1', OUT_UNITS: 'KM-S', COMMAND: m.command, CENTER: m.center,
+      START_TIME: 'JD ' + (MOON_EPOCH_JD - MOON_DENSE.halfSpanDays), STOP_TIME: 'JD ' + (MOON_EPOCH_JD + MOON_DENSE.halfSpanDays), STEP_SIZE: MOON_DENSE.step });
+    const r = parseHorizons(await get(url), m.expect);
+    const rows = r.rows.map((row) => [Number(row[0]), ...row.slice(2, 5).map((x) => sig(x, 11))]);
+    out.push({ name: m.name, query: url, target: { command: m.command, name: r.target, source: r.targetSource }, center: { command: m.center, name: r.center, source: r.centerSource }, frame: r.frame, units: r.units, rows });
+    console.log(`dense ${m.name}: ${rows.length} positions`);
+  }
+  return out;
+}
+
+async function fetchMoonReferences(retrieved) {
+  const refs = [];
+  for (const m of ELEMENT_MOONS) {
+    const url = horizonsUrl({ ...COMMON_VECTORS, OUT_UNITS: 'KM-S', COMMAND: m.command, CENTER: m.center, TLIST: MOON_REFERENCE_JD.join(' '), TLIST_TYPE: 'JD' });
+    const r = parseHorizons(await get(url), m.expect);
+    const states = r.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) }));
+    if (states.length !== MOON_REFERENCE_JD.length) throw new Error(`${m.name}: ${states.length} reference states`);
+    refs.push({ name: m.name, query: url, target: { command: m.command, name: r.target, source: r.targetSource }, center: { command: m.center, name: r.center, source: r.centerSource }, frame: r.frame, units: r.units, states });
+    console.log(`reference ${m.name}: ${states.length} states (${r.targetSource})`);
+  }
+  return refs;
+}
+
+
 async function fetchTabulated(body, retrieved, { gm = true } = {}) {
   const stopJd = START_JD + Math.ceil((STOP_JD - START_JD) / body.step) * body.step;
   const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: body.command, CENTER: body.center, START_TIME: `JD ${START_JD}`, STOP_TIME: `JD ${stopJd}`, STEP_SIZE: `${body.step} d` });
@@ -358,7 +476,7 @@ async function writeJson(file, obj, rowsKey) {
 
 const jdToIso = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().replace('.000Z', '').replace('T00:00:00', '');
 
-function provenanceMarkdown(manifest, bodies, moons, ts, origins = []) {
+function provenanceMarkdown(manifest, bodies, moons, ts, origins = [], extras = {}) {
   const lines = [];
   lines.push('# Ephemeris data provenance', '');
   lines.push('This file is generated by `node scripts/fetch-horizons.mjs` from the responses it received. Do not edit by hand; rerun the script to refresh the data.', '');
@@ -390,12 +508,8 @@ function provenanceMarkdown(manifest, bodies, moons, ts, origins = []) {
     }
     lines.push('', 'Each origin file stores its exact query URL (`query`) and the verbatim Horizons header (`header`). The step was chosen by comparing the off-grid cubic Hermite interpolation of coarser tables with the 1-day Horizons table over the whole coverage; the measurements are in docs/trajectory-import.md.', '');
   }
-  lines.push('## Moons without tabulated states', '');
-  lines.push(`Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use an approximate two-body orbit. Osculating elements come from Horizons at JD ${MOON_EPOCH_JD} TDB (${jdToIso(MOON_EPOCH_JD)}), relative to the parent's body equator (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements ${-MOON_FIT[0]} days either side of that epoch. The model places these orbits in the parent's displayed equatorial plane. The parent pole orientation is not modeled yet, so these positions are labeled approximate at every date.`, '');
-  lines.push('| Moon | Horizons target | Center | Source | Frame | Fitted mean-longitude rate (deg/d) |');
-  lines.push('| --- | --- | --- | --- | --- | --- |');
-  for (const m of moons) lines.push(`| ${m.name} | ${m.target.name} | ${m.center.name} | ${m.target.source || ''} | ${m.frame} | ${m.meanLongitudeRate.value.toFixed(6)} |`);
-  lines.push('', 'Queries and the sampled elements are stored in [moons.json](moons.json).', '');
+  // Issue #87: the moon section, with the parent poles and validation windows when present.
+  lines.push(...moonProvenanceLines({ moons, poles: extras.poles, validation: extras.validation, epochJd: MOON_EPOCH_JD, fitHalfSpanDays: -MOON_FIT[0] }));
   lines.push('## Time scale', '');
   lines.push(`The simulation clock is kept in UTC (JavaScript time). The model converts it to TDB with the NAIF leapseconds kernel <${ts.url}>: TT − TAI = ${ts.ttMinusTai} s, TAI − UTC from the kernel's table (last entry ${ts.leapSeconds.at(-1).taiMinusUtc} s from ${ts.leapSeconds.at(-1).utc}), and TDB − TT from the kernel's periodic term (K = ${ts.tdbMinusTt.K} s). Values are stored in [time-scale.json](time-scale.json).`, '');
   lines.push('## Model frame', '');
@@ -451,7 +565,59 @@ async function main() {
     for (const t of manifest.tabulated) bodies.push(JSON.parse(await readFile(join(OUT, t.file), 'utf8')));
     const moons = JSON.parse(await readFile(join(OUT, manifest.moons), 'utf8')).moons;
     const ts = JSON.parse(await readFile(join(OUT, manifest.timeScaleFile), 'utf8'));
-    await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins));
+    const readOptional = async (f) => { try { return JSON.parse(await readFile(join(OUT, f), 'utf8')); } catch { return null; } };
+  const extras = { poles: await readOptional('poles.json'), validation: await readOptional('moon-validation.json') };
+  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins, extras));
+    console.log('done');
+    return;
+  }
+
+  if (process.argv.includes('--poles')) {
+    // Parent poles and moon reference vectors only; every other file is read back unchanged.
+    const parents = [];
+    for (const p of POLE_PARENTS) {
+      const d = await fetchPole(p, retrieved);
+      console.log(`${p.parent}: ${d.samples.length} pole samples via ${d.via.name}; RA ${d.fit.ra0Deg} + ${d.fit.raRateDegPerDay}/d (max residual ${d.fit.raMaxResidualDeg} deg), Dec ${d.fit.dec0Deg} + ${d.fit.decRateDegPerDay}/d (max residual ${d.fit.decMaxResidualDeg} deg); node off ICRF equator ${d.maxNodeOffIcrfEquator}`);
+      parents.push(d);
+    }
+    const manual = await get(MANUAL_URL);
+    const text = manual.replace(/<[^>]+>/g, ' ').replace(/&[a-z#0-9]+;/gi, ' ').replace(/\s+/g, ' ');
+    const quote = (from, len) => { const i = text.indexOf(from); if (i < 0) throw new Error(`Manual text not found: ${from}`); return text.slice(i, i + len).trim(); };
+    const obl = text.match(/rotating around the ICRF x-axis by a standard fixed obliquity angle \(epsilon\) of ([0-9.]+) arcseconds/);
+    if (!obl) throw new Error('Obliquity statement not found in the Horizons manual');
+    await writeJson(join(OUT, 'poles.json'), {
+      kind: 'parent pole orientation for the element moons (issue #87)',
+      generator: 'node scripts/fetch-horizons.mjs --poles',
+      source: 'JPL Horizons API',
+      retrieved,
+      method: 'At each sample, one moon state in REF_PLANE=BODY and in REF_PLANE=FRAME (ICRF) at the same TDB instant gives the rotation between the frames (orthonormal triads of position, angular momentum and their cross product). Its z axis is the pole Horizons uses (RA, Dec in ICRF); its x axis is checked to lie in the ICRF equator (maxNodeOffIcrfEquator). RA and Dec are fitted with a straight line in days from J2000.0 TDB.',
+      frameDefinition: { url: MANUAL_URL, retrieved, text: quote('Body equator and node of date Rotational models', 560) },
+      ecliptic: { url: MANUAL_URL, retrieved, obliquityArcsec: Number(obl[1]), text: quote('Ecliptic of Standard Epoch (J2000 or B1950) This fixed reference frame', 330) },
+      parents,
+    });
+    const refs = await fetchMoonReferences(retrieved);
+    await mkdir(join(ROOT, 'test', 'fixtures'), { recursive: true });
+    await writeJson(join(ROOT, 'test', 'fixtures', 'horizons-moon-reference.json'), {
+      retrieved,
+      generator: 'node scripts/fetch-horizons.mjs --poles',
+      source: 'JPL Horizons API',
+      note: 'Geometric states (VEC_TABLE=2, VEC_CORR=NONE) of each element moon relative to its parent body center, ecliptic of J2000.0 (REF_PLANE=ECLIPTIC, REF_SYSTEM=ICRF), km and km/s, at TDB instants from 2000 to 2031 including the elements epoch. Used by scripts/verify-moons.mjs.',
+      references: refs,
+    });
+    const dense = await fetchMoonDense();
+    const denseFile = join(ROOT, 'test', 'fixtures', 'horizons-moon-dense.json');
+    const head = JSON.stringify({ retrieved, generator: 'node scripts/fetch-horizons.mjs --poles', source: 'JPL Horizons API',
+      note: `Geometric positions (VEC_TABLE=1, VEC_CORR=NONE) of each element moon relative to its parent body center, ecliptic of J2000.0, km, every ${MOON_DENSE.step} within ${MOON_DENSE.halfSpanDays} days of the elements epoch (JD ${MOON_EPOCH_JD} TDB). Rows: [JD TDB, X, Y, Z]. Used by scripts/verify-moons.mjs for the validation windows.`,
+      moons: '__MOONS__' }, null, 2);
+    const body = dense.map((d) => {
+      const { rows, ...meta } = d;
+      return '    ' + JSON.stringify(meta).replace(/}$/, ', "rows": [\n') + rows.map((r) => '      ' + JSON.stringify(r)).join(',\n') + '\n    ]}';
+    }).join(',\n');
+    await writeFile(denseFile, head.replace('"__MOONS__"', '[\n' + body + '\n  ]') + '\n');
+    const manifest = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8'));
+    manifest.poles = 'poles.json';
+    manifest.moonValidation = 'moon-validation.json';
+    await writeJson(join(OUT, 'manifest.json'), manifest);
     console.log('done');
     return;
   }
@@ -600,9 +766,14 @@ async function main() {
     timeScaleFile: 'time-scale.json',
     provenance: 'PROVENANCE.md',
     origins: origins.map(originManifestEntry),
+    // Written by --poles and by scripts/verify-moons.mjs --write (issue #87); kept here.
+    poles: 'poles.json',
+    moonValidation: 'moon-validation.json',
   };
   await writeJson(join(OUT, 'manifest.json'), manifest);
-  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins));
+  const readOptional = async (f) => { try { return JSON.parse(await readFile(join(OUT, f), 'utf8')); } catch { return null; } };
+  const extras = { poles: await readOptional('poles.json'), validation: await readOptional('moon-validation.json') };
+  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins, extras));
   console.log('done');
 }
 

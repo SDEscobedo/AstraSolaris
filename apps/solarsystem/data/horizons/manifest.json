@@ -102,5 +102,7 @@
       "step": 10,
       "use": "Shifts trajectory samples given relative to the Solar System barycenter (ORIGIN: 0) to the Sun-centered scene: scene position = sample - (Sun from SSB). Not a scene body."
     }
-  ]
+  ],
+  "poles": "poles.json",
+  "moonValidation": "moon-validation.json"
 }

@@ -9,7 +9,8 @@
 // Conventions
 //   - Time argument: Julian Date in TDB (the Horizons tables' time scale).
 //   - Positions in au, velocities in au/d, ecliptic of J2000.0 (Horizons REF_PLANE=ECLIPTIC,
-//     REF_SYSTEM=ICRF). Moons in moons.json use the parent's body equator of date instead.
+//     REF_SYSTEM=ICRF). Moons in moons.json have elements relative to the parent's body equator
+//     of date; they are rotated to the ecliptic with the parent's pole from poles.json (#87).
 //   - toScene() maps these axes to the Three.js scene, where Y is up (ecliptic north).
 
 const DAY_MS = 86400000;
@@ -26,6 +27,7 @@ export const SAMPLE_MODE = {
   TABULATED: 'tabulated', // interpolated between Horizons samples inside the declared coverage
   EXTRAPOLATED: 'extrapolated', // two-body propagation from the nearest boundary state (approximate)
   APPROXIMATE: 'approximate', // two-body orbit from Horizons elements at one epoch (approximate)
+  VALIDATED: 'validated', // the same orbit inside its validation window (issue #87, moon-validation.json)
 };
 
 /** Fixed rotation from ecliptic J2000 (x, y, z) to scene axes: X = -x, Y = z, Z = y (det = +1). */
@@ -249,28 +251,101 @@ export class TabulatedEphemeris {
 }
 
 // ---------------------------------------------------------------------------------------------
-// Moons from Horizons osculating elements at one epoch (approximate at every date)
+// Moons from Horizons osculating elements at one epoch, rotated with the parent's pole
+// (validated inside a window checked against Horizons, approximate elsewhere; issue #87)
+
+// ---------------------------------------------------------------------------------------------
+// Parent pole orientation (issue #87, data/horizons/poles.json)
+
+const DEG = Math.PI / 180;
+
+/** Pole of a parent at jd (TDB): RA and Dec in degrees, ICRF, from the fitted straight line. */
+export function poleAt(fit, jd) {
+  const t = jd - fit.epochJdTdb;
+  return { ra: fit.ra0Deg + fit.raRateDegPerDay * t, dec: fit.dec0Deg + fit.decRateDegPerDay * t };
+}
+
+/**
+ * Rotation (rows) from the parent's "body equator and node of date" frame to the ecliptic of
+ * J2000.0. Body frame (Horizons manual): z along the pole, x along the node of the body equator
+ * on the ICRF equator (ICRF z cross pole), y = z cross x. ICRF to ecliptic: a rotation about the
+ * ICRF x axis by the obliquity Horizons uses (poles.json, ecliptic.obliquityArcsec).
+ */
+export function bodyToEclipticMatrix(ra, dec, obliquityArcsec) {
+  const a = ra * DEG, d = dec * DEG, e = (obliquityArcsec / 3600) * DEG;
+  const z = [Math.cos(d) * Math.cos(a), Math.cos(d) * Math.sin(a), Math.sin(d)];
+  const x = [-Math.sin(a), Math.cos(a), 0];
+  const y = [z[1] * x[2] - z[2] * x[1], z[2] * x[0] - z[0] * x[2], z[0] * x[1] - z[1] * x[0]];
+  const ce = Math.cos(e), se = Math.sin(e);
+  const ecl = (v) => [v[0], ce * v[1] + se * v[2], -se * v[1] + ce * v[2]];
+  const X = ecl(x), Y = ecl(y), Z = ecl(z);   // body axes in ecliptic coordinates (columns)
+  return [[X[0], Y[0], Z[0]], [X[1], Y[1], Z[1]], [X[2], Y[2], Z[2]]];
+}
+
+/**
+ * Direction of a parent's north pole in scene axes (unit vector), for orienting the displayed
+ * spin axis (issue #87). `pole` is the parent's entry of poles.json, at jd (TDB).
+ */
+export function poleSceneAxis(pole, obliquityArcsec, jd) {
+  const p = poleAt(pole.fit, jd);
+  const m = bodyToEclipticMatrix(p.ra, p.dec, obliquityArcsec);
+  return toScene([m[0][2], m[1][2], m[2][2]]);
+}
+
+const mul = (m, v) => [
+  m[0][0] * v[0] + m[0][1] * v[1] + m[0][2] * v[2],
+  m[1][0] * v[0] + m[1][1] * v[1] + m[1][2] * v[2],
+  m[2][0] * v[0] + m[2][1] * v[1] + m[2][2] * v[2],
+];
 
 export class ElementsEphemeris {
-  constructor(moon) {
+  /**
+   * @param {object} moon   one entry of moons.json (elements relative to the parent's body equator)
+   * @param {object} [pole] the parent's entry of poles.json and the obliquity: {fit, obliquityArcsec}.
+   *   With it, states and elements are rotated to the ecliptic of J2000.0 like every other body;
+   *   without it they stay in the body-equator frame (`frame` says which).
+   * @param {object} [validation] the moon's entry of moon-validation.json: {startJdTdb, stopJdTdb}.
+   *   Inside that window (and only with the pole) the mode is 'validated', elsewhere 'approximate'.
+   */
+  constructor(moon, pole, validation) {
     this.name = moon.name;
     this.data = moon;
     this.epoch = moon.epochJdTdb;
     this.el = elementsFromAngles(moon.elements, moon.meanLongitudeRate.value);
+    this.pole = pole || null;
+    this.frame = pole ? 'ecliptic' : 'body equator';
+    this.validation = pole && validation ? validation : null;
+  }
+
+  /** 'validated' inside the moon's validation window, 'approximate' at every other date. */
+  modeAt(jd) {
+    const w = this.validation;
+    return w && jd >= w.startJdTdb && jd <= w.stopJdTdb ? SAMPLE_MODE.VALIDATED : SAMPLE_MODE.APPROXIMATE;
   }
 
   covers() {
     return false;
   }
 
+  /** Rotation from the body-equator frame to the ecliptic at jd, or null without pole data. */
+  rotationAt(jd) {
+    if (!this.pole) return null;
+    const p = poleAt(this.pole.fit, jd);
+    return bodyToEclipticMatrix(p.ra, p.dec, this.pole.obliquityArcsec);
+  }
+
   stateAt(jd) {
     const { r, v } = propagate(this.el, jd - this.epoch);
-    return { r, v, mode: SAMPLE_MODE.APPROXIMATE };
+    const m = this.rotationAt(jd);
+    const mode = this.modeAt(jd);
+    return m ? { r: mul(m, r), v: mul(m, v), mode: mode } : { r, v, mode: mode };
   }
 
   elementsAt(jd) {
     const s = propagate(this.el, jd - this.epoch);
-    return Object.assign({}, this.el, { E: s.E });
+    const m = this.rotationAt(jd);
+    if (!m) return Object.assign({}, this.el, { E: s.E });
+    return Object.assign({}, this.el, { E: s.E, P: mul(m, this.el.P), Q: mul(m, this.el.Q), W: mul(m, this.el.W), node: mul(m, this.el.node) });
   }
 }
 
@@ -284,16 +359,26 @@ export class ElementsEphemeris {
 export async function loadEphemerides(fetchJson) {
   const manifest = await fetchJson('manifest.json');
   const originList = manifest.origins || [];
-  const [tables, moons, ts, originTables] = await Promise.all([
+  const [tables, moons, ts, originTables, poles, validation] = await Promise.all([
     Promise.all(manifest.tabulated.map((t) => fetchJson(t.file))),
     fetchJson(manifest.moons),
     fetchJson(manifest.timeScaleFile),
     Promise.all(originList.map((o) => fetchJson(o.file))),
+    manifest.poles ? fetchJson(manifest.poles) : Promise.resolve(null),
+    manifest.moonValidation ? fetchJson(manifest.moonValidation) : Promise.resolve(null),
   ]);
   const bodies = {};
   tables.forEach((d) => { bodies[d.name] = new TabulatedEphemeris(d, manifest.coverage); });
-  moons.moons.forEach((m) => { bodies[m.name] = new ElementsEphemeris(m); });
+  // Issue #87: each element moon is rotated to the ecliptic with its parent's pole (by NAIF ID of the center).
+  const poleOf = (m) => {
+    if (!poles) return null;
+    const naif = Number(String(m.center && m.center.command || '').split('@')[1]);
+    const p = poles.parents.find((q) => q.naif === naif);
+    return p ? { parent: p.parent, fit: p.fit, obliquityArcsec: poles.ecliptic.obliquityArcsec } : null;
+  };
+  const windowOf = (m) => (validation && validation.moons[m.name]) || null;
+  moons.moons.forEach((m) => { bodies[m.name] = new ElementsEphemeris(m, poleOf(m), windowOf(m)); });
   const origins = {};
   originTables.forEach((d, i) => { origins[originList[i].origin] = new TabulatedEphemeris(d, manifest.coverage); });
-  return { manifest, bodies, origins, timeScale: createTimeScale(ts), moonsMeta: moons };
+  return { manifest, bodies, origins, timeScale: createTimeScale(ts), moonsMeta: moons, poles, moonValidation: validation };
 }
