@@ -148,6 +148,19 @@ export const TABULATED = [
   { name: 'Geographos', command: '1620;', center: '500@10', step: 4, expect: 'Geographos', point: 'body center' },
   { name: 'Ganymed', command: '1036;', center: '500@10', step: 4, expect: 'Ganymed', point: 'body center' },
   { name: 'Apollo', command: '1862;', center: '500@10', step: 2, expect: 'Apollo', point: 'small-body orbit solution' },
+  // Issue #133. Apophis and its Earth flyby of 2029-04-13 (closest at 21:46 TDB, 38,011 km from
+  // Earth's center in Horizons 1-minute states, CENTER 500@399). Steps measured against Horizons
+  // states (tolerance 100 km). Away from the flyby, against 1-day states over the coverage (more
+  // than 30 days from the flyby): 2 d: 3.7 km, 4 d: 59.5, 5 d: 133.9; against hourly states
+  // around the approaches of 2013-01 and 2021-03: 8.8 and 3.6 km at 4 d. At the flyby, 4 d errs by
+  // up to 120,300 km between 2029-04-10 and 2029-04-14, 35,096 km to 2029-04-18 and 132.3 km to
+  // 2029-04-22, so the table has a 1-hour segment from 2029-04-10 00:00 to 2029-04-22 00:00 TDB,
+  // on the 4-day grid. Against 1-minute states around the closest approach the segment step errs
+  // by 2 h: 95.3 km, 1 h: 10.2, 30 min: 0.7. `validation` adds instants within a day of the
+  // closest approach and one in the last 4-day interval that the segment replaces.
+  { name: 'Apophis', command: '99942;', center: '500@10', step: 4, expect: 'Apophis', point: 'body center',
+    segments: [{ start: 2462236.5, stop: 2462248.5, step: 1 / 24, stepSize: '1 h' }],
+    validation: [2462239.93, 2462240.2, 2462240.406944, 2462240.65, 2462241.07, 2462246.37] },
   // Issue #161. Parent comets of the Perseids (109P/Swift-Tuttle), Leonids (55P/Tempel-Tuttle) and Draconids (21P/Giacobini-Zinner), each with the orbit solution for its current apparition (CAP). Steps measured against 1-day states: 109P 60 d: 15.6 km; 55P 10 d: 36.1 km (20 d: 519.6 km); 21P 4 d: 26.1 km (10 d: 1015.7 km). Tolerance 100 km. 12P/Pons-Brooks is left out: Horizons gives no radius for it.
   { name: '109P', command: 'DES=109P;CAP;', center: '500@10', step: 60, expect: '109P', point: 'body center' },
   { name: '55P', command: 'DES=55P;CAP;', center: '500@10', step: 10, expect: '55P', point: 'body center' },
@@ -475,6 +488,9 @@ async function fetchTabulated(body, retrieved, { gm = true } = {}) {
     return [...v.slice(0, 3).map((x) => sig(x, 11)), ...v.slice(3).map((x) => sig(x, 9))];
   });
 
+  const segments = [];
+  for (const seg of body.segments || []) segments.push(await fetchSegment(body, seg, jd0));
+
   const common = {
     source: 'JPL Horizons API',
     apiVersion: r.apiVersion,
@@ -538,7 +554,30 @@ async function fetchTabulated(body, retrieved, { gm = true } = {}) {
     header: r.header,
     columns: ['X', 'Y', 'Z', 'VX', 'VY', 'VZ'],
     states,
+    ...(segments.length ? { segments } : {}),
   };
+}
+
+// Issue #133. A segment with a finer step inside a table, for a stretch where the table's step is
+// too coarse (Apophis at its 2029 Earth flyby). Its ends lie on the table's grid, so the table's
+// own samples there are the segment's first and last; between them the segment's samples are used.
+async function fetchSegment(body, seg, jd0) {
+  for (const end of [seg.start, seg.stop]) {
+    const k = (end - jd0) / body.step;
+    if (Math.abs(k - Math.round(k)) > 1e-9) throw new Error(`${body.name}: segment end JD ${end} is not on the ${body.step}-day grid`);
+  }
+  const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: body.command, CENTER: body.center, START_TIME: `JD ${seg.start}`, STOP_TIME: `JD ${seg.stop}`, STEP_SIZE: seg.stepSize });
+  const r = parseHorizons(await get(url), body.expect);
+  const states = r.rows.map((row, i) => {
+    const jd = Number(row[0]);
+    if (Math.abs(jd - (seg.start + i * seg.step)) > 1e-6) throw new Error(`${body.name}: irregular segment sample at row ${i}`);
+    const v = row.slice(2, 8).map(Number);
+    if (v.length !== 6 || v.some((x) => !Number.isFinite(x))) throw new Error(`${body.name}: bad segment row ${i}`);
+    return [...v.slice(0, 3).map((x) => sig(x, 11)), ...v.slice(3).map((x) => sig(x, 9))];
+  });
+  const expected = Math.round((seg.stop - seg.start) / seg.step) + 1;
+  if (states.length !== expected) throw new Error(`${body.name}: segment has ${states.length} samples, expected ${expected}`);
+  return { start: seg.start, stop: seg.stop, step: seg.step, stepSize: seg.stepSize, count: states.length, query: url, target: { name: r.target, source: r.targetSource }, states };
 }
 
 const wrap = (deg) => ((deg % 360) + 360) % 360;
@@ -637,7 +676,7 @@ function provenanceMarkdown(manifest, bodies, moons, ts, origins = [], extras = 
   lines.push('| Body | Horizons target | Point used | Center | Ephemeris source | Step (d) | Samples | Keplerian GM (au³/d²) | Retrieved | File |');
   lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const b of bodies) {
-    lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | ${b.retrieved} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
+    lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step}${segmentNote(b)} | ${b.count} | ${b.gm.value} | ${b.retrieved} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
   }
   lines.push('', 'Jupiter, Saturn, Uranus and Neptune are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Pluto is placed at its own center (999), sampled daily, because the Pluto-Charon barycenter lies outside Pluto (issue #140); its group and its orbit line around the Sun sit at that barycenter (PlutoBarycenter, 9), and Pluto is offset from it by the difference of the two tables (issue #166). Eris, Makemake, Haumea, Didymos and the trans-Neptunian objects (Varuna, Quaoar, Orcus, Sedna, Gonggong, Arrokoth) are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
   lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
@@ -681,7 +720,7 @@ const originManifestEntry = (o) => ({ origin: o.origin, name: o.name, file: o.fi
 // Validation states for one tabulated body (scripts/verify-ephemeris.mjs): Horizons geometric states
 // at the off-grid instants inside coverage and at the instants outside it.
 async function validationStates(b) {
-  const all = [...VALIDATION_IN, ...VALIDATION_OUT];
+  const all = [...VALIDATION_IN, ...(b.validation || []), ...VALIDATION_OUT];
   const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: b.command, CENTER: b.center, TLIST: all.join(' '), TLIST_TYPE: 'JD' });
   const r = parseHorizons(await get(url), b.expect);
   const states = r.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) }));
@@ -689,10 +728,13 @@ async function validationStates(b) {
   return {
     query: url,
     point: b.point,
-    inside: states.filter((s) => VALIDATION_IN.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
+    inside: states.filter((s) => VALIDATION_IN.concat(b.validation || []).some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
     outside: states.filter((s) => VALIDATION_OUT.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
   };
 }
+
+// Finer segments of a table (issue #133), for the step column of PROVENANCE.md.
+const segmentNote = (b) => (b.segments || []).map((g) => `; ${g.stepSize} from JD ${g.start} to ${g.stop} (${g.count} samples)`).join('');
 
 // PROVENANCE.md from the files on disk (partial modes, which refetch only some files).
 async function rewriteProvenance(manifest) {
@@ -856,14 +898,14 @@ async function main() {
   if (validation) {
     const ref = { retrieved, note: 'Horizons geometric states at off-grid instants inside coverage (inside) and outside coverage (outside). Same frame, origin and units as the tabulated files.', bodies: {} };
     for (const b of TABULATED) {
-      const all = [...VALIDATION_IN, ...VALIDATION_OUT];
+      const all = [...VALIDATION_IN, ...(b.validation || []), ...VALIDATION_OUT];
       const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: b.command, CENTER: b.center, TLIST: all.join(' '), TLIST_TYPE: 'JD' });
       const r = parseHorizons(await get(url), b.expect);
       const states = r.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) }));
       ref.bodies[b.name] = {
         query: url,
         point: b.point,
-        inside: states.filter((s) => VALIDATION_IN.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
+        inside: states.filter((s) => VALIDATION_IN.concat(b.validation || []).some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
         outside: states.filter((s) => VALIDATION_OUT.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
       };
       if (b.bodyCenter) {

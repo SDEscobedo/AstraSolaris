@@ -184,6 +184,24 @@ export function orbitPolyline(el, count, E0 = 0) {
 // ---------------------------------------------------------------------------------------------
 // Tabulated Horizons states
 
+/** Cubic Hermite interpolation in a table of states [x,y,z,vx,vy,vz] spaced `h` days from `start`. */
+export function hermite(start, h, states, jd) {
+  const last = states.length - 1;
+  let i = Math.floor((jd - start) / h);
+  i = Math.max(0, Math.min(last - 1, i));
+  const s = (jd - (start + i * h)) / h;
+  const a = states[i], b = states[i + 1];
+  const s2 = s * s, s3 = s2 * s;
+  const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
+  const d00 = 6 * s2 - 6 * s, d10 = 3 * s2 - 4 * s + 1, d01 = -6 * s2 + 6 * s, d11 = 3 * s2 - 2 * s;
+  const r = [0, 0, 0], v = [0, 0, 0];
+  for (let k = 0; k < 3; k++) {
+    r[k] = h00 * a[k] + h10 * h * a[k + 3] + h01 * b[k] + h11 * h * b[k + 3];
+    v[k] = (d00 * a[k] + d10 * h * a[k + 3] + d01 * b[k] + d11 * h * b[k + 3]) / h;
+  }
+  return { r, v };
+}
+
 export class TabulatedEphemeris {
   /**
    * @param {object} data   parsed data/horizons/<body>.json
@@ -195,6 +213,7 @@ export class TabulatedEphemeris {
     this.start = data.start;
     this.step = data.step;
     this.states = data.states;
+    this.segments = data.segments || [];
     this.mu = data.gm ? data.gm.value : null; // origin tables (issue #82) have no GM
     this.coverStart = Math.max(coverage.startJdTdb, data.start);
     this.coverStop = Math.min(coverage.stopJdTdb, data.stop);
@@ -205,23 +224,17 @@ export class TabulatedEphemeris {
     return jd >= this.coverStart && jd <= this.coverStop;
   }
 
-  /** Cubic Hermite interpolation between the samples bracketing jd (inside the table). */
+  /**
+   * Cubic Hermite interpolation between the samples bracketing jd (inside the table). A table may
+   * hold segments with a finer step (issue #133, Apophis at its 2029 Earth flyby): inside a
+   * segment its samples are used, elsewhere the table's own.
+   */
   interpolate(jd) {
-    const h = this.step;
-    const last = this.states.length - 1;
-    let i = Math.floor((jd - this.start) / h);
-    i = Math.max(0, Math.min(last - 1, i));
-    const s = (jd - (this.start + i * h)) / h;
-    const a = this.states[i], b = this.states[i + 1];
-    const s2 = s * s, s3 = s2 * s;
-    const h00 = 2 * s3 - 3 * s2 + 1, h10 = s3 - 2 * s2 + s, h01 = -2 * s3 + 3 * s2, h11 = s3 - s2;
-    const d00 = 6 * s2 - 6 * s, d10 = 3 * s2 - 4 * s + 1, d01 = -6 * s2 + 6 * s, d11 = 3 * s2 - 2 * s;
-    const r = [0, 0, 0], v = [0, 0, 0];
-    for (let k = 0; k < 3; k++) {
-      r[k] = h00 * a[k] + h10 * h * a[k + 3] + h01 * b[k] + h11 * h * b[k + 3];
-      v[k] = (d00 * a[k] + d10 * h * a[k + 3] + d01 * b[k] + d11 * h * b[k + 3]) / h;
+    for (let k = 0; k < this.segments.length; k++) {
+      const seg = this.segments[k];
+      if (jd >= seg.start && jd <= seg.stop) return hermite(seg.start, seg.step, seg.states, jd);
     }
-    return { r, v };
+    return hermite(this.start, this.step, this.states, jd);
   }
 
   _boundaryElements(side) {

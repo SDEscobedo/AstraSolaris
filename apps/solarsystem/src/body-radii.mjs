@@ -170,6 +170,7 @@ export const DRAWN_RADII = {
   Geographos: { command: '1620;', km: 1.28, source: 'rad', printed: 'RAD= 1.28', fixture: RD + 'physical-geographos.txt' },
   Ganymed: { command: '1036;', km: 18.8375, source: 'rad', printed: 'RAD= 18.8375', fixture: RD + 'physical-ganymed.txt' },
   Apollo: { command: '1862;', km: 0.750, source: 'rad', printed: 'RAD= .750', fixture: RD + 'physical-apollo.txt' },
+  Apophis: { command: '99942;', km: 0.170, source: 'rad', printed: 'RAD= .170', fixture: RD + 'physical-apophis.txt' },
   '109P': { command: 'DES=109P;CAP;', km: 13, source: 'rad', printed: 'RAD= 13.', fixture: RD + 'physical-swifttuttle.txt', note: 'nucleus' },
   '55P': { command: 'DES=55P;CAP;', km: 1.8, source: 'rad', printed: 'RAD= 1.8', fixture: RD + 'physical-tempeltuttle.txt', note: 'nucleus' },
   '21P': { command: 'DES=21P;CAP;', km: 1, source: 'rad', printed: 'RAD= 1.', fixture: RD + 'physical-giacobinizinner.txt', note: 'nucleus' },
