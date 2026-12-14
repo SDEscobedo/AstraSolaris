@@ -17,6 +17,7 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 | `apps/science` | Scientific site: research tools, Astra specification, compiler and documentation pages (static HTML from `src/pages.mjs`); opens the model in Scientific mode. | `/science/` |
 | `packages/shared` | Shared constants, utilities and types. `src/sites.mjs` holds every site address and the model and Gallery link helpers; change site paths only there. | none |
 | `site/`, `img_as/` | Legacy site pages and images, kept so old links keep working | `/site/`, `/img_as/` |
+| `docs/` | Repository documents: `astra-1.0.md`, the Astra 1.0 specification, rendered on the scientific site at `/science/astra/` (`scripts/verify-astra-spec.mjs` keeps it in step with the terminal's `COMMANDS`) | `/science/astra/` (rendered) |
 | `netlify/`, `db/`, `drizzle.config.ts` | Netlify Functions, Netlify Database migrations and schema | `/api/bibliography/:object` |
 
 Keep the `*/<name>` patterns in `pnpm-workspace.yaml` (see the comment there): with `apps/*` and `packages/*`, the Netlify CLI finds several projects and `netlify deploy` fails in the Agent Runner.

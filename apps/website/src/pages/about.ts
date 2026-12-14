@@ -232,7 +232,7 @@ class AboutPage {
     const description = document.createElement('p');
     description.className = 'about-hero-description';
     description.textContent =
-      'AstraSolaris is an open-source platform for astronomical visualization. Its interactive Solar System runs in the browser today, and Astra, a domain-specific language for describing space scenes in plain English, is being specified.';
+      'AstraSolaris is an open-source platform for astronomical visualization. Its interactive Solar System runs in the browser today, and Astra, a domain-specific language for describing space scenes in plain English, is in development. Astra 1.0, the command language of the model\'s terminal, is specified.';
 
     const stats = this.createHeroStats();
 
@@ -423,7 +423,7 @@ class AboutPage {
     description.innerHTML = `
       <p>
         At the heart of AstraSolaris is <strong>Astra</strong>, a domain-specific language designed to read like natural English.
-        Its specification is in progress and the compiler is planned; today, the Solar System model's terminal runs the Astra 1.0 commands.
+        Astra 1.0, the command language that the Solar System model's terminal runs today, is specified; the scene syntax is still in development and the compiler is planned.
       </p>
       <p>
         Astra was designed with one principle in mind: <em>if you can describe it, you can visualize it</em>. 

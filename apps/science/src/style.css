@@ -235,6 +235,25 @@ th, td { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--rule); 
 td:first-child { white-space: nowrap; }
 td code { white-space: nowrap; }
 
+/* Documents published from the repository (docs/astra-1.0.md on /science/astra/). */
+.doc { max-width: 52rem; }
+.doc h2 { margin-top: 2.2rem; }
+.doc h3 { margin: 1.4rem 0 0.4rem; }
+.doc li { margin: 0.25rem 0; }
+.doc li ul { margin: 0.25rem 0; }
+.doc td code { white-space: normal; }
+.doc td:first-child code { white-space: nowrap; }
+.table-wrap { overflow-x: auto; }
+pre {
+  background: var(--code-bg);
+  padding: 0.8rem 1rem;
+  border-radius: 4px;
+  overflow-x: auto;
+  font-size: 0.86rem;
+  line-height: 1.45;
+}
+pre code { background: none; padding: 0; font-size: inherit; }
+
 .empty {
   padding: 1.2rem 1.4rem;
   border: 1px dashed var(--rule);

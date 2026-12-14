@@ -151,9 +151,22 @@ check('site copy discloses the approximate moon positions where it cites Horizon
 });
 
 check('public site presents Astra as in development, not as a usable language', async () => {
-    // The specification is in progress and the compiler is planned (scientific site, PROJECT.md).
-    const sources = [join(WEBSITE, 'index.html'), ...['components/hero.ts', 'components/code-preview.ts', 'pages/about.ts']
+    // Astra 1.0, the terminal's command language, is specified (docs/astra-1.0.md, issue #89); the
+    // scene syntax the public site shows is planned and not specified, and the compiler is planned.
+    const sources = [join(WEBSITE, 'index.html'), ...['components/hero.ts', 'components/code-preview.ts', 'components/feature-cards.ts', 'pages/about.ts']
         .map((f) => join(WEBSITE, 'src', f))];
+    const stale = /specification is (in progress|being written)|is being specified/;
+    for (const f of sources) {
+        const text = await readFile(f, 'utf8');
+        assert.doesNotMatch(text, stale, `${f.slice(ROOT.length + 1)}: the Astra 1.0 specification is available`);
+        // "specified" may only be said of Astra 1.0, the command language, never of the scene syntax.
+        for (const m of text.matchAll(/\bis specified\b/g)) {
+            const before = text.slice(Math.max(0, m.index - 90), m.index);
+            assert.match(before, /Astra 1\.0, the command language/, `${f.slice(ROOT.length + 1)}: "…${before}is specified"`);
+        }
+    }
+    const preview = await readFile(join(WEBSITE, 'src', 'components', 'code-preview.ts'), 'utf8');
+    assert.match(preview, /planned scene syntax, which is not specified yet/);
     const current = /Describe space scenarios in|Write space scenarios in|produce (stunning )?interactive 3D visualizations with the Astra|lets anyone describe space scenarios|reads like natural English|Astra speaks your language/;
     const offenders = [];
     for (const f of sources) if (current.test(await readFile(f, 'utf8'))) offenders.push(f.slice(ROOT.length + 1));

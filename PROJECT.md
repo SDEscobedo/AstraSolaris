@@ -21,7 +21,7 @@ The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both sk
 
 ## Astra toolchain
 
-- The **Astra Language Definition** specifies syntax and semantics for scripts that describe scenes, images, videos, and diagrams.
+- The **Astra Language Definition** specifies syntax and semantics for scripts that describe scenes, images, videos, and diagrams. Its first version, [Astra 1.0](docs/astra-1.0.md), specifies the command language of the Solar System model's terminal; the scene syntax is future work.
 - The **Astra Compiler** is a planned implementation of that specification. Candidate output targets include Python, LaTeX, and JavaScript. Version compiler releases independently and make supported capabilities discoverable in the technical documentation.
 - **Astra Documentation** serves language users with a reference, examples, and getting-started material.
 - **artastra** is the reusable Three.js planet-rendering package.
