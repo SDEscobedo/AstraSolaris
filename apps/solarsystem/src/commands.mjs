@@ -59,7 +59,8 @@ export const ORBIT_BODIES = [
     '9P', '81P', '19P', '103P', '46P', 'Hale-Bopp',
     'Thebe', 'Himalia', 'Janus', 'Epimetheus', 'Pandora',
     'Gaspra', 'Mathilde', 'Steins', 'Annefrank', 'Dinkinesh', 'Eunomia', 'Interamnia', 'Davida', 'Sylvia', 'Cybele',
-    'Patroclus', 'Hektor', 'Eurybates', 'Polymele', 'Leucus', 'Orus', 'Chiron', 'Pholus', 'Chariklo'
+    'Patroclus', 'Hektor', 'Eurybates', 'Polymele', 'Leucus', 'Orus', 'Chiron', 'Pholus', 'Chariklo',
+    'Toutatis', 'Geographos', 'Ganymed', 'Apollo'
 ];
 
 /** Every terminal command, for help text and for the verification script. */

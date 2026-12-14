@@ -17,4 +17,5 @@ physical-haumea.txt), and `50000;` (Quaoar), `90482;` (Orcus), `90377;` (Sedna),
 responses in [../trajectory/closest-approach/](../trajectory/closest-approach/).
 Issue #153: `951;` (Gaspra), `253;` (Mathilde), `2867;` (Steins), `5535;` (Annefrank), `152830;` (Dinkinesh), `15;` (Eunomia), `704;` (Interamnia), `511;` (Davida), `87;` (Sylvia), `65;` (Cybele) (files physical-<name>.txt).
 Issue #154: `617;` (Patroclus), `624;` (Hektor), `3548;` (Eurybates), `15094;` (Polymele), `11351;` (Leucus), `21900;` (Orus), `2060;` (Chiron), `5145;` (Pholus), `10199;` (Chariklo) (files physical-<name>.txt).
+Issue #155: `4179;` (Toutatis), `1620;` (Geographos), `1036;` (Ganymed), `1862;` (Apollo) (files physical-<name>.txt).
 `node scripts/verify-sizes.mjs` checks that each drawn radius is printed in its file.

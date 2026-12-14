@@ -152,6 +152,10 @@ export const DRAWN_RADII = {
   Chiron: { command: '2060;', km: 83, source: 'rad', printed: 'RAD= 83.', fixture: RD + 'physical-chiron.txt' },
   Pholus: { command: '5145;', km: 95, source: 'rad', printed: 'RAD= 95.', fixture: RD + 'physical-pholus.txt' },
   Chariklo: { command: '10199;', km: 151, source: 'rad', printed: 'RAD= 151.', fixture: RD + 'physical-chariklo.txt' },
+  Toutatis: { command: '4179;', km: 2.7, source: 'rad', printed: 'RAD= 2.7', fixture: RD + 'physical-toutatis.txt' },
+  Geographos: { command: '1620;', km: 1.28, source: 'rad', printed: 'RAD= 1.28', fixture: RD + 'physical-geographos.txt' },
+  Ganymed: { command: '1036;', km: 18.8375, source: 'rad', printed: 'RAD= 18.8375', fixture: RD + 'physical-ganymed.txt' },
+  Apollo: { command: '1862;', km: 0.750, source: 'rad', printed: 'RAD= .750', fixture: RD + 'physical-apollo.txt' },
 };
 
 /** Radius in km at which the model draws a body, or null when none is cited. */

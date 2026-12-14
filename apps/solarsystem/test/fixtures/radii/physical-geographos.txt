@@ -1,0 +1,32 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              1620 Geographos (1951 RA)        2026-Dec-13 22:31:49
+Rec #:    1620 (+COV) Soln.date: 2026-Dec-13_05:54:50  # obs: 10612 (1951-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457969.5 ! 2017-Aug-04.00 (TDB)         Residual RMS= .27781
+   EC= .3353967470790681   QR= .8276045671667961   TP= 2458161.2248823708
+   OM= 337.2039088602883   W=  276.8983794778685   IN= 13.33740254517721
+   A= 1.245261084006847    MA= 224.0147106165032   ADIST= 1.662917600846897
+   PER= 1.38963            N= .709273036           ANGMOM= .018084147
+   DAN= 1.06238            DDN= 1.15157            L= 254.2915865
+   B= -13.2390869          MOID= .0301545          TP= 2018-Feb-11.7248823708
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 1.28               ROTPER= 5.22204
+   H= 15.27                G= .150                 B-V= .862
+                           ALBEDO= .290            STYP= S
+
+Asteroid non-gravitational force model (AMRAT= m^2/kg;A1,A2,A3=au/d^2;R0=au):
+   AMRAT=  0.
+   A1= 0.                  A2= -3.681059581595E-15 A3= 0.
+ Non-standard or simulated/proxy model:
+   ALN=  1.            NK=  0.       NM=  2.       NN=  5.093    R0=  1.
+
+ASTEROID comments: 
+1: soln ref.= JPL#1000, PHA  OCC=0       radar( 3 delay, 4 Dop.)
+2: source=ORB; Nongravitational accels. using nonstandard g(r) = (1 au/ r)^2
+*******************************************************************************
