@@ -28,7 +28,6 @@ export const STATIC_ES = {
   "Closest approach of the imported trajectory to the body's center over its samples. Same as the terminal command: closest <body>": 'Máximo acercamiento de la trayectoria importada al centro del cuerpo dentro de sus muestras. Igual que el comando de terminal: closest <body>',
   'Closest approach to': 'Máximo acercamiento a',
   'Command terminal': 'Terminal de comandos',
-  'Command terminal (commands in English)': 'Terminal de comandos (comandos en inglés)',
   'Compute': 'Calcular',
   'Copies a link that opens this mode, the simulation time (UTC), the selected body and the language. The camera position is not included.': 'Copia un enlace que abre este modo, el tiempo de simulación (UTC), el cuerpo seleccionado y el idioma. La posición de la cámara no se incluye.',
   'Copy link': 'Copiar enlace',
