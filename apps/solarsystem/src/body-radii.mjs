@@ -133,6 +133,16 @@ export const DRAWN_RADII = {
   '46P': { command: 'DES=46P;CAP;', km: 0.6, source: 'rad', printed: 'RAD= .600', fixture: RD + 'physical-wirtanen.txt', note: 'nucleus' },
   'Hale-Bopp': { command: 'DES=C/1995 O1;', km: 30, source: 'rad', printed: 'RAD= 30.', fixture: RD + 'physical-halebopp.txt', note: 'nucleus' },
   Pluto: { command: '999', km: 1188.3, source: 'mean', printed: 'Vol. mean radius (km) = 1188.3+-1.6', fixture: RD + 'physical-999.txt' },
+  Gaspra: { command: '951;', km: 6.1, source: 'rad', printed: 'RAD= 6.1', fixture: RD + 'physical-gaspra.txt' },
+  Mathilde: { command: '253;', km: 26.4, source: 'rad', printed: 'RAD= 26.4', fixture: RD + 'physical-mathilde.txt' },
+  Steins: { command: '2867;', km: 2.58, source: 'rad', printed: 'RAD= 2.58', fixture: RD + 'physical-steins.txt' },
+  Annefrank: { command: '5535;', km: 2.4, source: 'rad', printed: 'RAD= 2.4', fixture: RD + 'physical-annefrank.txt' },
+  Dinkinesh: { command: '152830;', km: 0.3595, source: 'rad', printed: 'RAD= .3595', fixture: RD + 'physical-dinkinesh.txt' },
+  Eunomia: { command: '15;', km: 115.8445, source: 'rad', printed: 'RAD= 115.8445', fixture: RD + 'physical-eunomia.txt' },
+  Interamnia: { command: '704;', km: 153.1565, source: 'rad', printed: 'RAD= 153.1565', fixture: RD + 'physical-interamnia.txt' },
+  Davida: { command: '511;', km: 135.1635, source: 'rad', printed: 'RAD= 135.1635', fixture: RD + 'physical-davida.txt' },
+  Sylvia: { command: '87;', km: 126.5255, source: 'rad', printed: 'RAD= 126.5255', fixture: RD + 'physical-sylvia.txt' },
+  Cybele: { command: '65;', km: 118.63, source: 'rad', printed: 'RAD= 118.63', fixture: RD + 'physical-cybele.txt' },
 };
 
 /** Radius in km at which the model draws a body, or null when none is cited. */

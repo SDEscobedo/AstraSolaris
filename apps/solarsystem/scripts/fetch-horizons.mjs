@@ -113,6 +113,17 @@ export const TABULATED = [
   { name: '103P', command: 'DES=103P;CAP;', center: '500@10', step: 4, expect: '103P', point: 'body center' },
   { name: '46P', command: 'DES=46P;CAP;', center: '500@10', step: 4, expect: '46P', point: 'body center' },
   { name: 'Hale-Bopp', command: 'DES=C/1995 O1;', center: '500@10', step: 20, expect: 'Hale-Bopp', point: 'body center' },
+  // Issue #153. More asteroids: spacecraft targets and large main-belt bodies. Steps measured against 1-day states (tolerance 100 km): Gaspra 10 d: 25.6 km (20 d: 409.4); Mathilde 10 d: 22.4; Steins 10 d: 14.8; Annefrank 10 d: 10.7; Dinkinesh 10 d: 16.5; Eunomia 10 d: 11.7 (20 d: 187.8); Interamnia 20 d: 69.8; Davida 20 d: 77.1; Sylvia 20 d: 23.5; Cybele 20 d: 32.7. 52 Europa is left out: its name is that of Jupiter's moon.
+  { name: 'Gaspra', command: '951;', center: '500@10', step: 10, expect: 'Gaspra', point: 'body center' },
+  { name: 'Mathilde', command: '253;', center: '500@10', step: 10, expect: 'Mathilde', point: 'body center' },
+  { name: 'Steins', command: '2867;', center: '500@10', step: 10, expect: 'Steins', point: 'body center' },
+  { name: 'Annefrank', command: '5535;', center: '500@10', step: 10, expect: 'Annefrank', point: 'body center' },
+  { name: 'Dinkinesh', command: '152830;', center: '500@10', step: 10, expect: 'Dinkinesh', point: 'body center' },
+  { name: 'Eunomia', command: '15;', center: '500@10', step: 10, expect: 'Eunomia', point: 'body center' },
+  { name: 'Interamnia', command: '704;', center: '500@10', step: 20, expect: 'Interamnia', point: 'body center' },
+  { name: 'Davida', command: '511;', center: '500@10', step: 20, expect: 'Davida', point: 'body center' },
+  { name: 'Sylvia', command: '87;', center: '500@10', step: 20, expect: 'Sylvia', point: 'body center' },
+  { name: 'Cybele', command: '65;', center: '500@10', step: 20, expect: 'Cybele', point: 'body center' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.
