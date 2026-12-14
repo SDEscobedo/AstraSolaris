@@ -92,7 +92,7 @@ export const GALLERY = [
         id: 'sky',
         title: 'Celestial Sphere',
         file: 'sky',
-        description: 'A prototype celestial map for finding stars in the sky.',
+        description: 'The sky from any place on Earth at any date, with the stars of the Yale Bright Star Catalogue.',
     },
     {
         id: 'bennu',
