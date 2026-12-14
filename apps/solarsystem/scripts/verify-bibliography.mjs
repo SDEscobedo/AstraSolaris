@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Check the object-linked bibliography (issue #30): the curated list, the Crossref metadata,
+// Check the object-linked bibliography (issues #30 and #88): the curated list, the Crossref metadata,
 // the seed migration generated from them, and the helpers used by the page and the API.
 //
 //   node scripts/verify-bibliography.mjs   (part of pnpm test; no network or database needed)
@@ -47,20 +47,41 @@ const checks = [
             }
         }
     }],
-    ['Mars and Phobos both have papers, and some papers are shared', () => {
+    ['Mars, Phobos, Jupiter and Europa each have papers, and some papers are shared', () => {
         const count = (slug) => curation.papers.filter((p) => p.objects.some((o) => o.slug === slug)).length;
         assert.ok(count('mars') >= 3, 'Mars has ' + count('mars'));
         assert.ok(count('phobos') >= 3, 'Phobos has ' + count('phobos'));
-        assert.ok(curation.papers.some((p) => p.objects.length > 1), 'no paper is linked to two bodies');
+        // Issue #88: a list of about six to ten papers for each of Jupiter and Europa.
+        for (const slug of ['jupiter', 'europa']) {
+            assert.ok(count(slug) >= 6 && count(slug) <= 10, slug + ' has ' + count(slug) + ' papers');
+        }
+        const both = (a, b) => curation.papers.some((p) => p.objects.some((o) => o.slug === a) && p.objects.some((o) => o.slug === b));
+        assert.ok(both('mars', 'phobos'), 'no paper is linked to both Mars and Phobos');
+        assert.ok(both('jupiter', 'europa'), 'no paper is linked to both Jupiter and Europa');
     }],
     ['object NAIF IDs match the model\'s Horizons files', () => {
-        const mars = curation.objects.find((o) => o.slug === 'mars');
-        const phobos = curation.objects.find((o) => o.slug === 'phobos');
-        assert.equal(String(mars.naifId), readJson('data/horizons/mars.json').target.command);
-        const moon = readJson('data/horizons/moons.json').moons.find((m) => m.name === 'Phobos');
-        assert.equal(String(phobos.naifId), moon.target.command);
-        assert.equal(phobos.parentSlug, 'mars');
-        for (const o of curation.objects) assert.equal(objectSlug(o.name), o.slug, 'slug must be the scene name in lower case');
+        const object = (slug) => {
+            const o = curation.objects.find((x) => x.slug === slug);
+            assert.ok(o, 'no object ' + slug);
+            return o;
+        };
+        const moons = readJson('data/horizons/moons.json').moons;
+        const moon = (name) => moons.find((m) => m.name === name);
+        assert.equal(String(object('mars').naifId), readJson('data/horizons/mars.json').target.command);
+        assert.equal(String(object('phobos').naifId), moon('Phobos').target.command);
+        assert.equal(object('phobos').parentSlug, 'mars');
+        // jupiter.json follows the Jupiter system barycenter (5); the planet's own ID is the moons' center.
+        assert.equal(readJson('data/horizons/jupiter.json').target.command, '5');
+        assert.equal('500@' + object('jupiter').naifId, moon('Europa').center.command);
+        assert.match(moon('Europa').center.name, new RegExp('\\(' + object('jupiter').naifId + '\\)'));
+        assert.equal(String(object('europa').naifId), moon('Europa').target.command);
+        assert.equal(object('europa').parentSlug, 'jupiter');
+        const slugs = new Set(curation.objects.map((o) => o.slug));
+        for (const o of curation.objects) {
+            assert.equal(objectSlug(o.name), o.slug, 'slug must be the scene name in lower case');
+            assert.ok(o.parentSlug === null || slugs.has(o.parentSlug), o.slug + ' has an unknown parent');
+            assert.ok(o.naifIdSource && o.naifIdSource.includes('data/horizons/'), o.slug + ' does not cite its Horizons file');
+        }
     }],
     ['every curated DOI has cited Crossref metadata', () => {
         assert.match(metadata.source, /Crossref/);

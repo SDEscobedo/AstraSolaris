@@ -2,6 +2,8 @@
 //
 //   /api/bibliography/mars
 //   /api/bibliography/phobos
+//   /api/bibliography/jupiter
+//   /api/bibliography/europa
 //
 // Reads the Netlify Database tables defined in db/schema.ts. The connection is provided by
 // Netlify (production database, or the deploy preview's own branch); no credentials in code.

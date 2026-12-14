@@ -1,7 +1,7 @@
 {
   "source": "Crossref REST API, https://api.crossref.org/works/<DOI> (metadata CC0)",
   "generatedBy": "scripts/fetch-bibliography.mjs",
-  "retrieved": "2026-12-10T01:34:41.626Z",
+  "retrieved": "2026-12-14T01:14:38.746Z",
   "papers": [
     {
       "doi": "10.3847/1538-3881/addab4",
@@ -24,7 +24,7 @@
       "publisher": "American Astronomical Society",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.3847%2F1538-3881%2Faddab4",
-      "retrievedAt": "2026-12-10T01:34:20.186Z"
+      "retrievedAt": "2026-12-14T01:13:55.094Z"
     },
     {
       "doi": "10.3847/1538-3881/abd414",
@@ -48,7 +48,7 @@
       "publisher": "American Astronomical Society",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.3847%2F1538-3881%2Fabd414",
-      "retrievedAt": "2026-12-10T01:34:21.712Z"
+      "retrievedAt": "2026-12-14T01:13:56.652Z"
     },
     {
       "doi": "10.1007/s10569-017-9805-5",
@@ -86,7 +86,7 @@
       "publisher": "Springer Science and Business Media LLC",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1007%2Fs10569-017-9805-5",
-      "retrievedAt": "2026-12-10T01:34:23.258Z"
+      "retrievedAt": "2026-12-14T01:13:58.214Z"
     },
     {
       "doi": "10.1016/j.icarus.2016.02.052",
@@ -108,7 +108,7 @@
       "publisher": "Elsevier BV",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1016%2Fj.icarus.2016.02.052",
-      "retrievedAt": "2026-12-10T01:34:24.786Z"
+      "retrievedAt": "2026-12-14T01:13:59.834Z"
     },
     {
       "doi": "10.1016/j.icarus.2005.12.025",
@@ -132,7 +132,7 @@
       "publisher": "Elsevier BV",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1016%2Fj.icarus.2005.12.025",
-      "retrievedAt": "2026-12-10T01:34:26.316Z"
+      "retrievedAt": "2026-12-14T01:14:01.392Z"
     },
     {
       "doi": "10.1029/2000je001364",
@@ -175,7 +175,7 @@
       "publisher": "American Geophysical Union (AGU)",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1029%2F2000je001364",
-      "retrievedAt": "2026-12-10T01:34:27.847Z"
+      "retrievedAt": "2026-12-14T01:14:02.945Z"
     },
     {
       "doi": "10.1038/s41561-020-0544-y",
@@ -264,7 +264,7 @@
       "publisher": "Springer Science and Business Media LLC",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1038%2Fs41561-020-0544-y",
-      "retrievedAt": "2026-12-10T01:34:29.378Z"
+      "retrievedAt": "2026-12-14T01:14:04.510Z"
     },
     {
       "doi": "10.1126/science.abi7730",
@@ -325,7 +325,7 @@
       "publisher": "American Association for the Advancement of Science (AAAS)",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1126%2Fscience.abi7730",
-      "retrievedAt": "2026-12-10T01:34:30.911Z"
+      "retrievedAt": "2026-12-14T01:14:06.072Z"
     },
     {
       "doi": "10.1051/0004-6361/202039406",
@@ -354,7 +354,7 @@
       "publisher": "EDP Sciences",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1051%2F0004-6361%2F202039406",
-      "retrievedAt": "2026-12-10T01:34:32.443Z"
+      "retrievedAt": "2026-12-14T01:14:07.634Z"
     },
     {
       "doi": "10.1088/0004-6256/139/2/668",
@@ -375,7 +375,7 @@
       "publisher": "American Astronomical Society",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1088%2F0004-6256%2F139%2F2%2F668",
-      "retrievedAt": "2026-12-10T01:34:33.969Z"
+      "retrievedAt": "2026-12-14T01:14:09.198Z"
     },
     {
       "doi": "10.1016/j.pss.2013.12.006",
@@ -397,7 +397,7 @@
       "publisher": "Elsevier BV",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1016%2Fj.pss.2013.12.006",
-      "retrievedAt": "2026-12-10T01:34:35.501Z"
+      "retrievedAt": "2026-12-14T01:14:10.755Z"
     },
     {
       "doi": "10.1007/s00159-011-0044-6",
@@ -418,7 +418,7 @@
       "publisher": "Springer Science and Business Media LLC",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1007%2Fs00159-011-0044-6",
-      "retrievedAt": "2026-12-10T01:34:37.035Z"
+      "retrievedAt": "2026-12-14T01:14:12.310Z"
     },
     {
       "doi": "10.1038/ngeo2583",
@@ -440,7 +440,7 @@
       "publisher": "Springer Science and Business Media LLC",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1038%2Fngeo2583",
-      "retrievedAt": "2026-12-10T01:34:38.574Z"
+      "retrievedAt": "2026-12-14T01:14:13.872Z"
     },
     {
       "doi": "10.1186/s40623-021-01545-7",
@@ -494,7 +494,502 @@
       "publisher": "Springer Science and Business Media LLC",
       "workType": "journal-article",
       "metadataSource": "https://api.crossref.org/works/10.1186%2Fs40623-021-01545-7",
-      "retrievedAt": "2026-12-10T01:34:40.126Z"
+      "retrievedAt": "2026-12-14T01:14:15.432Z"
+    },
+    {
+      "doi": "10.1007/bf00216848",
+      "title": "Space science reviews volume on Galileo Mission overview",
+      "authors": [
+        "T.V. Johnson",
+        "C.M. Yeates",
+        "R. Young"
+      ],
+      "year": 1992,
+      "issued": [
+        1992,
+        5
+      ],
+      "containerTitle": "Space Science Reviews",
+      "volume": "60",
+      "issue": "1-4",
+      "pages": null,
+      "publisher": "Springer Science and Business Media LLC",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1007%2Fbf00216848",
+      "retrievedAt": "2026-12-14T01:14:16.990Z"
+    },
+    {
+      "doi": "10.1126/science.aal2108",
+      "title": "Jupiter’s interior and deep atmosphere: The initial pole-to-pole passes with the Juno spacecraft",
+      "authors": [
+        "S. J. Bolton",
+        "A. Adriani",
+        "V. Adumitroaie",
+        "M. Allison",
+        "J. Anderson",
+        "S. Atreya",
+        "J. Bloxham",
+        "S. Brown",
+        "J. E. P. Connerney",
+        "E. DeJong",
+        "W. Folkner",
+        "D. Gautier",
+        "D. Grassi",
+        "S. Gulkis",
+        "T. Guillot",
+        "C. Hansen",
+        "W. B. Hubbard",
+        "L. Iess",
+        "A. Ingersoll",
+        "M. Janssen",
+        "J. Jorgensen",
+        "Y. Kaspi",
+        "S. M. Levin",
+        "C. Li",
+        "J. Lunine",
+        "Y. Miguel",
+        "A. Mura",
+        "G. Orton",
+        "T. Owen",
+        "M. Ravine",
+        "E. Smith",
+        "P. Steffes",
+        "E. Stone",
+        "D. Stevenson",
+        "R. Thorne",
+        "J. Waite",
+        "D. Durante",
+        "R. W. Ebert",
+        "T. K. Greathouse",
+        "V. Hue",
+        "M. Parisi",
+        "J. R. Szalay",
+        "R. Wilson"
+      ],
+      "year": 2017,
+      "issued": [
+        2017,
+        5,
+        26
+      ],
+      "containerTitle": "Science",
+      "volume": "356",
+      "issue": "6340",
+      "pages": "821-825",
+      "publisher": "American Association for the Advancement of Science (AAAS)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1126%2Fscience.aal2108",
+      "retrievedAt": "2026-12-14T01:14:18.547Z"
+    },
+    {
+      "doi": "10.1007/s11214-017-0430-0",
+      "title": "Editorial: Topical Collection of the Juno Mission Science Objectives, Instruments, and Implementation",
+      "authors": [
+        "S. J. Bolton",
+        "J. E. P. Connerney"
+      ],
+      "year": 2017,
+      "issued": [
+        2017,
+        10,
+        30
+      ],
+      "containerTitle": "Space Science Reviews",
+      "volume": "213",
+      "issue": "1-4",
+      "pages": "1-3",
+      "publisher": "Springer Science and Business Media LLC",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1007%2Fs11214-017-0430-0",
+      "retrievedAt": "2026-12-14T01:14:20.098Z"
+    },
+    {
+      "doi": "10.1038/nature25776",
+      "title": "Measurement of Jupiter’s asymmetric gravity field",
+      "authors": [
+        "L. Iess",
+        "W. M. Folkner",
+        "D. Durante",
+        "M. Parisi",
+        "Y. Kaspi",
+        "E. Galanti",
+        "T. Guillot",
+        "W. B. Hubbard",
+        "D. J. Stevenson",
+        "J. D. Anderson",
+        "D. R. Buccino",
+        "L. Gomez Casajus",
+        "A. Milani",
+        "R. Park",
+        "P. Racioppa",
+        "D. Serra",
+        "P. Tortora",
+        "M. Zannoni",
+        "H. Cao",
+        "R. Helled",
+        "J. I. Lunine",
+        "Y. Miguel",
+        "B. Militzer",
+        "S. Wahl",
+        "J. E. P. Connerney",
+        "S. M. Levin",
+        "S. J. Bolton"
+      ],
+      "year": 2018,
+      "issued": [
+        2018,
+        3,
+        8
+      ],
+      "containerTitle": "Nature",
+      "volume": "555",
+      "issue": "7695",
+      "pages": "220-222",
+      "publisher": "Springer Science and Business Media LLC",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1038%2Fnature25776",
+      "retrievedAt": "2026-12-14T01:14:21.652Z"
+    },
+    {
+      "doi": "10.1029/2019gl086572",
+      "title": "Jupiter's Gravity Field Halfway Through the Juno Mission",
+      "authors": [
+        "D. Durante",
+        "M. Parisi",
+        "D. Serra",
+        "M. Zannoni",
+        "V. Notaro",
+        "P. Racioppa",
+        "D. R. Buccino",
+        "G. Lari",
+        "L. Gomez Casajus",
+        "L. Iess",
+        "W. M. Folkner",
+        "G. Tommei",
+        "P. Tortora",
+        "S. J. Bolton"
+      ],
+      "year": 2020,
+      "issued": [
+        2020,
+        2,
+        11
+      ],
+      "containerTitle": "Geophysical Research Letters",
+      "volume": "47",
+      "issue": "4",
+      "pages": "e2019GL086572",
+      "publisher": "American Geophysical Union (AGU)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1029%2F2019gl086572",
+      "retrievedAt": "2026-12-14T01:14:23.207Z"
+    },
+    {
+      "doi": "10.1029/98je01050",
+      "title": "The composition of the Jovian atmosphere as determined by the Galileo probe mass spectrometer",
+      "authors": [
+        "H. B. Niemann",
+        "S. K. Atreya",
+        "G. R. Carignan",
+        "T. M. Donahue",
+        "J. A. Haberman",
+        "D. N. Harpold",
+        "R. E. Hartle",
+        "D. M. Hunten",
+        "W. T. Kasprzak",
+        "P. R. Mahaffy",
+        "T. C. Owen",
+        "S. H. Way"
+      ],
+      "year": 1998,
+      "issued": [
+        1998,
+        9
+      ],
+      "containerTitle": "Journal of Geophysical Research: Planets",
+      "volume": "103",
+      "issue": "E10",
+      "pages": "22831-22845",
+      "publisher": "American Geophysical Union (AGU)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1029%2F98je01050",
+      "retrievedAt": "2026-12-14T01:14:24.755Z"
+    },
+    {
+      "doi": "10.1038/nature08108",
+      "title": "Strong tidal dissipation in Io and Jupiter from astrometric observations",
+      "authors": [
+        "Valéry Lainey",
+        "Jean-Eudes Arlot",
+        "Özgür Karatekin",
+        "Tim Van Hoolst"
+      ],
+      "year": 2009,
+      "issued": [
+        2009,
+        6
+      ],
+      "containerTitle": "Nature",
+      "volume": "459",
+      "issue": "7249",
+      "pages": "957-959",
+      "publisher": "Springer Science and Business Media LLC",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1038%2Fnature08108",
+      "retrievedAt": "2026-12-14T01:14:26.311Z"
+    },
+    {
+      "doi": "10.1051/0004-6361:20034565",
+      "title": "New accurate ephemerides for the Galilean satellites of Jupiter",
+      "authors": [
+        "V. Lainey",
+        "L. Duriez",
+        "A. Vienne"
+      ],
+      "year": 2004,
+      "issued": [
+        2004,
+        6
+      ],
+      "containerTitle": "Astronomy & Astrophysics",
+      "volume": "420",
+      "issue": "3",
+      "pages": "1171-1183",
+      "publisher": "EDP Sciences",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1051%2F0004-6361%3A20034565",
+      "retrievedAt": "2026-12-14T01:14:27.870Z"
+    },
+    {
+      "doi": "10.1126/science.281.5385.2019",
+      "title": "Europa's Differentiated Internal Structure: Inferences from Four Galileo Encounters",
+      "authors": [
+        "J. D. Anderson",
+        "G. Schubert",
+        "R. A. Jacobson",
+        "E. L. Lau",
+        "W. B. Moore",
+        "W. L. Sjogren"
+      ],
+      "year": 1998,
+      "issued": [
+        1998,
+        9,
+        25
+      ],
+      "containerTitle": "Science",
+      "volume": "281",
+      "issue": "5385",
+      "pages": "2019-2022",
+      "publisher": "American Association for the Advancement of Science (AAAS)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1126%2Fscience.281.5385.2019",
+      "retrievedAt": "2026-12-14T01:14:29.423Z"
+    },
+    {
+      "doi": "10.1029/1998je000628",
+      "title": "Does Europa have a subsurface ocean? Evaluation of the geological evidence",
+      "authors": [
+        "R. T. Pappalardo",
+        "M. J. S. Belton",
+        "H. H. Breneman",
+        "M. H. Carr",
+        "C. R. Chapman",
+        "G. C. Collins",
+        "T. Denk",
+        "S. Fagents",
+        "P. E. Geissler",
+        "B. Giese",
+        "R. Greeley",
+        "R. Greenberg",
+        "J. W. Head",
+        "P. Helfenstein",
+        "G. Hoppa",
+        "S. D. Kadel",
+        "K. P. Klaasen",
+        "J. E. Klemaszewski",
+        "K. Magee",
+        "A. S. McEwen",
+        "J. M. Moore",
+        "W. B. Moore",
+        "G. Neukum",
+        "C. B. Phillips",
+        "L. M. Prockter",
+        "G. Schubert",
+        "D. A. Senske",
+        "R. J. Sullivan",
+        "B. R. Tufts",
+        "E. P. Turtle",
+        "R. Wagner",
+        "K. K. Williams"
+      ],
+      "year": 1999,
+      "issued": [
+        1999,
+        10
+      ],
+      "containerTitle": "Journal of Geophysical Research: Planets",
+      "volume": "104",
+      "issue": "E10",
+      "pages": "24015-24055",
+      "publisher": "American Geophysical Union (AGU)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1029%2F1998je000628",
+      "retrievedAt": "2026-12-14T01:14:30.982Z"
+    },
+    {
+      "doi": "10.1126/science.289.5483.1340",
+      "title": "Galileo Magnetometer Measurements: A Stronger Case for a Subsurface Ocean at Europa",
+      "authors": [
+        "Margaret G. Kivelson",
+        "Krishan K. Khurana",
+        "Christopher T. Russell",
+        "Martin Volwerk",
+        "Raymond J. Walker",
+        "Christophe Zimmer"
+      ],
+      "year": 2000,
+      "issued": [
+        2000,
+        8,
+        25
+      ],
+      "containerTitle": "Science",
+      "volume": "289",
+      "issue": "5483",
+      "pages": "1340-1343",
+      "publisher": "American Association for the Advancement of Science (AAAS)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1126%2Fscience.289.5483.1340",
+      "retrievedAt": "2026-12-14T01:14:32.533Z"
+    },
+    {
+      "doi": "10.1126/science.1247051",
+      "title": "Transient Water Vapor at Europa’s South Pole",
+      "authors": [
+        "Lorenz Roth",
+        "Joachim Saur",
+        "Kurt D. Retherford",
+        "Darrell F. Strobel",
+        "Paul D. Feldman",
+        "Melissa A. McGrath",
+        "Francis Nimmo"
+      ],
+      "year": 2014,
+      "issued": [
+        2014,
+        1,
+        10
+      ],
+      "containerTitle": "Science",
+      "volume": "343",
+      "issue": "6167",
+      "pages": "171-174",
+      "publisher": "American Association for the Advancement of Science (AAAS)",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1126%2Fscience.1247051",
+      "retrievedAt": "2026-12-14T01:14:34.100Z"
+    },
+    {
+      "doi": "10.1007/s11214-025-01150-0",
+      "title": "Europa Clipper: A Mission to Explore Ocean World Habitability – Editorial",
+      "authors": [
+        "Haje Korth",
+        "Bonnie J. Buratti",
+        "David A. Senske"
+      ],
+      "year": 2025,
+      "issued": [
+        2025,
+        3
+      ],
+      "containerTitle": "Space Science Reviews",
+      "volume": "221",
+      "issue": "2",
+      "pages": "25",
+      "publisher": "Springer Science and Business Media LLC",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1007%2Fs11214-025-01150-0",
+      "retrievedAt": "2026-12-14T01:14:35.649Z"
+    },
+    {
+      "doi": "10.1007/s11214-024-01069-y",
+      "title": "Exploring the Composition of Europa with the Upcoming Europa Clipper Mission",
+      "authors": [
+        "T. M. Becker",
+        "M. Y. Zolotov",
+        "M. S. Gudipati",
+        "J. M. Soderblom",
+        "M. A. McGrath",
+        "B. L. Henderson",
+        "M. M. Hedman",
+        "M. Choukroun",
+        "R. N. Clark",
+        "C. Chivers",
+        "N. S. Wolfenbarger",
+        "C. R. Glein",
+        "J. C. Castillo-Rogez",
+        "O. Mousis",
+        "K. M. Scanlan",
+        "S. Diniega",
+        "F. P. Seelos",
+        "W. Goode",
+        "F. Postberg",
+        "C. Grima",
+        "H.-W. Hsu",
+        "L. Roth",
+        "S. K. Trumbo",
+        "K. E. Miller",
+        "K. Chan",
+        "C. Paranicas",
+        "S. M. Brooks",
+        "K. M. Soderlund",
+        "W. B. McKinnon",
+        "C. A. Hibbitts",
+        "H. T. Smith",
+        "P. M. Molyneux",
+        "G. R. Gladstone",
+        "M. L. Cable",
+        "Z. E. Ulibarri",
+        "B. D. Teolis",
+        "M. Horanyi",
+        "X. Jia",
+        "E. J. Leonard",
+        "K. P. Hand",
+        "S. D. Vance",
+        "S. M. Howell",
+        "L. C. Quick",
+        "I. Mishra",
+        "A. M. Rymer",
+        "C. Briois",
+        "D. L. Blaney",
+        "U. Raut",
+        "J. H. Waite",
+        "K. D. Retherford",
+        "E. Shock",
+        "P. Withers",
+        "J. H. Westlake",
+        "I. Jun",
+        "K. E. Mandt",
+        "B. J. Buratti",
+        "H. Korth",
+        "R. T. Pappalardo",
+        "the Europa Clipper Composition Working Group"
+      ],
+      "year": 2024,
+      "issued": [
+        2024,
+        6,
+        19
+      ],
+      "containerTitle": "Space Science Reviews",
+      "volume": "220",
+      "issue": "5",
+      "pages": "49",
+      "publisher": "Springer Science and Business Media LLC",
+      "workType": "journal-article",
+      "metadataSource": "https://api.crossref.org/works/10.1007%2Fs11214-024-01069-y",
+      "retrievedAt": "2026-12-14T01:14:37.245Z"
     }
   ]
 }
