@@ -1,245 +1,161 @@
-
-
-import {PerspectiveCamera, 
-    Vector3, 
-    Scene, 
-    Color, 
-    Fog, 
-    Mesh,
-    PlaneBufferGeometry, 
-    MeshPhongMaterial, 
-    TextureLoader,
-    HemisphereLight,
-    WebGLRenderer,
-    DirectionalLight,
-    sRGBEncoding
-} from 'three';
-
-import Stats from 'three/examples/jsm/libs/stats.module';
+// Gallery page Bennu Asteroid (issue #114): NASA's shape model of 101955 Bennu shown at the size
+// JPL Horizons gives for it, with a 100 m scale bar and a table of sourced facts.
+// Sources and the reason for the scaling are in src/bennu-facts.mjs.
+import * as THREE from 'three';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
+import CameraControls from 'camera-controls';
 import { mountGalleryInfo } from './gallery-info.mjs';
-//import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
+import { BENNU, SCALE_BAR_M, meshStats, scaleToRadius, bennuFacts } from './bennu-facts.mjs';
 
-//import { RoughnessMipmapper } from './../node_modules/three/examples/jsm/utils/RoughnessMipmapper.js';
+// The NASA 3D Resources file "Asteroid 101955 Bennu.stl" (binary STL, coordinates in km).
+const SHAPE_URL = '../../app/models/stl/Bennu/Asteroid_101955_Bennu.stl';
 
-let container, stats, asteroid;
-
-let camera, cameraTarget, scene, renderer;
+const clock = new THREE.Clock();
+let camera, scene, renderer, cameraControls;
+let lang = 'en';
+let modelSizeKm = null;
+let barLabel = null;
+const barEnd = new THREE.Vector3();
 
 class App
 {
     init() {
-        mountGalleryInfo('bennu');
-
-        container = document.createElement( 'div' );
+        const container = document.createElement( 'div' );
         document.body.appendChild( container );
-    
-        camera = new PerspectiveCamera(35, window.innerWidth / window.innerHeight, 0.3, 15 );
-        camera.position.set( 2.5, 0.3, 2.5 );
-    
-        cameraTarget = new Vector3( 0, 0, 0 );
-    
-        scene = new Scene();
-        scene.background = new Color( 0x16161a );
-        scene.fog = new Fog( 0x72645b, 0.05, 7 );
-    
-        // Ground
-    
-        const plane = new Mesh(
-            new PlaneBufferGeometry( 40, 40 ),
-            new MeshPhongMaterial( { color: 0x999999, specular: 0x101010 } )
-        );
-        plane.rotation.x = - Math.PI / 2;
-        plane.position.y = - 0.5;
-        scene.add( plane );
-    
-        plane.receiveShadow = true;
-    
-    
-        // ASCII file
-    
-        const loader = new STLLoader();
-    
-        
-        //const texture = new THREE.TextureLoader().load('./../models/textures/Bennu_Global_Mosaic.jpg')
-        //const material = new THREE.MeshStandardMaterial( { map: texture} );
-    
-        const material = new MeshPhongMaterial( { color: 0xAAAAAA, specular: 0x111111, shininess: 200 } );
-        
-    
-        // Colored binary STL
-        loader.load( '../../app/models/stl/Bennu/Bogus_Bennu_Shape.stl', function ( geometry ) {
-    
-        asteroid = new Mesh( geometry, material );
-    
-        asteroid.position.set( 0,  0.1, 0 );
-        asteroid.rotation.set( 0, 0, 0 );
-        asteroid.scale.set( 1, 1, 1 );
-    
-        asteroid.castShadow = true;
-        asteroid.receiveShadow = true;
-    
-        scene.add( asteroid );
-    
-        } );
-    
-        
-        //Format gltf
-        // Instantiate a loader
-        /*const loaderGLtf = new GLTFLoader();
-    
-        // Load a glTF resource
-        loaderGLtf.load(
-        // resource URL
-        './../models/glTF/Osiris_Rex.glb',
-        // called when the resource is loaded
-        function ( gltf ) {
-    
-            gltf.scene.traverse( function ( child ) {
-    
-            if ( child.isMesh ) {
-    
-                    child.castShadow = true; 
-                    child.receiveShadow = true; 
-            }
-    
-            } );
-            
-            
-    
-            gltf.scene.position.set( 1, 0.15, 0);
-            gltf.scene.rotation.set( - Math.PI / 2,0, Math.PI / 2 );
-            gltf.scene.scale.set( 0.05, 0.05, 0.05 )
-    
-            scene.add( gltf.scene );
-        
-        },
-    
-        // called while loading is progressing
-        function ( xhr ) {
-    
-            console.log( ( xhr.loaded / xhr.total * 100 ) + '% loaded' );
-    
-        },
-        // called when loading has errors
-        function ( error ) {
-    
-            console.log( 'An error happened: ' + error );
-    
-        }
-        );*/
-    
-    /*const loaderGltf = new GLTFLoader().setPath( './../models/glTF/' );
-    loaderGltf.load( 'Osiris_Rex.glb', function ( gltf ) {
-    
-        gltf.scene.traverse( function ( child ) {
-    
-            if ( child.isMesh ) {
-    
-                    child.castShadow = true; 
-                    child.receiveShadow = true; 
-                // TOFIX RoughnessMipmapper seems to be broken with WebGL 2.0
-                    //roughnessMipmapper.generateMipmaps( child.material );
-    
-            }
-    
-        } );
-        
-        gltf.scene.position.set( 1, 0.15, 0);
-        gltf.scene.rotation.set( - Math.PI / 2,0, Math.PI / 2 );
-        gltf.scene.scale.set( 0.05, 0.05, 0.05 );
-    
-    
-        scene.add( gltf.scene );
-    
-        //roughnessMipmapper.dispose();
-    
-    } );*/
-                
-    
-        // Lights
-    
-        scene.add( new HemisphereLight( 0x443333, 0x111122 ) );
-    
-        addShadowedLight( 1, 1, 1, 0xffffff, 1.35 );
-        addShadowedLight( 0.5, 1, - 1, 0xffaa00, 1 );
-    
-        // renderer
-    
-        renderer = new WebGLRenderer( { antialias: true } );
+
+        // Scene units are kilometers, the units of the shape file.
+        camera = new THREE.PerspectiveCamera( 35, window.innerWidth / window.innerHeight, 0.01, 20 );
+        camera.position.set( 1.6, 0.6, 1.6 );
+
+        scene = new THREE.Scene();
+        scene.background = new THREE.Color( 0x16161a );
+
+        renderer = new THREE.WebGLRenderer( { antialias: true } );
         renderer.setPixelRatio( window.devicePixelRatio );
         renderer.setSize( window.innerWidth, window.innerHeight );
-        renderer.outputEncoding = sRGBEncoding;
-    
+        renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.shadowMap.enabled = true;
-    
-    
         container.appendChild( renderer.domElement );
-    
-        // stats
-    
-        stats = new Stats();
-        container.appendChild( stats.dom );
-    
+
+        CameraControls.install( { THREE: THREE } );
+        cameraControls = new CameraControls( camera, renderer.domElement );
+        cameraControls.minDistance = 0.4;
+        cameraControls.maxDistance = 6;
+        cameraControls.setTarget( 0, 0, 0, false );
+
+        scene.add( new THREE.HemisphereLight( 0x777777, 0x222233, 0.6 ) );
+        addShadowedLight( 1, 1, 1, 0xffffff, 1.2 );
+
+        barLabel = document.createElement( 'div' );
+        barLabel.setAttribute( 'style', 'position:absolute;color:#fff;font:12px sans-serif;text-shadow:0 0 3px #000;pointer-events:none;transform:translate(-50%,-150%)' );
+        barLabel.textContent = SCALE_BAR_M + ' m';
+        document.body.appendChild( barLabel );
+
+        mountGalleryInfo( 'bennu', function ( next ) { lang = next; renderFacts(); } );
+
+        new STLLoader().load( SHAPE_URL, function ( geometry ) {
+            const stats = meshStats( geometry.attributes.position.array );
+            const scale = scaleToRadius( stats, BENNU.radiusKm );
+            modelSizeKm = stats.size.map( function ( s ) { return s * scale; } );
+
+            geometry.computeVertexNormals();
+            const asteroid = new THREE.Mesh( geometry, new THREE.MeshStandardMaterial( { color: 0x5a5753, roughness: 1, metalness: 0 } ) );
+            // Center the model at the origin, then scale it to the Horizons radius.
+            asteroid.scale.setScalar( scale );
+            asteroid.position.set(
+                - scale * ( stats.min[0] + stats.max[0] ) / 2,
+                - scale * ( stats.min[1] + stats.max[1] ) / 2,
+                - scale * ( stats.min[2] + stats.max[2] ) / 2 );
+            asteroid.castShadow = true;
+            asteroid.receiveShadow = true;
+            scene.add( asteroid );
+
+            addGroundAndBar( - scale * ( stats.max[1] - stats.min[1] ) / 2 );
+            renderFacts();
+        }, undefined, function () {
+            renderFacts( true );
+        } );
+
+        renderFacts();
         window.addEventListener( 'resize', onWindowResize, false );
         animate();
     }
 }
 
+function addGroundAndBar( groundY ) {
+    const ground = new THREE.Mesh( new THREE.PlaneBufferGeometry( 4, 4 ), new THREE.MeshStandardMaterial( { color: 0x333333, roughness: 1 } ) );
+    ground.rotation.x = - Math.PI / 2;
+    ground.position.y = groundY - 0.002;
+    ground.receiveShadow = true;
+    scene.add( ground );
+
+    // The scale bar: SCALE_BAR_M meters long, on the ground in front of the asteroid.
+    const length = SCALE_BAR_M / 1000;
+    const bar = new THREE.Mesh( new THREE.BoxBufferGeometry( length, 0.004, 0.008 ), new THREE.MeshBasicMaterial( { color: 0xffffff } ) );
+    const z = BENNU.radiusKm * 1.5;
+    bar.position.set( 0, groundY + 0.002, z );
+    scene.add( bar );
+    [ - length / 2, length / 2 ].forEach( function ( x ) {
+        const tick = new THREE.Mesh( new THREE.BoxBufferGeometry( 0.003, 0.02, 0.003 ), bar.material );
+        tick.position.set( x, groundY + 0.01, z );
+        scene.add( tick );
+    } );
+    barEnd.set( 0, groundY + 0.004, z );
+}
+
+function renderFacts( failed ) {
+    let panel = document.getElementById( 'bennu_facts' );
+    if ( ! panel ) {
+        panel = document.createElement( 'div' );
+        panel.id = 'bennu_facts';
+        panel.setAttribute( 'style', 'position:absolute;left:10px;bottom:10px;max-width:340px;background:rgba(0,0,0,.55);color:#eee;font:13px/1.4 sans-serif;padding:8px 12px;border-radius:6px' );
+        document.body.appendChild( panel );
+    }
+    const facts = bennuFacts( lang, modelSizeKm );
+    const rows = facts.rows.map( function ( r ) {
+        return '<tr><td>' + r[0] + '</td><td style="text-align:right;padding-left:12px">' + r[1] + '</td></tr>';
+    } ).join( '' );
+    const note = failed
+        ? ( lang === 'es' ? 'No se pudo cargar el modelo de forma.' : 'The shape model could not be loaded.' )
+        : '';
+    panel.innerHTML = '<strong>' + facts.title + '</strong><table>' + rows + '</table>' + ( note ? '<p>' + note + '</p>' : '' );
+}
 
 function addShadowedLight( x, y, z, color, intensity ) {
-
-    const directionalLight = new DirectionalLight( color, intensity );
-    directionalLight.position.set( x, y, z );
-    scene.add( directionalLight );
-
-    directionalLight.castShadow = true;
-
-    const d = 1;
-    directionalLight.shadow.camera.left = - d;
-    directionalLight.shadow.camera.right = d;
-    directionalLight.shadow.camera.top = d;
-    directionalLight.shadow.camera.bottom = - d;
-
-    directionalLight.shadow.camera.near = 1;
-    directionalLight.shadow.camera.far = 4;
-
-    directionalLight.shadow.bias = - 0.002;
-
+    const light = new THREE.DirectionalLight( color, intensity );
+    light.position.set( x, y, z );
+    light.castShadow = true;
+    const d = 0.6;
+    light.shadow.camera.left = - d;
+    light.shadow.camera.right = d;
+    light.shadow.camera.top = d;
+    light.shadow.camera.bottom = - d;
+    light.shadow.camera.near = 0.5;
+    light.shadow.camera.far = 4;
+    light.shadow.mapSize.set( 2048, 2048 );
+    light.shadow.bias = - 0.0005;
+    scene.add( light );
 }
 
 function onWindowResize() {
-
     camera.aspect = window.innerWidth / window.innerHeight;
     camera.updateProjectionMatrix();
-
     renderer.setSize( window.innerWidth, window.innerHeight );
+}
 
+function placeBarLabel() {
+    if ( ! modelSizeKm ) { barLabel.style.display = 'none'; return; }
+    const p = barEnd.clone().project( camera );
+    barLabel.style.display = p.z < 1 ? 'block' : 'none';
+    barLabel.style.left = ( ( p.x + 1 ) / 2 * window.innerWidth ) + 'px';
+    barLabel.style.top = ( ( 1 - p.y ) / 2 * window.innerHeight ) + 'px';
 }
 
 function animate() {
-
     requestAnimationFrame( animate );
-    
-
-    render();
-    stats.update();
-
-
-}
-
-function render() {
-
-    const timer = Date.now() * 0.0002;
-
-    camera.position.x = Math.cos( timer / 5 ) * 3;
-    camera.position.z = Math.sin( timer / 5 ) * 3;
-    //asteroid.rotation.set( 0,-2*timer, 0 );
-
-    camera.lookAt( cameraTarget );
-
+    cameraControls.update( clock.getDelta() );
+    placeBarLabel();
     renderer.render( scene, camera );
-
 }
 
 export { App }

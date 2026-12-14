@@ -113,23 +113,32 @@ export const GALLERY_INFO = {
     },
   },
   bennu: {
-    code: ['apps/solarsystem/src/bennu.js', 'apps/solarsystem/app/gallery/bennu.html'],
+    code: ['apps/solarsystem/src/bennu.js', 'apps/solarsystem/src/bennu-facts.mjs', 'apps/solarsystem/app/gallery/bennu.html'],
     sources: [
-      { url: 'https://nasa3d.arc.nasa.gov/detail/bennu', en: 'NASA 3D Resources: Bennu shape model', es: 'NASA 3D Resources: modelo de forma de Bennu' },
+      { url: 'https://github.com/nasa/NASA-3D-Resources/tree/11ebb4ee043715aefbba6aeec8a61746fad67fa7/3D%20Printing/Asteroid%20101955%20Bennu', en: 'NASA 3D Resources: Asteroid 101955 Bennu shape model', es: 'NASA 3D Resources: modelo de forma del asteroide 101955 Bennu' },
+      { url: 'https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27101955%3B%27&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27NO%27', en: 'JPL Horizons: physical parameters of 101955 Bennu', es: 'JPL Horizons: parámetros físicos de 101955 Bennu' },
     ],
     en: {
       title: 'Bennu Asteroid',
       summary: 'A 3D model of the near-Earth asteroid Bennu, also suited to 3D printing.',
-      teaches: 'The shape of the near-Earth asteroid Bennu, a small rubble-pile body visited by NASA’s OSIRIS-REx spacecraft.',
-      howTo: 'Drag to turn the asteroid and scroll to zoom.',
-      simplifications: ['The model shows the shape only, in a uniform color, with no surface map.'],
+      teaches: 'The shape and size of the near-Earth asteroid Bennu, a small rubble-pile body visited by NASA’s OSIRIS-REx spacecraft: about half a kilometer across, next to a 100 m scale bar.',
+      howTo: 'Drag to look around the asteroid and scroll to zoom. The table lists Bennu’s radius, rotation period and albedo from JPL Horizons.',
+      simplifications: [
+        'The model shows the shape only, in a uniform gray, with no surface map.',
+        'The shape file is about 6% larger than the radius Horizons lists, so the page scales it to that radius.',
+        'The asteroid does not rotate, and its spin axis is not marked.',
+      ],
     },
     es: {
       title: 'Asteroide Bennu',
       summary: 'Un modelo 3D del asteroide cercano a la Tierra Bennu, apto también para impresión 3D.',
-      teaches: 'La forma del asteroide cercano a la Tierra Bennu, un cuerpo pequeño de escombros visitado por la nave OSIRIS-REx de la NASA.',
-      howTo: 'Arrastra para girar el asteroide y usa la rueda para acercarte.',
-      simplifications: ['El modelo muestra solo la forma, en un color uniforme, sin mapa de superficie.'],
+      teaches: 'La forma y el tamaño del asteroide cercano a la Tierra Bennu, un cuerpo pequeño de escombros visitado por la nave OSIRIS-REx de la NASA: mide cerca de medio kilómetro, junto a una barra de escala de 100 m.',
+      howTo: 'Arrastra para mirar alrededor del asteroide y usa la rueda para acercarte. La tabla da el radio, el periodo de rotación y el albedo de Bennu según JPL Horizons.',
+      simplifications: [
+        'El modelo muestra solo la forma, en un gris uniforme, sin mapa de superficie.',
+        'El archivo de forma es cerca de un 6 % más grande que el radio que da Horizons, así que la página lo escala a ese radio.',
+        'El asteroide no gira y su eje de rotación no está marcado.',
+      ],
     },
   },
 };
