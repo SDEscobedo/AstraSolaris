@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                2060 Chiron (1977 UB)          2026-Dec-13 22:31:47
+Rec #:    2060 (+COV) Soln.date: 2026-Jun-05_06:09:00   # obs: 6026 (1895-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457916.5 ! 2017-Jun-12.00 (TDB)         Residual RMS= .19933
+   EC= .3824171374703196   QR= 8.427522999110739   TP= 2450143.7110841358
+   OM= 209.2011323125998   W=  339.6529896907077   IN= 6.94959060447848
+   A= 13.64597936638133    MA= 151.975605480683    ADIST= 18.86443573365193
+   PER= 50.40983           N= .019552262           ANGMOM= .058715257
+   DAN= 8.57554            DDN= 18.16269           L= 188.9914784
+   B= -2.4111988           MOID= 7.43040991        TP= 1996-Mar-01.2110841358
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 83.                ROTPER= 5.918
+   H= 5.54                 G= .150                 B-V= .704
+                           ALBEDO= .150            STYP= Cb
+
+ASTEROID comments: 
+1: soln ref.= JPL#171, OCC=0
+2: source=ORB
+*******************************************************************************

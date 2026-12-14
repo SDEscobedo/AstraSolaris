@@ -16,4 +16,5 @@ On 2026-12-14 the records `136472;` (Makemake, physical-makemake.txt) and `13610
 physical-haumea.txt), and `50000;` (Quaoar), `90482;` (Orcus), `90377;` (Sedna), `225088;` (Gonggong) and `486958;` (Arrokoth), files physical-<name>.txt, printed `RAD= n.a.`: the model draws them as markers, not to size. Varuna's radius comes from `20000;` (physical-varuna.txt). The Sun, planets and the Moon use the
 responses in [../trajectory/closest-approach/](../trajectory/closest-approach/).
 Issue #153: `951;` (Gaspra), `253;` (Mathilde), `2867;` (Steins), `5535;` (Annefrank), `152830;` (Dinkinesh), `15;` (Eunomia), `704;` (Interamnia), `511;` (Davida), `87;` (Sylvia), `65;` (Cybele) (files physical-<name>.txt).
+Issue #154: `617;` (Patroclus), `624;` (Hektor), `3548;` (Eurybates), `15094;` (Polymele), `11351;` (Leucus), `21900;` (Orus), `2060;` (Chiron), `5145;` (Pholus), `10199;` (Chariklo) (files physical-<name>.txt).
 `node scripts/verify-sizes.mjs` checks that each drawn radius is printed in its file.

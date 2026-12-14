@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              11351 Leucus (1997 TS25)         2026-Dec-13 22:31:46
+Rec #:   11351 (+COV) Soln.date: 2025-Apr-11_14:15:14   # obs: 3972 (1996-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458700.5 ! 2019-Aug-05.00 (TDB)         Residual RMS= .012993
+   EC= .06389742479789216  QR= 4.951918511057245   TP= 2459452.2289066375
+   OM= 251.0747114724082   W=  160.4023262565797   IN= 11.55528566945522
+   A= 5.2899315120334      MA= 299.1037919114826   ADIST= 5.627944513009554
+   PER= 12.16699           N= .081008203           ANGMOM= .03948372
+   DAN= 5.60578            DDN= 4.96921            L= 51.8448156
+   B= 3.8524783            MOID= 3.96493006        TP= 2021-Aug-25.7289066375
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 17.0775            ROTPER= 445.924
+   H= 10.87                G= .150                 B-V= n.a.
+                           ALBEDO= .079            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#28, OCC=0
+2: source=ORB
+*******************************************************************************

@@ -143,6 +143,15 @@ export const DRAWN_RADII = {
   Davida: { command: '511;', km: 135.1635, source: 'rad', printed: 'RAD= 135.1635', fixture: RD + 'physical-davida.txt' },
   Sylvia: { command: '87;', km: 126.5255, source: 'rad', printed: 'RAD= 126.5255', fixture: RD + 'physical-sylvia.txt' },
   Cybele: { command: '65;', km: 118.63, source: 'rad', printed: 'RAD= 118.63', fixture: RD + 'physical-cybele.txt' },
+  Patroclus: { command: '617;', km: 70.181, source: 'rad', printed: 'RAD= 70.181', fixture: RD + 'physical-patroclus.txt' },
+  Hektor: { command: '624;', km: 112.5, source: 'rad', printed: 'RAD= 112.5', fixture: RD + 'physical-hektor.txt' },
+  Eurybates: { command: '3548;', km: 31.9425, source: 'rad', printed: 'RAD= 31.9425', fixture: RD + 'physical-eurybates.txt' },
+  Polymele: { command: '15094;', km: 10.5375, source: 'rad', printed: 'RAD= 10.5375', fixture: RD + 'physical-polymele.txt' },
+  Leucus: { command: '11351;', km: 17.0775, source: 'rad', printed: 'RAD= 17.0775', fixture: RD + 'physical-leucus.txt' },
+  Orus: { command: '21900;', km: 25.405, source: 'rad', printed: 'RAD= 25.405', fixture: RD + 'physical-orus.txt' },
+  Chiron: { command: '2060;', km: 83, source: 'rad', printed: 'RAD= 83.', fixture: RD + 'physical-chiron.txt' },
+  Pholus: { command: '5145;', km: 95, source: 'rad', printed: 'RAD= 95.', fixture: RD + 'physical-pholus.txt' },
+  Chariklo: { command: '10199;', km: 151, source: 'rad', printed: 'RAD= 151.', fixture: RD + 'physical-chariklo.txt' },
 };
 
 /** Radius in km at which the model draws a body, or null when none is cited. */
