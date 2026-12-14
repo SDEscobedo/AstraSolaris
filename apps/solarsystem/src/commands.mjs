@@ -64,7 +64,7 @@ export const ORBIT_BODIES = [
     'Elara', 'Pasiphae', 'Sinope', 'Lysithea', 'Carme', 'Ananke', 'Leda',
     'Helene', 'Telesto', 'Calypso', 'Despina', 'Galatea', 'Larissa',
     '109P', '55P', '21P',
-    'Charon'
+    'Charon', 'Pluto-Charon barycenter'
 ];
 
 /** Every terminal command, for help text and for the verification script. */
