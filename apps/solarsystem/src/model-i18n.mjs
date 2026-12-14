@@ -107,7 +107,7 @@ export const STATIC_ES = {
   'no body selected': 'ningún cuerpo seleccionado',
   'none': 'ninguno',
   'running at 1 s per s': 'avanza 1 s por s',
-  '· scene: 1 au = 117,274 scene units (Earth radius = 5); sizes and distances share this scale': '· escena: 1 au = 117 274 unidades de escena (radio de la Tierra = 5); tamaños y distancias comparten esta escala',
+  '· scene: 1 au = 117,274 scene units (Earth mean radius = 4.99); sizes and distances share this scale': '· escena: 1 au = 117 274 unidades de escena (radio medio de la Tierra = 4,99); tamaños y distancias comparten esta escala',
 };
 
 /** Text the model sets while it runs. {list} values are arrays of body names. */

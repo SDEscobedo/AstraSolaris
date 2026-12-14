@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene, orbitPolyline, poleSceneAxis } from './ephemeris.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
+import { sceneRadius as SceneRadius } from './body-radii.mjs';
 
 
 const GRADTORAD = Math.PI/180;
@@ -108,10 +109,12 @@ export function AddStars(UA, scene){
 
 }
 
- export function CreateSun(EarthScale,scene){
+ export function CreateSun(EarthScale,scene,UA){
 
-    const geometrySun = new THREE.SphereBufferGeometry( 109.076 * EarthScale, 100, 100 );
-    const geometryCrown = new THREE.PlaneBufferGeometry( 180 * 109.076 * EarthScale, 180 * 109.076 * EarthScale );
+    // Photosphere radius from Horizons (body-radii.mjs); the crown sprite is 180 solar radii wide.
+    const SunRadius = SceneRadius('Sun', 109.076, EarthScale, UA);
+    const geometrySun = new THREE.SphereBufferGeometry( SunRadius, 100, 100 );
+    const geometryCrown = new THREE.PlaneBufferGeometry( 180 * SunRadius, 180 * SunRadius );
     //const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
     const textureCrown = new THREE.TextureLoader().load('./../app/textures/lensflare/star_flare.png');
     //const materialSun = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
@@ -120,7 +123,7 @@ export function AddStars(UA, scene){
     const sun = new THREE.Mesh(geometrySun, materialSun);
     const crown = new THREE.Mesh(geometryCrown, materialCrown);
     sun.name = 'Sun';
-    sun.UserData = {Radius : 109.076 * EarthScale};
+    sun.UserData = {Radius : SunRadius};
     crown.name = 'crown';
     sun.position.set(0,0,0);
     sun.add(crown); 
@@ -220,7 +223,7 @@ export function AddStars(UA, scene){
                         if(NAM != "Earth"){ 
                             PlanetMaterial = new THREE.MeshStandardMaterial( {map: texture} );
                             planet = CreatePlanet( OB,
-                                EcRadius * EarthScale,
+                                SceneRadius(NAM, EcRadius, EarthScale, UA),
                                 EarthScale, UA, NAM, OrbitColor,
                                 PlanetMaterial, MoonsData,
                                 false);
@@ -234,7 +237,7 @@ export function AddStars(UA, scene){
                                 roughnessMap:textureSpecular,
                                 roughness:0.75});
                                 planet = CreatePlanet( OB,
-                                EcRadius * EarthScale,
+                                SceneRadius(NAM, EcRadius, EarthScale, UA),
                                 EarthScale, UA, NAM, 
                                 OrbitColor, PlanetMaterial, 
                                 MoonsData, Modelurl, ModelScale, 
@@ -252,7 +255,7 @@ export function AddStars(UA, scene){
                 else{
                     PlanetMaterial = new THREE.MeshStandardMaterial( {color: 0x4E4E4E} );
                     const planet = CreatePlanet( OB,
-                        EcRadius * EarthScale,
+                        SceneRadius(NAM, EcRadius, EarthScale, UA),
                         EarthScale, UA, NAM, OrbitColor,
                         PlanetMaterial, MoonsData,
                         Modelurl, ModelScale,
@@ -347,7 +350,7 @@ export function AddStars(UA, scene){
                                 MoonMaterial.bumpMap =  bumpTexture;
                                 MoonMaterial.bumpScale = bumpScale;
                                 container.add(CreatePlanet( OB,
-                                    EcRadius * EarthScale,
+                                    SceneRadius(NAM, EcRadius, EarthScale, UA),
                                     EarthScale, UA, NAM, OrbitColor, MoonMaterial,
                                     undefined, Modelurl, ModelScale,
                                     false));
@@ -355,7 +358,7 @@ export function AddStars(UA, scene){
                         
                         } else {
                             container.add(CreatePlanet( OB,
-                                EcRadius * EarthScale,
+                                SceneRadius(NAM, EcRadius, EarthScale, UA),
                                 EarthScale, UA, NAM, OrbitColor, MoonMaterial,
                                 undefined, Modelurl, ModelScale,
                                 false));
@@ -381,7 +384,7 @@ export function AddStars(UA, scene){
             else{
                 const MoonMaterialColor = new THREE.MeshStandardMaterial( {color: 0xA88052} );
                 
-                container.add(CreatePlanet( OB, EcRadius * EarthScale,
+                container.add(CreatePlanet( OB, SceneRadius(NAM, EcRadius, EarthScale, UA),
                      EarthScale, UA, NAM, OrbitColor, MoonMaterialColor,
                     undefined, Modelurl, ModelScale,
                     false));
@@ -632,8 +635,10 @@ if (Modelurl != ""){
         // called when the resource is loaded
         function ( gltf ) {
             
+            // ModelScale is km per model unit (data/moons_run.csv); km go to scene units on the
+            // same scale as the distances (issue #127).
             if (ModelScale == 0) ModelScale = 1;
-            gltf.scene.children[0].scale.multiplyScalar(ModelScale);
+            gltf.scene.children[0].scale.multiplyScalar(ModelScale * UA / AU_KM);
             const body = gltf.scene.children[0];
             body.name = Name;
             body.UserData = parameters;

@@ -53,3 +53,67 @@ export function meanRadiusKm(name) {
   const r = MEAN_RADII[name] || GIANT_RADII[name];
   return r ? r.km : null;
 }
+
+/**
+ * Radius at which the Solar System model draws each body (issue #127), on the model's single scale
+ * (scene units per km = UA / AU_KM). Every value is read from a JPL Horizons response stored under
+ * test/fixtures/; `printed` is the Horizons text, verbatim, and scripts/verify-sizes.mjs checks both.
+ *   source    'mean' (the body's mean radius as Horizons prints it), 'rad' (RAD of a small-body
+ *             record), or 'triaxial' (Horizons prints three semi-axes; the drawn radius is the
+ *             radius of the sphere of equal volume, (a b c)^(1/3), rounded to 0.01 km)
+ *   fixture   the stored response, relative to apps/solarsystem/
+ *   command   the Horizons COMMAND of the query (radiusQuery for numeric IDs; small bodies use
+ *             the record number with a semicolon)
+ * Retrieved with curl on 2026-12-12 (Sun, Mercury to Mars, Moon), 2026-12-14 (the others).
+ */
+export const DRAWN_RADII_RETRIEVED = '2026-12-14';
+const CA = 'test/fixtures/trajectory/closest-approach/', RD = 'test/fixtures/radii/';
+export const DRAWN_RADII = {
+  Sun: { command: '10', km: 695700, source: 'mean', printed: MEAN_RADII.Sun.printed, fixture: CA + 'physical-10.txt' },
+  Mercury: { command: '199', km: 2439.4, source: 'mean', printed: MEAN_RADII.Mercury.printed, fixture: CA + 'physical-199.txt' },
+  Venus: { command: '299', km: 6051.84, source: 'mean', printed: MEAN_RADII.Venus.printed, fixture: CA + 'physical-299.txt' },
+  Earth: { command: '399', km: 6371.01, source: 'mean', printed: MEAN_RADII.Earth.printed, fixture: CA + 'physical-399.txt' },
+  Moon: { command: '301', km: 1737.53, source: 'mean', printed: MEAN_RADII.Moon.printed, fixture: CA + 'physical-301.txt' },
+  Mars: { command: '499', km: 3389.92, source: 'mean', printed: MEAN_RADII.Mars.printed, fixture: CA + 'physical-499.txt' },
+  Jupiter: { command: '599', km: 69911, source: 'mean', printed: GIANT_RADII.Jupiter.printed, fixture: CA + 'physical-599.txt' },
+  Saturn: { command: '699', km: 58232, source: 'mean', printed: GIANT_RADII.Saturn.printed, fixture: CA + 'physical-699.txt' },
+  Uranus: { command: '799', km: 25362, source: 'mean', printed: GIANT_RADII.Uranus.printed, fixture: CA + 'physical-799.txt' },
+  Neptune: { command: '899', km: 24624, source: 'mean', printed: GIANT_RADII.Neptune.printed, fixture: CA + 'physical-899.txt' },
+  Phobos: { command: '401', km: 11.06, source: 'triaxial', axes: [13.1, 11.1, 9.3], printed: 'Radius (km)             = 13.1 x11.1 x9.3', fixture: RD + 'physical-401.txt' },
+  Deimos: { command: '402', km: 6.2, source: 'triaxial', axes: [7.8, 6.0, 5.1], printed: 'Radius (km)             = 7.8 x 6.0 x 5.1', fixture: RD + 'physical-402.txt' },
+  Io: { command: '501', km: 1821.49, source: 'mean', printed: 'Mean radius (km)       = 1821.49', fixture: RD + 'physical-501.txt' },
+  Europa: { command: '502', km: 1560.8, source: 'mean', printed: 'Mean radius (km)       = 1560.8   +- 0.3', fixture: RD + 'physical-502.txt' },
+  Ganymede: { command: '503', km: 2631.2, source: 'mean', printed: 'Mean radius (km)       = 2631.2   +- 1.7', fixture: RD + 'physical-503.txt' },
+  Callisto: { command: '504', km: 2410.3, source: 'mean', printed: 'Mean radius (km)      = 2410.3 +- 1.5', fixture: RD + 'physical-504.txt' },
+  Mimas: { command: '601', km: 198.8, source: 'mean', printed: 'Mean Radius (km)        = 198.8   +- 1.5', fixture: RD + 'physical-601.txt' },
+  Enceladus: { command: '602', km: 252.3, source: 'mean', printed: 'Mean Radius (km)        = 252.3   +- 0.6', fixture: RD + 'physical-602.txt' },
+  Tethys: { command: '603', km: 536.3, source: 'mean', printed: 'Mean Radius (km)       = 536.3  +- 1.5', fixture: RD + 'physical-603.txt' },
+  Ceres: { command: '1;', km: 469.7, source: 'rad', printed: 'RAD= 469.7', fixture: RD + 'physical-ceres.txt' },
+  Vesta: { command: '4;', km: 261.385, source: 'rad', printed: 'RAD= 261.385', fixture: RD + 'physical-vesta.txt' },
+  Pluto: { command: '999', km: 1188.3, source: 'mean', printed: 'Vol. mean radius (km) = 1188.3+-1.6', fixture: RD + 'physical-999.txt' },
+};
+
+/** Radius in km at which the model draws a body, or null when none is cited. */
+export function drawnRadiusKm(name) {
+  const r = DRAWN_RADII[name];
+  return r ? r.km : null;
+}
+
+/** Horizons physical-data query for an entry of DRAWN_RADII (any COMMAND, quoted and encoded). */
+export function drawnRadiusQuery(name) {
+  return `https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=${encodeURIComponent("'" + DRAWN_RADII[name].command + "'")}&OBJ_DATA=%27YES%27&MAKE_EPHEM=%27NO%27`;
+}
+
+/** Kilometres in one astronomical unit (IAU 2012 Resolution B2), as in src/eclipse.mjs. */
+const AU_KM_EXACT = 149597870.7;
+
+/**
+ * Radius in scene units at which the Solar System model draws a body (issue #127): its cited
+ * radius in km on the scale of the distances (unitsPerAu scene units per au). A body with no
+ * cited radius keeps the table's relative radius times the Earth scale; scripts/verify-sizes.mjs
+ * fails if a body the model draws has none.
+ */
+export function sceneRadius(name, relativeRadius, earthScale, unitsPerAu) {
+  const km = drawnRadiusKm(name);
+  return km === null ? relativeRadius * earthScale : km * unitsPerAu / AU_KM_EXACT;
+}
