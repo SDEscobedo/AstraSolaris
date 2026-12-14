@@ -172,9 +172,9 @@ check(`at the elements epoch every moon is within ${TOLERANCE * 100} % and close
   }
 });
 
-check('the displayed spin axis (pole in scene axes) is the normal of each moon\'s body-equator frame', () => {
+check('the parent pole of each moon\'s elements (pole in scene axes) is the normal of its body-equator frame', () => {
   // The angle between a moon's orbit normal and its parent's pole must be the elements' inclination
-  // to the body equator (IN), so the displayed axis, ring and moon orbits agree.
+  // to the body equator (IN). The drawn spin axes use the IAU model instead (issue #116).
   for (const name of elementMoons) {
     const b = eph.bodies[name];
     const axis = poleSceneAxis(b.pole, b.pole.obliquityArcsec, b.epoch);

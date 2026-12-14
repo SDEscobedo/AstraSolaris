@@ -2,7 +2,8 @@
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { loadEphemerides, toScene, poleSceneAxis } from './ephemeris.mjs';
+import { loadEphemerides, toScene } from './ephemeris.mjs';
+import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
@@ -12,11 +13,6 @@ import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, 
 
 const GRADTORAD = Math.PI/180;
 const MILISECARC = Math.PI * 2 / (24*60*60*1000);
-// Displayed spin of the Sun (visible with `solar filter on`), in rad per ms of simulation time.
-// A display rate, not the Sun's rotation: the earlier per-frame step of 0.0005 rad at 60 frames
-// per second, i.e. one turn in about 209 s. Driven by the simulation clock so that Hold, steps
-// and set dates apply to it like every other time-dependent part of the scene (issue #46).
-const SUN_DISPLAY_SPIN = 0.0005 * 60 / 1000;
 const axisY = new THREE.Vector3(0,1,0);
 //const axisZ = new THREE.Vector3(0,0,1);
 const origin = new THREE.Vector3(0,0,0);
@@ -26,6 +22,10 @@ const origin = new THREE.Vector3(0,0,0);
  // their orbital-element columns are no longer used for placement.
  const EPHEMERIS_BASE = "./../data/horizons/";
  var EPH = null;            // loaded ephemerides (see LoadEphemerides)
+ // Issue #116. IAU rotation models (pole and prime meridian) of the drawn bodies, from NAIF's
+ // pck00011.tpc (scripts/fetch-orientation.mjs, src/orientation.mjs). Null until loaded or if absent.
+ const ORIENTATION_URL = "./../data/orientation/iau-rotation.json";
+ var ORIENT = null;
  var SceneUA = 1;           // scene units per au, set by CreatePlanets
  const dynamicBodies = [];  // bodies positioned from the ephemerides each frame
 
@@ -36,6 +36,12 @@ const origin = new THREE.Vector3(0,0,0);
 
  /** Load the Horizons ephemerides; resolves to the object returned by loadEphemerides(). */
  export function LoadEphemerides(base = EPHEMERIS_BASE){
+    fetch(ORIENTATION_URL).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.json();
+    }).then(function (data) { ORIENT = data; }, function (err) {
+        console.error("Rotation models unavailable (" + ORIENTATION_URL + "): " + err);
+    });
     return loadEphemerides(function (file) {
         return fetch(base + file).then(function (res) {
             if (!res.ok) throw new Error(file + ": HTTP " + res.status);
@@ -614,13 +620,13 @@ const Planet = new THREE.Group();
  }
  Planet.UserData = parameters;
 
- // Displayed spin axis (display only). The body is tilted by the table obliquity about the scene
- // X axis (body.rotation.x) and spins with body.rotation.y. Its parent frame is the identity
- // unless ApplyParentPoles turns it so that the tilted axis points at the pole Horizons uses for
- // the parent's moons (Mars, Jupiter, Saturn; issue #87). Saturn's ring sits in the same frame.
+ // Body frame (issue #116). UpdateBodyOrientations turns it each frame to the body's IAU rotation
+ // model (pole and prime meridian, src/orientation.mjs): local +y on the north pole, local +x on
+ // the prime meridian. The mesh, Saturn's ring and glTF models sit in it. A body without an IAU
+ // model keeps the identity and the table's obliquity tilt (body.rotation.x), flagged TableTilt
+ // so that it is dropped once a model applies.
  const SpinAxisFrame = new THREE.Group();
- SpinAxisFrame.name = Name + " spin axis frame";
- SpinAxisFrame.UserData = { tilt: OB > 0 ? OB : 0 };
+ SpinAxisFrame.name = Name + " body frame";
  // Issue #166: a body drawn about its system barycenter sits in a frame offset from the group's
  // origin (the barycenter) by UpdateBodyPositions; its own orbit about the barycenter is a path.
  const barycentric = BARYCENTRIC_SYSTEMS[Name];
@@ -676,7 +682,7 @@ if (Modelurl != ""){
             body.name = Name;
             body.UserData = parameters;
             //orientation of planet polar axis
-            if (OB > 0) body.rotation.x = OB;
+            if (OB > 0) { body.rotation.x = OB; body.TableTilt = true; }
             const polaraxis = new THREE.ArrowHelper(axisY,body.position,2*Radius,0xffff);
             polaraxis.name = Name + " polar axis";
             polaraxis.visible = false;
@@ -709,12 +715,13 @@ else{
     //orientation of planet polar axis
     if (OB > 0){
         body.rotation.x = OB;
-        if (Name == "Saturn"){
-            // The ring lies in the equatorial plane: same tilt, same spin-axis frame.
-            const ring = CreateRing(Radius);
-            ring.rotation.x = OB;
-            SpinAxisFrame.add(ring);
-        }
+        body.TableTilt = true;
+    }
+    if (Name == "Saturn"){
+        // The ring lies in the equatorial plane (local x-z plane of the body frame).
+        const ring = CreateRing(Radius);
+        if (OB > 0) { ring.rotation.x = OB; ring.TableTilt = true; }
+        SpinAxisFrame.add(ring);
     }
     const polaraxis = new THREE.ArrowHelper(axisY,body.position,2*Radius,0xffff);
     polaraxis.name = Name + " polar axis";
@@ -747,33 +754,13 @@ else{
   Group.visible = false;
   dynamicBodies.push({ name: Name, group: Group, system: Planet, orbit: oscul,
       periapsis: periapsisVector, nodes: nodesVector, orbitJd: null,
-      barycentric: barycentric || null, centerFrame: CenterFrame, bodyPath: bodyPath, pathJd: null });
+      barycentric: barycentric || null, centerFrame: CenterFrame, bodyPath: bodyPath, pathJd: null,
+      bodyFrame: SpinAxisFrame });
 
 return Group;       
 }
 
 const _dir = new THREE.Vector3();
-var polesApplied = false;
-
-/**
- * Orient the displayed spin axis of each parent in poles.json (Mars, Jupiter, Saturn) to the pole
- * used for its moons' orbits, at J2000.0 (issue #87). Display only: over 2000-2031 the fitted pole
- * moves by less than 0.05 degrees, and the rotation about the axis (texture longitude) is not modeled.
- */
-function ApplyParentPoles(scene){
-    polesApplied = true;
-    if (!EPH.poles) return;
-    for (const p of EPH.poles.parents){
-        const frame = scene.getObjectByName(p.parent + " spin axis frame");
-        if (frame == undefined) continue;
-        const a = poleSceneAxis(p, EPH.poles.ecliptic.obliquityArcsec, p.fit.epochJdTdb);
-        // The body's own tilt takes scene Y to `shown`; turn the frame so that it lands on the pole.
-        const tilt = frame.UserData ? frame.UserData.tilt : 0;
-        const shown = new THREE.Vector3(0, Math.cos(tilt), Math.sin(tilt));
-        frame.quaternion.setFromUnitVectors(shown, _dir.set(a[0], a[1], a[2]).normalize());
-    }
-}
-
 /**
  * Write the osculating ellipse `el` (au, frame of the ephemeris) into a body's orbit line. The line
  * is placed at the body's position at the time of the refresh and its vertices are relative to it
@@ -832,7 +819,6 @@ export function DynamicBodyNames(){
 export function UpdateBodyPositions(jdTdb, scene){
     const summary = { loaded: EPH != null, tabulated: [], extrapolated: [], validated: [], approximate: [], missing: [] };
     if (EPH == null) return summary;
-    if (scene && !polesApplied) ApplyParentPoles(scene);
     // The Sun, and with it the sunlight, at the Sun's center in the same frame and scale as the
     // bodies. The planet tables are relative to the Sun's center (Horizons 500@10), so this is the
     // frame origin; it is set here so that light and bodies always share one mapping.
@@ -1013,40 +999,49 @@ export function UpdateEclipseShadows(jdTdb, scene){
     });
 }
 
+const _rotation = new THREE.Matrix4();
+
+/** Set an object's rotation from a 3x3 matrix given as rows. */
+function SetRotationRows(object, R){
+    _rotation.set(R[0][0], R[0][1], R[0][2], 0,
+                  R[1][0], R[1][1], R[1][2], 0,
+                  R[2][0], R[2][1], R[2][2], 0,
+                  0, 0, 0, 1);
+    object.quaternion.setFromRotationMatrix(_rotation);
+}
+
+/**
+ * Turn the Sun and every body with an IAU rotation model to its orientation at jdTdb (issue #116):
+ * the pole and prime meridian of data/orientation/iau-rotation.json, evaluated in TDB.
+ */
+export function UpdateBodyOrientations(jdTdb, scene){
+    if (ORIENT == null) return;
+    const obliquity = (EPH && EPH.poles) ? EPH.poles.ecliptic.obliquityArcsec : undefined;
+    const sun = scene.getObjectByName("Sun");
+    if (sun != undefined && ORIENT.bodies.Sun) SetRotationRows(sun, meshRotation(ORIENT.bodies.Sun, ORIENT.systems, jdTdb, obliquity));
+    for (const item of dynamicBodies){
+        const model = ORIENT.bodies[item.name];
+        if (!model) continue;
+        const frame = item.bodyFrame;
+        for (const child of frame.children){
+            if (child.TableTilt){ child.rotation.set(0, 0, 0); child.TableTilt = false; }
+        }
+        SetRotationRows(frame, meshRotation(model, ORIENT.systems, jdTdb, obliquity));
+    }
+}
+
 export function SolarSystemUpdate(scene, camera, sim){
-    // Rotations use the simulation clock (UTC milliseconds). Spin periods and offsets are
-    // unchanged display values, not a sourced rotation model.
     var tm =  sim ? sim.ms : Date.now();
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
-    if (sim && sim.jdTdb !== undefined) UpdateEclipseShadows(sim.jdTdb, scene);
-    scene.getObjectByName("Sun").rotation.y = (tm * SUN_DISPLAY_SPIN) % (Math.PI * 2);
+    if (sim && sim.jdTdb !== undefined){
+        UpdateEclipseShadows(sim.jdTdb, scene);
+        UpdateBodyOrientations(sim.jdTdb, scene);
+    }
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
-    
-    const mercury = scene.getObjectByName("Mercury");
-    if (mercury != undefined){
-         
-         mercury.rotation.y = MILISECARC * tm / 58.785;
 
-    }
-    
-    const jupiter = scene.getObjectByName("Jupiter");
-    if (jupiter != undefined){
-         
-         jupiter.rotation.y = MILISECARC * tm / 0.414;
-
-    }
-    
-    const earth = scene.getObjectByName("Earth");
-    
-    const moon = scene.getObjectByName("Moon");
-    if (earth != undefined && moon != undefined) {
-        const earthAtmos = scene.getObjectByName("Earth atmosphere");
-        earth.rotation.y = MILISECARC * tm + 150 * GRADTORAD;
-        earthAtmos.rotation.y = MILISECARC * tm * 17;//just for visual effect
-        moon.lookAt(new THREE.Vector3(earth.position.x, earth.position.y, earth.position.z));
-        moon.rotation.y = 90 * GRADTORAD;
-
-    }
+    // Earth's cloud layer drifts over the surface (display effect, not a weather model).
+    const earthAtmos = scene.getObjectByName("Earth atmosphere");
+    if (earthAtmos != undefined) earthAtmos.rotation.y = MILISECARC * tm * 17;
     return summary;
 }
 
