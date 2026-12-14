@@ -3,7 +3,7 @@ import CameraControls from 'camera-controls';
 import * as MC from './model_constructor.js';
 import {PostProcessing, UpdatePostProcessingEffect, CloseGui} from './effects.js';
 import * as GE from './geometry_editor.js';
-import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode, TRAJECTORY_PARAM } from './mode.mjs';
+import { MODES, DEFAULT_MODE, normalizeMode, modeFromSearch, urlWithMode, TRAJECTORY_PARAM, ELEMENTS_PARAM } from './mode.mjs';
 import { siteForMode } from '../../../packages/shared/src/sites.mjs';
 import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
@@ -11,7 +11,7 @@ import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
 import { describePositionSources, sceneOrigin } from './position-sources.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
-import { EXAMPLE_TRAJECTORY } from './trajectory-layer.mjs';
+import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 
 var Postprocess = false;
@@ -202,7 +202,10 @@ class App {
             EPHEMERIS = eph;
             FillClosestBodies(eph);
             // ?trajectory=<path on this site>: load an astra-trajectory/1 file (tests, demos; issue #71).
-            const trajectoryParam = new URLSearchParams(window.location.search).get(TRAJECTORY_PARAM);
+            // ?elements=<path on this site>: propagate an astra-elements/1 file the same way (issue #86).
+            // One trajectory is shown at a time, so when both are given the elements are loaded.
+            const search = new URLSearchParams(window.location.search);
+            const trajectoryParam = search.get(ELEMENTS_PARAM) || search.get(TRAJECTORY_PARAM);
             if (trajectoryParam) controller.loadTrajectoryUrl(trajectoryParam).then(function (text) { console.info(text.trim()); });
         }).catch(function (err) {
             ephemerisError = err;
@@ -545,8 +548,9 @@ function UpdateSimPanel(ms, t){
     const tr = UpdateTrajectoryPanel(t);
     if (tr && tr.loaded && selectedName === tr.name){
         // The selected object is the imported trajectory: its own data, not a body's.
-        if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an imported trajectory point (no disk or phase).";
-        el("sim_body_data").textContent = tr.label + ": imported trajectory, not a model body. " + tr.now + " Details under Imported trajectory below.";
+        const kind = tr.propagated ? "propagated (two-body)" : "imported";
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an " + (tr.propagated ? "orbit propagated from elements" : "imported trajectory") + " point (no disk or phase).";
+        el("sim_body_data").textContent = tr.label + ": " + kind + " trajectory, not a model body. " + tr.now + " Details under Trajectory below.";
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Sun center (file origin " + tr.originText + ", converted with the model's ephemeris) · units: au · time scale: TDB";
     } else {
         if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
@@ -682,6 +686,7 @@ function RenderTrajectoryChange(message){
 
 function InitTrajectoryPanel(){
     if (el("traj_example")) el("traj_example").title = EXAMPLE_TRAJECTORY.title;
+    if (el("traj_example_elements")) el("traj_example_elements").title = EXAMPLE_ELEMENTS.title;
 }
 
 /** Panel text for the imported trajectory at this instant; returns the controller's info. */
@@ -690,6 +695,9 @@ function UpdateTrajectoryPanel(t){
     if (!section || !controller) return null;
     const info = controller.trajectoryInfo(t ? t.jdTdb : undefined);
     section.dataset.state = info.loaded ? (info.inRange ? "shown" : "no-data") : (info.errors.length ? "error" : "none");
+    // Issue #86: a path computed from orbital elements is labeled propagated, in both skins.
+    section.dataset.kind = info.loaded && info.propagated ? "propagated" : "imported";
+    if (el("traj_tag")) el("traj_tag").textContent = info.loaded && info.propagated ? "propagated (two-body)" : "imported";
     el("traj_unload").hidden = !info.loaded;
     el("traj_msg").textContent = trajectoryMessage;
     el("traj_msg").hidden = !trajectoryMessage;
@@ -702,7 +710,7 @@ function UpdateTrajectoryPanel(t){
         }
         info.lines.forEach(function (line, i) { sci.childNodes[i].textContent = line; });
     } else {
-        sci.textContent = "No imported trajectory. Load an astra-trajectory/1 file (format: docs/trajectory-import.md).";
+        sci.textContent = "No imported trajectory. Load an astra-trajectory/1 file (format: docs/trajectory-import.md) or astra-elements/1 orbital elements, propagated with a two-body model (docs/elements-import.md).";
     }
     const link = el("traj_source_link");
     link.hidden = !(info.loaded && info.sourceUrl);

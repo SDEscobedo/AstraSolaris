@@ -36,7 +36,7 @@
 import * as THREE from 'three';
 import { sceneLink } from './mode.mjs';
 import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
-import { importTrajectory, createTrajectoryLayer, describeTrajectory, dateInside, problemText, formatJdTdb, importedLabel, EXAMPLE_TRAJECTORY, IMPORTED, INTERPOLATION_TEXT } from './trajectory-layer.mjs';
+import { importTrajectory, createTrajectoryLayer, describeTrajectory, dateInside, problemText, formatJdTdb, labelOf, EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS, IMPORTED, PROPAGATED, INTERPOLATION_TEXT } from './trajectory-layer.mjs';
 import { closestApproach, describeClosestApproach, closestDateArgument, closestApproachBodies } from './closest-approach.mjs';
 
 /** On-screen travel buttons (element id -> body name in the scene). */
@@ -152,11 +152,14 @@ export function createController(ctx) {
     /** Link to the current scene (mode, simulation time, selected body); used by `link` and the copy control. */
     function currentSceneLink() {
         const sel = ctx.followed();
-        // An imported trajectory can be reopened only when it was loaded from a URL of this site.
+        // An imported or propagated trajectory can be reopened only when it was loaded from a URL
+        // of this site: ?trajectory= for a trajectory file, ?elements= for orbital elements (#86).
         const url = imported ? imported.url : null;
         const body = sel && (!isImported(sel) || url) ? sel.name : null;
+        const propagated = !!(imported && imported.result.kind === PROPAGATED);
         return sceneLink(ctx.pageHref ? ctx.pageHref() : 'https://example.invalid/', {
-            mode: ctx.mode.get(), simTimeMs: ctx.clock.now(), body, trajectory: url
+            mode: ctx.mode.get(), simTimeMs: ctx.clock.now(), body,
+            trajectory: propagated ? null : url, elements: propagated ? url : null
         });
     }
 
@@ -241,7 +244,7 @@ export function createController(ctx) {
             const n = result.errors.length;
             return notify("\r\n Not loaded: " + result.fileName + " has " + n + " error" + (n === 1 ? "" : "s") + "; nothing was plotted."
                 + listProblems("error", result.errors) + listProblems("warning", result.warnings)
-                + (imported ? "\r\n The trajectory already loaded (" + importedLabel(imported.result.displayName) + ") is unchanged." : ""));
+                + (imported ? "\r\n The trajectory already loaded (" + labelOf(imported.result) + ") is unchanged." : ""));
         }
         const reselect = isImported(ctx.followed());
         removeImported();
@@ -253,6 +256,15 @@ export function createController(ctx) {
         if (reselect) setTarget(layer.object);
         const tr = result.trajectory, m = tr.metadata;
         const d = describeTrajectory(result, state, e.timeScale);
+        if (result.kind === PROPAGATED) {
+            const p = tr.propagation;
+            return notify("\r\n Loaded " + d.label + " from " + result.fileName + ": " + tr.samples.length + " points propagated from orbital elements, "
+                + formatJdTdb(tr.startJdTdb) + " to " + formatJdTdb(tr.stopJdTdb) + " (validity range, the epoch ± " + p.validity.displayDays + " days; nothing is shown outside it)."
+                + "\r\n Elements: epoch " + formatJdTdb(p.epochJdTdb) + ", " + p.model + ". Source: " + (m.source.text || m.source.url || "source not stated") + "."
+                + listProblems("warning", result.warnings)
+                + "\r\n " + d.now + (state && state.r ? "" : " Try: date " + dateInside(result, e.timeScale))
+                + "\r\n Commands: goto " + layer.object.name + ", target " + layer.object.name + ", closest <body>, unload.");
+        }
         return notify("\r\n Loaded " + d.label + " from " + result.fileName + ": " + tr.samples.length + " sample" + (tr.samples.length === 1 ? "" : "s") + ", "
             + formatJdTdb(tr.startJdTdb) + " to " + formatJdTdb(tr.stopJdTdb) + ", interpolation " + INTERPOLATION_TEXT[tr.interpolation] + "."
             + "\r\n File: " + m.frame + ", origin " + m.originName + " (" + m.origin + "), " + m.timeScale + ", " + m.positionUnit
@@ -301,7 +313,7 @@ export function createController(ctx) {
         const was = removeImported();
         lastAttempt = null;
         if (!was) return "\r\n No imported trajectory to unload.";
-        return notify("\r\n Unloaded " + importedLabel(was.result.displayName) + " (trajectory removed from the scene).");
+        return notify("\r\n Unloaded " + labelOf(was.result) + " (trajectory removed from the scene).");
     }
 
     /**
@@ -322,7 +334,7 @@ export function createController(ctx) {
             lastClosest = { result: null, lines: [text] };
             return { ok: false, text };
         }
-        const lines = describeClosestApproach(c.result, imported.result.trajectory, importedLabel(imported.result.displayName));
+        const lines = describeClosestApproach(c.result, imported.result.trajectory, labelOf(imported.result));
         lastClosest = { result: c.result, lines };
         return { ok: true, text: lines.join("\r\n ") + "\r\n Show it: date " + closestDateArgument(c.result) + " (UTC), or Go to event in the Scientific panel.", result: c.result, lines };
     }
@@ -348,7 +360,7 @@ export function createController(ctx) {
         if (imported && e) {
             const state = updateTrajectory(jdTdb);
             Object.assign(info, describeTrajectory(imported.result, state, e.timeScale),
-                { name: imported.layer.object.name, inRange: !!(state && state.r),
+                { name: imported.layer.object.name, inRange: !!(state && state.r), propagated: imported.result.kind === PROPAGATED,
                   originBody: imported.result.trajectory.metadata.originName,
                   closest: !lastClosest ? null : lastClosest.result
                       ? { ok: true, body: lastClosest.result.body, lines: lastClosest.lines, utcMs: lastClosest.result.utcMs, date: closestDateArgument(lastClosest.result) }
@@ -378,6 +390,8 @@ export function createController(ctx) {
     function importedNote(object) {
         if (!isImported(object)) return "";
         const state = imported.layer.state;
+        if (imported.result.kind === PROPAGATED)
+            return " (" + PROPAGATED + " trajectory" + (state && state.r ? ")" : "; no data at this time, shown at the nearer end of its validity range)");
         return " (" + IMPORTED + " trajectory" + (state && state.r ? ")" : "; no data at this time, shown at the nearer end of its samples)");
     }
 
@@ -419,7 +433,7 @@ export function createController(ctx) {
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
             if (isImported(Target) || isImported(Object3D))
-                return "\r\n " + (isImported(Target) ? Target : Object3D).name + " is an " + IMPORTED + " trajectory point: it has no disk, phase or surface to view from.";
+                return "\r\n " + (isImported(Target) ? Target : Object3D).name + " is " + (imported.result.kind === PROPAGATED ? "a " + PROPAGATED : "an " + IMPORTED) + " trajectory point: it has no disk, phase or surface to view from.";
             const alpha = viewFrom(Target, Object3D);
             if (alpha === null) {
                 response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". It is at the Sun's center, the light source: no phase.";
@@ -629,6 +643,7 @@ export function createController(ctx) {
         const copyButton = doc.getElementById('sim_copy_link');
         on('traj_load', function () { openTrajectoryFile(); });
         on('traj_example', function () { loadTrajectoryUrl(EXAMPLE_TRAJECTORY.path); });
+        on('traj_example_elements', function () { loadTrajectoryUrl(EXAMPLE_ELEMENTS.path); });
         on('traj_unload', function () { unloadTrajectory(); });
         on('traj_closest_run', function () {
             const select = doc.getElementById('traj_closest_body');

@@ -33,7 +33,10 @@ import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
 import { normalizeMode } from '../src/mode.mjs';
 import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
-import { EXAMPLE_TRAJECTORY, importTrajectory } from '../src/trajectory-layer.mjs';
+import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS, importTrajectory, isElementsText, propagationTimes, PROPAGATED } from '../src/trajectory-layer.mjs';
+import { parseElements } from '../src/elements.mjs';
+import { stateAt, VALIDITY } from '../src/propagate.mjs';
+import { sceneLink } from '../src/mode.mjs';
 import { closestApproach, describeClosestApproach } from '../src/closest-approach.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -110,7 +113,7 @@ function createHarness(initialMode = 'normal', positionStatus = undefined, optio
         addEventListener(type, fn) { if (type === 'click') this.handlers.push(fn); },
         click() { this.handlers.forEach((fn) => fn()); } });
     const ids = [...TRAVEL_BUTTONS.map((p) => p[0]), 'mode_normal', 'mode_scientific', 'sim_date', 'sim_set', 'sim_now', 'sim_copy_link',
-        'traj_load', 'traj_example', 'traj_unload', 'traj_closest_body', 'traj_closest_run', 'traj_closest_go'];
+        'traj_load', 'traj_example', 'traj_example_elements', 'traj_unload', 'traj_closest_body', 'traj_closest_run', 'traj_closest_go'];
     ids.forEach(element);
     controller.bindControls({ getElementById: (id) => elements[id] || null });
 
@@ -643,6 +646,176 @@ check("the Scientific panel's closest-approach control gives the same values, an
     assert.equal(h.state().simMs, before, 'no event, no time change');
     h.run('unload');
     assert.equal(h.controller.trajectoryInfo().closest, undefined);
+});
+
+// ---------------------------------------------------------------------------------------------
+// Propagated trajectories (issue #86): an astra-elements/1 file through the same loading paths.
+const BENNU_TEXT = await readFile(join(ROOT, 'test', 'fixtures', 'elements', 'bennu-2021-01-01.elements'), 'utf8');
+const bennu = { name: 'bennu-2021-01-01.elements', text: BENNU_TEXT };
+const BENNU_EPOCH = 2459215.5;
+const AU_KM = 149597870.7;
+/** A file source whose fetch answers with the file named by the URL's last path segment. */
+function filesSource(byName, ...picks) {
+    return { picked: 0, fetched: [],
+        pick() { this.picked++; return Promise.resolve(picks.length ? picks.shift() : null); },
+        fetch(url) {
+            this.fetched.push(url);
+            const name = url.split('/').pop();
+            return byName[name] ? Promise.resolve({ name, text: byName[name] }) : Promise.reject(new Error('HTTP 404'));
+        } };
+}
+const tick = () => new Promise((r) => setTimeout(r, 0));
+
+check('an elements file is told from a trajectory file by its FORMAT line', () => {
+    assert.equal(isElementsText(BENNU_TEXT), true);
+    assert.equal(isElementsText(JUNO), false);
+    assert.equal(isElementsText('EC,QR,A\n# FORMAT: astra-elements/1\n'), false, 'a FORMAT line after the header does not count');
+    assert.equal(isElementsText('﻿#\n#  format :  ASTRA-ELEMENTS/1\n'), true);
+    assert.equal(isElementsText(null), false);
+});
+
+check('the propagated path covers the validity range, epoch ± 100 days, at a smooth step', () => {
+    const el = parseElements(BENNU_TEXT).elements;
+    const t = propagationTimes(el);
+    assert.equal(VALIDITY.displayDays, 100);
+    assert.equal(t.length, 201);
+    assert.equal(t[0], BENNU_EPOCH - 100);
+    assert.equal(t[200], BENNU_EPOCH + 100);
+    assert.ok(t.includes(BENNU_EPOCH), 'the epoch itself is a computed point');
+    // A short-period orbit gets at least 200 points per period.
+    const fast = { ...el, a: 0.2, qr: 0.2 * (1 - el.ec) };
+    const tf = propagationTimes(fast);
+    const periodDays = 2 * Math.PI * Math.sqrt(Math.pow(0.2 * AU_KM, 3) / el.gm.kmS) / 86400;
+    assert.ok((tf[1] - tf[0]) <= periodDays / 200 + 1e-9, `step ${tf[1] - tf[0]} d for a ${periodDays.toFixed(2)} d period`);
+});
+
+check("'load xyz' with an elements file draws a path labeled propagated (two-body)", async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: filesSource({}, bennu) });
+    const before = names(h.scene), state = h.state();
+    const out = await h.run('load xyz');
+    assert.match(out, /^\r\n Loaded 101955 Bennu \(1999 RQ36\) · propagated \(two-body\) from bennu-2021-01-01\.elements: 201 points propagated from orbital elements, 2020-09-23 00:00:00\.000 TDB to 2021-04-11 00:00:00\.000 TDB \(validity range, the epoch ± 100 days; nothing is shown outside it\)\./);
+    assert.match(out, /Elements: epoch 2021-01-01 00:00:00\.000 TDB, two-body Keplerian, GM from JPL Horizons "Keplerian GM"/);
+    assert.match(out, /No data at the simulation time \(after the validity range\).*Try: date 2020-09-2/);
+    assert.match(out, /Commands: goto Bennu, target Bennu, closest <body>, unload\.$/);
+    assert.doesNotMatch(out, /imported/);
+    assert.deepEqual(names(h.scene), [...before, 'Bennu path', 'Bennu']);
+    assert.deepEqual(h.state(), state, 'loading does not move the camera, the clock or the selection');
+    const path = h.scene.getObjectByName('Bennu path');
+    assert.equal(path.getObjectByName('Bennu samples'), undefined, 'no dot per computed point');
+    assert.ok(path.getObjectByName('Bennu start') && path.getObjectByName('Bennu end'), 'the ends of the validity range are marked');
+    assert.equal(h.scene.getObjectByName('Bennu').UserData.label, '101955 Bennu (1999 RQ36) · ' + PROPAGATED);
+    const info = h.controller.trajectoryInfo();
+    assert.equal(info.propagated, true);
+    assert.equal(info.inRange, false);
+    assert.match(info.brief, /^101955 Bennu \(1999 RQ36\) · propagated \(two-body\): no data at this time\. Its validity range runs from 2020-09-23/);
+    // The Scientific panel: epoch, GM and its source, model and validity range.
+    const text = info.lines.join('\n');
+    assert.match(text, /^Propagated trajectory: 101955 Bennu \(1999 RQ36\) \(NAIF 2101955\)/);
+    assert.match(text, /Elements: osculating, epoch 2021-01-01 00:00:00\.000 TDB \(JD 2459215\.5 TDB\)/);
+    assert.match(text, /GM: 1\.32712440041e\+11 km\^3\/s\^2 \(file: 0\.0002959122082841195 au\^3\/d\^2\) · source: JPL Horizons "Keplerian GM"/);
+    assert.match(text, /Model: two-body Keplerian, GM from .*no perturbations\. Assumes a point-mass central body/);
+    assert.match(text, /Validity range: 2020-09-23 00:00:00\.000 TDB to 2021-04-11 00:00:00\.000 TDB .* the epoch ± 100 days\. Measured against JPL Horizons/);
+    assert.match(info.sourceUrl, /^https:\/\/ssd\.jpl\.nasa\.gov\/api\/horizons\.api\?/);
+});
+
+check('inside the validity range the marker is at the two-body position; outside it there is no data', async () => {
+    const h = createHarness('scientific', undefined, { eph: EPH, source: filesSource({}, bennu) });
+    await h.run('load xyz');
+    const el = parseElements(BENNU_TEXT).elements;
+    const object = h.scene.getObjectByName('Bennu');
+    for (const offset of [0, 0.37, 12.5, -99.75]) {
+        const jd = BENNU_EPOCH + offset;
+        const at = h.controller.updateTrajectory(jd);
+        const exact = stateAt(el, jd).r.map((x) => x / AU_KM);
+        const errKm = Math.hypot(...at.r.map((x, i) => (x - exact[i]) * AU_KM));
+        assert.ok(errKm < 0.1, `offset ${offset} d: ${errKm} km from the two-body state`);
+        assert.equal(h.scene.getObjectByName('Bennu marker').visible, true);
+        const info = h.controller.trajectoryInfo(jd);
+        assert.equal(info.inRange, true);
+        assert.match(info.now, offset === 0 ? /propagated point 101 of 201/ : /interpolation between propagated points/);
+    }
+    for (const jd of [BENNU_EPOCH - 100.01, BENNU_EPOCH + 150]) {
+        const info = h.controller.trajectoryInfo(jd);
+        assert.equal(info.inRange, false);
+        assert.match(info.now, jd < BENNU_EPOCH ? /before the validity range/ : /after the validity range/);
+        assert.equal(h.scene.getObjectByName('Bennu marker').visible, false, 'no marker outside the validity range');
+        assert.ok(object.position.length() > 0);
+    }
+    h.run('date 2021-06-01T00:00');
+    assert.equal(h.run('goto Bennu'), '\r\n Traveling to Bennu (propagated (two-body) trajectory; no data at this time, shown at the nearer end of its validity range)');
+    h.run('date 2021-01-01T00:00');
+    assert.equal(h.run('target Bennu'), '\r\n Target set to Bennu (propagated (two-body) trajectory)');
+    assert.match(h.run('view Bennu from Earth'), /Bennu is a propagated \(two-body\) trajectory point/);
+});
+
+check("'closest <body>' works on a propagated path and labels its result propagated", async () => {
+    const h = createHarness('scientific', undefined, { eph: EPH, source: filesSource({}, bennu) });
+    await h.run('load xyz');
+    const out = h.run('closest Earth');
+    assert.match(out, /^\r\n Closest approach of 101955 Bennu \(1999 RQ36\) · propagated \(two-body\) to Earth \(center\), within its validity range 2020-09-23/);
+    assert.match(out, /Positions propagated from orbital elements with a two-body model, not a tabulated trajectory/);
+    assert.doesNotMatch(out, /line null|imported/);
+    const info = h.controller.trajectoryInfo();
+    assert.equal(info.closest.ok, true);
+    assert.equal(info.closest.body, 'Earth');
+});
+
+check('the bundled elements, ?elements= and the link round trip', async () => {
+    const example = await readFile(join(ROOT, 'data', 'trajectories', 'bennu-2021-01-01.elements'), 'utf8');
+    assert.equal(example, BENNU_TEXT, 'data/trajectories/ holds an exact copy of the #84 fixture');
+    assert.equal(EXAMPLE_ELEMENTS.path, '../data/trajectories/bennu-2021-01-01.elements');
+    const files = { 'bennu-2021-01-01.elements': BENNU_TEXT, 'juno-earth-flyby-2013.csv': JUNO };
+    const source = filesSource(files);
+    const h = createHarness('scientific', undefined, { eph: EPH, source });
+    h.click('traj_example_elements');
+    await tick();
+    assert.deepEqual(source.fetched, ['https://example.org/data/trajectories/bennu-2021-01-01.elements']);
+    h.run('date 2021-01-01T00:00'); h.run('goto Bennu');
+    const link = h.run('link').trim();
+    assert.equal(link, 'https://example.org/app/solarsystem.html?mode=scientific&date=2021-01-01T00%3A00%3A00Z&body=Bennu&elements=%2Fdata%2Ftrajectories%2Fbennu-2021-01-01.elements');
+    // Reopen from the link: the page loads ?elements= with the same function.
+    const params = new URL(link).searchParams;
+    const again = createHarness('scientific', undefined, { eph: EPH, source: filesSource(files) });
+    await again.controller.loadTrajectoryUrl(params.get('elements'));
+    again.run('date ' + params.get('date').replace(/Z$/, '')); again.run('goto ' + params.get('body'));
+    assert.equal(again.run('link').trim(), link);
+    assert.deepEqual(again.controller.trajectoryInfo().lines, h.controller.trajectoryInfo().lines);
+    assert.equal(sceneLink('https://example.org/a.html', { mode: 'normal', elements: '/e.elements' }), 'https://example.org/a.html?mode=normal&elements=%2Fe.elements');
+    // A trajectory file loaded afterwards replaces it, is labeled imported and links with trajectory=.
+    h.click('traj_example');
+    await tick();
+    h.run('date 2013-10-09T19:20'); h.run('goto Juno');
+    assert.equal(h.scene.getObjectByName('Bennu'), undefined);
+    assert.match(h.controller.trajectoryInfo().brief, /^Juno \(spacecraft\) · imported/);
+    assert.equal(h.controller.trajectoryInfo().propagated, false);
+    assert.match(h.run('link'), /&trajectory=%2Fdata%2Ftrajectories%2Fjuno-earth-flyby-2013\.csv$/);
+});
+
+check('switching skins with the propagated object selected keeps the path, body, camera and time', async () => {
+    const h = createHarness('normal', undefined, { eph: EPH, source: filesSource({}, bennu) });
+    await h.run('load xyz');
+    h.run('date 2021-01-05T12:00'); h.run('goto Bennu');
+    const { mode: _m, ...before } = h.state();
+    const lines = h.controller.trajectoryInfo().lines;
+    h.run('mode scientific'); h.click('mode_normal'); h.click('mode_scientific');
+    const { mode, ...after } = h.state();
+    assert.equal(mode, 'scientific');
+    assert.deepEqual(after, before);
+    assert.equal(before.selected, 'Bennu');
+    assert.ok(h.scene.getObjectByName('Bennu path'));
+    assert.deepEqual(h.controller.trajectoryInfo().lines, lines);
+});
+
+check('an elements file with errors adds nothing and keeps the loaded trajectory', async () => {
+    const broken = { name: 'broken.elements', text: BENNU_TEXT.replace(/^# GM: .*\n/m, '') };
+    const h = createHarness('normal', undefined, { eph: EPH, source: filesSource({}, juno, broken) });
+    await h.run('load xyz');
+    const out = await h.run('load xyz');
+    assert.match(out, /^\r\n Not loaded: broken\.elements has \d+ errors?; nothing was plotted\./);
+    assert.match(out, /GM/);
+    assert.match(out, /The trajectory already loaded \(Juno \(spacecraft\) · imported\) is unchanged\./);
+    assert.ok(h.scene.getObjectByName('Juno'));
+    assert.equal(h.scene.getObjectByName('Bennu'), undefined);
 });
 
 let failures = 0;

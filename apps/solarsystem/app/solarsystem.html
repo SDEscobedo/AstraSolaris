@@ -97,6 +97,7 @@
   /* Imported trajectory (issue #71), in both skins. */
   #traj_section { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(127,255,255,0.25); }
   #traj_section .traj-tag { color: #000; background: #ffb020; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  #traj_section[data-kind="propagated"] .traj-tag { background: #6cc4ff; }
   #traj_section #traj_brief { color: #ffd27a; }
   #traj_section[data-state="no-data"] #traj_brief { color: #ffcf70; font-weight: bold; }
   #traj_section #traj_sci { color: #b9c2c8; }
@@ -251,12 +252,13 @@
   </div>
   <div id="traj_section" data-state="none" aria-live="polite">
     <div class="sim-controls">
-      <span class="traj-tag" title="Trajectories loaded from a file are labeled imported">imported</span>
+      <span class="traj-tag" id="traj_tag" title="Trajectories loaded from a file are labeled imported; paths computed from orbital elements are labeled propagated (two-body)">imported</span>
       <span class="sim-label">Trajectory</span>
-      <button id="traj_load" type="button" title="Load an astra-trajectory/1 file (CSV with metadata header). Same as the terminal command: load xyz">Load file…</button>
+      <button id="traj_load" type="button" title="Load an astra-trajectory/1 file (CSV with metadata header) or an astra-elements/1 file of orbital elements, propagated with a two-body model. Same as the terminal command: load xyz">Load file…</button>
       <button id="traj_example" type="button">Load example</button>
+      <button id="traj_example_elements" type="button">Example elements</button>
       <button id="traj_unload" type="button" hidden title="Remove the imported trajectory. Same as the terminal command: unload">Remove</button>
-      <input type="file" id="traj_file" accept=".csv,.txt,text/csv,text/plain" hidden>
+      <input type="file" id="traj_file" accept=".csv,.txt,.elements,text/csv,text/plain" hidden>
     </div>
     <div id="traj_brief" class="normal-only">No imported trajectory.</div>
     <div id="traj_sci" class="sci-only">No imported trajectory.</div>

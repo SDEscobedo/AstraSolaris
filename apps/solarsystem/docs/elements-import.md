@@ -4,7 +4,7 @@ Issue #84, the first step of the propagated-trajectories milestone (v1.2). Requi
 
 **Status: proposal, pending maintainer review.** This page specifies version 1 of the `astra-elements` format: one set of osculating orbital elements at an epoch, with everything needed to interpret it. The parser is [src/elements.mjs](../src/elements.mjs) (`parseElements`), pure JavaScript with no Node, DOM or Three.js dependency. The checks are [scripts/verify-elements.mjs](../scripts/verify-elements.mjs), part of `pnpm test`.
 
-**Scope of version 1.** Elliptic orbits (eccentricity below 1) about the Sun's center, referred to the ecliptic and mean equinox of J2000.0, with times in TDB. The parser reads and validates. [Two-body propagation](#two-body-propagation) (src/propagate.mjs, #85) turns an element set into positions and velocities, with the deviation from JPL Horizons measured; loading a propagated trajectory in the model follows (#86).
+**Scope of version 1.** Elliptic orbits (eccentricity below 1) about the Sun's center, referred to the ecliptic and mean equinox of J2000.0, with times in TDB. The parser reads and validates. [Two-body propagation](#two-body-propagation) (src/propagate.mjs, #85) turns an element set into positions and velocities, with the deviation from JPL Horizons measured, and [Loading elements in the model](#loading-elements-in-the-model) (#86) draws the propagated path against the moving bodies.
 
 ## Design
 
@@ -211,6 +211,30 @@ Measured for Bennu with these elements (`VALIDITY` in src/propagate.mjs):
 - Beyond 100 days the propagated positions are a **display aid** only: the error reached 54 639 km at −365 days. `propagateElements()` then returns the `outside-validity` warning.
 
 These limits hold at the measured offsets for this object. Another object, especially one with close planetary encounters, can drift faster; its elements should be compared with Horizons in the same way before the range is relied on. In the model, a cubic Hermite through daily propagated samples stays within 11 m of the propagator itself, so the interpolation adds nothing visible to these errors.
+
+## Loading elements in the model
+
+Issue #86. An `astra-elements/1` file loads through the same paths as a trajectory file ([Loading a trajectory in the model](trajectory-import.md#loading-a-trajectory-in-the-model)): the terminal command `load xyz`, the **Load file…** button of the simulation panel, and a link with `?elements=<path on this site>` (same origin only, like `?trajectory=`). The loader ([src/trajectory-layer.mjs](../src/trajectory-layer.mjs), `importTrajectory`) tells the two formats apart by the `FORMAT` line before the column header, not by the file name. **Example elements** in the panel loads the bundled copy of the Bennu fixture, [data/trajectories/bennu-2021-01-01.elements](../data/trajectories/bennu-2021-01-01.elements):
+
+```
+app/solarsystem.html?mode=scientific&date=2021-01-01T00:00:00Z&elements=/data/trajectories/bennu-2021-01-01.elements
+```
+
+What happens on loading:
+
+1. The file is parsed (#84). A file with any error is not drawn, its errors are listed, and a trajectory already loaded stays as it was.
+2. The elements are propagated with the two-body model (#85) over the **validity range**, the epoch ± 100 days (`VALIDITY.displayDays`). The step is 1 day, or 1/200 of the orbital period when that is shorter, evenly spaced so both ends and the epoch are computed points (201 points for Bennu). Between points the model uses the same cubic Hermite interpolation on positions and velocities as an imported file; for Bennu it stays within 11 m of the propagator, so the displayed position is the two-body position.
+3. The points take the same transform and layer as an imported trajectory (Sun center, ecliptic J2000, au, TDB).
+
+How it is shown, in both skins:
+
+- The path and its marker are labeled **propagated (two-body)** instead of imported, in the scene label, the panel's tag (blue instead of orange) and every terminal answer (`goto`, `target`, `view`, `closest`). The path is blue, has no dot per computed point (they are the model's values, not values from a file), and its ends, marked green and red, are the start and end of the validity range.
+- The Scientific panel shows the epoch, the GM in km³/s² with the value and unit from the file and its source, the model and its assumptions, the validity range in TDB and UTC with the measured deviation from Horizons, the file's source with its query link, and the number of points and step. The Normal skin shows one line: the label, whether it is shown at the simulation time and the validity range.
+- Outside the validity range nothing is propagated or drawn for the instant: the marker is hidden and the panel says that no data is available, as for an imported file outside its samples. Nothing is extrapolated.
+- `closest <body>` and the panel's closest-approach control work on the propagated path. The result is labeled propagated, searched within the validity range, and adds a line with the measured accuracy of the two-body model.
+- `link` and **Copy scene link** include `elements=<path>` when the file came from a URL of this site, and `trajectory=` for an imported trajectory file. A file chosen from the computer is left out of the link, as for trajectories. Switching skins keeps the loaded path, the selected object, the camera and the time.
+
+`scripts/verify-commands.mjs` (part of `pnpm test`) checks the format detection, the propagation instants, the labels in the terminal and the panel lines, the marker against `stateAt()` inside the range (under 0.1 km) and the no-data state outside it, `closest` on a propagated path, the bundled copy, the `elements=` link round trip, a trajectory file loaded afterwards (still labeled imported) and an elements file with errors.
 
 ## Converting a JPL Horizons elements table
 
