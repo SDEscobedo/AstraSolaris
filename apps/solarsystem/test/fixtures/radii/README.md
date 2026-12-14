@@ -8,7 +8,9 @@ Stored JPL Horizons responses that give the radius at which the Solar System mod
 
 with `<id>` 401 Phobos, 402 Deimos, 501 Io, 502 Europa, 503 Ganymede, 504 Callisto, 601 Mimas,
 602 Enceladus, 603 Tethys, 999 Pluto, 920136199 (the primary-body record of Eris), and the
-small-body records `1;` (Ceres, file physical-ceres.txt) and `4;` (Vesta, physical-vesta.txt).
+small-body records `1;` (Ceres, file physical-ceres.txt), `4;` (Vesta, physical-vesta.txt),
+`2;` (Pallas), `10;` (Hygiea) and `433;` (Eros). Bennu's radius is read from
+../gallery/horizons-101955-bennu.txt (issue #114).
 On 2026-12-14 the records `136472;` (Makemake, physical-makemake.txt) and `136108;` (Haumea,
 physical-haumea.txt) printed `RAD= n.a.`: the model draws those two as markers, not to size. The Sun, planets and the Moon use the
 responses in [../trajectory/closest-approach/](../trajectory/closest-approach/).

@@ -60,7 +60,7 @@ await check('each radius is the value printed in its stored Horizons response', 
     const text = await readFile(join(ROOT, r.fixture), 'utf8');
     assert.ok(text.includes(r.printed), `${name}: "${r.printed}" not in ${r.fixture}`);
     assert.ok(/JPL|Horizons/.test(text), `${name}: ${r.fixture} is not a Horizons response`);
-    const nums = (r.printed.split('=')[1].match(/\d+(?:\.\d+)?/g) || []).map(Number);
+    const nums = (r.printed.split('=')[1].match(/\d*\.\d+|\d+/g) || []).map(Number);
     if (r.source === 'triaxial') {
       assert.deepEqual(nums.slice(0, 3), r.axes, name);
       const equal = Math.cbrt(r.axes[0] * r.axes[1] * r.axes[2]);
