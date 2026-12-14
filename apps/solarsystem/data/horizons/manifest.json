@@ -226,6 +226,42 @@
       "file": "arrokoth.json",
       "center": "500@10",
       "step": 60
+    },
+    {
+      "name": "9P",
+      "file": "9p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "81P",
+      "file": "81p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "19P",
+      "file": "19p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "103P",
+      "file": "103p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "46P",
+      "file": "46p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Hale-Bopp",
+      "file": "hale-bopp.json",
+      "center": "500@10",
+      "step": 20
     }
   ],
   "moons": "moons.json",

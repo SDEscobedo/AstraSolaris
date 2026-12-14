@@ -1,0 +1,30 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                     9P/Tempel 1               2026-Dec-13 22:21:12
+Rec #:90000192 (+COV) Soln.date: 2026-Nov-19_11:10:24   # obs: 3287 (2008-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457475.5 ! 2016-Mar-28.0000000 (TDB)    RMSW= n.a.
+   EC= .509695954322409    QR= 1.542542155669281   TP= 2457603.0715106907
+   OM= 68.75311527942465   W= 179.1979247447119    IN= 10.47345884586652
+   A= 3.146093060556979    MA= 337.4679645860323   ADIST= 4.749643965444677
+   PER= 5.58040281918145   N= .176622784           ANGMOM= .026250931
+   DAN= 4.74916            DDN= 1.54259            L= 247.9644015
+   B= .1457967             MOID= .528871           TP= 2016-Aug-02.5715106907
+ 
+Comet physical (GM= km^3/s^2; RAD= km):
+   GM= n.a.                RAD= 3.
+   M1=  12.9     M2=  n.a.     k1=  9.     k2= n.a.     PHCOF= n.a.
+Comet non-gravitational force model (AMRAT=m^2/kg;A1-A3=au/d^2;DT=days;R0=au):
+   AMRAT=  0.                                      DT=  0.
+   A1= 1.801744569093E-11  A2= 1.168586080894E-11  A3= 0.
+ Non-standard or simulated/proxy model:
+   ALN=  .1112620426   NK=  4.6142   NM=  2.15     NN=  5.093    R0=  2.808
+
+COMET comments 
+1: soln ref.= JPL#K284/3, data arc: 2008-10-25 to 2026-11-18
+2: k1=9.;
+*******************************************************************************

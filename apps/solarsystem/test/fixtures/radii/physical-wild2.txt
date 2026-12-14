@@ -1,0 +1,30 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                     81P/Wild 2                2026-Dec-13 22:21:12
+Rec #:90000863 (+COV) Soln.date: 2026-Dec-02_09:51:18   # obs: 2795 (2014-2024)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458808.5 ! 2019-Nov-21.0000000 (TDB)    RMSW= n.a.
+   EC= .5373989074039759   QR= 1.595856073077252   TP= 2459929.2845800039
+   OM= 136.1102210060911   W= 41.72523072262423    IN= 3.237004165431018
+   A= 3.449745576954065    MA= 187.5966813867779   ADIST= 5.303635080830878
+   PER= 6.40750276116189   N= .153823778           ANGMOM= .02694459
+   DAN= 1.75112            DDN= 4.09652            L= 177.7900103
+   B= 2.1537788            MOID= .601515           TP= 2022-Dec-15.7845800039
+ 
+Comet physical (GM= km^3/s^2; RAD= km):
+   GM= n.a.                RAD= 2.
+   M1=  9.8      M2=  12.9     k1=  12.5   k2=  5.      PHCOF=  .030
+Comet non-gravitational force model (AMRAT=m^2/kg;A1-A3=au/d^2;DT=days;R0=au):
+   AMRAT=  0.                                      DT=  -127.4761
+   A1= 2.756930589676E-9   A2= 3.070125356317E-10  A3= -1.044814661145E-9
+ Non-standard or simulated/proxy model:
+   ALN=  .1112620426   NK=  4.6142   NM=  2.15     NN=  5.093    R0=  2.808
+
+COMET comments 
+1: soln ref.= JPL#K222/38, data arc: 2014-10-17 to 2024-09-07
+2: k1=12.5, k2=5., phase coef.=0.03;
+*******************************************************************************
