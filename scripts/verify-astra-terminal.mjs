@@ -1,16 +1,18 @@
 #!/usr/bin/env node
-// Check that the Astra 1.0 specification and the terminal cannot drift apart (issue #89).
+// Check that the reference of the terminal, a partial implementation of Astra 1.1, and the terminal
+// cannot drift apart (issues #89, #102).
 //
-//   node scripts/verify-astra-spec.mjs   (part of pnpm test)
+//   node scripts/verify-astra-terminal.mjs   (part of pnpm test)
 //
-//   1. Every command form in the specification's grammar table (docs/astra-1.0.md, "Command
+//   1. Every command form in the reference's grammar table (docs/astra-terminal.md, "Command
 //      forms") is an entry of COMMANDS in apps/solarsystem/src/commands.mjs, and every entry of
 //      COMMANDS is in the table, once.
 //   2. Every production named in the table is defined in the EBNF grammar.
 //   3. The fixed parts of the answers quoted in "Semantics" and "Errors and messages" appear in the
-//      terminal's source, so the specification quotes what the terminal prints.
+//      terminal's source, so the reference quotes what the terminal prints.
 //   4. The example scripts run in the terminal's controller without an error answer.
-//   5. The scientific site's /science/astra/ page is built from the same file and lists every form.
+//   5. The scientific site's /science/terminal/ page is built from the same file and lists every
+//      form, and it links the Astra specification.
 
 import assert from 'node:assert/strict';
 import { readFile, mkdtemp, rm } from 'node:fs/promises';
@@ -22,12 +24,13 @@ import { COMMANDS, ORBIT_BODIES, createController } from '../apps/solarsystem/sr
 import { parseUtc } from '../apps/solarsystem/src/utc.mjs';
 import { normalizeMode } from '../apps/solarsystem/src/mode.mjs';
 import { tableUnder } from '../apps/science/src/markdown.mjs';
-import { ASTRA_SPEC, ASTRA_SPEC_PATH } from '../apps/science/src/pages.mjs';
+import { ASTRA_TERMINAL, ASTRA_TERMINAL_PATH } from '../apps/science/src/pages.mjs';
+import { EXTERNAL_LINKS } from '../packages/shared/src/sites.mjs';
 import * as THREE from '../apps/solarsystem/node_modules/three/build/three.module.js';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const SOLARSYSTEM = join(ROOT, 'apps', 'solarsystem', 'src');
-const spec = await readFile(join(ROOT, ASTRA_SPEC_PATH), 'utf8');
+const spec = await readFile(join(ROOT, ASTRA_TERMINAL_PATH), 'utf8');
 const unquote = (cell) => cell.replace(/^`|`$/g, '');
 const codeSpans = (text) => [...text.matchAll(/`([^`]+)`/g)].map((m) => m[1]);
 
@@ -40,14 +43,14 @@ async function check(name, fn) {
 const formsTable = tableUnder(spec, /^Command forms$/);
 
 await check('every COMMANDS entry is a form of the grammar, and every form is in COMMANDS', () => {
-    assert.ok(formsTable && formsTable.length, 'no "Command forms" table in ' + ASTRA_SPEC_PATH);
+    assert.ok(formsTable && formsTable.length, 'no "Command forms" table in ' + ASTRA_TERMINAL_PATH);
     const forms = formsTable.map((row) => unquote(row[0]));
     assert.equal(new Set(forms).size, forms.length, 'a form is listed twice');
     const missing = COMMANDS.filter((c) => !forms.includes(c));
     const extra = forms.filter((f) => !COMMANDS.includes(f));
-    assert.deepEqual(missing, [], 'in COMMANDS but not in the specification');
-    assert.deepEqual(extra, [], 'in the specification but not in COMMANDS');
-    assert.deepEqual(ASTRA_SPEC.forms, forms, 'the scientific site reads a different list');
+    assert.deepEqual(missing, [], 'in COMMANDS but not in the reference');
+    assert.deepEqual(extra, [], 'in the reference but not in COMMANDS');
+    assert.deepEqual(ASTRA_TERMINAL.forms, forms, 'the scientific site reads a different list');
 });
 
 await check('every production in the table is defined in the EBNF grammar', () => {
@@ -63,7 +66,7 @@ await check('every production in the table is defined in the EBNF grammar', () =
     }
 });
 
-await check('answers quoted in the specification are the terminal\'s own text', async () => {
+await check('answers quoted in the reference are the terminal\'s own text', async () => {
     const source = (await Promise.all(['commands.mjs', 'astra.js', 'closest-approach.mjs']
         .map((f) => readFile(join(SOLARSYSTEM, f), 'utf8')))).join('\n');
     const quoted = [];
@@ -130,21 +133,25 @@ await check('the example scripts run without an error answer', () => {
     }
 });
 
-await check('/science/astra/ is built from the specification and lists every form', async () => {
+await check('/science/terminal/ is built from the reference, lists every form and links the specification', async () => {
     const tmp = await mkdtemp(join(tmpdir(), 'astra-spec-'));
     try {
         execFileSync(process.execPath, [join(ROOT, 'apps', 'science', 'scripts', 'build.mjs'), '--out', tmp], { stdio: 'pipe' });
-        const html = await readFile(join(tmp, 'astra', 'index.html'), 'utf8');
-        assert.match(html, new RegExp(`Astra ${ASTRA_SPEC.version.replace('.', '\\.')} specification <span class="status status-available">`));
-        assert.ok(html.includes('revision ' + ASTRA_SPEC.revision), 'no revision date on the page');
+        const html = await readFile(join(tmp, 'terminal', 'index.html'), 'utf8');
+        assert.match(html, /<h1>Astra in the Solar System terminal <span class="status status-available">/);
+        assert.ok(html.includes('href="' + EXTERNAL_LINKS.astraSpecification + '"'), 'the page does not link the Astra specification');
+        assert.match(html, /partial implementation of <a href="[^"]*\/science\/astra\/">Astra 1\.1<\/a>/);
+        assert.ok(html.includes('revision ' + ASTRA_TERMINAL.revision), 'no revision date on the page');
         assert.match(html, /<pre><code class="language-ebnf">/);
         const esc = (s) => s.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
         for (const c of COMMANDS) assert.ok(html.includes('<td><code>' + esc(c) + '</code></td>'), 'page does not list ' + c);
-        assert.doesNotMatch(html, /status-progress|status-planned/, 'the specification page shows another status');
+        assert.doesNotMatch(html, /status-progress|status-planned/, 'the terminal page shows another status');
+        // The reference is not presented as the Astra specification (issue #102).
+        assert.doesNotMatch(html, /Astra 1\.0 specification|<h1>[^<]*specification/);
     } finally {
         await rm(tmp, { recursive: true, force: true });
     }
 });
 
-console.log(failures ? `${failures} specification check(s) failed` : 'Astra specification checks passed');
+console.log(failures ? `${failures} terminal reference check(s) failed` : 'Astra terminal reference checks passed');
 process.exit(failures ? 1 : 0);

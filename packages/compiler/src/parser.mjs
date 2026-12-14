@@ -1,4 +1,4 @@
-// Front end of the Astra Compiler: Astra 1.0 source text -> AST (docs/astra-1.0.md).
+// Front end of the Astra Compiler: Astra 1.0 source text -> AST (docs/astra-terminal.md).
 //
 // The parser follows the specification, not the terminal: a line outside the grammar of section 2
 // (with the lexical rules of section 1) is an error, even where the 1.0 terminal would still run

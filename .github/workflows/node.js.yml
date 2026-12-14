@@ -63,7 +63,7 @@ jobs:
           paths="/ /app/solarsystem.html /app/gallery/orbital_elements.html /build/astra.js /build/orbital_elements.js"
           if [ -f pnpm-lock.yaml ]; then
             root=dist
-            paths="$paths /science/index.html /science/astra/index.html /science/compiler/index.html /science/docs/index.html"
+            paths="$paths /science/index.html /science/astra/index.html /science/terminal/index.html /science/compiler/index.html /science/docs/index.html"
             paths="$paths /site/projects.html /site/about.html"
             paths="$paths /data/horizons/manifest.json /data/horizons/PROVENANCE.md /docs/trajectory-import.md"
           fi

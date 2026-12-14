@@ -43,7 +43,12 @@ export declare const APP_PATHS: {
   scriptCompiledExample: string;
 };
 export declare const REPOSITORY: { url: string; branch: string; issues: string; discussions: string };
-export declare const EXTERNAL_LINKS: { facebook: string; artastra: string };
+export declare const EXTERNAL_LINKS: {
+  facebook: string;
+  artastra: string;
+  astraSpecification: string;
+  astraCompiler: string;
+};
 export declare const GALLERY: GalleryItem[];
 
 export declare function appUrl(path: string): string;

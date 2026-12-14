@@ -65,6 +65,10 @@ export const REPOSITORY = {
 export const EXTERNAL_LINKS = {
     facebook: 'https://www.facebook.com/AstraSolaris3d',
     artastra: 'https://www.npmjs.com/package/artastra',
+    // The Astra language is defined in its own repository, and its full compiler is developed in
+    // another (issue #102). The terminal of the model is a partial implementation of the language.
+    astraSpecification: 'https://github.com/SDEscobedo/astra-language-specification',
+    astraCompiler: 'https://github.com/SDEscobedo/astra-compiler',
 };
 
 /**

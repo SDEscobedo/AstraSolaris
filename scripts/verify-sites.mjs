@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-    APP_PATHS, GALLERY, SITES, galleryUrl, modelUrl, siteForMode, siteOutputDir, siteUrl,
+    APP_PATHS, EXTERNAL_LINKS, GALLERY, SITES, galleryUrl, modelUrl, siteForMode, siteOutputDir, siteUrl,
 } from '../packages/shared/src/sites.mjs';
 import { MODES, modeFromSearch } from '../apps/solarsystem/src/mode.mjs';
 import { bodyFromSearch } from '../apps/solarsystem/src/bibliography.mjs';
@@ -89,7 +89,7 @@ const tmp = await mkdtemp(join(tmpdir(), 'astra-science-'));
 execFileSync(process.execPath, [join(ROOT, 'apps', 'science', 'scripts', 'build.mjs'), '--out', tmp], { stdio: 'pipe' });
 
     check('scientific site: pages built, model opened in Scientific mode', async () => {
-        for (const page of ['', 'astra/', 'compiler/', 'docs/']) {
+        for (const page of ['', 'astra/', 'terminal/', 'compiler/', 'docs/']) {
             const html = await readFile(join(tmp, page, 'index.html'), 'utf8');
             assert.ok(html.includes(`href="${modelUrl('scientific')}"`), `${page || 'overview'}: no Scientific-mode model link`);
             assert.ok(!/<script\b/.test(html), `${page || 'overview'}: should need no JavaScript`);
@@ -98,7 +98,7 @@ execFileSync(process.execPath, [join(ROOT, 'apps', 'science', 'scripts', 'build.
 
     check('scientific site: every internal link is served', async () => {
         const missing = [];
-        for (const dir of ['', 'astra', 'compiler', 'docs']) {
+        for (const dir of ['', 'astra', 'terminal', 'compiler', 'docs']) {
             const html = await readFile(join(tmp, dir, 'index.html'), 'utf8');
             for (const link of internalLinks(html)) {
                 if (!(await served(link, tmp))) missing.push(`/science/${dir}${dir ? '/' : ''} -> ${link}`);
@@ -168,25 +168,27 @@ check('site copy discloses the approximate moon positions where it cites Horizon
 });
 
 check('public site presents Astra as in development, not as a usable language', async () => {
-    // Astra 1.0, the terminal's command language, is specified (docs/astra-1.0.md, issue #89) and has
-    // a first compiler release (packages/compiler, issue #90); the scene syntax the public site shows
-    // is planned and not specified.
+    // Astra is specified in its own repository (Astra 1.1, EXTERNAL_LINKS.astraSpecification). The
+    // Solar System terminal is a partial implementation of it (docs/astra-terminal.md, issue #102) and
+    // the full compiler is being designed in EXTERNAL_LINKS.astraCompiler. Nothing here may call the
+    // terminal's commands "Astra 1.0" or present the full language as usable today.
     const sources = [join(WEBSITE, 'index.html'), ...['components/hero.ts', 'components/code-preview.ts', 'components/feature-cards.ts', 'pages/about.ts']
         .map((f) => join(WEBSITE, 'src', f))];
     const stale = /specification is (in progress|being written)|is being specified/;
     for (const f of sources) {
         const text = await readFile(f, 'utf8');
-        assert.doesNotMatch(text, stale, `${f.slice(ROOT.length + 1)}: the Astra 1.0 specification is available`);
-        // "specified" may only be said of Astra 1.0, the command language, never of the scene syntax.
+        assert.doesNotMatch(text, stale, `${f.slice(ROOT.length + 1)}: the Astra specification is available`);
+        assert.doesNotMatch(text, /Astra 1\.0/, `${f.slice(ROOT.length + 1)}: the specification is Astra 1.1`);
+        // "specified" may only be said of Astra 1.1, the language of the specification repository.
         for (const m of text.matchAll(/\bis specified\b/g)) {
             const before = text.slice(Math.max(0, m.index - 90), m.index);
-            assert.match(before, /Astra 1\.0, the command language/, `${f.slice(ROOT.length + 1)}: "…${before}is specified"`);
+            assert.match(before, /Astra 1\.1/, `${f.slice(ROOT.length + 1)}: "…${before}is specified"`);
         }
     }
     // The compiler is no longer described as planned.
     for (const f of sources) assert.doesNotMatch(await readFile(f, 'utf8'), /compiler is planned/, f.slice(ROOT.length + 1));
     const preview = await readFile(join(WEBSITE, 'src', 'components', 'code-preview.ts'), 'utf8');
-    assert.match(preview, /planned scene syntax, which is not specified yet/);
+    assert.match(preview, /These examples follow Astra 1\.1, which is specified in its own repository/);
     const current = /Describe space scenarios in|Write space scenarios in|produce (stunning )?interactive 3D visualizations with the Astra|lets anyone describe space scenarios|reads like natural English|Astra speaks your language/;
     const offenders = [];
     for (const f of sources) if (current.test(await readFile(f, 'utf8'))) offenders.push(f.slice(ROOT.length + 1));
@@ -197,6 +199,24 @@ check('public site presents Astra as in development, not as a usable language', 
         assert.ok(m, `missing ${tag}`);
         assert.match(m[1], /in development/, `${tag} should say Astra is in development`);
     }
+});
+
+check('project documents separate the Astra language, its compiler and the terminal', async () => {
+    // Issue #102: the language is defined only in its own repository; the terminal here is a partial
+    // implementation of Astra 1.1. The Backlog-manager agent reads these files first.
+    for (const f of ['PROJECT.md', 'AGENTS.md']) {
+        const text = await readFile(join(ROOT, f), 'utf8');
+        assert.ok(text.includes(EXTERNAL_LINKS.astraSpecification), `${f}: no link to the specification repository`);
+        assert.ok(text.includes(EXTERNAL_LINKS.astraCompiler), `${f}: no link to the compiler repository`);
+        assert.match(text, /partial implementation/, `${f}: should call the terminal a partial implementation`);
+    }
+    for (const f of ['PROJECT.md', 'AGENTS.md', 'README.md', join('apps', 'solarsystem', 'data', 'scripts', 'README.md')]) {
+        const text = await readFile(join(ROOT, f), 'utf8');
+        assert.doesNotMatch(text, /Astra 1\.0|astra-1\.0\.md/, `${f}: the terminal is not "Astra 1.0"`);
+    }
+    const help = await readFile(join(SOLARSYSTEM, 'app', 'astra_commands_reference.html'), 'utf8');
+    assert.doesNotMatch(help, /Astra 1\.0/);
+    assert.ok(help.includes(EXTERNAL_LINKS.astraSpecification), 'command reference: no link to the specification');
 });
 
 check('model: title link follows the mode to its site', async () => {

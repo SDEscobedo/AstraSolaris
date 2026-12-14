@@ -1,6 +1,6 @@
 # Sample Astra scripts
 
-Astra 1.0 scripts ([specification](../../../../docs/astra-1.0.md), section 6) that the Solar System model can run from its address with `?script=` (issue #90). They are the two examples of the specification.
+Terminal scripts ([terminal reference](../../../../docs/astra-terminal.md), section 6; the terminal is a partial implementation of [Astra 1.1](https://github.com/SDEscobedo/astra-language-specification)) that the Solar System model can run from its address with `?script=` (issue #90). They are the two script examples of the terminal reference.
 
 | File | What it does |
 | --- | --- |

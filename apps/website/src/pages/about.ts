@@ -232,7 +232,7 @@ class AboutPage {
     const description = document.createElement('p');
     description.className = 'about-hero-description';
     description.textContent =
-      'AstraSolaris is an open-source platform for astronomical visualization. Its interactive Solar System runs in the browser today, and Astra, a domain-specific language for describing space scenes in plain English, is in development. Astra 1.0, the command language of the model\'s terminal, is specified.';
+      'AstraSolaris is an open-source platform for astronomical visualization. Its interactive Solar System runs in the browser today, and Astra, a domain-specific language for describing space scenes in plain English, is in development. Astra 1.1 is specified in its own repository, and the model\'s terminal implements part of it.';
 
     const stats = this.createHeroStats();
 
@@ -423,7 +423,7 @@ class AboutPage {
     description.innerHTML = `
       <p>
         At the heart of AstraSolaris is <strong>Astra</strong>, a domain-specific language designed to read like natural English.
-        Astra 1.0, the command language that the Solar System model's terminal runs today, is specified, and the first release of its compiler turns command scripts into JavaScript that runs in the model; the scene syntax is still in development.
+        Astra 1.1 is specified, with a formal grammar, in its own repository. The Solar System model's terminal is a partial implementation of it: it runs the observer actions the model supports, and a tool in this project turns files of terminal lines into JavaScript for the model. A full compiler for the language is being designed.
       </p>
       <p>
         Astra was designed with one principle in mind: <em>if you can describe it, you can visualize it</em>. 
@@ -492,6 +492,8 @@ class AboutPage {
     codeBody.className = 'about-astra-code-body';
 
     const codeContent = `<span class="syntax-comment"># Visualize our cosmic neighborhood</span>
+<span class="syntax-variable">Inner</span> := {<span class="syntax-variable">Mercury</span>, <span class="syntax-variable">Venus</span>, <span class="syntax-variable">Earth</span>, <span class="syntax-variable">Mars</span>}
+
 <span class="syntax-keyword">Start</span> <span class="syntax-keyword">space</span>
   <span class="syntax-variable">Sun</span>
   <span class="syntax-variable">Mercury</span>
@@ -501,8 +503,8 @@ class AboutPage {
 <span class="syntax-keyword">End</span> <span class="syntax-keyword">space</span>
 
 <span class="syntax-keyword">Start</span> <span class="syntax-keyword">observer</span> <span class="syntax-property">heliocentric</span>
-  <span class="syntax-property">show</span> <span class="syntax-property">all</span> <span class="syntax-property">orbits</span>
-  <span class="syntax-property">at</span> <span class="syntax-property">distance</span> <span class="syntax-number">5</span> <span class="syntax-property">AU</span>
+  <span class="syntax-property">above</span> <span class="syntax-variable">Sun</span> <span class="syntax-property">at</span> <span class="syntax-number">5</span> <span class="syntax-property">au</span>
+  <span class="syntax-property">show</span> <span class="syntax-variable">Inner</span> <span class="syntax-property">orbit</span>
 <span class="syntax-keyword">End</span> <span class="syntax-keyword">observer</span>
 
 <span class="syntax-keyword">Start</span> <span class="syntax-keyword">output</span> <span class="syntax-property">scene</span>`;
@@ -518,7 +520,7 @@ class AboutPage {
           <line x1="12" y1="16" x2="12" y2="12"/>
           <line x1="12" y1="8" x2="12.01" y2="8"/>
         </svg>
-        That's all it takes to create an interactive solar system!
+        An Astra 1.1 script. The full compiler that will turn it into a scene is being designed.
       </span>
     `;
 

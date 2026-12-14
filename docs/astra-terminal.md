@@ -1,16 +1,37 @@
-# Astra 1.0 specification
+# Astra in the Solar System terminal
 
 | | |
 | --- | --- |
-| Version | 1.0 |
-| Revision | 2026-12-14 (first complete revision, issue #89) |
-| Status | Available. Describes the command language that the Solar System model's terminal runs on `develop`. |
+| Implements | Astra 1.1, partially ([specification](https://github.com/SDEscobedo/astra-language-specification)) |
+| Revision | 2026-12-14 (issue #89; reframed as a partial implementation of Astra 1.1, issue #102) |
+| Status | Available. Describes the commands that the Solar System model's terminal runs on `develop`. |
 | Implementation | `apps/solarsystem/src/commands.mjs` (`COMMANDS`, `createController().execute`) and `apps/solarsystem/src/terminal.mjs` (line editing) |
-| Published at | `/science/astra/` on the scientific site |
+| Published at | `/science/terminal/` on the scientific site |
 
-Astra 1.0 is the language of the terminal in the Solar System model: one command per line, each acting on the same scene, camera, selected body, simulation clock and interface mode as the on-screen controls. This document specifies exactly that language, so that the Astra Compiler has a precise target and users have a reference. It adds no syntax: every command form below is an entry of `COMMANDS`, and a check in `pnpm test` (`scripts/verify-astra-spec.mjs`) fails if the two lists differ.
+**Astra** is the language defined in [SDEscobedo/astra-language-specification](https://github.com/SDEscobedo/astra-language-specification), version 1.1. That repository is the only definition of the language. A full compiler for it is developed in [SDEscobedo/astra-compiler](https://github.com/SDEscobedo/astra-compiler).
 
-The scene syntax shown as "planned" on the public site (describing objects, observers, images and videos in English-like sentences) is **not** part of Astra 1.0. See [Future work](#future-work).
+The terminal of the Solar System model is a **partial implementation** of Astra 1.1, in the sense of section 14 of the specification. It is interactive: each line typed into it is run at once, as an observer action would run inside an `observer` block. It supports the observer actions the model can perform, and it adds commands of its own, which are extensions of the model and not part of Astra. Each command acts on the same scene, camera, selected body, simulation clock and interface mode as the on-screen controls.
+
+This document is the reference of exactly what the terminal accepts, so that the terminal script compiler (`packages/compiler`) has a precise target and users have a reference. It adds no syntax: every command form below is an entry of `COMMANDS`, and a check in `pnpm test` (`scripts/verify-astra-terminal.mjs`) fails if the two lists differ. A line the terminal accepts is not a complete Astra script: a complete script has `space`, `observer` and `output` blocks, and it is compiled by SDEscobedo/astra-compiler, not by the terminal.
+
+## Astra 1.1 in the terminal
+
+| Astra 1.1 | Terminal | Notes |
+| --- | --- | --- |
+| `goto <object>` | `goto <object>` | |
+| `jump to <object>` | `jump to <object>` | |
+| `show <object>`, `hide <object>` | `show <object>`, `hide <object>` | also `show orbits`, `hide orbits` and the display effects listed in section 2 |
+| `around` | `around` | around the current target, by 90°; `around <object>` and `by <angle>` are not supported |
+| `zoom`, `zoom in` | `zoom` | by a factor of 1.5; `to <object>` and `by <factor>` are not supported |
+| `zoom out` | `-zoom` | the terminal halves the zoom |
+| `set orientation target to <object>` | `target <object>` | |
+| `set date to <date>` (a universe action) | `date <date>` | |
+
+Not supported: the `space`, `observer` and `output` blocks, declarations, universe actions other than the date, observer positions and other settings, steps, sets, systems, functions, comments and products. The terminal reports such a line as an unknown command.
+
+Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits`) are extensions too.
+
+The rest of this document gives the exact form of each terminal line, which is stricter than Astra 1.1 in places: keywords are lower case and exact, and words are separated by exactly one space.
 
 ## 1. Lexical rules
 
@@ -20,9 +41,9 @@ The scene syntax shown as "planned" on the public site (describing objects, obse
    - `mode`, `date` and `closest`: spaces around the argument are ignored.
    - `link` and `unload`: spaces before and after the keyword are ignored.
 4. **Case.** Object names are case-sensitive and must match a scene object's name exactly (`Mars`, not `mars`). Mode names are case-insensitive (`mode Scientific` is accepted).
-5. **Comments.** Astra 1.0 has no comments. A line that starts with `#` or `//` is an unknown command.
+5. **Comments.** The terminal has no comments. A line that starts with `#` or `//` is an unknown command.
 6. **Object names.** An object name is the name of an object in the scene: the Sun, the planets, the Moon, the moons of Mars, Jupiter and Saturn in the model (Phobos, Deimos, Io, Europa, Ganymede, Callisto, Mimas, Enceladus, Tethys), Ceres, Vesta and Pluto, and a loaded trajectory under the name its file gives (for example `Juno`).
-   - In `goto`, `jump to`, `target` and `view … from …` a name is a single token: it cannot contain a space. A name with a space cannot be used with these commands in 1.0.
+   - In `goto`, `jump to`, `target` and `view … from …` a name is a single token: it cannot contain a space. A name with a space cannot be used with these commands.
    - In `hide <object>` and `show <object>` the name is the rest of the line after the first space, so it may contain spaces (for example `hide reference sphere`).
    - In `closest <object>` the name is the rest of the line, with surrounding spaces ignored.
 7. **Dates.** A date is written in UTC as `YYYY-MM-DD`, optionally followed by `T` or a space and `HH:MM`, `HH:MM:SS` or `HH:MM:SS.fff`, and optionally by `Z`. The year has four to six digits and may carry a sign (`+012025-01-01`, `-000500-01-01`). The text is then read by JavaScript's `Date.parse`; a date it rejects (for example month 13) is invalid. A day past the end of its month is not rejected by every engine: Chrome and Node read `2030-02-30` as 2030-03-02. Scripts should not rely on that. The time scale of the input is UTC; the model evaluates positions in TDB.
@@ -160,7 +181,7 @@ Notes:
 
 ## 4. Errors and messages
 
-Every line is answered. These are the error answers of the 1.0 terminal, verbatim:
+Every line is answered. These are the error answers of the terminal, verbatim:
 
 | Situation | Answer |
 | --- | --- |
@@ -182,13 +203,13 @@ Every line is answered. These are the error answers of the 1.0 terminal, verbati
 
 Errors change nothing: the scene, camera, selected body, clock, mode and loaded trajectory stay as they were. (After a failed `closest`, the Scientific panel shows the failure in place of the last result.)
 
-## 5. Matching in the 1.0 terminal
+## 5. Matching in the terminal
 
-A conforming Astra 1.0 line matches one form of section 2 exactly. The terminal in `commands.mjs` is more permissive than the grammar, and a compiler need not reproduce that: it should report a line outside the grammar as an error. For the record, the terminal tries the forms in this order and runs the first that matches: `mode`, `link`, `date`, `view … from …`, `closest`, then any line containing `goto `, then `jump to `, then `target `, then the fixed forms (`approach` … `show lens flares`), `clear`, `hide orbits`, `show orbits`, then any line containing `hide ` or `show `, then `load xyz`, `unload`. For the lines found by "containing", the object is taken from the space-separated words (`goto`: the second word, `jump to`: the third, `target`: the second; `hide` and `show`: everything after the first word). Anything else is an unknown command.
+A conforming terminal line matches one form of section 2 exactly. The terminal in `commands.mjs` is more permissive than the grammar, and a compiler need not reproduce that: it should report a line outside the grammar as an error. For the record, the terminal tries the forms in this order and runs the first that matches: `mode`, `link`, `date`, `view … from …`, `closest`, then any line containing `goto `, then `jump to `, then `target `, then the fixed forms (`approach` … `show lens flares`), `clear`, `hide orbits`, `show orbits`, then any line containing `hide ` or `show `, then `load xyz`, `unload`. For the lines found by "containing", the object is taken from the space-separated words (`goto`: the second word, `jump to`: the third, `target`: the second; `hide` and `show`: everything after the first word). Anything else is an unknown command.
 
 ## 6. Scripts
 
-An Astra 1.0 script is a UTF-8 text file (extension `.astra`) holding a sequence of commands, one per line, executed in order as if typed into the terminal one after another:
+A terminal script is a UTF-8 text file (extension `.astra`) holding a sequence of commands, one per line, executed in order as if typed into the terminal one after another:
 
 - Lines end at LF or CRLF; the line terminator is not part of the command. Empty lines are skipped.
 - Each command runs on the state left by the previous ones.
@@ -216,18 +237,17 @@ target Europa
 jump to Europa
 ```
 
-## 7. Versioning
+## 7. Revisions
 
-- This is version **1.0** of the specification. Each revision is dated here and on the scientific site.
-- A later 1.x version may add command forms. It does not remove or rename a 1.0 form, and it does not change a 1.0 form's arguments or the state it changes. A script valid in 1.0 has the same effect in every 1.x.
-- The answer texts are part of the terminal's interface but not of a script's effect. Correcting the spelling defects marked (sic) in section 3 (`Apporaching`, `hiden`, the answer of `close spline editor`) is allowed in a 1.x version and is recorded in its revision notes.
-- A change that removes or changes a 1.0 form needs version 2.0.
-- 1.0 has no version declaration inside a script; a script is read as 1.0.
+- Each revision of this reference is dated here and on the scientific site.
+- A later revision may add command forms. It does not remove or rename a form, and it does not change a form's arguments or the state it changes, so a terminal script keeps its effect.
+- The answer texts are part of the terminal's interface but not of a script's effect. Correcting the spelling defects marked (sic) in section 3 (`Apporaching`, `hiden`, the answer of `close spline editor`) is allowed and is recorded in the revision notes.
+- When the terminal supports more of Astra (for example `around <object>` or comments), its forms follow the Astra specification.
 
 ## Future work
 
-Not part of 1.0, and listed here so they are not mistaken for it:
+Not supported by the terminal yet, and listed here so they are not mistaken for it:
 
-- The English-like scene syntax shown on the public site (objects, observers, images, videos, diagrams).
+- The rest of Astra 1.1: blocks, declarations, positions, steps, sets, systems, functions and products. Complete scripts are for SDEscobedo/astra-compiler.
 - The commands marked with an asterisk in the command reference (`info`, `help`, `near`, `find`, `bib`, `links`, `visual_modes`, `point`, `line from … to …`, `spline from … to …`).
-- Object names with spaces in `goto`, `jump to`, `target` and `view`, comments, and a version declaration.
+- Object names with spaces in `goto`, `jump to`, `target` and `view`, comments, and the `Astra 1.1` version line.

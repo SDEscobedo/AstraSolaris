@@ -1,4 +1,4 @@
-// Astra Compiler 0.1: Astra 1.0 (docs/astra-1.0.md) with a JavaScript target.
+// Astra Compiler 0.1: Astra 1.0 (docs/astra-terminal.md) with a JavaScript target.
 //
 //   parse(source)                           -> AST (throws AstraSyntaxError)
 //   check(source)                           -> { ok, script, errors, warnings }

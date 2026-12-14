@@ -4,7 +4,7 @@
 // line is run through `execute` (the controller in commands.mjs), in the page. There is no
 // network connection: nothing typed here leaves the browser.
 
-export const BANNER = "Macrocosmos 2021: Astra 1.0\r\ncommand *> ";
+export const BANNER = "Macrocosmos 2021: Astra 1.1 (partial implementation)\r\ncommand *> ";
 export const PROMPT = "\r\n*> ";
 
 /**

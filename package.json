@@ -14,7 +14,7 @@
     "start": "serve dist",
     "dev:website": "pnpm --filter @astra-solaris/website dev",
     "preview:website": "pnpm --filter @astra-solaris/website preview",
-    "test": "pnpm --filter @astra-solaris/compiler test && pnpm --filter @astra-solaris/solarsystem test && pnpm --filter @astra-solaris/website test:run && node scripts/verify-sites.mjs && node scripts/verify-astra-spec.mjs",
+    "test": "pnpm --filter @astra-solaris/compiler test && pnpm --filter @astra-solaris/solarsystem test && pnpm --filter @astra-solaris/website test:run && node scripts/verify-sites.mjs && node scripts/verify-astra-terminal.mjs",
     "test:sites": "node scripts/verify-sites.mjs",
     "build:science": "pnpm --filter @astra-solaris/science build",
     "astra": "node packages/compiler/bin/astra.mjs",

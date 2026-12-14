@@ -1,6 +1,6 @@
 # Astra Compiler
 
-`@astra-solaris/compiler`, release **0.1.0**. It implements the [Astra 1.0 specification](../../docs/astra-1.0.md) (the command language of the Solar System model's terminal) with one output target, **JavaScript**. Python and LaTeX are planned targets ([PROJECT.md](../../PROJECT.md#astra-toolchain)). The compiler is versioned independently of the specification and of the model.
+`@astra-solaris/compiler`, release **0.1.0**. It implements the [Astra 1.0 specification](../../docs/astra-terminal.md) (the command language of the Solar System model's terminal) with one output target, **JavaScript**. Python and LaTeX are planned targets ([PROJECT.md](../../PROJECT.md#astra-toolchain)). The compiler is versioned independently of the specification and of the model.
 
 | | 0.1.0 |
 | --- | --- |
