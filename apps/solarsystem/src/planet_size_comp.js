@@ -1,15 +1,16 @@
 import * as THREE from 'three';
 import { mountGalleryInfo } from './gallery-info.mjs';
+import { planetSizeLayout, formatKm } from './planet-sizes.mjs';
+import { bodyName } from './model-i18n.mjs';
 			
 
-let container, stats, asteroid;
+let container;
 
 let camera, cameraTarget, scene, renderer;
 
 class App{
 
     init() {
-        mountGalleryInfo('planet_size_comp');
 
         container = document.createElement( 'div' );
         document.body.appendChild( container );
@@ -38,7 +39,8 @@ class App{
     
     
         //Planets
-        CreatePlanets(0.01, 0.5);
+        const layout = CreatePlanets();
+        mountGalleryInfo('planet_size_comp', function (lang) { RenderLegend(layout, lang); });
         
         
     
@@ -119,148 +121,76 @@ function render() {
 
 }
 
-	function CreatePlanets(escala, separation){
-    
-    const geometryMercury = new THREE.SphereBufferGeometry( 0.39 * escala, 50, 55 );
-    
-    const geometryVenus = new THREE.SphereBufferGeometry( 0.95 * escala, 90, 90 );
-    
-    const geometryEarth = new THREE.SphereBufferGeometry( escala, 100, 100 );
-    const geometryEarthAtmos = new THREE.SphereBufferGeometry( escala + 0.001 * escala, 100, 100 );
-    
-    const geometryMoon = new THREE.SphereBufferGeometry( 0.2727 * escala, 100, 100 );
-    
-    const geometryMars = new THREE.SphereBufferGeometry( 0.53 * escala , 95, 95 );
-    const geometryMarsAtmosphere = new THREE.SphereBufferGeometry( 0.53 * escala + 5, 95, 95 );
-    
-    const geometryJupiter = new THREE.SphereBufferGeometry(11.2 * escala, 300, 300);
-    
-    const geometrySaturn = new THREE.SphereBufferGeometry(9.41 * escala, 250, 250);
-    const geometryRing = new THREE.CylinderBufferGeometry((2.326 * 9.41 * escala),(2.326 * 9.41 * escala),0.001,95);
-    
-    const geometryUranus = new THREE.SphereBufferGeometry(3.98 * escala, 250, 250);
-    
-    const geometryNeptune = new THREE.SphereBufferGeometry(3.81 * escala, 250, 250);
-    
+// Every sphere has the body's mean radius on one scale (src/planet-sizes.mjs, issue #111).
+const UNITS_PER_EARTH_RADIUS = 0.01;
+const GAP = 0.05;
+const GROUND_Y = -0.5;
+// Saturn's ring is drawn for recognition: outer radius 2.326 Saturn radii, not from a cited source.
+const RING_OUTER_SATURN_RADII = 2.326;
 
-    
-     const textureMercury = new THREE.TextureLoader().load('../../app/textures/8k_mercury.jpg');
-     const textureVenus = new THREE.TextureLoader().load('../../app/textures/4k_venus_atmosphere.jpg');
-    
-     const textureEarth = new THREE.TextureLoader().load('../../app/textures/earth_blue_NASA_2.jpg');
-     const textureEarthSpec = new THREE.TextureLoader().load('../../app/textures/earth_specular_2048_g.jpg');
-     const textureEarthNormal = new THREE.TextureLoader().load('../../app/textures/earth_normal_2048.jpg');
-     const textureEarthAtmos = new THREE.TextureLoader().load('../../app/textures/8k_earth_clouds.jpg');
-    
-     const textureMoon =  new THREE.TextureLoader().load('../../app/textures/moon.jpg');
-     const textureMoonNormal =  new THREE.TextureLoader().load('../../app/textures/moon_normal.jpg');
-    
-     const textureMars = new THREE.TextureLoader().load('../../app/textures/mars.jpg');
-    
-     const textureJupiter = new THREE.TextureLoader().load('../../app/textures/jupiter.jpg');
-    
-     const textureSaturn = new THREE.TextureLoader().load('../../app/textures/8k_saturn.jpg');
-     const textureRing = new THREE.TextureLoader().load('../../app/textures/saturn_rings_black2.png');
-    
-     textureRing.anisotropy = 16;
-    
-     const textureUranus = new THREE.TextureLoader().load('../../app/textures/2k_uranus.jpg');
-    
-     const textureNeptune = new THREE.TextureLoader().load('../../app/textures/2k_neptune.jpg');
-     
-    
-    // Create material with texture
-     
-     const materialMercury = new THREE.MeshStandardMaterial({map : textureMercury});
-     const materialVenus = new THREE.MeshStandardMaterial({map : textureVenus});
-    
-     const materialEarth = new THREE.MeshStandardMaterial({map : textureEarth,
-        normalMap:textureEarthNormal,
-        normalScale: new THREE.Vector2(0.05,0),
-        roughnessMap:textureEarthSpec,
-        roughness:0.5});
-     const materialEarthAtmos = new THREE.MeshStandardMaterial({color:0xFFFFFF, alphaMap : textureEarthAtmos,opacity: 1,transparent: true});
-     const materialMoon = new THREE.MeshStandardMaterial({map : textureMoon,
-         normalMap:textureMoonNormal,
-         normalScale: new THREE.Vector2(0.05,0.05)});
-    
-     const materialMars = new THREE.MeshStandardMaterial({map : textureMars});
-     const materialMarsAtmos = new THREE.MeshStandardMaterial({ color: 0xF6723C , opacity: 0.3,
-        transparent: true});
-    
-    const materialJupiter = new THREE.MeshStandardMaterial({map : textureJupiter});
-    
-    const materialSaturn = new THREE.MeshStandardMaterial({map : textureSaturn});
-    
-    const materialRing = new THREE.MeshBasicMaterial({map : textureRing,transparent:true});
-    
-    const materialUranus = new THREE.MeshStandardMaterial({map : textureUranus});
-    
-    const materialNeptune = new THREE.MeshStandardMaterial({map : textureNeptune});
-    
-    
-    // Create mesh with geometry and material
-	const y = -30 * escala;
-	const tras = -0.5;
-	const mercury = new THREE.Mesh(geometryMercury, materialMercury);
-	mercury.position.set(0,y,-.1*separation + tras);
-	mercury.castShadow = true;
-
-	const venus = new THREE.Mesh(geometryVenus, materialVenus);
-	venus.position.set(0,y,0.1*separation + tras);
-	venus.castShadow = true;
-	
-	const earth = new THREE.Mesh(geometryEarth, materialEarth);
-	earth.position.set(0,y,0.3*separation + tras );
-	earth.castShadow = true;
-
-	const earthAtmos = new THREE.Mesh(geometryEarthAtmos, materialEarthAtmos);
-	earthAtmos.position.set(0,y,0.3*separation + tras);
-    
-	const mars = new THREE.Mesh(geometryMars, materialMars);
-	mars.position.set(0,y,0.5*separation + tras);
-	mars.castShadow = true;
-
-    const jupiter = new THREE.Mesh(geometryJupiter, materialJupiter);
-	jupiter.position.set(0,y,1*separation + tras);
-	jupiter.castShadow = true;
-	
-	const saturn = new THREE.Mesh(geometrySaturn, materialSaturn);
-	saturn.position.set(0,y,1.8*separation + tras);
-	saturn.castShadow = true;
-	//saturn.receiveShadow = true;
-	const ring = new THREE.Mesh(geometryRing, materialRing);
-	ring.position.set(0,y,1.8*separation + tras);
-	ring.castShadow = true;
-	//ring.receiveShadow = true;
-    
-    const uranus = new THREE.Mesh(geometryUranus, materialUranus);
-	uranus.position.set(0,y,2.5*separation + tras);
-	uranus.castShadow = true;
-	
-    const neptune = new THREE.Mesh(geometryNeptune, materialNeptune);
-	neptune.position.set(0,y,2.8*separation + tras);
-	neptune.castShadow = true;
-    
-    
-    // Add to scene
-    
-    scene.add(mercury);
-    scene.add(venus);
-    
-    scene.add(earth);
-    scene.add(earthAtmos);
-    
-    scene.add(mars);
-    
-    scene.add(jupiter);
-    
-    scene.add(saturn);
-    scene.add(ring);
-    
-    scene.add(uranus);
-    
-    scene.add(neptune);
+function CreatePlanets(){
+    const load = function (file) { return new THREE.TextureLoader().load('../../app/textures/' + file); };
+    const materials = {
+        Mercury: new THREE.MeshStandardMaterial({ map: load('8k_mercury.jpg') }),
+        Venus: new THREE.MeshStandardMaterial({ map: load('4k_venus_atmosphere.jpg') }),
+        Earth: new THREE.MeshStandardMaterial({ map: load('earth_blue_NASA_2.jpg'), normalMap: load('earth_normal_2048.jpg'),
+            normalScale: new THREE.Vector2(0.05, 0), roughnessMap: load('earth_specular_2048_g.jpg'), roughness: 0.5 }),
+        Moon: new THREE.MeshStandardMaterial({ map: load('moon.jpg'), normalMap: load('moon_normal.jpg'), normalScale: new THREE.Vector2(0.05, 0.05) }),
+        Mars: new THREE.MeshStandardMaterial({ map: load('mars.jpg') }),
+        Jupiter: new THREE.MeshStandardMaterial({ map: load('jupiter.jpg') }),
+        Saturn: new THREE.MeshStandardMaterial({ map: load('8k_saturn.jpg') }),
+        Uranus: new THREE.MeshStandardMaterial({ map: load('2k_uranus.jpg') }),
+        Neptune: new THREE.MeshStandardMaterial({ map: load('2k_neptune.jpg') }),
+    };
+    const layout = planetSizeLayout(UNITS_PER_EARTH_RADIUS, GAP);
+    const last = layout[layout.length - 1];
+    const shift = cameraTarget.z - (last.z + last.radius - layout[0].radius) / 2;
+    layout.forEach(function (body) {
+        const segments = Math.max(32, Math.round(body.radius * 2000));
+        const mesh = new THREE.Mesh(new THREE.SphereBufferGeometry(body.radius, Math.min(segments, 256), Math.min(segments, 256)), materials[body.name]);
+        mesh.name = body.name;
+        mesh.position.set(0, GROUND_Y + body.radius, body.z + shift);
+        mesh.castShadow = true;
+        scene.add(mesh);
+        if (body.name === 'Earth'){
+            const clouds = new THREE.Mesh(new THREE.SphereBufferGeometry(body.radius * 1.001, 100, 100),
+                new THREE.MeshStandardMaterial({ color: 0xFFFFFF, alphaMap: load('8k_earth_clouds.jpg'), opacity: 1, transparent: true }));
+            clouds.position.copy(mesh.position);
+            scene.add(clouds);
+        }
+        if (body.name === 'Saturn'){
+            const ringTexture = load('saturn_rings_black2.png');
+            ringTexture.anisotropy = 16;
+            const outer = RING_OUTER_SATURN_RADII * body.radius;
+            const ring = new THREE.Mesh(new THREE.CylinderBufferGeometry(outer, outer, 0.001, 95),
+                new THREE.MeshBasicMaterial({ map: ringTexture, transparent: true }));
+            ring.position.copy(mesh.position);
+            ring.castShadow = true;
+            scene.add(ring);
+        }
+    });
+    return layout;
 }
 
-export { App }
+const LEGEND_TEXT = {
+    en: { heading: 'Mean radius', scale: 'One scale for every sphere: Earth’s radius is {earth} km. The gaps between the bodies are not to scale.' },
+    es: { heading: 'Radio medio', scale: 'Una sola escala para todas las esferas: el radio de la Tierra es {earth} km. Las separaciones entre los cuerpos no están a escala.' },
+};
+
+/** Names and mean radii in the reader's language, with the scale note. */
+function RenderLegend(layout, lang){
+    let legend = document.getElementById('size_legend');
+    if (!legend){
+        legend = document.createElement('div');
+        legend.id = 'size_legend';
+        legend.setAttribute('style', 'position:absolute;left:10px;bottom:10px;max-width:320px;background:rgba(0,0,0,.55);color:#eee;font:13px/1.4 sans-serif;padding:8px 12px;border-radius:6px');
+        document.body.appendChild(legend);
+    }
+    const text = LEGEND_TEXT[lang === 'es' ? 'es' : 'en'];
+    const rows = layout.map(function (b) {
+        return '<tr><td>' + bodyName(b.name, lang) + '</td><td style="text-align:right;padding-left:12px">' + formatKm(b.km, lang) + ' km</td></tr>';
+    }).join('');
+    const earth = layout.filter(function (b) { return b.name === 'Earth'; })[0];
+    legend.innerHTML = '<table><thead><tr><th></th><th style="text-align:right;padding-left:12px">' + text.heading + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
+        + '<p style="margin:6px 0 0">' + text.scale.replace('{earth}', formatKm(earth.km, lang)) + '</p>';
+}
