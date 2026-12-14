@@ -1,0 +1,693 @@
+{
+  "kind": "JPL Horizons azimuth, elevation and local apparent sidereal time for the Celestial Sphere check (issue #113)",
+  "generator": "node scripts/fetch-sky.mjs --horizons",
+  "retrieved": "2026-12-14T16:34:53.523Z",
+  "columns": "utc, raIcrfDeg, decIcrfDeg (astrometric), azimuthDeg (from north through east), elevationDeg (apparent, airless), lastHours (local apparent sidereal time)",
+  "sites": [
+    {
+      "name": "Recife",
+      "lon": -34.877,
+      "lat": -8.054,
+      "altKm": 0.01,
+      "targets": {
+        "Mars": {
+          "command": "499",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-34.877%2C-8.054%2C0.01%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272461389.4583333335+2461577.6458333335+2487947.5416666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2026-12-14 23:00",
+              "horizonsDate": "2026-Dec-14 23:00:00.000",
+              "raIcrfDeg": 158.894310827,
+              "decIcrfDeg": 11.797533019,
+              "azimuthDeg": 81.415690228,
+              "elevationDeg": -36.263107461,
+              "lastHours": 2.2500055321
+            },
+            {
+              "utc": "2027-06-21 03:30",
+              "horizonsDate": "2027-Jun-21 03:30:00.000",
+              "raIcrfDeg": 167.91505874,
+              "decIcrfDeg": 6.097004235,
+              "azimuthDeg": 272.368640624,
+              "elevationDeg": -28.939647372,
+              "lastHours": 19.1157966952
+            },
+            {
+              "utc": "2099-09-01 01:00",
+              "horizonsDate": "2099-Sep-01 01:00:00.000",
+              "raIcrfDeg": 29.245963643,
+              "decIcrfDeg": 7.658234856,
+              "azimuthDeg": 78.575853032,
+              "elevationDeg": 18.469715646,
+              "lastHours": 21.3768614708
+            }
+          ]
+        },
+        "Jupiter": {
+          "command": "599",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-34.877%2C-8.054%2C0.01%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272461389.4583333335+2461577.6458333335+2487947.5416666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2026-12-14 23:00",
+              "horizonsDate": "2026-Dec-14 23:00:00.000",
+              "raIcrfDeg": 149.163796619,
+              "decIcrfDeg": 13.443106228,
+              "azimuthDeg": 79.102596324,
+              "elevationDeg": -26.830779795,
+              "lastHours": 2.2500055321
+            },
+            {
+              "utc": "2027-06-21 03:30",
+              "horizonsDate": "2027-Jun-21 03:30:00.000",
+              "raIcrfDeg": 145.690970851,
+              "decIcrfDeg": 14.711182229,
+              "azimuthDeg": 283.253058924,
+              "elevationDeg": -50.940461288,
+              "lastHours": 19.1157966952
+            },
+            {
+              "utc": "2099-09-01 01:00",
+              "horizonsDate": "2099-Sep-01 01:00:00.000",
+              "raIcrfDeg": 177.542285584,
+              "decIcrfDeg": 2.254724787,
+              "azimuthDeg": 262.556004473,
+              "elevationDeg": -51.473625037,
+              "lastHours": 21.3768614708
+            }
+          ]
+        },
+        "Saturn": {
+          "command": "699",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-34.877%2C-8.054%2C0.01%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272461389.4583333335+2461577.6458333335+2487947.5416666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2026-12-14 23:00",
+              "horizonsDate": "2026-Dec-14 23:00:00.000",
+              "raIcrfDeg": 7.945110569,
+              "decIcrfDeg": 0.677867553,
+              "azimuthDeg": 288.140123509,
+              "elevationDeg": 63.112465664,
+              "lastHours": 2.2500055321
+            },
+            {
+              "utc": "2027-06-21 03:30",
+              "horizonsDate": "2027-Jun-21 03:30:00.000",
+              "raIcrfDeg": 24.476153622,
+              "decIcrfDeg": 7.630024572,
+              "azimuthDeg": 83.353442321,
+              "elevationDeg": -9.043186607,
+              "lastHours": 19.1157966952
+            },
+            {
+              "utc": "2099-09-01 01:00",
+              "horizonsDate": "2099-Sep-01 01:00:00.000",
+              "raIcrfDeg": 191.238410616,
+              "decIcrfDeg": -2.369460238,
+              "azimuthDeg": 260.128524996,
+              "elevationDeg": -37.123509205,
+              "lastHours": 21.3768614708
+            }
+          ]
+        },
+        "Uranus": {
+          "command": "799",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-34.877%2C-8.054%2C0.01%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272461389.4583333335+2461577.6458333335+2487947.5416666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2026-12-14 23:00",
+              "horizonsDate": "2026-Dec-14 23:00:00.000",
+              "raIcrfDeg": 60.4744579,
+              "decIcrfDeg": 20.518325381,
+              "azimuthDeg": 42.547837739,
+              "elevationDeg": 50.860993344,
+              "lastHours": 2.2500055321
+            },
+            {
+              "utc": "2027-06-21 03:30",
+              "horizonsDate": "2027-Jun-21 03:30:00.000",
+              "raIcrfDeg": 64.990616416,
+              "decIcrfDeg": 21.341182191,
+              "azimuthDeg": 66.810540713,
+              "elevationDeg": -48.006966507,
+              "lastHours": 19.1157966952
+            },
+            {
+              "utc": "2099-09-01 01:00",
+              "horizonsDate": "2099-Sep-01 01:00:00.000",
+              "raIcrfDeg": 18.506657487,
+              "decIcrfDeg": 7.116730354,
+              "azimuthDeg": 76.589983101,
+              "elevationDeg": 28.977124992,
+              "lastHours": 21.3768614708
+            }
+          ]
+        },
+        "Neptune": {
+          "command": "899",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-34.877%2C-8.054%2C0.01%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272461389.4583333335+2461577.6458333335+2487947.5416666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2026-12-14 23:00",
+              "horizonsDate": "2026-Dec-14 23:00:00.000",
+              "raIcrfDeg": 1.684717511,
+              "decIcrfDeg": -0.784075189,
+              "azimuthDeg": 281.634759179,
+              "elevationDeg": 57.539677694,
+              "lastHours": 2.2500055321
+            },
+            {
+              "utc": "2027-06-21 03:30",
+              "horizonsDate": "2027-Jun-21 03:30:00.000",
+              "raIcrfDeg": 6.223679736,
+              "decIcrfDeg": 1.167936389,
+              "azimuthDeg": 87.23445567,
+              "elevationDeg": 9.866646428,
+              "lastHours": 19.1157966952
+            },
+            {
+              "utc": "2099-09-01 01:00",
+              "horizonsDate": "2099-Sep-01 01:00:00.000",
+              "raIcrfDeg": 164.922720653,
+              "decIcrfDeg": 7.408919091,
+              "azimuthDeg": 269.06712799,
+              "elevationDeg": -64.633371637,
+              "lastHours": 21.3768614708
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Mauna Kea",
+      "lon": -155.4681,
+      "lat": 19.8207,
+      "altKm": 4.2,
+      "targets": {
+        "Mars": {
+          "command": "499",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-155.4681%2C19.8207%2C4.2%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272453522.8333333335+2462517%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2005-06-01 08:00",
+              "horizonsDate": "2005-Jun-01 08:00:00.000",
+              "raIcrfDeg": 353.826132149,
+              "decIcrfDeg": -4.991305293,
+              "azimuthDeg": 74.849995411,
+              "elevationDeg": -47.865231078,
+              "lastHours": 14.2956305493
+            },
+            {
+              "utc": "2030-01-15 12:00",
+              "horizonsDate": "2030-Jan-15 12:00:00.000",
+              "raIcrfDeg": 328.322132573,
+              "decIcrfDeg": -13.953173892,
+              "azimuthDeg": 302.879452613,
+              "elevationDeg": -79.335484188,
+              "lastHours": 9.3012821487
+            }
+          ]
+        },
+        "Jupiter": {
+          "command": "599",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-155.4681%2C19.8207%2C4.2%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272453522.8333333335+2462517%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2005-06-01 08:00",
+              "horizonsDate": "2005-Jun-01 08:00:00.000",
+              "raIcrfDeg": 188.721475135,
+              "decIcrfDeg": -2.199239814,
+              "azimuthDeg": 231.656044173,
+              "elevationDeg": 56.539940251,
+              "lastHours": 14.2956305493
+            },
+            {
+              "utc": "2030-01-15 12:00",
+              "horizonsDate": "2030-Jan-15 12:00:00.000",
+              "raIcrfDeg": 230.400160068,
+              "decIcrfDeg": -17.413377011,
+              "azimuthDeg": 106.135604774,
+              "elevationDeg": -7.040278745,
+              "lastHours": 9.3012821487
+            }
+          ]
+        },
+        "Saturn": {
+          "command": "699",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-155.4681%2C19.8207%2C4.2%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272453522.8333333335+2462517%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2005-06-01 08:00",
+              "horizonsDate": "2005-Jun-01 08:00:00.000",
+              "raIcrfDeg": 116.456262007,
+              "decIcrfDeg": 21.430096053,
+              "azimuthDeg": 292.766267735,
+              "elevationDeg": 0.194722145,
+              "lastHours": 14.2956305493
+            },
+            {
+              "utc": "2030-01-15 12:00",
+              "horizonsDate": "2030-Jan-15 12:00:00.000",
+              "raIcrfDeg": 45.86906778,
+              "decIcrfDeg": 14.928065741,
+              "azimuthDeg": 285.237105041,
+              "elevationDeg": 2.114681141,
+              "lastHours": 9.3012821487
+            }
+          ]
+        },
+        "Uranus": {
+          "command": "799",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-155.4681%2C19.8207%2C4.2%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272453522.8333333335+2462517%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2005-06-01 08:00",
+              "horizonsDate": "2005-Jun-01 08:00:00.000",
+              "raIcrfDeg": 342.402745307,
+              "decIcrfDeg": -8.298078705,
+              "azimuthDeg": 84.763609106,
+              "elevationDeg": -38.493141702,
+              "lastHours": 14.2956305493
+            },
+            {
+              "utc": "2030-01-15 12:00",
+              "horizonsDate": "2030-Jan-15 12:00:00.000",
+              "raIcrfDeg": 73.329020714,
+              "decIcrfDeg": 22.590385787,
+              "azimuthDeg": 285.508591238,
+              "elevationDeg": 29.172012333,
+              "lastHours": 9.3012821487
+            }
+          ]
+        },
+        "Neptune": {
+          "command": "899",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-155.4681%2C19.8207%2C4.2%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272453522.8333333335+2462517%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2005-06-01 08:00",
+              "horizonsDate": "2005-Jun-01 08:00:00.000",
+              "raIcrfDeg": 319.971993258,
+              "decIcrfDeg": -15.710136349,
+              "azimuthDeg": 100.18156664,
+              "elevationDeg": -19.600078275,
+              "lastHours": 14.2956305493
+            },
+            {
+              "utc": "2030-01-15 12:00",
+              "horizonsDate": "2030-Jan-15 12:00:00.000",
+              "raIcrfDeg": 8.046930006,
+              "decIcrfDeg": 1.851680696,
+              "azimuthDeg": 288.757929971,
+              "elevationDeg": -37.293741033,
+              "lastHours": 9.3012821487
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Madrid",
+      "lon": -3.7038,
+      "lat": 40.4168,
+      "altKm": 0.65,
+      "targets": {
+        "Mars": {
+          "command": "499",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-3.7038%2C40.4168%2C0.65%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272416906.4166666665+2448169.6666666665+2461120.4166666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "1905-03-01 22:00",
+              "horizonsDate": "1905-Mar-01 22:00:00.000",
+              "raIcrfDeg": 229.125434439,
+              "decIcrfDeg": -16.396779001,
+              "azimuthDeg": 94.624256785,
+              "elevationDeg": -19.70521415,
+              "lastHours": 8.3551676944
+            },
+            {
+              "utc": "1990-10-05 04:00",
+              "horizonsDate": "1990-Oct-05 04:00:00.000",
+              "raIcrfDeg": 71.689555719,
+              "decIcrfDeg": 21.388655346,
+              "azimuthDeg": 175.190834252,
+              "elevationDeg": 70.904103966,
+              "lastHours": 4.6580677618
+            },
+            {
+              "utc": "2026-03-20 22:00",
+              "horizonsDate": "2026-Mar-20 22:00:00.000",
+              "raIcrfDeg": 345.735971459,
+              "decIcrfDeg": -7.26259764,
+              "azimuthDeg": 324.43848057,
+              "elevationDeg": -51.639196418,
+              "lastHours": 9.6495291482
+            }
+          ]
+        },
+        "Jupiter": {
+          "command": "599",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-3.7038%2C40.4168%2C0.65%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272416906.4166666665+2448169.6666666665+2461120.4166666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "1905-03-01 22:00",
+              "horizonsDate": "1905-Mar-01 22:00:00.000",
+              "raIcrfDeg": 28.420791623,
+              "decIcrfDeg": 10.565659395,
+              "azimuthDeg": 282.95476995,
+              "elevationDeg": 0.407753709,
+              "lastHours": 8.3551676944
+            },
+            {
+              "utc": "1990-10-05 04:00",
+              "horizonsDate": "1990-Oct-05 04:00:00.000",
+              "raIcrfDeg": 131.623173722,
+              "decIcrfDeg": 18.364770724,
+              "azimuthDeg": 93.56926113,
+              "elevationDeg": 33.229915872,
+              "lastHours": 4.6580677618
+            },
+            {
+              "utc": "2026-03-20 22:00",
+              "horizonsDate": "2026-Mar-20 22:00:00.000",
+              "raIcrfDeg": 106.185916554,
+              "decIcrfDeg": 22.967060855,
+              "azimuthDeg": 253.096362466,
+              "elevationDeg": 53.507725961,
+              "lastHours": 9.6495291482
+            }
+          ]
+        },
+        "Saturn": {
+          "command": "699",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-3.7038%2C40.4168%2C0.65%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272416906.4166666665+2448169.6666666665+2461120.4166666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "1905-03-01 22:00",
+              "horizonsDate": "1905-Mar-01 22:00:00.000",
+              "raIcrfDeg": 329.476461434,
+              "decIcrfDeg": -13.674819519,
+              "azimuthDeg": 316.249502623,
+              "elevationDeg": -56.991038602,
+              "lastHours": 8.3551676944
+            },
+            {
+              "utc": "1990-10-05 04:00",
+              "horizonsDate": "1990-Oct-05 04:00:00.000",
+              "raIcrfDeg": 290.520896653,
+              "decIcrfDeg": -22.142282191,
+              "azimuthDeg": 285.713851156,
+              "elevationDeg": -51.315255951,
+              "lastHours": 4.6580677618
+            },
+            {
+              "utc": "2026-03-20 22:00",
+              "horizonsDate": "2026-Mar-20 22:00:00.000",
+              "raIcrfDeg": 4.332765471,
+              "decIcrfDeg": -0.438242176,
+              "azimuthDeg": 307.550013389,
+              "elevationDeg": -35.959496791,
+              "lastHours": 9.6495291482
+            }
+          ]
+        },
+        "Uranus": {
+          "command": "799",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-3.7038%2C40.4168%2C0.65%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272416906.4166666665+2448169.6666666665+2461120.4166666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "1905-03-01 22:00",
+              "horizonsDate": "1905-Mar-01 22:00:00.000",
+              "raIcrfDeg": 275.40528199,
+              "decIcrfDeg": -23.584932107,
+              "azimuthDeg": 67.041306606,
+              "elevationDeg": -58.803359457,
+              "lastHours": 8.3551676944
+            },
+            {
+              "utc": "1990-10-05 04:00",
+              "horizonsDate": "1990-Oct-05 04:00:00.000",
+              "raIcrfDeg": 276.446349555,
+              "decIcrfDeg": -23.630259091,
+              "azimuthDeg": 299.051859217,
+              "elevationDeg": -62.187690772,
+              "lastHours": 4.6580677618
+            },
+            {
+              "utc": "2026-03-20 22:00",
+              "horizonsDate": "2026-Mar-20 22:00:00.000",
+              "raIcrfDeg": 55.733675343,
+              "decIcrfDeg": 19.531149695,
+              "azimuthDeg": 284.355103518,
+              "elevationDeg": 13.577735168,
+              "lastHours": 9.6495291482
+            }
+          ]
+        },
+        "Neptune": {
+          "command": "899",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27-3.7038%2C40.4168%2C0.65%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272416906.4166666665+2448169.6666666665+2461120.4166666665%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "1905-03-01 22:00",
+              "horizonsDate": "1905-Mar-01 22:00:00.000",
+              "raIcrfDeg": 97.306990427,
+              "decIcrfDeg": 22.281718372,
+              "azimuthDeg": 242.890137574,
+              "elevationDeg": 59.277416729,
+              "lastHours": 8.3551676944
+            },
+            {
+              "utc": "1990-10-05 04:00",
+              "horizonsDate": "1990-Oct-05 04:00:00.000",
+              "raIcrfDeg": 282.919231706,
+              "decIcrfDeg": -22.074784384,
+              "azimuthDeg": 293.416471383,
+              "elevationDeg": -56.723308463,
+              "lastHours": 4.6580677618
+            },
+            {
+              "utc": "2026-03-20 22:00",
+              "horizonsDate": "2026-Mar-20 22:00:00.000",
+              "raIcrfDeg": 1.824730703,
+              "decIcrfDeg": -0.632941106,
+              "azimuthDeg": 309.92535539,
+              "elevationDeg": -37.605420237,
+              "lastHours": 9.6495291482
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Tromso",
+      "lon": 18.9553,
+      "lat": 69.6492,
+      "altKm": 0,
+      "targets": {
+        "Mars": {
+          "command": "499",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272466169.25%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2040-01-15 18:00",
+              "horizonsDate": "2040-Jan-15 18:00:00.000",
+              "raIcrfDeg": 97.256175532,
+              "decIcrfDeg": 27.183757992,
+              "azimuthDeg": 114.610551083,
+              "elevationDeg": 37.537051919,
+              "lastHours": 2.9176861667
+            }
+          ]
+        },
+        "Jupiter": {
+          "command": "599",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272466169.25%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2040-01-15 18:00",
+              "horizonsDate": "2040-Jan-15 18:00:00.000",
+              "raIcrfDeg": 181.713609056,
+              "decIcrfDeg": 0.728783254,
+              "azimuthDeg": 43.254272257,
+              "elevationDeg": -14.595849411,
+              "lastHours": 2.9176861667
+            }
+          ]
+        },
+        "Saturn": {
+          "command": "699",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272466169.25%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2040-01-15 18:00",
+              "horizonsDate": "2040-Jan-15 18:00:00.000",
+              "raIcrfDeg": 191.469666477,
+              "decIcrfDeg": -2.281310569,
+              "azimuthDeg": 33.968399288,
+              "elevationDeg": -19.646397382,
+              "lastHours": 2.9176861667
+            }
+          ]
+        },
+        "Uranus": {
+          "command": "799",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272466169.25%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2040-01-15 18:00",
+              "horizonsDate": "2040-Jan-15 18:00:00.000",
+              "raIcrfDeg": 123.440689677,
+              "decIcrfDeg": 20.497543748,
+              "azimuthDeg": 91.712905189,
+              "elevationDeg": 22.431159337,
+              "lastHours": 2.9176861667
+            }
+          ]
+        },
+        "Neptune": {
+          "command": "899",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%2718.9553%2C69.6492%2C0%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272466169.25%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2040-01-15 18:00",
+              "horizonsDate": "2040-Jan-15 18:00:00.000",
+              "raIcrfDeg": 28.779685269,
+              "decIcrfDeg": 9.921181167,
+              "azimuthDeg": 196.443773408,
+              "elevationDeg": 29.747849746,
+              "lastHours": 2.9176861667
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Sydney",
+      "lon": 151.2093,
+      "lat": -33.8688,
+      "altKm": 0.05,
+      "targets": {
+        "Mars": {
+          "command": "499",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27151.2093%2C-33.8688%2C0.05%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272456140.9166666665+2479038.0833333335%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2012-08-01 10:00",
+              "horizonsDate": "2012-Aug-01 10:00:00.000",
+              "raIcrfDeg": 194.774959432,
+              "decIcrfDeg": -6.433691908,
+              "azimuthDeg": 284.197688947,
+              "elevationDeg": 31.076060863,
+              "lastHours": 16.775273318
+            },
+            {
+              "utc": "2075-04-10 14:00",
+              "horizonsDate": "2075-Apr-10 14:00:00.000",
+              "raIcrfDeg": 12.183441602,
+              "decIcrfDeg": 4.452713782,
+              "azimuthDeg": 165.818407192,
+              "elevationDeg": -60.267263329,
+              "lastHours": 13.3433536811
+            }
+          ]
+        },
+        "Jupiter": {
+          "command": "599",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27151.2093%2C-33.8688%2C0.05%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272456140.9166666665+2479038.0833333335%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2012-08-01 10:00",
+              "horizonsDate": "2012-Aug-01 10:00:00.000",
+              "raIcrfDeg": 68.656751857,
+              "decIcrfDeg": 21.20553209,
+              "azimuthDeg": 168.2783392,
+              "elevationDeg": -77.124302302,
+              "lastHours": 16.775273318
+            },
+            {
+              "utc": "2075-04-10 14:00",
+              "horizonsDate": "2075-Apr-10 14:00:00.000",
+              "raIcrfDeg": 156.553565572,
+              "decIcrfDeg": 11.208549878,
+              "azimuthDeg": 310.048242788,
+              "elevationDeg": 29.713832772,
+              "lastHours": 13.3433536811
+            }
+          ]
+        },
+        "Saturn": {
+          "command": "699",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27151.2093%2C-33.8688%2C0.05%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272456140.9166666665+2479038.0833333335%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2012-08-01 10:00",
+              "horizonsDate": "2012-Aug-01 10:00:00.000",
+              "raIcrfDeg": 202.831042994,
+              "decIcrfDeg": -6.949272297,
+              "azimuthDeg": 289.527914192,
+              "elevationDeg": 37.786092762,
+              "lastHours": 16.775273318
+            },
+            {
+              "utc": "2075-04-10 14:00",
+              "horizonsDate": "2075-Apr-10 14:00:00.000",
+              "raIcrfDeg": 256.385798715,
+              "decIcrfDeg": -21.110973268,
+              "azimuthDeg": 91.464598443,
+              "elevationDeg": 38.252866157,
+              "lastHours": 13.3433536811
+            }
+          ]
+        },
+        "Uranus": {
+          "command": "799",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27151.2093%2C-33.8688%2C0.05%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272456140.9166666665+2479038.0833333335%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2012-08-01 10:00",
+              "horizonsDate": "2012-Aug-01 10:00:00.000",
+              "raIcrfDeg": 7.835270683,
+              "decIcrfDeg": 2.580397047,
+              "azimuthDeg": 103.137573926,
+              "elevationDeg": -23.219662243,
+              "lastHours": 16.775273318
+            },
+            {
+              "utc": "2075-04-10 14:00",
+              "horizonsDate": "2075-Apr-10 14:00:00.000",
+              "raIcrfDeg": 285.110861671,
+              "decIcrfDeg": -23.065682897,
+              "azimuthDeg": 107.452015804,
+              "elevationDeg": 15.630643135,
+              "lastHours": 13.3433536811
+            }
+          ]
+        },
+        "Neptune": {
+          "command": "899",
+          "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27coord%40399%27&COORD_TYPE=%27GEODETIC%27&SITE_COORD=%27151.2093%2C-33.8688%2C0.05%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%271%2C4%2C7%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272456140.9166666665+2479038.0833333335%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&APPARENT=%27AIRLESS%27",
+          "samples": [
+            {
+              "utc": "2012-08-01 10:00",
+              "horizonsDate": "2012-Aug-01 10:00:00.000",
+              "raIcrfDeg": 334.380861009,
+              "decIcrfDeg": -11.275410903,
+              "azimuthDeg": 95.520681794,
+              "elevationDeg": 12.040152663,
+              "lastHours": 16.775273318
+            },
+            {
+              "utc": "2075-04-10 14:00",
+              "horizonsDate": "2075-Apr-10 14:00:00.000",
+              "raIcrfDeg": 109.745194298,
+              "decIcrfDeg": 21.542205847,
+              "azimuthDeg": 288.379791111,
+              "elevationDeg": -11.171664323,
+              "lastHours": 13.3433536811
+            }
+          ]
+        }
+      }
+    }
+  ]
+}
