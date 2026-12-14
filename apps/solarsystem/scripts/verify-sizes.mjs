@@ -59,6 +59,15 @@ await check('each radius is the value printed in its stored Horizons response', 
   for (const [name, r] of Object.entries(DRAWN_RADII)) {
     const text = await readFile(join(ROOT, r.fixture), 'utf8');
     assert.ok(text.includes(r.printed), `${name}: "${r.printed}" not in ${r.fixture}`);
+    if (r.source === 'occultation') {
+      // Issue #141: a published occultation result, stored as an excerpt with the URL it was read from.
+      assert.ok(text.includes(r.url), `${name}: ${r.fixture} does not name ${r.url}`);
+      assert.match(r.url, /^https:\/\/arxiv\.org\//);
+      assert.equal(drawnRadiusQuery(name), r.url);
+      const equal = Math.cbrt(r.axes[0] * r.axes[1] * r.axes[2]);
+      assert.equal(r.km, Math.round(equal * 100) / 100, `${name}: equal-volume radius ${equal}`);
+      continue;
+    }
     assert.ok(/JPL|Horizons/.test(text), `${name}: ${r.fixture} is not a Horizons response`);
     const nums = (r.printed.split('=')[1].match(/\d*\.\d+|\d+/g) || []).map(Number);
     if (r.source === 'triaxial') {
@@ -70,6 +79,21 @@ await check('each radius is the value printed in its stored Horizons response', 
     }
     assert.match(drawnRadiusQuery(name), /^https:\/\/ssd\.jpl\.nasa\.gov\/api\/horizons\.api\?format=text&COMMAND=/);
   }
+});
+
+await check('Haumea and Makemake are drawn at the published occultation sizes (issue #141)', async () => {
+  const h = DRAWN_RADII.Haumea, m = DRAWN_RADII.Makemake;
+  const ht = (await readFile(join(ROOT, h.fixture), 'utf8')).replace(/\s+/g, ' ');
+  const mt = (await readFile(join(ROOT, m.fixture), 'utf8')).replace(/\s+/g, ' ');
+  // Haumea: semi-axes as printed in the paper, and the equal-volume radius within 1 km of half the
+  // volume-equivalent diameter the paper gives.
+  assert.ok(ht.includes('a=1,161 ± 30 km, b=852 ± 4 km and c= 513 ± 16 km'));
+  assert.ok(ht.includes('volume- equivalent diameter is 1,595 km'));
+  assert.ok(Math.abs(h.km - 1595 / 2) < 1, `Haumea ${h.km} km`);
+  // Makemake: axes are half the equatorial and polar diameters printed in the abstract.
+  assert.ok(mt.includes('equatorial diameter of 1434 +/- 14 km and a projected polar diameter of 1422 +/- 14 km'));
+  assert.deepEqual(m.axes, [1434 / 2, 1434 / 2, 1422 / 2]);
+  assert.ok(!isMarkerBody('Haumea') && !isMarkerBody('Makemake'));
 });
 
 await check('Ceres and Vesta are drawn at their radius, not their diameter', () => {
