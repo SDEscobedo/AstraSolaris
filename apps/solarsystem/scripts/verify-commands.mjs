@@ -297,6 +297,7 @@ check('typing into the terminal session runs the command on the shared scene sta
     const session = createTerminalSession({ write: (t) => out.push(t) }, (c) => typed.run(c));
     session.start();
     assert.equal(out.join(''), BANNER);
+    assert.equal(BANNER, 'Astra 1.1 (partial implementation)\r\ncommand *> ');   // issue #173: no Macrocosmos 2021 prefix
     for (const ch of 'goto Marz') session.key(ch, ch.charCodeAt(0));
     session.key('\x7f', 8);                  // backspace
     session.key('s', 115);
