@@ -13,6 +13,8 @@ The project should help people learn a concept, find research, or inspect and sh
 | Public and educational site | An immersive introduction, educational content, and a Gallery of standalone visualizations such as Orbital Elements. The Gallery can include work made with other tools. | Normal |
 | Scientific site | A direct interface for accessing research workflows and technical Astra resources: the language page, the terminal reference, documentation, and links to the specification and the compiler. | Scientific |
 
+Gallery items are Solar System, astronomy or astronautics visualizations. Each one states what it teaches, its sources and its approximations, and links to its source code. Pages that are not Gallery items, such as the old Periodic Table and development test pages, may stay reachable by their own address, but they are marked `noindex` and are not listed or linked (`UNLISTED_GALLERY_PAGES` in `packages/shared/src/sites.mjs`).
+
 The sites and model belong in the same repository, with separate builds for the sites and one deployed Solar System app. The model uses a single set of scientific data and simulation logic. The two modes are interface skins. Normal emphasizes exploration and simple controls. Scientific exposes the data and tools needed for research.
 
 Either site can set the initial mode through the model link. A user can switch at any time while keeping the selected body, camera, and simulation time. A shared scene link should be able to specify its opening mode.
