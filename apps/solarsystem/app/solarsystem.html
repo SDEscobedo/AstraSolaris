@@ -22,7 +22,7 @@
     <meta property="og:type" content="website" />
     <meta property="og:url" content="https://www.astrasolaris.org/solarsystem"/>
     <meta property="og:title" content="Astra Solaris" />
-    <meta property="og:description" content="Modelo de código abierto del sistema solar." />
+    <meta property="og:description" content="Open-source model of the Solar System." />
 
   <title>Astra Solaris - Solar system model</title>
   <link type="text/css" rel="stylesheet" href="../css/main.css">
@@ -135,6 +135,8 @@
   #mode_switch .mode-label { color: #9aa4ab; margin-right: 6px; }
   #mode_switch button { text-transform: none; padding: 2px 10px; }
   #mode_switch button[aria-pressed="true"] { color: #000; background-color: rgba(0,255,255,0.75); }
+  #mode_switch .lang-switch { margin-left: 8px; display: inline-flex; }
+  #mode_switch .lang-switch button { padding: 2px 6px; }
   #sim_panel .sim-selected { color: #9aa4ab; }
   #sim_panel #sel_body { color: #fff; }
   #sim_panel .sim-frame { color: #9aa4ab; }
@@ -194,17 +196,17 @@
 <div id="control_panel" >
   <div id="info">
     <br/>
-    <a id="site_link" href="/" target="_blank" rel="noopener" title="Astra Solaris site">Astra Solaris BETA</a> - Sistema Solar [Escala real]<br/>
-    <button id="Sol">Sol</button>
-    <button id="Mercurio">Mercurio</button>
+    <a id="site_link" href="/" target="_blank" rel="noopener" title="Astra Solaris site" translate="no">Astra Solaris BETA</a> - <span id="model_title">Solar System [true scale]</span><br/>
+    <button id="Sol">Sun</button>
+    <button id="Mercurio">Mercury</button>
     <button id="Venus">Venus</button>
-    <button id="Tierra">Tierra</button>
-    <button id="Luna">-Luna-</button>
-    <button id="Marte">Marte</button>
+    <button id="Tierra">Earth</button>
+    <button id="Luna">-Moon-</button>
+    <button id="Marte">Mars</button>
     <button id="Jupiter">Jupiter</button>
-    <button id="Saturno">Saturno</button>
-    <button id="Urano">Urano</button>
-    <button id="Neptuno">Neptuno</button>
+    <button id="Saturno">Saturn</button>
+    <button id="Urano">Uranus</button>
+    <button id="Neptuno">Neptune</button>
   </div>
 </div>
 
@@ -212,6 +214,9 @@
   <span class="mode-label">Mode</span>
   <button id="mode_normal" type="button" aria-pressed="true" title="Simple exploration controls">Normal</button>
   <button id="mode_scientific" type="button" aria-pressed="false" title="Time scale, frame, units, data provenance and approximations">Scientific</button>
+  <span class="lang-switch" role="group" aria-label="Language">
+    <button id="lang_en" type="button" lang="en" translate="no" aria-pressed="true" title="English">EN</button><button id="lang_es" type="button" lang="es" translate="no" aria-pressed="false" title="Español">ES</button>
+  </span>
 </div>
 
 <div id="sim_panel" data-state="loading" aria-live="polite">
@@ -224,7 +229,7 @@
   <div id="sim_light" class="sci-only sim-frame">Lighting: one point light at the Sun's center; no ambient or fill light.</div>
   <div id="sim_approx" class="sci-only sim-frame">Display approximations: none applied to size or distance (one scale factor for both; the model code has no enlargement or compression). Display only: spin axes (Mars, Jupiter and Saturn point at the pole used for their moons; the others are tilted by the table obliquity in one fixed direction) and rotation phases, orbit lines (osculating ellipses), surface relief, Earth cloud layer, Sun glow. Lighting: brightness visually normalized (no inverse-square dimming), Lambertian shading, Saturn's rings unlit, no shadows or eclipses.</div>
   <div class="sim-controls">
-    <button id="sim_copy_link" type="button" title="Copies a link that opens this mode, the simulation time (UTC) and the selected body. The camera position is not included.">Copy scene link</button>
+    <button id="sim_copy_link" type="button" title="Copies a link that opens this mode, the simulation time (UTC), the selected body and the language. The camera position is not included.">Copy scene link</button>
   </div>
   <div id="sim_status" class="sci-only">Loading JPL Horizons ephemeris…</div>
   <div id="sim_status_brief" class="normal-only">Loading position data…</div>
@@ -320,7 +325,7 @@
 
 <div id="disp" class="display" role="region" aria-label="Command terminal">
   <div style="display:flex; flex-direction: row;">
-    <div style="width: 50%; text-align: left;">Terminal de comandos</div> <div style=" width : 50%;"><a href="astra_commands_reference.html" target="_blank" style="color: lightgray;text-align: right;" >Ayuda</a></div> 
+    <div style="width: 50%; text-align: left;">Command terminal (commands in English)</div> <div style=" width : 50%;"><a id="terminal_help" href="astra_commands_reference_en.html" target="_blank" style="color: lightgray;text-align: right;" >Help</a></div> 
   </div>
   
 </div>

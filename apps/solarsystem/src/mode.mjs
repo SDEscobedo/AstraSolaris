@@ -7,6 +7,7 @@
 //   ?mode=normal       simple exploration controls (default)
 //   ?mode=scientific   simulation time scale, frame, units, provenance and approximations
 
+import { languageFromSearch, LANG_PARAM } from '../../../packages/shared/src/i18n.mjs';
 import { bodyFromSearch } from './bibliography.mjs';
 
 export const MODES = ['normal', 'scientific'];
@@ -43,7 +44,8 @@ export function urlWithMode(href, mode) {
  * Link that reopens the current scene: mode, simulation time (UTC, to the second, with
  * milliseconds only when not zero), selected body and, when one was loaded from a path on this
  * site, the imported trajectory (?trajectory=, issue #71) or the orbital elements propagated from it
- * (?elements=, issue #86). Built from the page's own origin and
+ * (?elements=, issue #86), and the interface language when the page has one (?lang=, issue #108).
+ * Built from the page's own origin and
  * path; other parameters and the hash are dropped. The camera pose is not part of the link.
  * Round-trips through modeFromSearch, parseUtc and bodyFromSearch.
  */
@@ -57,5 +59,7 @@ export function sceneLink(href, { mode, simTimeMs, body, trajectory, elements } 
     if (body != null && bodyFromSearch('?' + new URLSearchParams({ body })) != null) params.set('body', String(body).trim());
     if (trajectory) params.set(TRAJECTORY_PARAM, String(trajectory));
     if (elements) params.set(ELEMENTS_PARAM, String(elements));
+    const lang = languageFromSearch(url.search);
+    if (lang) params.set(LANG_PARAM, lang);
     return url.origin + url.pathname + '?' + params.toString();
 }

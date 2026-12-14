@@ -1,0 +1,311 @@
+// Languages of the Solar System model's interface (issue #108, PROJECT.md "Languages").
+//
+// The page (app/solarsystem.html) is written in English. STATIC_ES gives the Spanish of each of
+// its text nodes and attributes, keyed by the English text; localizeStatic() switches the page
+// and back without a reload. Text the model sets while it runs comes from MESSAGES, keyed by id.
+// Terminal commands and replies, and the generated scientific readouts (data source and frame
+// of a body, lighting, trajectory and closest-approach details, script results, paper metadata)
+// stay in English. scripts/verify-i18n.mjs checks that every string of the page has a Spanish
+// entry and that MESSAGES has the same keys in both languages.
+// Browser-safe: no optional chaining or nullish coalescing.
+
+import { translate } from '../../../packages/shared/src/i18n.mjs';
+
+export const STATIC_ES = {
+  '-Moon-': '-Luna-',
+  '1 d': '1 d',
+  '1 h': '1 h',
+  '1 min': '1 min',
+  '1 ms': '1 ms',
+  '1 s': '1 s',
+  '1 yr (365.25 d)': '1 año (365,25 d)',
+  '30 d': '30 d',
+  '; relevance notes by the Astra Solaris curators.': '; notas de relevancia de los curadores de Astra Solaris.',
+  'Bibliography of the selected body': 'Bibliografía del cuerpo seleccionado',
+  'Bibliography ·': 'Bibliografía ·',
+  'Body for the closest approach': 'Cuerpo para el máximo acercamiento',
+  'Clock:': 'Reloj:',
+  "Closest approach of the imported trajectory to the body's center over its samples. Same as the terminal command: closest <body>": 'Máximo acercamiento de la trayectoria importada al centro del cuerpo dentro de sus muestras. Igual que el comando de terminal: closest <body>',
+  'Closest approach to': 'Máximo acercamiento a',
+  'Command terminal': 'Terminal de comandos',
+  'Command terminal (commands in English)': 'Terminal de comandos (comandos en inglés)',
+  'Compute': 'Calcular',
+  'Copies a link that opens this mode, the simulation time (UTC), the selected body and the language. The camera position is not included.': 'Copia un enlace que abre este modo, el tiempo de simulación (UTC), el cuerpo seleccionado y el idioma. La posición de la cámara no se incluye.',
+  'Copy link': 'Copiar enlace',
+  'Copy scene link': 'Copiar enlace de la escena',
+  'Crossref': 'Crossref',
+  'Curated so far:': 'Curados hasta ahora:',
+  'Data provenance (queries, origins, retrieval date)': 'Procedencia de los datos (consultas, orígenes, fecha de obtención)',
+  'Data, frame and approximations': 'Datos, marco de referencia y aproximaciones',
+  'Date and time, YYYY-MM-DD hh:mm:ss.sss': 'Fecha y hora, AAAA-MM-DD hh:mm:ss.sss',
+  "Display approximations: none applied to size or distance (one scale factor for both; the model code has no enlargement or compression). Display only: spin axes (Mars, Jupiter and Saturn point at the pole used for their moons; the others are tilted by the table obliquity in one fixed direction) and rotation phases, orbit lines (osculating ellipses), surface relief, Earth cloud layer, Sun glow. Lighting: brightness visually normalized (no inverse-square dimming), Lambertian shading, Saturn's rings unlit, no shadows or eclipses.": 'Aproximaciones de visualización: ninguna en tamaños ni distancias (un mismo factor de escala para ambos; el código del modelo no amplía ni comprime). Solo visuales: ejes de rotación (Marte, Júpiter y Saturno apuntan al polo usado para sus lunas; los demás se inclinan con la oblicuidad de la tabla en una dirección fija) y fases de rotación, líneas de órbita (elipses osculadoras), relieve, capa de nubes de la Tierra y brillo del Sol. Iluminación: brillo normalizado visualmente (sin atenuación con el cuadrado de la distancia), sombreado lambertiano, anillos de Saturno sin iluminar, sin sombras ni eclipses.',
+  'Earth': 'Tierra',
+  'Europa': 'Europa',
+  'Example elements': 'Elementos de ejemplo',
+  'Format and method': 'Formato y método',
+  'Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB': 'Marco: eclíptica de J2000.0 · origen: centro del Sol (Luna: centro de la Tierra) · unidades: au, au/día · escala de tiempo: TDB',
+  'Go to event': 'Ir al evento',
+  'Help': 'Ayuda',
+  'Hold': 'Detener',
+  "Imported trajectories are the user's data, labeled imported. They are placed with the documented transform into this frame and interpolated only between their samples; outside them the marker is hidden. The path is drawn in the Sun-centered frame, so a flyby does not curve around a planet as drawn at one instant. Path, sample dots and marker are unlit display aids of fixed screen size. The closest approach is that of the interpolated trajectory to the body's model center (1 ms search tolerance); its accuracy depends on the file's sampling. It is validated only for the Juno Earth flyby of 2013-10-09 with 1-minute samples.": 'Las trayectorias importadas son datos del usuario, etiquetados como imported. Se colocan con la transformación documentada a este marco y se interpolan solo entre sus muestras; fuera de ellas el marcador se oculta. La trayectoria se dibuja en el marco centrado en el Sol, así que un sobrevuelo no se curva alrededor del planeta tal como se dibuja en un instante. Trayectoria, muestras y marcador son ayudas visuales sin iluminación y de tamaño fijo en pantalla. El máximo acercamiento es el de la trayectoria interpolada al centro del cuerpo en el modelo (tolerancia de búsqueda de 1 ms); su precisión depende del muestreo del archivo. Solo está validado para el sobrevuelo de la Tierra de Juno del 2013-10-09 con muestras de 1 minuto.',
+  'Interface mode': 'Modo de interfaz',
+  'JSON': 'JSON',
+  'Jupiter': 'Júpiter',
+  'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters. Their body centers differ by up to about 2,100 km (Pluto). The moons of Jupiter and Saturn are placed about these barycenters, although their elements are relative to the planet’s center.': 'Júpiter, Saturno, Urano, Neptuno y Plutón se colocan en el baricentro de su sistema. El centro del cuerpo difiere hasta unos 2100 km (Plutón). Las lunas de Júpiter y Saturno se colocan respecto a esos baricentros, aunque sus elementos son relativos al centro del planeta.',
+  'Language': 'Idioma',
+  "Lighting: one point light at the Sun's center; no ambient or fill light.": 'Iluminación: una luz puntual en el centro del Sol; sin luz ambiental ni de relleno.',
+  "Lighting: the Sun is the only light, a point light at its center. Day sides, terminators and phases follow the model positions at the simulation time and do not depend on the camera, zoom or mode. There is no ambient or fill light, so night sides are black. Brightness is the same at every distance from the Sun (visually normalized); the inverse-square value is listed above. Surfaces are shaded as matte (Lambertian), which is not the real photometry of the Moon or planets. Saturn's rings are drawn unlit, at full brightness on both sides. Shadows, eclipses and transits are not modeled. The Sun's glow, corona and optional lens flares and post-processing are decorative.": 'Iluminación: el Sol es la única luz, una luz puntual en su centro. Los lados diurnos, los terminadores y las fases siguen las posiciones del modelo en el tiempo de simulación y no dependen de la cámara, el zoom ni el modo. No hay luz ambiental ni de relleno, así que los lados nocturnos son negros. El brillo es el mismo a cualquier distancia del Sol (normalizado visualmente); el valor con el cuadrado de la distancia aparece arriba. Las superficies se sombrean como mates (lambertianas), lo que no es la fotometría real de la Luna ni de los planetas. Los anillos de Saturno se dibujan sin iluminar, con brillo completo por ambas caras. No se modelan sombras, eclipses ni tránsitos. El resplandor y la corona del Sol, y los reflejos de lente y el posprocesado opcionales, son decorativos.',
+  'Load an astra-trajectory/1 file (CSV with metadata header) or an astra-elements/1 file of orbital elements, propagated with a two-body model. Same as the terminal command: load xyz': 'Carga un archivo astra-trajectory/1 (CSV con encabezado de metadatos) o un archivo astra-elements/1 de elementos orbitales, propagado con un modelo de dos cuerpos. Igual que el comando de terminal: load xyz',
+  'Load example': 'Cargar ejemplo',
+  'Load file…': 'Cargar archivo…',
+  'Loading JPL Horizons ephemeris…': 'Cargando efemérides de JPL Horizons…',
+  'Loading position data…': 'Cargando datos de posición…',
+  'Mars': 'Marte',
+  'Mercury': 'Mercurio',
+  'Mode': 'Modo',
+  "Moons of Mars, Jupiter and Saturn: two-body orbits from Horizons elements at 2027-01-01 TDB, rotated to the ecliptic with the parent's pole as Horizons uses it. Each is validated (within 1 % of Horizons positions) only in a window around that date, from about 25 days for Mimas to at least 800 days for Deimos, Ganymede and Callisto, and approximate at other dates; the status above says which applies now. The windows are listed in data/horizons/PROVENANCE.md.": 'Lunas de Marte, Júpiter y Saturno: órbitas de dos cuerpos con elementos de Horizons en 2027-01-01 TDB, giradas a la eclíptica con el polo del planeta que usa Horizons. Cada una está validada (dentro del 1 % de las posiciones de Horizons) solo en una ventana alrededor de esa fecha, desde unos 25 días para Mimas hasta al menos 800 días para Deimos, Ganímedes y Calisto, y es aproximada en otras fechas; el estado de arriba indica cuál aplica ahora. Las ventanas están en data/horizons/PROVENANCE.md.',
+  'Neptune': 'Neptuno',
+  'No imported trajectory.': 'Ninguna trayectoria importada.',
+  'Normal': 'Normal',
+  'Now': 'Ahora',
+  "Opened with ?script=<path on this site>: a terminal script (.astra) or a module compiled by the terminal script compiler (.js). Each line runs through the terminal's commands, in order.": 'Abierto con ?script=<ruta en este sitio>: un script de terminal (.astra) o un módulo compilado por el compilador de scripts de la terminal (.js). Cada línea se ejecuta con los comandos de la terminal, en orden.',
+  'Orbit lines are osculating two-body ellipses drawn through each body (display aid).': 'Las líneas de órbita son elipses osculadoras de dos cuerpos que pasan por cada cuerpo (ayuda visual).',
+  'Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.': 'Fuera de las fechas cubiertas, las posiciones son una extrapolación aproximada de dos cuerpos y se indican arriba.',
+  'Phobos': 'Fobos',
+  "Planets, Ceres, Vesta and Pluto: JPL Horizons geometric states relative to the Sun's center; the Moon relative to Earth's center. Ecliptic of J2000.0 frame, au and au/day, TDB. Cubic Hermite interpolation between samples.": 'Planetas, Ceres, Vesta y Plutón: estados geométricos de JPL Horizons relativos al centro del Sol; la Luna, relativa al centro de la Tierra. Marco de la eclíptica de J2000.0, au y au/día, TDB. Interpolación cúbica de Hermite entre muestras.',
+  'Remove': 'Quitar',
+  'Remove the imported trajectory. Same as the terminal command: unload': 'Quita la trayectoria importada. Igual que el comando de terminal: unload',
+  'Saturn': 'Saturno',
+  'Scientific': 'Científico',
+  'Script': 'Script',
+  'Select Mars, Phobos, Jupiter or Europa to see papers linked to it.': 'Selecciona Marte, Fobos, Júpiter o Europa para ver los artículos relacionados.',
+  'Select a body to see its data source and coverage.': 'Selecciona un cuerpo para ver la fuente y la cobertura de sus datos.',
+  'Selected': 'Seleccionado',
+  'Set': 'Fijar',
+  'Set (UTC)': 'Fijar (UTC)',
+  'Set the simulation time to the closest approach': 'Pone el tiempo de simulación en el máximo acercamiento',
+  'Shareable link to this bibliography': 'Enlace para compartir esta bibliografía',
+  'Simple exploration controls': 'Controles sencillos de exploración',
+  'Simulation time': 'Tiempo de simulación',
+  'Solar System [true scale]': 'Sistema Solar [escala real]',
+  'Source query': 'Consulta de origen',
+  "Spin axes are not yet from a pole model: each is tilted by the table's obliquity in the direction of Earth's J2000 pole, which is correct only for Earth. Rotation phases are display values. The Sun’s displayed spin (visible with the solar filter) is a display rate of one turn in about 209 s of simulation time, not its physical rotation. Time runs at the real-time rate; Hold stops every time-dependent part of the scene.": 'Los ejes de rotación aún no salen de un modelo de polos: cada uno se inclina con la oblicuidad de la tabla en la dirección del polo J2000 de la Tierra, lo que solo es correcto para la Tierra. Las fases de rotación son valores visuales. El giro mostrado del Sol (visible con el filtro solar) es un ritmo visual de una vuelta cada 209 s de simulación, no su rotación física. El tiempo avanza a ritmo real; Detener para todo lo que depende del tiempo en la escena.',
+  'Step': 'Paso',
+  'Step back': 'Paso atrás',
+  'Step forward': 'Paso adelante',
+  'Sun': 'Sol',
+  'TDB': 'TDB',
+  'Time scale of the entered date': 'Escala de tiempo de la fecha introducida',
+  'Time scale, frame, units, data provenance and approximations': 'Escala de tiempo, marco, unidades, procedencia de datos y aproximaciones',
+  'Titles, authors, years and venues from': 'Títulos, autores, años y publicaciones de',
+  'Trajectories loaded from a file are labeled imported; paths computed from orbital elements are labeled propagated (two-body)': 'Las trayectorias cargadas de un archivo se etiquetan imported; las calculadas a partir de elementos orbitales, propagated (two-body)',
+  'Trajectory': 'Trayectoria',
+  'UTC': 'UTC',
+  'Uranus': 'Urano',
+  'Venus': 'Venus',
+  'imported': 'importada',
+  'no body selected': 'ningún cuerpo seleccionado',
+  'none': 'ninguno',
+  'running at 1 s per s': 'avanza 1 s por s',
+  '· scene: 1 au = 117,274 scene units (Earth radius = 5); sizes and distances share this scale': '· escena: 1 au = 117 274 unidades de escena (radio de la Tierra = 5); tamaños y distancias comparten esta escala',
+};
+
+/** Text the model sets while it runs. {list} values are arrays of body names. */
+export const MESSAGES = {
+  en: {
+    none: 'none',
+    noBodySelected: 'no body selected',
+    hold: 'Hold',
+    run: 'Run',
+    clockHeld: 'held',
+    clockRunning: 'running at 1 s per s',
+    dateInvalid: 'Invalid date. Use YYYY-MM-DD hh:mm:ss.sss',
+    tdbNeedsData: 'TDB entry needs the ephemeris data (not loaded).',
+    loadingStatus: 'Loading JPL Horizons ephemeris…',
+    loadingBrief: 'Loading position data…',
+    unavailableBrief: 'Position data unavailable: bodies are hidden.',
+    briefOutside: 'Approximate positions: this date is outside the data ({start} to {stop}).',
+    briefHorizons: 'Positions from NASA JPL Horizons data.',
+    briefApproxOnly: 'Approximate positions: {list}.',
+    briefHorizonsApprox: 'Positions from NASA JPL Horizons data. Approximate: {list}.',
+    briefApproxAtDate: 'Approximate at this date: {list}.',
+    briefMissing: 'No position data for: {list} (hidden).',
+    noTrajectory: 'No imported trajectory.',
+    noTrajectoryScientific: 'No imported trajectory. Load an astra-trajectory/1 file (format: docs/trajectory-import.md) or astra-elements/1 orbital elements, propagated with a two-body model (docs/elements-import.md).',
+    tagImported: 'imported',
+    tagPropagated: 'propagated (two-body)',
+    copyLink: 'Copy link',
+    copySceneLink: 'Copy scene link',
+    copied: 'Copied',
+    copyFailed: 'Copy failed',
+    saveImage: 'Save image',
+    biblioSelect: 'Select {list} to see papers linked to it.',
+    biblioLoading: 'Loading papers linked to {name}…',
+    biblioCountOne: '1 paper linked to {name}.',
+    biblioCount: '{count} papers linked to {name}.',
+    biblioNone: 'No curated papers for {name} yet. Curated so far: {list}.',
+    biblioUnavailable: 'Bibliography unavailable ({detail}). It needs the site\'s Netlify Function and database.',
+    biblioNoConnection: 'no connection to /api/bibliography',
+  },
+  es: {
+    none: 'ninguno',
+    noBodySelected: 'ningún cuerpo seleccionado',
+    hold: 'Detener',
+    run: 'Reanudar',
+    clockHeld: 'detenido',
+    clockRunning: 'avanza 1 s por s',
+    dateInvalid: 'Fecha no válida. Usa AAAA-MM-DD hh:mm:ss.sss',
+    tdbNeedsData: 'Para fijar en TDB hacen falta las efemérides (no cargadas).',
+    loadingStatus: 'Cargando efemérides de JPL Horizons…',
+    loadingBrief: 'Cargando datos de posición…',
+    unavailableBrief: 'Datos de posición no disponibles: los cuerpos están ocultos.',
+    briefOutside: 'Posiciones aproximadas: esta fecha está fuera de los datos ({start} a {stop}).',
+    briefHorizons: 'Posiciones de los datos de JPL Horizons de la NASA.',
+    briefApproxOnly: 'Posiciones aproximadas: {list}.',
+    briefHorizonsApprox: 'Posiciones de los datos de JPL Horizons de la NASA. Aproximadas: {list}.',
+    briefApproxAtDate: 'Aproximadas en esta fecha: {list}.',
+    briefMissing: 'Sin datos de posición: {list} (ocultos).',
+    noTrajectory: 'Ninguna trayectoria importada.',
+    noTrajectoryScientific: 'Ninguna trayectoria importada. Carga un archivo astra-trajectory/1 (formato: docs/trajectory-import.md) o elementos orbitales astra-elements/1, propagados con un modelo de dos cuerpos (docs/elements-import.md).',
+    tagImported: 'importada',
+    tagPropagated: 'propagada (dos cuerpos)',
+    copyLink: 'Copiar enlace',
+    copySceneLink: 'Copiar enlace de la escena',
+    copied: 'Copiado',
+    copyFailed: 'No se pudo copiar',
+    saveImage: 'Guardar imagen',
+    biblioSelect: 'Selecciona {list} para ver los artículos relacionados.',
+    biblioLoading: 'Cargando artículos relacionados con {name}…',
+    biblioCountOne: '1 artículo relacionado con {name}.',
+    biblioCount: '{count} artículos relacionados con {name}.',
+    biblioNone: 'Aún no hay artículos curados para {name}. Curados hasta ahora: {list}.',
+    biblioUnavailable: 'Bibliografía no disponible ({detail}). Necesita la función de Netlify y la base de datos del sitio.',
+    biblioNoConnection: 'sin conexión con /api/bibliography',
+  },
+};
+
+/** Spanish names of the bodies the model draws; other names stay as they are. */
+export const BODY_NAMES_ES = {
+  Sun: 'Sol', Mercury: 'Mercurio', Venus: 'Venus', Earth: 'Tierra', Moon: 'Luna', Mars: 'Marte',
+  Jupiter: 'Júpiter', Saturn: 'Saturno', Uranus: 'Urano', Neptune: 'Neptuno', Pluto: 'Plutón',
+  Ceres: 'Ceres', Vesta: 'Vesta', Phobos: 'Fobos', Deimos: 'Deimos', Io: 'Ío', Europa: 'Europa',
+  Ganymede: 'Ganímedes', Callisto: 'Calisto', Mimas: 'Mimas', Enceladus: 'Encélado', Tethys: 'Tetis',
+};
+
+export function bodyName(name, lang) {
+  if (lang === 'es' && Object.prototype.hasOwnProperty.call(BODY_NAMES_ES, name)) return BODY_NAMES_ES[name];
+  return name;
+}
+
+/** "a, b and c" / "a, b y c" (or "or" / "o") with body names in the language. */
+export function joinNames(names, lang, conjunction) {
+  const words = names.map(function (n) { return bodyName(n, lang); });
+  const word = lang === 'es' ? (conjunction === 'or' ? 'o' : 'y') : (conjunction === 'or' ? 'or' : 'and');
+  if (words.length <= 1) return words.join('');
+  return words.slice(0, -1).join(', ') + ' ' + word + ' ' + words[words.length - 1];
+}
+
+/** Message id in the language, with {name} placeholders; array values are joined as body lists. */
+export function message(lang, id, vars) {
+  const filled = {};
+  const source = vars || {};
+  Object.keys(source).forEach(function (key) {
+    const value = source[key];
+    filled[key] = Array.isArray(value) ? joinNames(value, lang, 'and') : value;
+  });
+  return translate(MESSAGES, lang, id, filled);
+}
+
+/** Normal-panel status from describePositionSources().briefParts. */
+export function briefText(lang, parts) {
+  return parts.map(function (part) { return message(lang, part.id, part.vars); }).join(' ');
+}
+
+export function normalizeText(text) {
+  return String(text).replace(/\s+/g, ' ').trim();
+}
+
+function translatable(text) {
+  return /[A-Za-z]/.test(text);
+}
+
+const TRANSLATED_ATTRIBUTES = ['title', 'aria-label', 'placeholder'];
+const SKIP = 'script, style, [translate="no"], .xterm';
+const originals = typeof WeakMap === 'function' ? new WeakMap() : null;
+
+/**
+ * Switches the page's static text between English and Spanish. The English of each node is kept,
+ * so switching back restores it. Nodes the model rewrites later are set again by the model.
+ */
+export function localizeStatic(root, lang) {
+  if (!root || !originals) return;
+  const doc = root.ownerDocument || root;
+  const walker = doc.createTreeWalker(root, 4 /* NodeFilter.SHOW_TEXT */);
+  const nodes = [];
+  for (let node = walker.nextNode(); node; node = walker.nextNode()) nodes.push(node);
+  nodes.forEach(function (node) {
+    const parent = node.parentElement;
+    if (!parent || parent.closest(SKIP)) return;
+    let english = originals.get(node);
+    if (english === undefined) {
+      english = node.nodeValue;
+      originals.set(node, english);
+    } else if (node.nodeValue !== english && normalizeText(node.nodeValue) !== STATIC_ES[normalizeText(english)]) {
+      // The model rewrote this node since it was recorded: its current text is the English one.
+      english = node.nodeValue;
+      originals.set(node, english);
+    }
+    const key = normalizeText(english);
+    if (!key || !translatable(key)) return;
+    const spanish = STATIC_ES[key];
+    if (spanish === undefined) return;
+    const lead = /^\s/.test(english) ? ' ' : '';
+    const tail = /\s$/.test(english) ? ' ' : '';
+    node.nodeValue = lang === 'es' ? lead + spanish + tail : english;
+  });
+  const elements = root.querySelectorAll('*');
+  for (let i = 0; i < elements.length; i++) {
+    const element = elements[i];
+    if (element.closest('[translate="no"]')) continue;
+    TRANSLATED_ATTRIBUTES.forEach(function (name) {
+      const value = element.getAttribute(name);
+      if (value === null) return;
+      const keep = 'data-en-' + name;
+      let english = element.getAttribute(keep);
+      if (english === null) {
+        english = value;
+        element.setAttribute(keep, english);
+      }
+      const spanish = STATIC_ES[normalizeText(english)];
+      element.setAttribute(name, lang === 'es' && spanish !== undefined ? spanish : english);
+    });
+  }
+}
+
+/**
+ * English strings of the page's body, as localizeStatic() sees them: text between tags and the
+ * translated attributes, without scripts, styles and elements marked translate="no". Used by the
+ * check, which reads the HTML file without a browser.
+ */
+export function staticStrings(html) {
+  const decode = function (text) {
+    return text.replace(/&nbsp;/g, ' ').replace(/&rsquo;/g, '’').replace(/&minus;/g, '−')
+      .replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&amp;/g, '&');
+  };
+  let body = html.slice(html.indexOf('<body'));
+  body = body.replace(/<script[\s\S]*?<\/script>/g, '').replace(/<style[\s\S]*?<\/style>/g, '')
+    .replace(/<(\w+)[^>]*translate="no"[^>]*>[\s\S]*?<\/\1>/g, '');
+  const found = {};
+  let m;
+  const text = />([^<]+)</g;
+  while ((m = text.exec(body))) {
+    const t = normalizeText(decode(m[1]));
+    if (t && translatable(t)) found[t] = true;
+  }
+  const attr = /\s(?:title|aria-label|placeholder)="([^"]*)"/g;
+  while ((m = attr.exec(body))) {
+    const t = normalizeText(decode(m[1]));
+    if (t && translatable(t)) found[t] = true;
+  }
+  return Object.keys(found).sort();
+}

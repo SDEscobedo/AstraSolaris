@@ -651,13 +651,15 @@ export function createController(ctx) {
         });
         on('traj_closest_go', function () { goToClosestApproach(); });
         on('sim_copy_link', function () {
+            // ctx.uiText(id, english) gives the button's text in the interface language (issue #108).
+            const say = function (id, english) { return ctx.uiText ? ctx.uiText(id, english) : english; };
             const done = function (text) {
                 if (!copyButton) return;
                 copyButton.textContent = text;
-                setTimeout(function () { copyButton.textContent = 'Copy scene link'; }, 1500);
+                setTimeout(function () { copyButton.textContent = say('copySceneLink', 'Copy scene link'); }, 1500);
             };
-            if (!ctx.copyText) return done('Copy failed');
-            ctx.copyText(currentSceneLink()).then(function () { done('Copied'); }, function () { done('Copy failed'); });
+            if (!ctx.copyText) return done(say('copyFailed', 'Copy failed'));
+            ctx.copyText(currentSceneLink()).then(function () { done(say('copied', 'Copied')); }, function () { done(say('copyFailed', 'Copy failed')); });
         });
     }
 
