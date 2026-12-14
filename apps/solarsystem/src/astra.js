@@ -9,7 +9,7 @@ import { parseUtc } from './utc.mjs';
 import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
-import { describePositionSources, sceneOrigin } from './position-sources.mjs';
+import { describePositionSources, sceneOrigin, describeElementMoon } from './position-sources.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
@@ -469,11 +469,9 @@ function DescribeBodyData(name, t){
             + ". Geometric states, " + d.step + " d steps, cubic Hermite. Retrieved " + d.retrieved.slice(0, 10)
             + ". Coverage " + coverageText() + (inside ? "." : "; current time is OUTSIDE: approximate two-body extrapolation, not validated.");
     }
-    // Moon element sets carry no per-moon date; moons.json records one retrieval time for all.
-    const retrieved = d.retrieved || (EPHEMERIS.moonsMeta && EPHEMERIS.moonsMeta.retrieved);
-    return name + ": " + d.target.name + " (" + d.target.source + "), relative to " + OriginText(name)
-        + ". Two-body orbit from osculating elements at JD " + d.epochJdTdb + " TDB (" + d.frame + "). "
-        + "Approximate at every date, not validated. Retrieved " + (retrieved ? String(retrieved).slice(0, 10) : "date not recorded") + ".";
+    // Moons on element orbits: source, rotation with the parent's pole and validation (issue #87).
+    const moon = describeElementMoon(EPHEMERIS, name, t ? t.jdTdb : d.epochJdTdb, OriginText(name));
+    return moon ? moon.data : name + ": " + d.target.name + ", relative to " + OriginText(name) + ".";
 }
 
 /**
@@ -494,7 +492,8 @@ function DescribeBodyFrame(name){
     if (EPHEMERIS && name && EPHEMERIS.bodies[name]){
         const d = EPHEMERIS.bodies[name].data;
         const au = d.kind === "tabulated-state-vectors";
-        return "Frame: " + d.frame + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
+        const moon = au ? null : describeElementMoon(EPHEMERIS, name, d.epochJdTdb, OriginText(name));
+        return (moon ? moon.frame : "Frame: " + d.frame) + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
     }
     return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }

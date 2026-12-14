@@ -51,7 +51,7 @@
 
                 <li><b>jump to [objeto]</b>    Coloca la cámara en una posición cercana a [objeto] de manera tal que pueda ser visto en primer plano. </li>
                 <li><b>target [objeto]</b>    Define al [objeto] como obejivo de la cámara y apunta hacia él. </li>
-                <li><b>view [objeto] from [observador]</b>    Coloca la cámara justo sobre la superficie del [observador], en la línea hacia el [objeto], y la acerca para mostrar su fase vista desde el centro del observador. Responde con el ángulo de fase y la fracción iluminada del disco calculados con las posiciones del modelo, e indica si esas posiciones vienen de las tablas de JPL Horizons o son APROXIMADAS (fuera de la cobertura de datos, o lunas con órbita de dos cuerpos). <br>
+                <li><b>view [objeto] from [observador]</b>    Coloca la cámara justo sobre la superficie del [observador], en la línea hacia el [objeto], y la acerca para mostrar su fase vista desde el centro del observador. Responde con el ángulo de fase y la fracción iluminada del disco calculados con las posiciones del modelo, e indica si esas posiciones vienen de las tablas de JPL Horizons o son APROXIMADAS (fuera de la cobertura de datos, o lunas con órbita de dos cuerpos fuera de su ventana validada; dentro de ella se indican como validadas). <br>
                 Ejemplo: <i>view Moon from Earth</i> muestra la fase de la Luna vista desde la Tierra; <i>view Venus from Earth</i>, la de Venus.</li>
 
                 <li> <b>around</b>  Mueve la cámara al rededor del objeto 45 grados en una órbita circular (hacia la derecha o en sentido anti-horario).</li>
@@ -68,7 +68,7 @@
         <p>
             <h3>Tiempo de simulación</h3>
              <ul>
-                <li><b>date</b> Muestra la fecha y hora de la simulación (UTC), su equivalencia en TDB y si las posiciones provienen de los datos de JPL Horizons o de un modelo aproximado.</li>
+                <li><b>date</b> Muestra la fecha y hora de la simulación (UTC), su equivalencia en TDB y si las posiciones provienen de los datos de JPL Horizons, de órbitas de lunas validadas contra Horizons en esa fecha, o de un modelo aproximado.</li>
                 <li><b>date [AAAA-MM-DD]</b> o <b>date [AAAA-MM-DDTHH:MM]</b> Fija la fecha de la simulación (UTC). El tiempo sigue avanzando a ritmo real. <br>
                 Ejemplo: <i>date 2035-01-01</i> muestra los cuerpos en esa fecha. Fuera del intervalo cubierto por los datos (2000-01-01 a 2031-01-01 TDB) el panel indica que las posiciones son aproximadas.</li>
                 <li><b>date now</b> Regresa la simulación a la fecha y hora actuales.</li>

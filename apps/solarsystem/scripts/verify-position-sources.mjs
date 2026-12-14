@@ -4,11 +4,12 @@
 //
 //   node scripts/verify-position-sources.mjs   (part of pnpm test)
 //
-//   1. Inside coverage, bodies from the Horizons tables and the moons on an approximate orbit are
-//      listed separately and the approximate moons are named in every text; the panel is not
-//      shown as fully covered.
-//   2. Outside coverage, the tabulated bodies are named as extrapolated and the moons stay
-//      approximate.
+//   1. Inside coverage, bodies from the Horizons tables, the moons inside their validation window
+//      (issue #87) and the moons outside it are listed separately; the approximate moons are named
+//      in every text and the panel is not shown as fully covered. When every moon is inside its
+//      window, the panel is covered.
+//   2. Outside coverage, the tabulated bodies are named as extrapolated and the moons are
+//      approximate (every validation window is inside coverage).
 //   3. Only tabulated bodies inside coverage gives the "covered" state; bodies without data are
 //      named in the panel and counted in the terminal line.
 //   4. The origin stated for every moon is the point its parent is drawn at in the scene
@@ -22,7 +23,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides, unixMsToJd } from '../src/ephemeris.mjs';
-import { positionSources, describePositionSources, sceneOrigin } from '../src/position-sources.mjs';
+import { positionSources, describePositionSources, sceneOrigin, describeElementMoon } from '../src/position-sources.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(p, 'utf8'));
@@ -50,13 +51,18 @@ console.log(`Scene bodies (${names.length}): ${names.join(', ')}`);
 
 console.log('\n1. Inside coverage (2026-12-10 00:00 UTC)');
 const inside = describePositionSources(eph, names, jdOf('2026-12-10T00:00:00Z'));
-check('moons on an element orbit are approximate, not tabulated', () => {
+const windows = eph.moonValidation.moons;
+const insideWindow = (m, jd) => Boolean(windows[m]) && jd >= windows[m].startJdTdb && jd <= windows[m].stopJdTdb;
+check('moons on an element orbit are validated inside their window, approximate outside, never tabulated', () => {
   const s = inside.sources;
+  const jd = jdOf('2026-12-10T00:00:00Z');
   assert.ok(elementMoons.length > 0);
   for (const m of elementMoons.filter((n) => names.includes(n))) {
-    assert.ok(s.approximate.includes(m), `${m} not approximate`);
+    const group = insideWindow(m, jd) ? s.validated : s.approximate;
+    assert.ok(group.includes(m), `${m} not ${insideWindow(m, jd) ? 'validated' : 'approximate'}`);
     assert.ok(!s.tabulated.includes(m), `${m} listed as tabulated`);
   }
+  assert.ok(s.validated.length > 0 && s.approximate.length > 0, 'the test date should have both kinds of moon');
   assert.deepEqual(s.extrapolated, []);
   assert.deepEqual(s.missing, []);
   assert.deepEqual([...s.tabulated].sort(), names.filter((n) => tabulated.includes(n)).sort());
@@ -68,11 +74,23 @@ for (const [key, text] of Object.entries({ status: inside.status, brief: inside.
     assert.match(text, /[Aa]pproximate|APPROXIMATE/);
   });
 }
+check('validated moons are named with the tolerance in the panel and the date line', () => {
+  for (const t of [inside.status, inside.line]) {
+    assert.match(t, /Two-body orbit from Horizons elements, within 1 % of Horizons positions at this date \(validation window\): /);
+    for (const m of inside.sources.validated) assert.ok(t.includes(m), `${m} missing from: ${t}`);
+  }
+});
 check('Horizons-table clause names only tabulated bodies', () => {
-  const clause = inside.line.slice(0, inside.line.indexOf('APPROXIMATE'));
+  const clause = inside.line.slice(0, inside.line.indexOf('Two-body orbit'));
   assert.match(clause, /^Positions from JPL Horizons tables \(DE441, mar099, JPL#48, JPL#36, covered 2000-01-01 to 2031-01-01 TDB\): /);
-  for (const m of inside.sources.approximate) assert.ok(!clause.includes(m), `${m} in the tables clause`);
+  for (const m of elementMoons) assert.ok(!clause.includes(m), `${m} in the tables clause`);
   for (const b of inside.sources.tabulated) assert.ok(clause.includes(b), `${b} not in the tables clause`);
+});
+const epochAll = describePositionSources(eph, names, jdOf('2027-01-01T00:00:00Z'));
+check("on 2027-01-01 every element moon is inside its window and the panel is 'covered'", () => {
+  assert.deepEqual(epochAll.sources.approximate, []);
+  assert.deepEqual([...epochAll.sources.validated].sort(), elementMoons.filter((n) => names.includes(n)).sort());
+  assert.equal(epochAll.state, 'covered');
 });
 console.log('   status: ' + inside.status);
 console.log('   brief:  ' + inside.brief);
@@ -87,8 +105,9 @@ check("state 'approximate'; tabulated bodies extrapolated from the stop boundary
   assert.match(after.status, /^Outside data coverage \(2000-01-01 to 2031-01-01 TDB\)\. APPROXIMATE \(two-body extrapolation from the Horizons state at 2031-01-01,/);
   assert.match(after.line, /^OUTSIDE DATA COVERAGE/);
 });
-check('moons stay approximate and named', () => {
-  assert.deepEqual(after.sources.approximate, inside.sources.approximate);
+check('moons are approximate and named', () => {
+  assert.deepEqual(after.sources.validated, []);
+  assert.deepEqual([...after.sources.approximate].sort(), elementMoons.filter((n) => names.includes(n)).sort());
   for (const t of [after.status, after.brief, after.line]) for (const m of after.sources.approximate) assert.ok(t.includes(m));
 });
 const before = describePositionSources(eph, names, unixMsToJd(Date.parse('1990-01-01T00:00:00Z')));
@@ -144,6 +163,26 @@ check('planets keep the Sun center as origin', () => {
     assert.equal(o.barycentric, false);
   }
 });
+
+console.log('\n5. Selected-moon text (issue #87)');
+{
+  const io = eph.bodies.Io;
+  const inWin = describeElementMoon(eph, 'Io', io.validation.startJdTdb, 'Jupiter Barycenter (5)');
+  const outWin = describeElementMoon(eph, 'Io', jdOf('2020-01-01T00:00:00Z'), 'Jupiter Barycenter (5)');
+  check('inside its window a moon is described as validated, with the tolerance and the window dates', () => {
+    assert.match(inWin.data, /rotated to the ecliptic of J2000\.0 with Jupiter's pole as Horizons uses it\. Validated at this date: within 1 % of Horizons positions from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d TDB\./);
+    assert.ok(!/APPROXIMATE/.test(inWin.data));
+  });
+  check('outside its window the same moon is APPROXIMATE and the window is named', () => {
+    assert.match(outWin.data, /APPROXIMATE at this date: outside the window checked against Horizons \(/);
+  });
+  check('the frame line states the ecliptic and the rotation with the parent pole', () => {
+    assert.equal(inWin.frame, 'Frame: ecliptic of J2000.0 (elements in IAU_JUPITER body equator and node of date, rotated with Jupiter\'s pole)');
+  });
+  check('tabulated bodies get no element-moon text', () => assert.equal(describeElementMoon(eph, 'Moon', jdOf('2026-12-10T00:00:00Z'), 'Earth'), null));
+  console.log('   ' + inWin.data);
+  console.log('   ' + outWin.data);
+}
 
 console.log(failures ? `\n${failures} check(s) failed` : '\nAll checks passed');
 process.exit(failures ? 1 : 0);
