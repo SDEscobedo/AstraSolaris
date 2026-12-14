@@ -100,12 +100,17 @@ export const GALLERY = [
         file: 'bennu',
         description: 'A 3D model of the near-Earth asteroid Bennu, also suited to 3D printing.',
     },
-    {
-        id: 'periodic-table',
-        title: 'Periodic Table',
-        file: '3d_periodictable',
-        description: 'An animated periodic table that moves the chemical elements between different scientific arrangements.',
-    },
+];
+
+/**
+ * Pages kept under APP_PATHS.gallery but not public (issue #109): they are not Solar System
+ * visualizations or are development leftovers. Their code stays and each page still opens from
+ * its own address; they carry `noindex` and are not linked from the sites or the Gallery.
+ */
+export const UNLISTED_GALLERY_PAGES = [
+    { file: '3d_periodictable', title: 'Periodic Table', reason: 'Not a Solar System visualization.' },
+    { file: 'texture_view', title: 'Texture viewer', reason: 'Development test page.' },
+    { file: 'webgl_loader_gltf', title: 'glTF loader test', reason: 'Development test page.' },
 ];
 
 const MODEL_MODES = ['normal', 'scientific'];

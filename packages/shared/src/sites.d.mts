@@ -21,6 +21,12 @@ export interface GalleryItem {
 }
 
 export declare const APP_ORIGIN: string;
+export interface UnlistedGalleryPage {
+  file: string;
+  title: string;
+  reason: string;
+}
+export declare const UNLISTED_GALLERY_PAGES: UnlistedGalleryPage[];
 export declare const SITES: Record<SiteId, Site>;
 export declare const APP_PATHS: {
   model: string;

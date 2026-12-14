@@ -11,7 +11,6 @@ const THUMBNAILS: Record<string, string> = {
   'planet-sizes': 'planet_size_comp.jpg',
   sky: 'celestial_sphere.jpg',
   bennu: 'bennu.jpg',
-  'periodic-table': 'periodic_table.jpg',
 };
 
 const escapeHtml = (text: string): string =>

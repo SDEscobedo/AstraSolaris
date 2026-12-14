@@ -16,7 +16,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import {
-    APP_PATHS, EXTERNAL_LINKS, GALLERY, SITES, galleryUrl, modelUrl, siteForMode, siteOutputDir, siteUrl,
+    APP_PATHS, EXTERNAL_LINKS, GALLERY, SITES, UNLISTED_GALLERY_PAGES, galleryUrl, modelUrl, siteForMode, siteOutputDir, siteUrl,
 } from '../packages/shared/src/sites.mjs';
 import { MODES, modeFromSearch } from '../apps/solarsystem/src/mode.mjs';
 import { bodyFromSearch } from '../apps/solarsystem/src/bibliography.mjs';
@@ -134,6 +134,23 @@ check('Gallery items exist in the app and have thumbnails on the public site', a
     const gallery = await readFile(join(WEBSITE, 'src', 'pages', 'gallery.ts'), 'utf8');
     for (const [, file] of gallery.matchAll(/'([a-z_]+\.jpg)'/g)) {
         assert.ok(await exists(join(WEBSITE, 'public', 'gallery', file)), `missing public/gallery/${file}`);
+    }
+});
+
+check('unlisted Gallery pages stay reachable but are not public', async () => {
+    assert.ok(!GALLERY.some((item) => item.file === '3d_periodictable'), 'the Periodic Table is listed in GALLERY');
+    const linkSources = [
+        join(WEBSITE, 'src', 'pages', 'gallery.ts'), join(WEBSITE, 'index.html'), join(ROOT, 'site', 'projects.html'),
+        join(ROOT, 'site', 'index.html'), join(ROOT, 'README.md'),
+    ];
+    for (const page of UNLISTED_GALLERY_PAGES) {
+        const file = join(SOLARSYSTEM, APP_PATHS.gallery, page.file + '.html');
+        assert.ok(await exists(file), `${page.file}.html is missing (keep the page, only unlist it)`);
+        assert.match(await readFile(file, 'utf8'), /<meta name="robots" content="noindex">/i, `${page.file}.html lacks noindex`);
+        for (const source of linkSources) {
+            if (!(await exists(source))) continue;
+            assert.ok(!(await readFile(source, 'utf8')).includes(page.file + '.html'), `${source} links ${page.file}.html`);
+        }
     }
 });
 
