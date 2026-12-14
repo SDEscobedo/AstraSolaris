@@ -32,3 +32,24 @@ export const MEAN_RADII = {
   Moon: { naifId: 301, km: 1737.53, uncertaintyKm: 0.03, printed: 'Vol. mean radius, km  = 1737.53+-0.03' },
   Mars: { naifId: 499, km: 3389.92, uncertaintyKm: 0.04, printed: 'Vol. mean radius (km) = 3389.92+-0.04' },
 };
+
+/**
+ * Mean radii of the giant planets, from the same Horizons physical-data block, for size comparisons
+ * only (Gallery Planet Sizes, issue #111). They are kept apart from MEAN_RADII because the model
+ * places these planets at their system barycenters, so the closest-approach readout does not
+ * measure altitude above them. Retrieved with curl on 2026-12-14 with radiusQuery(); verbatim
+ * responses in test/fixtures/trajectory/closest-approach/physical-<id>.txt.
+ */
+export const GIANT_RADII_RETRIEVED = '2026-12-14';
+export const GIANT_RADII = {
+  Jupiter: { naifId: 599, km: 69911, uncertaintyKm: 6, printed: 'Vol. Mean Radius (km) = 69911+-6' },
+  Saturn: { naifId: 699, km: 58232, uncertaintyKm: 6, printed: 'Vol. Mean Radius (km) = 58232+-6' },
+  Uranus: { naifId: 799, km: 25362, uncertaintyKm: 12, printed: 'Vol. Mean Radius (km) = 25362+-12' },
+  Neptune: { naifId: 899, km: 24624, uncertaintyKm: 21, printed: 'Vol. mean radius (km) = 24624+-21' },
+};
+
+/** Mean radius in km of a body in either table, or null. */
+export function meanRadiusKm(name) {
+  const r = MEAN_RADII[name] || GIANT_RADII[name];
+  return r ? r.km : null;
+}

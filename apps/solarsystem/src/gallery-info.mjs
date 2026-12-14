@@ -68,23 +68,23 @@ export const GALLERY_INFO = {
     },
   },
   planet_size_comp: {
-    code: ['apps/solarsystem/src/planet_size_comp.js', 'apps/solarsystem/app/gallery/planet_size_comp.html'],
+    code: ['apps/solarsystem/src/planet_size_comp.js', 'apps/solarsystem/src/planet-sizes.mjs', 'apps/solarsystem/src/body-radii.mjs', 'apps/solarsystem/app/gallery/planet_size_comp.html'],
     sources: [
-      { url: 'https://ssd.jpl.nasa.gov/horizons/', en: 'NASA JPL Horizons, physical data of each body', es: 'NASA JPL Horizons, datos físicos de cada cuerpo' },
+      { url: 'https://ssd.jpl.nasa.gov/horizons/', en: 'NASA JPL Horizons: volumetric mean radius in each body’s physical data (retrieved 2026-12-12 and 2026-12-14)', es: 'NASA JPL Horizons: radio medio volumétrico en los datos físicos de cada cuerpo (obtenidos el 2026-12-12 y el 2026-12-14)' },
     ],
     en: {
       title: 'Planet Sizes',
       summary: 'The planets side by side, so you can compare their real sizes.',
-      teaches: 'How the sizes of the planets and the Moon compare with each other and with Earth.',
-      howTo: 'Drag to turn the view and scroll to zoom in on each planet.',
-      simplifications: ['Sizes are ratios to Earth’s radius rounded to two or three figures; they are being checked against the JPL Horizons mean radii.', 'The distances between the planets are shortened on purpose, so they fit side by side.', 'The surface maps are illustrations.'],
+      teaches: 'How the sizes of the planets and the Moon compare with each other and with Earth: Jupiter’s radius is about 11 times Earth’s, and the Moon’s about a quarter of it.',
+      howTo: 'The view turns slowly around the row of bodies. The table lists each body’s mean radius.',
+      simplifications: ['Each body is a sphere with its volumetric mean radius; the flattening of the giant planets is not shown.', 'All spheres share one scale, but the gaps between them are equal and not to scale.', 'Saturn’s ring is drawn for recognition and its size is not to scale.', 'The surface maps are illustrations.'],
     },
     es: {
       title: 'Tamaños de los planetas',
       summary: 'Los planetas uno al lado del otro, para comparar sus tamaños reales.',
-      teaches: 'Cómo se comparan los tamaños de los planetas y de la Luna entre sí y con la Tierra.',
-      howTo: 'Arrastra para girar la vista y usa la rueda para acercarte a cada planeta.',
-      simplifications: ['Los tamaños son cocientes respecto al radio de la Tierra redondeados a dos o tres cifras; se están comprobando con los radios medios de JPL Horizons.', 'Las distancias entre los planetas se acortan a propósito para que quepan uno al lado del otro.', 'Los mapas de superficie son ilustraciones.'],
+      teaches: 'Cómo se comparan los tamaños de los planetas y de la Luna entre sí y con la Tierra: el radio de Júpiter es unas 11 veces el de la Tierra, y el de la Luna, cerca de una cuarta parte.',
+      howTo: 'La vista gira despacio alrededor de la fila de cuerpos. La tabla da el radio medio de cada cuerpo.',
+      simplifications: ['Cada cuerpo es una esfera con su radio medio volumétrico; no se muestra el achatamiento de los planetas gigantes.', 'Todas las esferas comparten una escala, pero las separaciones entre ellas son iguales y no están a escala.', 'El anillo de Saturno se dibuja para reconocerlo y su tamaño no está a escala.', 'Los mapas de superficie son ilustraciones.'],
     },
   },
   sky: {
