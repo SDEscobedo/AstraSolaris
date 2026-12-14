@@ -19,6 +19,15 @@ Either site can set the initial mode through the model link. A user can switch a
 
 The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both skins must preserve and how model changes are validated.
 
+## Languages
+
+The public and educational site, the Gallery and the Solar System model are offered in English (`en`) and Spanish (`es`). The scientific site stays in English.
+
+- The page opens in the language given by `?lang=en|es` in the address, then the reader's saved choice, then the browser's language, then English. A language switch on each page saves the choice, and links between the site, the Gallery and the model carry `?lang=`.
+- Terminal commands, their arguments and the terminal's replies stay in English in both languages, so scripts and shared commands work everywhere. The command reference is offered in both languages, with the commands themselves in English.
+- Every new user-facing string is written in both languages. Scientific names, symbols, units and Astra code are not translated.
+- The shared language code is `packages/shared/src/i18n.mjs`; `scripts/verify-i18n.mjs` checks that each dictionary has the same keys in both languages.
+
 ## Astra toolchain
 
 Astra is one language with one definition, and several implementations of it. Keep these three things apart:

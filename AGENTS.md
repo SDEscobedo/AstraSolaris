@@ -8,7 +8,7 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 
 - Install with `pnpm install --frozen-lockfile`.
 - Build everything with `pnpm build`: it builds each workspace package and assembles the deployed site in `dist/`. Serve that locally with `pnpm start`, or run `pnpm build` and then `netlify dev --port 8889` to include `_redirects` and the `/api/bibliography` function.
-- Test with `pnpm test` (the compiler's tests, the Solar System checks in `apps/solarsystem/scripts/`, the public site's vitest suite in a jsdom environment (`pnpm --filter @astra-solaris/website test:run`), then `scripts/verify-sites.mjs` for the two sites and their links into the model, and `scripts/verify-astra-terminal.mjs`). Run relevant tests where they exist.
+- Test with `pnpm test` (the compiler's tests, the Solar System checks in `apps/solarsystem/scripts/`, the public site's vitest suite in a jsdom environment (`pnpm --filter @astra-solaris/website test:run`), then `scripts/verify-i18n.mjs` for the language dictionaries, `scripts/verify-sites.mjs` for the two sites and their links into the model, and `scripts/verify-astra-terminal.mjs`). Run relevant tests where they exist.
 
 | Path | Contents | URL on the site |
 | --- | --- | --- |
@@ -16,7 +16,7 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 | `apps/website` | Public and educational site: the immersive landing from `refactored-setup` (Vite), with the Gallery; opens the model in Normal mode. Start it with `pnpm dev:website --host 127.0.0.1`. | `/` |
 | `apps/science` | Scientific site: research tools, the Astra language page, the terminal reference, the terminal script compiler and documentation pages (static HTML from `src/pages.mjs`); opens the model in Scientific mode. | `/science/` |
 | `packages/compiler` | Terminal script compiler (`@astra-solaris/compiler`), part of the terminal's partial implementation of Astra 1.1, not the full Astra compiler: parser for terminal lines, JavaScript target and the `astra` CLI (`pnpm astra check <file>`, `pnpm astra compile <file>`); tests in `test/`, run by `pnpm test`. Sample scripts are in `apps/solarsystem/data/scripts/` and run in the model with `?script=`. | none |
-| `packages/shared` | Shared constants, utilities and types. `src/sites.mjs` holds every site address and the model and Gallery link helpers; change site paths only there. | none |
+| `packages/shared` | Shared constants, utilities and types. `src/sites.mjs` holds every site address and the model and Gallery link helpers; change site paths only there. `src/i18n.mjs` picks the page language and translates (issue #106). | none |
 | `site/`, `img_as/` | Legacy site pages and images, kept so old links keep working | `/site/`, `/img_as/` |
 | `docs/` | Repository documents: `astra-terminal.md`, the reference of the terminal's partial implementation of Astra 1.1 (not the language specification, which is in its own repository), rendered on the scientific site at `/science/terminal/` (`scripts/verify-astra-terminal.mjs` keeps it in step with the terminal's `COMMANDS`) | `/science/terminal/` (rendered) |
 | `netlify/`, `db/`, `drizzle.config.ts` | Netlify Functions, Netlify Database migrations and schema | `/api/bibliography/:object` |
@@ -24,6 +24,7 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 Keep the `*/<name>` patterns in `pnpm-workspace.yaml` (see the comment there): with `apps/*` and `packages/*`, the Netlify CLI finds several projects and `netlify deploy` fails in the Agent Runner.
 
 The Gallery and the model reference each other with relative paths (`../build/`, `../../css/`), so `scripts/assemble-site.mjs` keeps these directories as siblings at the root of `dist/`, places the public site at the root and the scientific site at its path from `sites.mjs`. Old URLs are redirected in `_redirects`.
+- Write every user-facing string of the public site, the Gallery and the model in English and Spanish, through `packages/shared/src/i18n.mjs` and the page's dictionaries (PROJECT.md, "Languages"); `scripts/verify-i18n.mjs` fails when a key is missing in either language. Terminal commands and replies stay in English.
 - For UI changes, verify the affected behavior in a local browser or Deploy Preview. Report any checks you could not run.
 
 ## Agent Runner workflow
