@@ -193,7 +193,7 @@ export class TabulatedEphemeris {
     this.start = data.start;
     this.step = data.step;
     this.states = data.states;
-    this.mu = data.gm.value;
+    this.mu = data.gm ? data.gm.value : null; // origin tables (issue #82) have no GM
     this.coverStart = Math.max(coverage.startJdTdb, data.start);
     this.coverStop = Math.min(coverage.stopJdTdb, data.stop);
     this._boundary = {};
@@ -234,6 +234,7 @@ export class TabulatedEphemeris {
   /** @returns {{r:number[], v:number[], mode:string, boundaryJd?:number}} */
   stateAt(jd) {
     if (this.covers(jd)) return Object.assign(this.interpolate(jd), { mode: SAMPLE_MODE.TABULATED });
+    if (this.mu === null) throw new Error(`${this.name}: no state outside JD ${this.coverStart} to ${this.coverStop} TDB (this table is never extrapolated)`);
     const side = jd < this.coverStart ? 'start' : 'stop';
     const { jd: jb, el } = this._boundaryElements(side);
     const { r, v } = propagate(el, jd - jb);
@@ -273,16 +274,26 @@ export class ElementsEphemeris {
   }
 }
 
-/** Load the manifest and every data file. `fetchJson(path)` resolves paths relative to data/horizons/. */
+/**
+ * Load the manifest and every data file. `fetchJson(path)` resolves paths relative to data/horizons/.
+ *
+ * `origins` maps a NAIF origin ID to a table of the scene origin (the Sun's center) about that
+ * origin, for example origins[0] = Sun from the Solar System barycenter (issue #82). These tables
+ * only shift imported trajectory samples; they are not scene bodies and are never extrapolated.
+ */
 export async function loadEphemerides(fetchJson) {
   const manifest = await fetchJson('manifest.json');
-  const [tables, moons, ts] = await Promise.all([
+  const originList = manifest.origins || [];
+  const [tables, moons, ts, originTables] = await Promise.all([
     Promise.all(manifest.tabulated.map((t) => fetchJson(t.file))),
     fetchJson(manifest.moons),
     fetchJson(manifest.timeScaleFile),
+    Promise.all(originList.map((o) => fetchJson(o.file))),
   ]);
   const bodies = {};
   tables.forEach((d) => { bodies[d.name] = new TabulatedEphemeris(d, manifest.coverage); });
   moons.moons.forEach((m) => { bodies[m.name] = new ElementsEphemeris(m); });
-  return { manifest, bodies, timeScale: createTimeScale(ts), moonsMeta: moons };
+  const origins = {};
+  originTables.forEach((d, i) => { origins[originList[i].origin] = new TabulatedEphemeris(d, manifest.coverage); });
+  return { manifest, bodies, origins, timeScale: createTimeScale(ts), moonsMeta: moons };
 }

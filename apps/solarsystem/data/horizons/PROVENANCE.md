@@ -35,6 +35,16 @@ Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) a
 
 Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.
 
+## Origin tables (trajectory import only)
+
+These tables are not scene bodies and do not change any position in the scene. They are used only to place imported trajectory samples given relative to another origin (docs/trajectory-import.md, "Origin"). They have the same frame, units, time scale and interpolation as the tables above, and nothing is extrapolated outside their coverage: samples outside it are refused.
+
+| Table | Horizons target | Center | Ephemeris source | Step (d) | Samples | Coverage (TDB) | Retrieved | Use | File |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Sun from SSB | Sun (10) (`10`) | Solar System Barycenter (0) (`500@0`) | DE441 | 10 | 1134 | JD 2451544.5 to 2462874.5 | 2026-12-14T00:12:05.396Z | Shifts trajectory samples given relative to the Solar System barycenter (ORIGIN: 0) to the Sun-centered scene: scene position = sample - (Sun from SSB). Not a scene body. | [sun-ssb.json](sun-ssb.json) |
+
+Each origin file stores its exact query URL (`query`) and the verbatim Horizons header (`header`). The step was chosen by comparing the off-grid cubic Hermite interpolation of coarser tables with the 1-day Horizons table over the whole coverage; the measurements are in docs/trajectory-import.md.
+
 ## Moons without tabulated states
 
 Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use an approximate two-body orbit. Osculating elements come from Horizons at JD 2461406.5 TDB (2027-01-01), relative to the parent's body equator (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements 182.5 days either side of that epoch. The model places these orbits in the parent's displayed equatorial plane. The parent pole orientation is not modeled yet, so these positions are labeled approximate at every date.

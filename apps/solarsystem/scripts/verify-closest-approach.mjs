@@ -63,6 +63,10 @@ const TOL = {
   // Heliocentric 1-minute file vs the model's Earth: the model's Earth error enters. 30 km is the
   // Earth tolerance of scripts/verify-accuracy.mjs; along the 14.9 km/s track that is 2 s.
   helioTimeS: 2.5, helioDistanceKm: 30,
+  // Barycentric 1-minute file vs the same file built from the heliocentric one: only the model's
+  // Sun-from-barycenter table error (0.64 m measured at these instants in
+  // scripts/verify-trajectory-transform.mjs) and the averaging of the offset (0.2 m spread) remain.
+  baryDistanceKm: 0.005,
   // Synthetic straight lines: cubic Hermite and Lagrange reproduce linear motion exactly, so only
   // the search tolerance (1 ms) and rounding remain.
   exactTimeS: 2 * TIME_TOLERANCE_S, exactDistanceKm: 1e-6,
@@ -295,6 +299,40 @@ await check("a heliocentric 1-minute file: relative to the model's Earth, within
   assert.ok(Math.abs(dt) <= TOL.helioTimeS && Math.abs(dd) <= TOL.helioDistanceKm);
   assert.equal(c.sameOrigin, false);
   assert.match(describeClosestApproach(c, run.trajectory, 'x').join('\n'), /Both model ephemeris errors are included/);
+});
+
+// Horizons gives the heliocentric and geocentric Juno files relative to the Sun and Earth of the
+// Juno trajectory kernel ({source: Juno_merged}) and the barycentric file relative to the DE441
+// barycenter. At this flyby the two Suns differ by a constant 116.9 km
+// (scripts/verify-trajectory-transform.mjs, section 6), so the barycentric file, moved to the
+// model's DE441 Sun, is that far from the kernel's planets. The check below shows that the
+// difference to the reference is this source offset and nothing else: the heliocentric file
+// shifted by the offset measured from the Horizons files gives the same closest approach.
+await check("a barycentric 1-minute file (ORIGIN: 0): equals the heliocentric file shifted by Horizons' own Sun offset (Juno kernel vs DE441)", async () => {
+  const rowsOf = (text) => { const l = text.split(/\r?\n/); return l.slice(l.indexOf('$$SOE') + 1, l.indexOf('$$EOE')).map((x) => x.split(',').map((y) => y.trim())); };
+  const ssbText = await read(join(FIX, 'horizons', 'juno-ecliptic-ssb-km-tdb-1min.txt'));
+  const helioText = await read(join(FIX, 'horizons', 'juno-ecliptic-sun-km-tdb-1min.txt'));
+  const sunRows = rowsOf(await read(join(FIX, 'horizons', 'sun-ecliptic-ssb-km-tdb.txt')));
+  const ssbRows = rowsOf(ssbText), helioRows = rowsOf(helioText);
+  // Offset = (Juno - SSB) - (Sun - SSB, DE441) - (Juno - Sun, kernel), averaged over the 13 instants.
+  const offset = [0, 0, 0];
+  for (const sun of sunRows) {
+    const i = ssbRows.findIndex((r) => Math.abs(Number(r[0]) - Number(sun[0])) < 1e-6);
+    assert.ok(i >= 0 && Math.abs(Number(helioRows[i][0]) - Number(sun[0])) < 1e-6);
+    for (let k = 0; k < 3; k++) offset[k] += (Number(ssbRows[i][2 + k]) - Number(sun[2 + k]) - Number(helioRows[i][2 + k])) / sunRows.length;
+  }
+  const shifted = horizonsToTrajectory(helioText, { query: 'see test/fixtures/trajectory/horizons/queries.json', retrieved: '2026-12-12' })
+    .replace(/^(\d[^,\n]*),([^,\n]+),([^,\n]+),([^,\n]+)/gm, (_, t, x, y, z) => [t, ...[x, y, z].map((v, k) => (Number(v) + offset[k]).toPrecision(17))].join(','));
+  const bary = appClosest(horizonsToTrajectory(ssbText, { query: 'see test/fixtures/trajectory/horizons/queries.json', retrieved: '2026-12-14' }));
+  const expected = appClosest(shifted);
+  const c = bary.result, e = expected.result;
+  assert.equal(bary.trajectory.metadata.origin, 0);
+  assert.equal(c.sameOrigin, false);
+  const dtSelf = (c.jdTdb - e.jdTdb) * 86400, ddSelf = c.distanceKm - e.distanceKm;
+  info(`against the shifted heliocentric file: ${(dtSelf * 1000).toFixed(2)} ms, ${(ddSelf * 1000).toFixed(2)} m (Sun offset ${len(offset).toFixed(1)} km)`);
+  assert.ok(Math.abs(dtSelf) <= TOL.exactTimeS && Math.abs(ddSelf) <= TOL.baryDistanceKm);
+  const dt = (c.jdTdb - ref.jdTdb) * 86400, dd = c.distanceKm - ref.distanceKm;
+  info(`against the reference (Juno kernel's Earth): ${dt.toFixed(2)} s, ${f3(dd)} km, the Horizons source offset plus the model's Earth error (reported, not checked)`);
 });
 
 // ---------------------------------------------------------------------------------------------

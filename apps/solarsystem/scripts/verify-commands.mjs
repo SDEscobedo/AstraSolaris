@@ -470,7 +470,8 @@ check("'goto', 'jump to' and 'target' work with the imported object", async () =
 
 check('an invalid file adds nothing, reports its errors, and keeps the loaded trajectory', async () => {
     const broken = { name: 'broken.csv', text: JUNO.replace('# TIME_SCALE: TDB', '# TIME_SCALE: TT').replace(/^(2456575\.284722222),/m, '$1,x,') };
-    const barycentric = { name: 'ssb.csv', text: JUNO.replace('# ORIGIN: 399', '# ORIGIN: 0') };
+    // Barycentric samples moved 7000 days later, past the model's Sun-from-barycenter table (2031).
+    const barycentric = { name: 'ssb.csv', text: JUNO.replace('# ORIGIN: 399', '# ORIGIN: 0').replace(/^2456575\./gm, '2463575.') };
     const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(broken, barycentric, juno, broken) });
     const before = names(h.scene);
     let out = await h.run('load xyz');
@@ -482,9 +483,9 @@ check('an invalid file adds nothing, reports its errors, and keeps the loaded tr
     assert.equal(info.loaded, false);
     assert.equal(info.errorFile, 'broken.csv');
     assert.ok(info.errors.length === 2 && info.errors.every((e) => /^line \d+: /.test(e)));
-    // A file the parser accepts but the transform refuses (barycentric origin) is refused too.
+    // A file the parser accepts but the transform refuses (barycentric, outside the table) is refused too.
     out = await h.run('load xyz');
-    assert.match(out, /^\r\n Not loaded: ssb\.csv has 1 error; nothing was plotted\.\r\n  error The trajectory is relative to the Solar System barycenter/);
+    assert.match(out, /^\r\n Not loaded: ssb\.csv has 1 error; nothing was plotted\.\r\n  error The samples span TDB JD .* the model's table of the Sun about the Solar System barycenter covers only/);
     assert.deepEqual(names(h.scene), before);
     // A valid file, then a broken one: the valid one stays.
     await h.run('load xyz');
