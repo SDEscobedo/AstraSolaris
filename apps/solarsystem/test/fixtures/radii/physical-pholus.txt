@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                5145 Pholus (1992 AD)          2026-Dec-13 22:31:47
+Rec #:    5145 (+COV) Soln.date: 2024-Oct-11_16:28:19    # obs: 397 (1977-2018)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2455369.5 ! 2010-Jun-22.00 (TDB)         Residual RMS= .25211
+   EC= .5718479422462566   QR= 8.693560062636967   TP= 2448510.9234395968
+   OM= 119.4098618882261   W=  354.7063272595453   IN= 24.66709981611229
+   A= 20.30484241567553    MA= 73.88199769909997   ADIST= 31.91612476871408
+   PER= 91.49715999999999  N= .010772206           ANGMOM= .063589518
+   DAN= 8.70707            DDN= 31.73534           L= 114.5968653
+   B= -2.2066932           MOID= 7.71149015        TP= 1991-Sep-11.4234395968
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 95.                ROTPER= 9.98
+   H= 7.07                 G= .150                 B-V= n.a.
+                           ALBEDO= .044            STYP= Z
+
+ASTEROID comments: 
+1: soln ref.= JPL#24, OCC=1
+2: source=ORB
+*******************************************************************************

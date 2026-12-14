@@ -322,6 +322,60 @@
       "file": "cybele.json",
       "center": "500@10",
       "step": 20
+    },
+    {
+      "name": "Patroclus",
+      "file": "patroclus.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Hektor",
+      "file": "hektor.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Eurybates",
+      "file": "eurybates.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Polymele",
+      "file": "polymele.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Leucus",
+      "file": "leucus.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Orus",
+      "file": "orus.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Chiron",
+      "file": "chiron.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Pholus",
+      "file": "pholus.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Chariklo",
+      "file": "chariklo.json",
+      "center": "500@10",
+      "step": 60
     }
   ],
   "moons": "moons.json",

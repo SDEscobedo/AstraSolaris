@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              3548 Eurybates (1973 SO)         2026-Dec-13 22:31:46
+Rec #:    3548 (+COV) Soln.date: 2024-Sep-11_13:13:27   # obs: 4457 (1973-2024)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2460310.5 ! 2024-Jan-01.00 (TDB)         Residual RMS= .074449
+   EC= .0911999243850036   QR= 4.734439319034188   TP= 2459672.4680968332
+   OM= 43.54011293260102   W=  27.83332476783044   IN= 8.054169046592317
+   A= 5.209549873585049    MA= 52.88666344850263   ADIST= 5.68466042813591
+   PER= 11.89073           N= .08289031199999999   ANGMOM= .039099201
+   DAN= 4.78066            DDN= 5.61942            L= 71.13958890000001
+   B= 3.7508059            MOID= 3.7511301         TP= 2022-Apr-02.9680968332
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 31.9425            ROTPER= 8.711
+   H= 9.79                 G= .150                 B-V= n.a.
+                           ALBEDO= .052            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#61, OCC=0
+2: source=ORB
+*******************************************************************************

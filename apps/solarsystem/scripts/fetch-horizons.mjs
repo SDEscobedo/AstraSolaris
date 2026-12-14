@@ -93,7 +93,8 @@ export const TABULATED = [
   { name: 'Ida', command: '243;', center: '500@10', step: 10, expect: 'Ida', point: 'body center' },
   { name: 'Itokawa', command: '25143;', center: '500@10', step: 4, expect: 'Itokawa', point: 'body center' },
   { name: 'Ryugu', command: '162173;', center: '500@10', step: 4, expect: 'Ryugu', point: 'body center' },
-  { name: 'Didymos', command: '65803;', center: '500@10', step: 4, expect: 'Didymos', point: 'small-body orbit solution' },  // Issue #145. Trans-Neptunian objects, small-body orbit solutions. 60 d: 15.6 km against 1-day
+  { name: 'Didymos', command: '65803;', center: '500@10', step: 4, expect: 'Didymos', point: 'small-body orbit solution' },
+  // Issue #145. Trans-Neptunian objects, small-body orbit solutions. 60 d: 15.6 km against 1-day
   // states (the same for Varuna, Sedna and Arrokoth: at these distances the error is the Sun's own
   // wobble about the solar-system barycenter, which a 60-day table interpolates). Tolerance 100 km.
   { name: 'Varuna', command: '20000;', center: '500@10', step: 60, expect: 'Varuna', point: 'small-body orbit solution' },
@@ -124,6 +125,16 @@ export const TABULATED = [
   { name: 'Davida', command: '511;', center: '500@10', step: 20, expect: 'Davida', point: 'body center' },
   { name: 'Sylvia', command: '87;', center: '500@10', step: 20, expect: 'Sylvia', point: 'body center' },
   { name: 'Cybele', command: '65;', center: '500@10', step: 20, expect: 'Cybele', point: 'body center' },
+  // Issue #154. Jupiter trojans and centaurs. Steps measured against 1-day states (tolerance 100 km): Patroclus 20 d: 4.6 km (60 d: 355.3); Hektor 20 d: 2.1; Eurybates 20 d: 3.4; Polymele 20 d: 3.6; Leucus 20 d: 2.6; Orus 20 d: 2.5; Chiron 60 d: 18.1; Pholus 60 d: 15.6; Chariklo 60 d: 16.4. Patroclus is a binary, and Horizons's small-body solution follows the pair's orbit, not the body's center.
+  { name: 'Patroclus', command: '617;', center: '500@10', step: 20, expect: 'Patroclus', point: 'small-body orbit solution' },
+  { name: 'Hektor', command: '624;', center: '500@10', step: 20, expect: 'Hektor', point: 'body center' },
+  { name: 'Eurybates', command: '3548;', center: '500@10', step: 20, expect: 'Eurybates', point: 'body center' },
+  { name: 'Polymele', command: '15094;', center: '500@10', step: 20, expect: 'Polymele', point: 'body center' },
+  { name: 'Leucus', command: '11351;', center: '500@10', step: 20, expect: 'Leucus', point: 'body center' },
+  { name: 'Orus', command: '21900;', center: '500@10', step: 20, expect: 'Orus', point: 'body center' },
+  { name: 'Chiron', command: '2060;', center: '500@10', step: 60, expect: 'Chiron', point: 'body center' },
+  { name: 'Pholus', command: '5145;', center: '500@10', step: 60, expect: 'Pholus', point: 'body center' },
+  { name: 'Chariklo', command: '10199;', center: '500@10', step: 60, expect: 'Chariklo', point: 'body center' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.

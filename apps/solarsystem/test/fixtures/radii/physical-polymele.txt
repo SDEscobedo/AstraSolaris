@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              15094 Polymele (1999 WB2)        2026-Dec-13 22:31:46
+Rec #:   15094 (+COV) Soln.date: 2024-Sep-12_15:34:35   # obs: 2532 (1991-2024)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2460310.5 ! 2024-Jan-01.00 (TDB)         Residual RMS= .11244
+   EC= .09688597854047172  QR= 4.68139090823007    TP= 2459473.9830856235
+   OM= 50.31413377311653   W=  5.149831531818331   IN= 12.98094196026331
+   A= 5.183610039255559    MA= 69.86027924497304   ADIST= 5.685829170281047
+   PER= 11.80203           N= .08351329            ANGMOM= .0389807
+   DAN= 4.68306            DDN= 5.68337            L= 55.3330414
+   B= 1.1553123            MOID= 3.69302011        TP= 2021-Sep-16.4830856235
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 10.5375            ROTPER= 5.8607
+   H= 11.77                G= .220                 B-V= n.a.
+                           ALBEDO= .091            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#21, OCC=0
+2: source=ORB
+*******************************************************************************
