@@ -430,7 +430,9 @@ pre code {
 }
 
 .sponsor-notice-text {
-  display: inline-block;
+  display: inline-flex;
+  align-items: center;
+  gap: var(--space-2);
   margin: 0;
   padding: var(--space-1) var(--space-3);
   background: var(--color-neutral-900);
@@ -443,15 +445,26 @@ pre code {
 }
 
 .sponsor-notice-link {
-  color: var(--text-primary);
-  font-weight: var(--font-semibold);
-  text-decoration: underline;
-  text-underline-offset: 2px;
+  display: inline-flex;
+  align-items: center;
+  border-radius: var(--radius-sm);
 }
 
 .sponsor-notice-link:hover,
 .sponsor-notice-link:focus-visible {
-  color: var(--color-primary-300);
+  outline: 2px solid var(--color-primary-300);
+  outline-offset: 2px;
+}
+
+/* Netlify's logo files are shown as supplied; only their size is set here. */
+.sponsor-notice-logo {
+  display: block;
+  height: 1.5rem;
+  width: auto;
+}
+
+.sponsor-notice-logo-print {
+  display: none;
 }
 
 .hero-badge {
@@ -1661,6 +1674,14 @@ pre code {
   .sponsor-notice-text {
     background: none;
     color: black;
+  }
+
+  .sponsor-notice-logo {
+    display: none;
+  }
+
+  .sponsor-notice-logo.sponsor-notice-logo-print {
+    display: block;
   }
 
   .hero-title,
