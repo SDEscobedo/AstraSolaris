@@ -2,16 +2,16 @@
   "kind": "parent pole orientation for the element moons (issue #87)",
   "generator": "node scripts/fetch-horizons.mjs --poles",
   "source": "JPL Horizons API",
-  "retrieved": "2026-12-14T06:27:08.350Z",
+  "retrieved": "2026-12-14T09:17:23.211Z",
   "method": "At each sample, one moon state in REF_PLANE=BODY and in REF_PLANE=FRAME (ICRF) at the same TDB instant gives the rotation between the frames (orthonormal triads of position, angular momentum and their cross product). Its z axis is the pole Horizons uses (RA, Dec in ICRF); its x axis is checked to lie in the ICRF equator (maxNodeOffIcrfEquator). RA and Dec are fitted with a straight line in days from J2000.0 TDB.",
   "frameDefinition": {
     "url": "https://ssd.jpl.nasa.gov/horizons/manual.html",
-    "retrieved": "2026-12-14T06:27:08.350Z",
+    "retrieved": "2026-12-14T09:17:23.211Z",
     "text": "Body equator and node of date Rotational models for the planets, natural satellites, and some asteroids are periodically published by the IAU Working Group on Cartographic Coordinates and Rotational Elements. These specify body spin-pole direction in ICRF coordinates. Body rotation is specified relative to the intersection (node) of the body’s equator plane with the fixed ICRF fundamental plane, which defines the x-axis for the reference frame. This is analagous to (but different from) the equinox direction used for Earth, whose of-date +x-axis is define"
   },
   "ecliptic": {
     "url": "https://ssd.jpl.nasa.gov/horizons/manual.html",
-    "retrieved": "2026-12-14T06:27:08.350Z",
+    "retrieved": "2026-12-14T09:17:23.211Z",
     "obliquityArcsec": 84381.448,
     "text": "Ecliptic of Standard Epoch (J2000 or B1950) This fixed reference frame was nominally based on an adopted model of the Earth’s mean heliocentric orbit plane, but is now produced by rotating around the ICRF x-axis by a standard fixed obliquity angle (epsilon) of 84381.448 arcseconds. Asteroid and comet orbit solutions at JPL and e"
   },
@@ -33,7 +33,7 @@
         "body": "IAU_MARS body equator and node of date",
         "icrf": "ICRF"
       },
-      "retrieved": "2026-12-14T06:27:08.350Z",
+      "retrieved": "2026-12-14T09:17:23.211Z",
       "step": "30 d",
       "maxNodeOffIcrfEquator": 1.5e-9,
       "fit": {
@@ -1955,7 +1955,7 @@
         "body": "IAU_JUPITER body equator and node of date",
         "icrf": "ICRF"
       },
-      "retrieved": "2026-12-14T06:27:08.350Z",
+      "retrieved": "2026-12-14T09:17:23.211Z",
       "step": "30 d",
       "maxNodeOffIcrfEquator": 3.74e-10,
       "fit": {
@@ -3877,7 +3877,7 @@
         "body": "IAU_SATURN body equator and node of date",
         "icrf": "ICRF"
       },
-      "retrieved": "2026-12-14T06:27:08.350Z",
+      "retrieved": "2026-12-14T09:17:23.211Z",
       "step": "30 d",
       "maxNodeOffIcrfEquator": 4.23e-10,
       "fit": {
@@ -5799,7 +5799,7 @@
         "body": "IAU_URANUS body equator and node of date",
         "icrf": "ICRF"
       },
-      "retrieved": "2026-12-14T06:27:08.350Z",
+      "retrieved": "2026-12-14T09:17:23.211Z",
       "step": "30 d",
       "maxNodeOffIcrfEquator": 6.66e-16,
       "fit": {
@@ -7721,7 +7721,7 @@
         "body": "IAU_NEPTUNE body equator and node of date",
         "icrf": "ICRF"
       },
-      "retrieved": "2026-12-14T06:27:08.350Z",
+      "retrieved": "2026-12-14T09:17:23.211Z",
       "step": "30 d",
       "maxNodeOffIcrfEquator": 5e-16,
       "fit": {

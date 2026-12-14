@@ -9,7 +9,7 @@
   "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
   "reference": {
     "file": "test/fixtures/horizons-moon-dense.json",
-    "retrieved": "2026-12-14T06:27:08.350Z",
+    "retrieved": "2026-12-14T09:17:23.211Z",
     "step": "33 h",
     "halfSpanDays": 400
   },
@@ -332,6 +332,83 @@
       "maxErrorKm": 1408,
       "maxErrorFraction": 0.00997,
       "samples": 7
+    },
+    "Elara": {
+      "startJdTdb": 2461342,
+      "stopJdTdb": 2461445.125,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 142480,
+      "maxErrorFraction": 0.00993,
+      "samples": 76
+    },
+    "Pasiphae": {
+      "startJdTdb": 2461398.375,
+      "stopJdTdb": 2461416.25,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 154488,
+      "maxErrorFraction": 0.00923,
+      "samples": 14
+    },
+    "Sinope": {
+      "startJdTdb": 2461394.25,
+      "stopJdTdb": 2461419,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 288391,
+      "maxErrorFraction": 0.00986,
+      "samples": 19
+    },
+    "Lysithea": {
+      "startJdTdb": 2461333.75,
+      "stopJdTdb": 2461456.125,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 128086,
+      "maxErrorFraction": 0.00996,
+      "samples": 90
+    },
+    "Carme": {
+      "startJdTdb": 2461326.875,
+      "stopJdTdb": 2461491.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 204641,
+      "maxErrorFraction": 0.00979,
+      "samples": 121
+    },
+    "Ananke": {
+      "startJdTdb": 2461380.5,
+      "stopJdTdb": 2461434.125,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 234150,
+      "maxErrorFraction": 0.00993,
+      "samples": 40
+    },
+    "Leda": {
+      "startJdTdb": 2461361.25,
+      "stopJdTdb": 2461449.25,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 117548,
+      "maxErrorFraction": 0.00968,
+      "samples": 65
     }
   }
 }

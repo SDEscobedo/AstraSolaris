@@ -198,6 +198,14 @@ export const ELEMENT_MOONS = [
   { name: 'Janus', command: '610', center: '500@699', expect: 'Janus' },
   { name: 'Epimetheus', command: '611', center: '500@699', expect: 'Epimetheus' },
   { name: 'Pandora', command: '617', center: '500@699', expect: 'Pandora' },
+  // Issue #159. Jupiter's outer moons. The Sun pulls them off a fixed ellipse, so their validation windows are short (about 18 days for Pasiphae, 165 for Carme).
+  { name: 'Elara', command: '507', center: '500@599', expect: 'Elara' },
+  { name: 'Pasiphae', command: '508', center: '500@599', expect: 'Pasiphae' },
+  { name: 'Sinope', command: '509', center: '500@599', expect: 'Sinope' },
+  { name: 'Lysithea', command: '510', center: '500@599', expect: 'Lysithea' },
+  { name: 'Carme', command: '511', center: '500@599', expect: 'Carme' },
+  { name: 'Ananke', command: '512', center: '500@599', expect: 'Ananke' },
+  { name: 'Leda', command: '513', center: '500@599', expect: 'Leda' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that
