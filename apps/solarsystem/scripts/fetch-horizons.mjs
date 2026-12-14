@@ -135,6 +135,11 @@ export const TABULATED = [
   { name: 'Chiron', command: '2060;', center: '500@10', step: 60, expect: 'Chiron', point: 'body center' },
   { name: 'Pholus', command: '5145;', center: '500@10', step: 60, expect: 'Pholus', point: 'body center' },
   { name: 'Chariklo', command: '10199;', center: '500@10', step: 60, expect: 'Chariklo', point: 'body center' },
+  // Issue #155. Near-Earth asteroids. Steps measured against 1-day states (tolerance 100 km): Toutatis 2 d: 35.4 km (4 d: 323.2; checked against hourly states around its 2004 Earth flyby: 35.5); Geographos 4 d: 45.1; Ganymed 4 d: 8.1 (10 d: 316.1); Apollo 2 d: 12.9 (4 d: 206.3). Apollo has a small moon, so its Horizons small-body solution follows the pair's orbit. Phaethon is left out: 2 d gives 33,696 km near its perihelion.
+  { name: 'Toutatis', command: '4179;', center: '500@10', step: 2, expect: 'Toutatis', point: 'body center' },
+  { name: 'Geographos', command: '1620;', center: '500@10', step: 4, expect: 'Geographos', point: 'body center' },
+  { name: 'Ganymed', command: '1036;', center: '500@10', step: 4, expect: 'Ganymed', point: 'body center' },
+  { name: 'Apollo', command: '1862;', center: '500@10', step: 2, expect: 'Apollo', point: 'small-body orbit solution' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.

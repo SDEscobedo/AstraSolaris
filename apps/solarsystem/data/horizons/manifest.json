@@ -376,6 +376,30 @@
       "file": "chariklo.json",
       "center": "500@10",
       "step": 60
+    },
+    {
+      "name": "Toutatis",
+      "file": "toutatis.json",
+      "center": "500@10",
+      "step": 2
+    },
+    {
+      "name": "Geographos",
+      "file": "geographos.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Ganymed",
+      "file": "ganymed.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Apollo",
+      "file": "apollo.json",
+      "center": "500@10",
+      "step": 2
     }
   ],
   "moons": "moons.json",
