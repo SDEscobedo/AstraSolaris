@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS             486958 Arrokoth (2014 MU69)       2026-Dec-13 22:12:38
+Rec #:  486958 (+COV) Soln.date: 2024-Feb-21_21:21:36    # obs: 112 (2014-2018)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458101.5 ! 2017-Dec-14.00 (TDB)         Residual RMS= .00066411
+   EC= .03868645692376498  QR= 42.72577233600888   TP= 2472213.5237931227
+   OM= 158.939446659904    W=  176.1507602341478   IN= 2.45301305206896
+   A= 44.44519963724322    MA= 313.05859524999     ADIST= 46.16462693847756
+   PER= 296.30944          N= .003326341           ANGMOM= .114595783
+   DAN= 46.16044           DDN= 42.72936           L= 335.0937235
+   B= .1646241             MOID= 41.71509933       TP= 2056-Aug-03.0237931227
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= n.a.               ROTPER= 15.918
+   H= 11.06                G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#3, OCC=4
+2: source=ORB
+*******************************************************************************

@@ -54,7 +54,8 @@ export const ORBIT_BODIES = [
     'Halley', 'Encke', '67P', 'Dione', 'Rhea', 'Titan', 'Hyperion', 'Iapetus',
     'Miranda', 'Ariel', 'Umbriel', 'Titania', 'Oberon', 'Triton',
     'Amalthea', 'Phoebe', 'Proteus', 'Nereid',
-    'Juno', 'Psyche', 'Lutetia', 'Ida', 'Itokawa', 'Ryugu', 'Didymos'
+    'Juno', 'Psyche', 'Lutetia', 'Ida', 'Itokawa', 'Ryugu', 'Didymos',
+    'Varuna', 'Quaoar', 'Orcus', 'Sedna', 'Gonggong', 'Arrokoth'
 ];
 
 /** Every terminal command, for help text and for the verification script. */

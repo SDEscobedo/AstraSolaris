@@ -116,6 +116,7 @@ export const DRAWN_RADII = {
   Itokawa: { command: '25143;', km: 0.165, source: 'rad', printed: 'RAD= .165', fixture: RD + 'physical-itokawa.txt' },
   Ryugu: { command: '162173;', km: 0.448, source: 'rad', printed: 'RAD= .448', fixture: RD + 'physical-ryugu.txt' },
   Didymos: { command: '65803;', km: 0.39, source: 'rad', printed: 'RAD= .390', fixture: RD + 'physical-didymos.txt' },
+  Varuna: { command: '20000;', km: 450, source: 'rad', printed: 'RAD= 450.', fixture: RD + 'physical-varuna.txt' },
   Bennu: { command: '101955;', km: 0.241, source: 'rad', printed: 'RAD= .241', fixture: 'test/fixtures/gallery/horizons-101955-bennu.txt' },
   Halley: { command: 'DES=1P;CAP;', km: 5.5, source: 'rad', printed: 'RAD= 5.5', fixture: RD + 'physical-halley.txt', note: 'nucleus' },
   Encke: { command: 'DES=2P;CAP;', km: 2.4, source: 'rad', printed: 'RAD= 2.4', fixture: RD + 'physical-encke.txt', note: 'nucleus' },
@@ -155,7 +156,11 @@ export function sceneRadius(name, relativeRadius, earthScale, unitsPerAu) {
  */
 export const MARKER_BODIES = {
   Makemake: { command: '136472;', printed: 'RAD= n.a.', fixture: RD + 'physical-makemake.txt' },
-  Haumea: { command: '136108;', printed: 'RAD= n.a.', fixture: RD + 'physical-haumea.txt' },
+  Haumea: { command: '136108;', printed: 'RAD= n.a.', fixture: RD + 'physical-haumea.txt' },  Quaoar: { command: '50000;', printed: 'RAD= n.a.', fixture: RD + 'physical-quaoar.txt' },
+  Orcus: { command: '90482;', printed: 'RAD= n.a.', fixture: RD + 'physical-orcus.txt' },
+  Sedna: { command: '90377;', printed: 'RAD= n.a.', fixture: RD + 'physical-sedna.txt' },
+  Gonggong: { command: '225088;', printed: 'RAD= n.a.', fixture: RD + 'physical-gonggong.txt' },
+  Arrokoth: { command: '486958;', printed: 'RAD= n.a.', fixture: RD + 'physical-arrokoth.txt' },
 };
 /** Scene radius of the marker (scene units); the same for every marker body. */
 export const MARKER_SCENE_RADIUS = 1;

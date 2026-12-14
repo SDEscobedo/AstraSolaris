@@ -83,7 +83,7 @@ await check('marker bodies have no radius in Horizons, are in the tables and hav
   for (const [name, m] of Object.entries(MARKER_BODIES)) {
     const text = await readFile(join(ROOT, m.fixture), 'utf8');
     assert.ok(text.includes(m.printed), `${name}: "${m.printed}" not in ${m.fixture}`);
-    assert.ok(text.includes(`Rec #:  ${m.command.replace(';', '')}`), `${name}: ${m.fixture} is not record ${m.command}`);
+    assert.ok(new RegExp(`Rec #:\\s+${m.command.replace(';', '')} `).test(text), `${name}: ${m.fixture} is not record ${m.command}`);
     assert.equal(DRAWN_RADII[name], undefined, `${name} has a drawn radius but is a marker`);
   }
 });
