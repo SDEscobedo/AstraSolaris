@@ -11,7 +11,7 @@ Issue #28. This page describes how the Solar System model lights its bodies, wha
 - **Display approximations** (listed in the Scientific skin):
   - Surfaces are shaded as matte (Lambertian) spheres. This is not the measured photometry of the Moon or the planets, so brightness across the disk and near the limb is not physical. The *shape* of the lit part is.
   - Saturn's rings use an unlit material, at full brightness on both faces and in Saturn's shadow.
-  - There are no shadows: eclipses, transits and ring shadows are not modeled. The light's shadow casting is off.
+  - The only shadows are eclipse shadows on Earth and the Moon ([below](#eclipse-shadows)). Moon shadows on other planets, ring shadows and transits are not modeled. The light's shadow-map casting is off.
   - The Sun's glow, corona plane, optional lens flares and the optional post-processor (`post processor on`) are decorative. The post-processor's colour adjustments can change brightness and contrast, so it should stay off when the terminator is being inspected.
   - Spin axes and rotation phases are still display values ([model audit](model-audit.md#time-and-orientation)). The surface features that face the viewer are therefore not validated, though the terminator is.
 
@@ -83,9 +83,26 @@ The same views in the Normal skin ([Moon First Quarter](lighting/moon-first-quar
 
 The scene's up direction is ecliptic north, not the observer's horizon or celestial north. The crescents are therefore drawn as seen with ecliptic north up, not as a sky observer at a given place would see them.
 
+## Eclipse shadows
+
+Issue #117. Earth and the Moon are darkened where the other body hides part of the Sun.
+
+- **How.** For each pixel of Earth's and the Moon's surfaces, the shader works out the point's physical position (km from the body's center, from the scene's single scale factor), then the angular radii of the Sun and of the other body seen from that point and the angle between their centers. The covered part of the Sun's disk is the overlap of two circles, and the sunlight on that pixel is multiplied by the uncovered part. Umbra, antumbra and penumbra all come from this one formula, because the Sun's finite size is included. The formulas are `sunCover` and `circleOverlapArea` in [src/eclipse.mjs](../src/eclipse.mjs); `UpdateEclipseShadows` in [src/model_constructor.js](../src/model_constructor.js) passes the positions and the shader repeats the same arithmetic.
+- **Inputs.** Geometric positions of the Sun, Earth and the Moon from the Horizons tables at the simulation instant, and the Horizons mean radii in [src/body-radii.mjs](../src/body-radii.mjs).
+- **Approximations** (also in the Scientific skin): spheres; a uniformly bright solar disk (no limb darkening); no light time or aberration; no atmosphere, so Earth's shadow is not enlarged or reddened and a totally eclipsed Moon is black. The texture under a shadow is not validated, because Earth's and the Moon's rotation phases are display values. Eclipse times are not claimed.
+- **Readout.** With Earth or the Moon selected, or whenever a shadow is on either, the Scientific skin says whether the Moon's umbra, antumbra or penumbra is on Earth, or the Moon is in Earth's umbra or penumbra, and the largest covered fraction of the Sun.
+
+### Checks: `pnpm test` ([scripts/verify-eclipse.mjs](../scripts/verify-eclipse.mjs))
+
+- Overlap and shadow geometry on hand-made cases (disjoint, contained and equal circles; total, annular, partial and no cover).
+- Six new and full moons of 2024 to 2027 where the model finds a shadow. At each, the Moon–Sun separation and both angular diameters seen from Earth's center are compared with JPL Horizons observer tables (quantities 13 and 23, DE441), stored with their queries in [test/fixtures/eclipse-reference.json](../test/fixtures/eclipse-reference.json) by [scripts/fetch-eclipse.mjs](../scripts/fetch-eclipse.mjs) on 2026-12-14. The separations differ by at most 2.3″ (tolerance 40″, for Horizons' apparent versus the model's geometric positions) and the diameters by less than 0.5 %. The instants were found with the model, at the smallest geocentric separation: 2024-04-08 18:18, 2025-03-14 06:59, 2026-02-17 12:12, 2026-03-03 11:34, 2026-08-12 17:46 and 2027-08-02 10:07 UT.
+- At those instants the model shows the matching shadow and not the other kind; a week later it shows none.
+
+Not yet done: a comparison with a published eclipse catalogue (time of greatest eclipse and path), which needs a source this environment could not reach.
+
 ## Not covered
 
 - Inverse-square dimming in the rendered image. The image is visually normalized and labeled; the physical value is shown as a number.
-- Eclipses, transits, ring and moon shadows, and the Sun's finite angular size.
+- Eclipse times and contacts, transits, ring shadows, and the shadows of the moons of Mars, Jupiter and Saturn. Earth's atmosphere in lunar eclipses.
 - Photometry: limb darkening, opposition surge, and the brightness of Venus's clouds.
 - Moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn, but their positions are approximate two-body orbits in their parent's displayed equator. Their phases are not validated, and the Scientific panel does not compute them from Earth.

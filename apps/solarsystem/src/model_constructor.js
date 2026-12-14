@@ -4,6 +4,7 @@ import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflar
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene, orbitPolyline, poleSceneAxis } from './ephemeris.mjs';
 import { sunScenePosition } from './illumination.mjs';
+import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
 
 
 const GRADTORAD = Math.PI/180;
@@ -133,7 +134,8 @@ export function AddStars(UA, scene){
      // PointLight(color, intensity, distance, decay): distance 0 and decay 0 give the same
      // intensity at every distance. The rendering is therefore visually normalized; the physical
      // inverse-square irradiance is computed from physical distances in src/illumination.mjs and
-     // shown in the Scientific skin. No shadows: eclipses and transits are not modeled.
+     // shown in the Scientific skin. The light casts no shadow maps; eclipse shadows on Earth and the
+     // Moon are computed in their materials from physical positions (UpdateEclipseShadows, issue #117).
      const sunlight = new THREE.PointLight( 0xFFFFFF, 1, 0, 0 );
      sunlight.position.set( 0, 0, 0 );
      sunlight.castShadow = false;
@@ -809,11 +811,109 @@ export function UpdateBodyPositions(jdTdb, scene){
     return summary;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Eclipse shadows (issue #117, src/eclipse.mjs, docs/lighting.md "Eclipse shadows").
+// Earth's and the Moon's surfaces are darkened by the fraction of the Sun's disk that the other body
+// hides, seen from each surface point. The fraction is computed per pixel from the physical
+// positions (km, relative to the receiver's center) and mean radii, with the same formulas as
+// sunCover() and circleOverlapArea() in src/eclipse.mjs. Only the sunlight (direct light) is
+// scaled. Spheres, uniform solar disk, no atmosphere.
+
+const ECLIPSE_GLSL = [
+    'uniform vec3 eclCenter;',
+    'uniform float eclKmPerUnit;',
+    'uniform vec3 eclSun;',
+    'uniform float eclSunRadius;',
+    'uniform vec3 eclOcc;',
+    'uniform float eclOccRadius;',
+    'uniform float eclOn;',
+    'varying vec3 vEclWorld;',
+    'float eclOverlap( float r1, float r2, float d ) {',
+    '    if ( d >= r1 + r2 ) return 0.0;',
+    '    float rMin = min( r1, r2 ); float rMax = max( r1, r2 );',
+    '    if ( d <= rMax - rMin ) return PI * rMin * rMin;',
+    '    float c1 = clamp( ( d * d + r1 * r1 - r2 * r2 ) / ( 2.0 * d * r1 ), -1.0, 1.0 );',
+    '    float c2 = clamp( ( d * d + r2 * r2 - r1 * r1 ) / ( 2.0 * d * r2 ), -1.0, 1.0 );',
+    '    float k = ( - d + r1 + r2 ) * ( d + r1 - r2 ) * ( d - r1 + r2 ) * ( d + r1 + r2 );',
+    '    return r1 * r1 * acos( c1 ) + r2 * r2 * acos( c2 ) - 0.5 * sqrt( max( 0.0, k ) );',
+    '}',
+    'float eclSunlight() {',
+    '    if ( eclOn < 0.5 ) return 1.0;',
+    '    vec3 p = ( vEclWorld - eclCenter ) * eclKmPerUnit;',
+    '    vec3 toSun = eclSun - p; vec3 toOcc = eclOcc - p;',
+    '    float ds = length( toSun ); float dOcc = length( toOcc );',
+    '    if ( dOcc >= ds ) return 1.0;',
+    '    float aSun = asin( min( 1.0, eclSunRadius / ds ) );',
+    '    float aOcc = asin( min( 1.0, eclOccRadius / dOcc ) );',
+    '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
+    '    return 1.0 - min( 1.0, eclOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    '}'
+].join('\n');
+
+const eclipseUniforms = {};
+
+function EclipseUniforms(receiver){
+    if (!eclipseUniforms[receiver]){
+        eclipseUniforms[receiver] = {
+            eclCenter: { value: new THREE.Vector3() },
+            eclKmPerUnit: { value: 1 },
+            eclSun: { value: new THREE.Vector3() },
+            eclSunRadius: { value: 1 },
+            eclOcc: { value: new THREE.Vector3() },
+            eclOccRadius: { value: 1 },
+            eclOn: { value: 0 }
+        };
+    }
+    return eclipseUniforms[receiver];
+}
+
+/** Adds the eclipse factor to a lit material of a receiving body (once). */
+function InstallEclipseShader(material, uniforms){
+    if (!material || !material.isMeshStandardMaterial || material.userData.eclipse) return;
+    material.userData.eclipse = true;
+    material.onBeforeCompile = function (shader){
+        Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vEclWorld;')
+            .replace('#include <project_vertex>', '#include <project_vertex>\nvEclWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + ECLIPSE_GLSL)
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat eclLight = eclSunlight();\nreflectedLight.directDiffuse *= eclLight;\nreflectedLight.directSpecular *= eclLight;');
+    };
+    material.needsUpdate = true;
+}
+
+const _eclCenter = new THREE.Vector3();
+
+/** Updates the eclipse inputs of Earth and the Moon for the simulation instant. */
+export function UpdateEclipseShadows(jdTdb, scene){
+    const bodies = EPH ? eclipseBodies(EPH, jdTdb) : null;
+    ECLIPSE_PAIRS.forEach(function (pair){
+        const u = EclipseUniforms(pair.receiver);
+        const body = scene ? scene.getObjectByName(pair.receiver) : undefined;
+        if (!body || !bodies){ u.eclOn.value = 0; return; }
+        body.traverse(function (o){
+            if (!o.isMesh) return;
+            (Array.isArray(o.material) ? o.material : [o.material]).forEach(function (m){ InstallEclipseShader(m, u); });
+        });
+        const inp = shaderInputs(bodies, pair, toScene);
+        body.getWorldPosition(_eclCenter);
+        u.eclCenter.value.copy(_eclCenter);
+        u.eclKmPerUnit.value = AU_KM / SceneUA;
+        u.eclSun.value.set(inp.sun[0], inp.sun[1], inp.sun[2]);
+        u.eclSunRadius.value = inp.sunRadius;
+        u.eclOcc.value.set(inp.occluder[0], inp.occluder[1], inp.occluder[2]);
+        u.eclOccRadius.value = inp.occluderRadius;
+        u.eclOn.value = 1;
+    });
+}
+
 export function SolarSystemUpdate(scene, camera, sim){
     // Rotations use the simulation clock (UTC milliseconds). Spin periods and offsets are
     // unchanged display values, not a sourced rotation model.
     var tm =  sim ? sim.ms : Date.now();
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
+    if (sim && sim.jdTdb !== undefined) UpdateEclipseShadows(sim.jdTdb, scene);
     scene.getObjectByName("Sun").rotation.y = (tm * SUN_DISPLAY_SPIN) % (Math.PI * 2);
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
     
