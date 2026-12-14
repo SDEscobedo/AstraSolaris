@@ -1,0 +1,181 @@
+{
+  "kind": "texture-sources",
+  "maps": [
+    {
+      "file": "ceres_dawn_fc_usgs.jpg",
+      "body": "Ceres",
+      "replaces": "4k_ceres_fictional.jpg",
+      "width": 4096,
+      "height": 2048,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/asteroid_belt/ceres_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=Ceres_FC_global&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=4096&height=2048&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/asteroid_belt/ceres_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "Ceres_FC_global",
+      "title": "Ceres FC Global Mosaic",
+      "abstract": "The Dawn framing camera (FC) acquired images of Ceres during approach in 2015. DLR map projected these images at ~59 pixels/degree (140m/pixel) and produced a global controlled mosaic of Ceres released in Feb. 2016. Image credit: NASA/JPL-Caltech/UCLA/MPS/DLR/IDA\n\nAuthors:\nTh. Roatsch(1), E. Kersten(1), K.-D. Matz(1), F. Preusker(1), F. Scholten(1), R. Jaumann(1), C. A. Raymond(2), and C. T. Russell(3)\n(1) Institute of Planetary Research, German Aerospace Center (DLR), Berlin, Germany;\n(2) Jet Propulsion Laboratory, California Institute of Technology, Pasadena, CA;\n(3) Institute of Geophysics, UCLA, Los Angeles, CA.",
+      "sha256": "649d8c67d67aa78ad5a7596d5c5ff0b3be060cdc112ed4cdf9fb628e18a9e6c0"
+    },
+    {
+      "file": "moon_lroc_wac_usgs.jpg",
+      "body": "Moon",
+      "replaces": "moon.jpg",
+      "width": 4096,
+      "height": 2048,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/earth/moon_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=LROC_WAC&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=4096&height=2048&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/earth/moon_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "LROC_WAC",
+      "title": "LRO WAC Global Mosaic",
+      "abstract": "Lunar Reconnaissance Orbiter (LRO) Wide Area Camera (WAC) image mosaic created by Arizona State University (ASU) and released in June 2013. Updated this version in Feb. 2016 to fix the edges.",
+      "sha256": "b63299f1d6725d1298e1fbe3bea1865fa038b43b5d6ef2a53d7d37418e51d161"
+    },
+    {
+      "file": "venus_magellan_usgs.jpg",
+      "body": "Venus",
+      "replaces": "8k_venus_surface.jpg",
+      "width": 4096,
+      "height": 2048,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/venus/venus_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=MAGELLAN_color&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=4096&height=2048&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/venus/venus_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "MAGELLAN_color",
+      "title": "Venus Colorized Global Mosaic",
+      "abstract": "This is a global colorized Magellan C-3 MIDR SAR data set created by the USGS Astrogeology Research Program. Because Venus is shrouded by a dense, opaque atmosphere, conventional optical cameras cannot be used to image its surface. Instead, Magellan's imaging radar uses bursts of microwave energy somewhat like a camera flash to illuminate the planet's surface. In addition, special processing techniques are used on the radar data to result in higher resolution as if the radar had a larger antenna, or 'aperture'; the technique is thus often called 'synthetic aperture radar,' or SAR. The Magellan mission was managed for NASA by the Jet Propulsion Laboratory (JPL), Pasadena, CA. Data processed by JPL, the Massachusetts Institute of Technology, Cambridge, MA, and the U.S. Geological Survey, Flagstaff, AZ. Credit: USGS/NASA/JPL Magellan Mission.",
+      "sha256": "8c30b8e0dd62700abab0c32c5ba125c47c7a5ac1227849e3dd441e3fbe383140"
+    },
+    {
+      "file": "io_galileo_voyager_usgs.jpg",
+      "body": "Io",
+      "replaces": "io_corrected.jpg",
+      "width": 2048,
+      "height": 1024,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/io_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=SSI_VGR_color&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/io_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "SSI_VGR_color",
+      "title": "Io Merged Color Global Mosaic",
+      "abstract": "Io Galileo Solid State Image and Voyager color mosaic created by USGS.",
+      "sha256": "0de157956901d392a936777384e3b9e12cfdb5575ecdf010f4a0bd43e903e00f"
+    },
+    {
+      "file": "europa_galileo_voyager_usgs.jpg",
+      "body": "Europa",
+      "replaces": "europa.jpg",
+      "width": 2048,
+      "height": 1024,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/europa_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=GALILEO_VOYAGER&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/europa_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "GALILEO_VOYAGER",
+      "title": "Europa Global Mosaic",
+      "abstract": "This global map base of Europa utilizes the best image quality and moderate resolution coverage supplied by Galileo SSI (Solid State Imaging instrument) and Voyager 1 and 2. The image processing was performed here at USGS using the Integrated Software for Imagers and Spectrometers (ISIS) system. The image data was selected on the basis of overall image quality, reasonable input resolution (from 20 km/pixel for gap fill to as high as 200 meters/pixel), and availability of moderate viewing and sun angles for topography. The map projections are based on a sphere having a radius of 1,562.09 kilometers.",
+      "sha256": "d884c758bb2d219deab15fba4c227a4630ce1b21032212b34fb2f65eed0493a1"
+    },
+    {
+      "file": "ganymede_galileo_voyager_usgs.jpg",
+      "body": "Ganymede",
+      "replaces": "ganymede.jpg",
+      "width": 4096,
+      "height": 2048,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/ganymede_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=GALILEO_VOYAGER&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=4096&height=2048&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/ganymede_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "GALILEO_VOYAGER",
+      "title": "Ganymede Global Mosaic",
+      "abstract": "This global map base of Ganymede utilizes the best image quality and moderate resolution coverage supplied by Galileo SSI (Solid State Imaging instrument) and Voyager 1 and 2. The image processing was performed at USGS using the Integrated Software for Imagers and Spectrometers (ISIS) system. The image data was selected on the basis of overall image quality, reasonable input resolution (from 20 km/pixel for gap fill to approximately 400 meters/pixel), and availability of moderate viewing and sun angles for topography. The map projections are based on a sphere having a radius of 2632.345 kilometers.",
+      "sha256": "0f79f2c20b289b5d2baceeb52b04c44c944a9ded8a8915fd2340315af4792a95"
+    },
+    {
+      "file": "callisto_galileo_voyager_usgs.jpg",
+      "body": "Callisto",
+      "replaces": "callisto.jpg",
+      "width": 2048,
+      "height": 1024,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/callisto_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=GALILEO_VOYAGER&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/jupiter/callisto_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "GALILEO_VOYAGER",
+      "title": "Callisto Global Mosaic",
+      "abstract": "This global map of Callisto utilizes the best image quality and moderate resolution coverage supplied by Galileo SSI (Solid State Imaging instrument) and Voyager 1 and 2. The image processing was performed at USGS using the Integrated Software for Imagers and Spectrometers (ISIS) system. The image data was selected on the basis of overall image quality, reasonable input resolution, and availability of moderate viewing and sun angles for topography. The average input resolution was 1.0 kilometers/pixel. The resolution ranged from 60 km/pixel for gap fill up to 400 meters/pixel. The map projections are based on a sphere having a radius of 2409.3 kilometers.",
+      "sha256": "733dce595eb97c83cae68862eb40409bf1dc3ffc9a797f0ec9ac2593de4cd794"
+    },
+    {
+      "file": "tethys_cassini_usgs.jpg",
+      "body": "Tethys",
+      "replaces": "tethys.jpg",
+      "width": 2048,
+      "height": 1024,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/saturn/tethys_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=CASSINI&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/saturn/tethys_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "CASSINI",
+      "title": "Tethys Global Mosaic",
+      "abstract": "PDS PIA14931. This global map of Saturn's moon Tethys was created using images taken during Cassini spacecraft flybys. The Cassini-Huygens mission is a cooperative project of NASA, the European Space Agency and the Italian Space Agency. The Jet Propulsion Laboratory, a division of the California Institute of Technology in Pasadena, manages the mission for NASA's Science Mission Directorate in Washington. The Cassini orbiter and its two onboard cameras were designed, developed and assembled at JPL. The imaging team is based at the Space Science Institute, Boulder, Colorado. Credit: NASA/JPL/Space Science Institute. Released November 14, 2012.",
+      "sha256": "c2099ac130d37243940419f8d4b31acfbfcc588290729b33659e75b49267f552"
+    },
+    {
+      "file": "pluto_new_horizons_usgs.jpg",
+      "body": "Pluto",
+      "replaces": "pluto.jpg",
+      "width": 2048,
+      "height": 1024,
+      "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/pluto/pluto_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=NEWHORIZONS_PLUTO_MOSAIC&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+      "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/pluto/pluto_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+      "layer": "NEWHORIZONS_PLUTO_MOSAIC",
+      "title": "New Horizons Pluto Mosaic",
+      "abstract": "This global digital image map, at 300m/p, was created using data taken during New Horizons spacecraft flybys of Pluto. Mosaic was released in July of 2017 and is credit to: NASA, Johns Hopkins University Applied Physics Laboratory, Southwest Research Institute, Lunar and Planetary Institute.",
+      "sha256": "a32bb5c4fa14455ed15c57779fc2e2891c79c625de015392e424a977332e9236"
+    }
+  ],
+  "derived": [
+    {
+      "file": "earth_normal_2048.jpg",
+      "from": "8k_earth_normal_map.tif",
+      "fromSha256": "79d6dbbde340c653f435f5a012c026a9bed94bdcfd9714e77885f4cba046635a",
+      "command": "convert 8k_earth_normal_map.tif -resize 2048x1024! -quality 92 earth_normal_2048.jpg",
+      "note": "Solar System Scope Earth normal map, resized to 2048x1024.",
+      "sha256": "f83457f8d5abba96e53de4418dd8760b165f697daee695274637158054ab6463"
+    },
+    {
+      "file": "earth_specular_2048_g.jpg",
+      "from": "8k_earth_specular_map.tif",
+      "fromSha256": "194e67ef7f14dd50b402a1a6f8c7ed55810e16515b95f7736091951efe8dc3fb",
+      "command": "convert 8k_earth_specular_map.tif -colorspace Gray -negate -resize 2048x1024! -quality 92 earth_specular_2048_g.jpg",
+      "note": "Solar System Scope Earth specular map, inverted (bright = rough land, dark = smooth water) because the model uses it as a roughness map, and resized to 2048x1024.",
+      "sha256": "9304c37c9bf329bfe7020fc159854b41f851a5706d825b045ae2c04cb734cac5"
+    }
+  ],
+  "alignment": [
+    {
+      "name": "mercury",
+      "texture": "8k_mercury.jpg",
+      "textureSha256": "5c8bd885ae3571c6ba2cd34b3446b9c6d767e314bf0ee8c1d5c147cadd388fc3",
+      "retrieved": "2026-12-14T15:45:58.209Z",
+      "reference": {
+        "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mercury/mercury_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=MESSENGER&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=360&height=180&format=image/png&bgcolor=0x000000",
+        "layer": "MESSENGER"
+      }
+    },
+    {
+      "name": "mars",
+      "texture": "mars.jpg",
+      "textureSha256": "4cc52149924abc6ae507d63032f994e1d42a55cb82c09e002d1a567ff66c23ee",
+      "retrieved": "2026-12-14T15:45:59.570Z",
+      "reference": {
+        "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/mars_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=MDIM21_color&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=360&height=180&format=image/png&bgcolor=0x000000",
+        "layer": "MDIM21_color"
+      }
+    },
+    {
+      "name": "moon-relief",
+      "texture": "ldem_16_uint.jpg",
+      "textureSha256": "3e4c1be693e2448258da67bd3e187dfaa1470410ff7648e08b13d84fa577f630",
+      "retrieved": "2026-12-14T15:46:00.699Z",
+      "reference": {
+        "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/earth/moon_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=LROC_WAC&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=360&height=180&format=image/png&bgcolor=0x000000",
+        "layer": "LROC_WAC"
+      }
+    },
+    {
+      "name": "earth",
+      "texture": "earth_blue_NASA_2.jpg",
+      "textureSha256": "6bb28d7a2b00d21f311e990c998be50083892943aff845d1c95b2cdcbb56ba50",
+      "retrieved": "2026-12-14T15:46:01.393Z"
+    }
+  ],
+  "generator": "scripts/fetch-textures.mjs",
+  "server": "https://planetarymaps.usgs.gov/cgi-bin/mapserv",
+  "retrieved": "2026-12-14T15:45:46.460Z"
+}

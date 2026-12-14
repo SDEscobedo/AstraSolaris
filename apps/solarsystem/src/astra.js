@@ -335,7 +335,7 @@ class App {
                     crown.material.opacity = on ? 0.3 : 1;
                 },
                 venusAtmosphere: function (shown) {
-                    const file = shown ? 'textures/4k_venus_atmosphere.jpg' : 'textures/8k_venus_surface.jpg';
+                    const file = shown ? 'textures/4k_venus_atmosphere.jpg' : 'textures/venus_magellan_usgs.jpg';
                     scene.getObjectByName('Venus').material = new THREE.MeshStandardMaterial({map: new THREE.TextureLoader().load(file)});
                 },
                 referenceSphere: function () { MC.SkyReference(100*UA, scene); },
