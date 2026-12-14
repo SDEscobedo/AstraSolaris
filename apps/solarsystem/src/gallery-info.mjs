@@ -1,0 +1,209 @@
+// Information panel of the Gallery pages (issue #110, PROJECT.md "Gallery" and "Languages").
+//
+// Each public Gallery item declares here, in English and Spanish, what it teaches, how to use it,
+// its sources and its simplifications, and where its code is. mountGalleryInfo() replaces the
+// page's #info block with the panel and an EN / ES switch. The website's Gallery cards show the
+// same title and summary (sites.mjs GALLERY and apps/website/src/i18n/es.json), and
+// scripts/verify-i18n.mjs checks that they match.
+// Browser-safe: no optional chaining or nullish coalescing, no DOM access at import time.
+
+import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
+
+export const CODE_BASE = 'https://github.com/SDEscobedo/AstraSolaris/blob/develop/';
+
+const GLOSSARY = 'https://ssd.jpl.nasa.gov/glossary/';
+
+/** Panel labels. */
+export const PANEL_TEXT = {
+  en: {
+    about: 'About this page',
+    teaches: 'What it shows',
+    howTo: 'How to use it',
+    sources: 'Sources',
+    simplifications: 'Simplifications',
+    code: 'Source code',
+    site: 'AstraSolaris',
+    language: 'Language',
+  },
+  es: {
+    about: 'Sobre esta página',
+    teaches: 'Qué muestra',
+    howTo: 'Cómo usarla',
+    sources: 'Fuentes',
+    simplifications: 'Simplificaciones',
+    code: 'Código fuente',
+    site: 'AstraSolaris',
+    language: 'Idioma',
+  },
+};
+
+/**
+ * file -> { code: [repository paths], sources: [{ url, en, es }], en: {...}, es: {...} }
+ * Each language has title, summary (the Gallery card text), teaches, howTo and
+ * simplifications (a list).
+ */
+export const GALLERY_INFO = {
+  orbital_elements: {
+    code: ['apps/solarsystem/src/orbital_elements.js', 'apps/solarsystem/app/gallery/orbital_elements.html'],
+    sources: [
+      { url: GLOSSARY + 'semimajor_axis.html', en: 'JPL Solar System Dynamics glossary: semi-major axis', es: 'Glosario de JPL Solar System Dynamics: semieje mayor' },
+      { url: GLOSSARY + 'eccentricity.html', en: 'JPL glossary: eccentricity', es: 'Glosario de JPL: excentricidad' },
+      { url: GLOSSARY + 'inclination.html', en: 'JPL glossary: inclination', es: 'Glosario de JPL: inclinación' },
+      { url: GLOSSARY + 'node.html', en: 'JPL glossary: longitude of the ascending node', es: 'Glosario de JPL: longitud del nodo ascendente' },
+      { url: GLOSSARY + 'arg_peri.html', en: 'JPL glossary: argument of perihelion', es: 'Glosario de JPL: argumento del perihelio' },
+    ],
+    en: {
+      title: 'Orbital Elements',
+      summary: 'Keplerian elements define an elliptical orbit. Change each element and watch the orbit respond in real time.',
+      teaches: 'The Keplerian elements that set the size and shape of an orbit (semi-major axis, eccentricity) and its orientation in space (inclination, longitude of the ascending node, argument of periapsis).',
+      howTo: 'Change each element with the sliders and watch the orbit, its plane and the line of nodes move. Drag to turn the view and scroll to zoom.',
+      simplifications: ['The orbit is an ideal two-body ellipse, with no perturbations.', 'Sizes and distances are in arbitrary units and are not to scale.'],
+    },
+    es: {
+      title: 'Elementos orbitales',
+      summary: 'Los elementos keplerianos definen una órbita elíptica. Cambia cada elemento y mira cómo responde la órbita en tiempo real.',
+      teaches: 'Los elementos keplerianos que fijan el tamaño y la forma de una órbita (semieje mayor, excentricidad) y su orientación en el espacio (inclinación, longitud del nodo ascendente, argumento del periapsis).',
+      howTo: 'Cambia cada elemento con los deslizadores y mira cómo se mueven la órbita, su plano y la línea de nodos. Arrastra para girar la vista y usa la rueda para acercarte.',
+      simplifications: ['La órbita es una elipse ideal de dos cuerpos, sin perturbaciones.', 'Los tamaños y las distancias están en unidades arbitrarias y no están a escala.'],
+    },
+  },
+  planet_size_comp: {
+    code: ['apps/solarsystem/src/planet_size_comp.js', 'apps/solarsystem/app/gallery/planet_size_comp.html'],
+    sources: [
+      { url: 'https://ssd.jpl.nasa.gov/horizons/', en: 'NASA JPL Horizons, physical data of each body', es: 'NASA JPL Horizons, datos físicos de cada cuerpo' },
+    ],
+    en: {
+      title: 'Planet Sizes',
+      summary: 'The planets side by side, so you can compare their real sizes.',
+      teaches: 'How the sizes of the planets and the Moon compare with each other and with Earth.',
+      howTo: 'Drag to turn the view and scroll to zoom in on each planet.',
+      simplifications: ['Sizes are ratios to Earth’s radius rounded to two or three figures; they are being checked against the JPL Horizons mean radii.', 'The distances between the planets are shortened on purpose, so they fit side by side.', 'The surface maps are illustrations.'],
+    },
+    es: {
+      title: 'Tamaños de los planetas',
+      summary: 'Los planetas uno al lado del otro, para comparar sus tamaños reales.',
+      teaches: 'Cómo se comparan los tamaños de los planetas y de la Luna entre sí y con la Tierra.',
+      howTo: 'Arrastra para girar la vista y usa la rueda para acercarte a cada planeta.',
+      simplifications: ['Los tamaños son cocientes respecto al radio de la Tierra redondeados a dos o tres cifras; se están comprobando con los radios medios de JPL Horizons.', 'Las distancias entre los planetas se acortan a propósito para que quepan uno al lado del otro.', 'Los mapas de superficie son ilustraciones.'],
+    },
+  },
+  sky: {
+    code: ['apps/solarsystem/src/sky.js', 'apps/solarsystem/app/gallery/sky.html'],
+    sources: [
+      { url: GLOSSARY + 'ecliptic_plane.html', en: 'JPL glossary: ecliptic plane', es: 'Glosario de JPL: plano de la eclíptica' },
+      { url: GLOSSARY + 'verneq.html', en: 'JPL glossary: vernal equinox', es: 'Glosario de JPL: equinoccio vernal' },
+    ],
+    en: {
+      title: 'Celestial Sphere',
+      summary: 'A prototype celestial map for finding stars in the sky.',
+      teaches: 'The celestial sphere: the sky drawn on a sphere around the observer, with reference circles to locate directions.',
+      howTo: 'Drag to look around and scroll to zoom.',
+      simplifications: ['This is a prototype: the stars are random points, not a star catalog.'],
+    },
+    es: {
+      title: 'Esfera celeste',
+      summary: 'Un prototipo de mapa celeste para encontrar estrellas en el cielo.',
+      teaches: 'La esfera celeste: el cielo dibujado sobre una esfera alrededor del observador, con círculos de referencia para ubicar direcciones.',
+      howTo: 'Arrastra para mirar alrededor y usa la rueda para acercarte.',
+      simplifications: ['Es un prototipo: las estrellas son puntos al azar, no un catálogo estelar.'],
+    },
+  },
+  bennu: {
+    code: ['apps/solarsystem/src/bennu.js', 'apps/solarsystem/app/gallery/bennu.html'],
+    sources: [
+      { url: 'https://nasa3d.arc.nasa.gov/detail/bennu', en: 'NASA 3D Resources: Bennu shape model', es: 'NASA 3D Resources: modelo de forma de Bennu' },
+    ],
+    en: {
+      title: 'Bennu Asteroid',
+      summary: 'A 3D model of the near-Earth asteroid Bennu, also suited to 3D printing.',
+      teaches: 'The shape of the near-Earth asteroid Bennu, a small rubble-pile body visited by NASA’s OSIRIS-REx spacecraft.',
+      howTo: 'Drag to turn the asteroid and scroll to zoom.',
+      simplifications: ['The model shows the shape only, in a uniform color, with no surface map.'],
+    },
+    es: {
+      title: 'Asteroide Bennu',
+      summary: 'Un modelo 3D del asteroide cercano a la Tierra Bennu, apto también para impresión 3D.',
+      teaches: 'La forma del asteroide cercano a la Tierra Bennu, un cuerpo pequeño de escombros visitado por la nave OSIRIS-REx de la NASA.',
+      howTo: 'Arrastra para girar el asteroide y usa la rueda para acercarte.',
+      simplifications: ['El modelo muestra solo la forma, en un color uniforme, sin mapa de superficie.'],
+    },
+  },
+};
+
+const STYLE = '#info.gallery-info{max-width:640px;left:50%;transform:translateX(-50%);text-align:left;background:rgba(0,0,0,.55);border-radius:6px;padding:8px 12px;font-size:13px;line-height:1.4;-moz-user-select:text;-webkit-user-select:text;user-select:text;pointer-events:auto}'
+  + '#info.gallery-info h1{font-size:16px;margin:0 0 4px;display:flex;justify-content:space-between;align-items:center;gap:8px}'
+  + '#info.gallery-info p{margin:4px 0}#info.gallery-info h2{font-size:13px;margin:8px 0 2px}'
+  + '#info.gallery-info ul{margin:2px 0;padding-left:18px}#info.gallery-info summary{cursor:pointer}'
+  + '#info.gallery-info .lang-switch button{font:inherit;font-size:12px;padding:1px 6px;margin-left:2px;cursor:pointer;background:transparent;color:inherit;border:1px solid rgba(255,255,255,.5);border-radius:3px}'
+  + '#info.gallery-info .lang-switch button[aria-pressed="true"]{background:rgba(255,255,255,.25)}';
+
+function escapeHtml(text) {
+  return String(text).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;');
+}
+
+/** Panel HTML for a page in a language. */
+export function panelHtml(file, lang) {
+  const info = GALLERY_INFO[file];
+  if (!info) throw new Error('No Gallery information for ' + file);
+  const l = lang === 'es' ? 'es' : 'en';
+  const text = info[l], labels = PANEL_TEXT[l];
+  const button = function (code) {
+    return '<button type="button" data-lang="' + code + '" lang="' + code + '" aria-pressed="' + (code === l) + '">' + code.toUpperCase() + '</button>';
+  };
+  const sources = info.sources.map(function (s) {
+    return '<li><a href="' + escapeHtml(s.url) + '" target="_blank" rel="noopener">' + escapeHtml(s[l]) + '</a></li>';
+  }).join('');
+  const simplifications = text.simplifications.map(function (s) { return '<li>' + escapeHtml(s) + '</li>'; }).join('');
+  const code = info.code.map(function (path) {
+    return '<li><a href="' + escapeHtml(CODE_BASE + path) + '" target="_blank" rel="noopener">' + escapeHtml(path) + '</a></li>';
+  }).join('');
+  return '<h1><span>' + escapeHtml(text.title) + '</span>'
+    + '<span class="lang-switch" role="group" aria-label="' + labels.language + '" translate="no">' + button('en') + button('es') + '</span></h1>'
+    + '<p>' + escapeHtml(text.summary) + '</p>'
+    + '<details><summary>' + labels.about + '</summary>'
+    + '<h2>' + labels.teaches + '</h2><p>' + escapeHtml(text.teaches) + '</p>'
+    + '<h2>' + labels.howTo + '</h2><p>' + escapeHtml(text.howTo) + '</p>'
+    + '<h2>' + labels.sources + '</h2><ul>' + sources + '</ul>'
+    + '<h2>' + labels.simplifications + '</h2><ul>' + simplifications + '</ul>'
+    + '<h2>' + labels.code + '</h2><ul>' + code + '</ul>'
+    + '</details>'
+    + '<p><a href="/" target="_blank" rel="noopener">' + labels.site + '</a></p>';
+}
+
+/**
+ * Replaces the page's #info block with the panel in the reader's language and wires the switch.
+ * onChange(lang) is called after each switch, for pages with text of their own.
+ */
+export function mountGalleryInfo(file, onChange, win) {
+  const w = win || window;
+  const doc = w.document;
+  const root = doc.getElementById('info');
+  if (!root) return null;
+  if (!doc.getElementById('gallery-info-style')) {
+    const style = doc.createElement('style');
+    style.id = 'gallery-info-style';
+    style.textContent = STYLE;
+    doc.head.appendChild(style);
+  }
+  root.className = 'gallery-info';
+  let open = false;
+  const render = function (lang, save) {
+    const details = root.querySelector('details');
+    if (details) open = details.open;
+    root.innerHTML = panelHtml(file, lang);
+    root.querySelector('details').open = open;
+    doc.documentElement.lang = lang;
+    doc.title = 'AstraSolaris - ' + GALLERY_INFO[file][lang].title;
+    Array.prototype.forEach.call(root.querySelectorAll('[data-lang]'), function (b) {
+      b.addEventListener('click', function () { render(b.getAttribute('data-lang'), true); });
+    });
+    if (save) {
+      saveLanguage(lang, w);
+      try { w.history.replaceState(w.history.state, '', withLanguage(w.location.href, lang)); } catch (e) { /* file:// */ }
+    }
+    if (onChange) onChange(lang);
+  };
+  const lang = normalizeLanguage(detectLanguage(w)) || 'en';
+  render(lang, false);
+  return { language: function () { return doc.documentElement.lang; }, setLanguage: function (l) { render(normalizeLanguage(l) || 'en', true); } };
+}

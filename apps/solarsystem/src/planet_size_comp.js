@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { mountGalleryInfo } from './gallery-info.mjs';
 			
 
 let container, stats, asteroid;
@@ -8,6 +9,7 @@ let camera, cameraTarget, scene, renderer;
 class App{
 
     init() {
+        mountGalleryInfo('planet_size_comp');
 
         container = document.createElement( 'div' );
         document.body.appendChild( container );

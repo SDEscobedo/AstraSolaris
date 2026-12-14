@@ -2,6 +2,7 @@ import * as THREE from 'three';
 import Stats from 'three/examples/jsm/libs/stats.module';
 import CameraControls from 'camera-controls';
 import {AddStars, SkyReference, CreateReferenceGeometry} from './model_constructor.js';
+import { mountGalleryInfo } from './gallery-info.mjs';
 
 let container, stats, cameraControls, time;
 let camera, cameraTarget, scene, renderer;
@@ -12,6 +13,7 @@ const UA = 23454.8;
 class App {
 
     init() {
+        mountGalleryInfo('sky');
 
         container = document.createElement( 'div' );
         document.body.appendChild( container );

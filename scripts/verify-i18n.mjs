@@ -8,9 +8,9 @@ import {
 } from '../packages/shared/src/i18n.mjs';
 
 let failures = 0;
-function check(name, fn) {
+async function check(name, fn) {
   try {
-    fn();
+    await fn();
     console.log(`ok   ${name}`);
   } catch (error) {
     failures++;
@@ -125,6 +125,43 @@ for (const { name, load } of DICTIONARIES) {
     assert.equal(model.message('es', 'briefMissing', { list: ['Ganymede', 'Io'] }), 'Sin datos de posición: Ganímedes y Ío (ocultos).');
     assert.equal(model.briefText('es', [{ id: 'briefHorizons', vars: {} }]), 'Posiciones de los datos de JPL Horizons de la NASA.');
   });
+}
+
+// Gallery (issue #110): every public item has its panel in both languages, with sources and code,
+// and the website's Gallery card shows the same title and summary.
+{
+  const { readFile, access } = await import('node:fs/promises');
+  const { GALLERY } = await import('../packages/shared/src/sites.mjs');
+  const { GALLERY_INFO, PANEL_TEXT, panelHtml } = await import('../apps/solarsystem/src/gallery-info.mjs');
+  const siteEs = JSON.parse(await readFile(new URL('../apps/website/src/i18n/es.json', import.meta.url), 'utf8'));
+  const FIELDS = ['title', 'summary', 'teaches', 'howTo', 'simplifications'];
+  check('Gallery panel labels in both languages', () => {
+    assert.deepEqual(Object.keys(PANEL_TEXT.en).sort(), Object.keys(PANEL_TEXT.es).sort());
+  });
+  for (const item of GALLERY) {
+    const info = GALLERY_INFO[item.file];
+    await check(`Gallery ${item.file}: panel in English and Spanish, sources and code`, async () => {
+      assert.ok(info, 'no entry in gallery-info.mjs');
+      for (const lang of ['en', 'es']) {
+        for (const field of FIELDS) assert.ok(info[lang][field] && info[lang][field].length, `${lang}.${field}`);
+      }
+      assert.equal(info.en.simplifications.length, info.es.simplifications.length);
+      assert.ok(info.sources.length >= 1, 'at least one source');
+      for (const source of info.sources) {
+        assert.match(source.url, /^https:\/\//);
+        assert.ok(source.en && source.es, source.url);
+      }
+      assert.ok(info.code.length >= 1);
+      for (const path of info.code) await access(new URL('../' + path, import.meta.url));
+      assert.match(panelHtml(item.file, 'es'), /Fuentes/);
+    });
+    check(`Gallery ${item.file}: the website card shows the same title and summary`, () => {
+      assert.equal(info.en.title, item.title);
+      assert.equal(info.en.summary, item.description);
+      assert.equal(siteEs[item.title], info.es.title);
+      assert.equal(siteEs[item.description], info.es.summary);
+    });
+  }
 }
 
 if (failures) {
