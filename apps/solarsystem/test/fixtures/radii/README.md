@@ -18,5 +18,6 @@ responses in [../trajectory/closest-approach/](../trajectory/closest-approach/).
 Issue #153: `951;` (Gaspra), `253;` (Mathilde), `2867;` (Steins), `5535;` (Annefrank), `152830;` (Dinkinesh), `15;` (Eunomia), `704;` (Interamnia), `511;` (Davida), `87;` (Sylvia), `65;` (Cybele) (files physical-<name>.txt).
 Issue #154: `617;` (Patroclus), `624;` (Hektor), `3548;` (Eurybates), `15094;` (Polymele), `11351;` (Leucus), `21900;` (Orus), `2060;` (Chiron), `5145;` (Pholus), `10199;` (Chariklo) (files physical-<name>.txt).
 Issue #155: `4179;` (Toutatis), `1620;` (Geographos), `1036;` (Ganymed), `1862;` (Apollo) (files physical-<name>.txt).
+Issue #133: `99942;` (Apophis, physical-apophis.txt).
 Issue #161: `DES=109P;CAP;` (physical-swifttuttle.txt), `DES=55P;CAP;` (physical-tempeltuttle.txt), `DES=21P;CAP;` (physical-giacobinizinner.txt).
 `node scripts/verify-sizes.mjs` checks that each drawn radius is printed in its file.

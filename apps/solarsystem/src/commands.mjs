@@ -60,7 +60,7 @@ export const ORBIT_BODIES = [
     'Thebe', 'Himalia', 'Janus', 'Epimetheus', 'Pandora',
     'Gaspra', 'Mathilde', 'Steins', 'Annefrank', 'Dinkinesh', 'Eunomia', 'Interamnia', 'Davida', 'Sylvia', 'Cybele',
     'Patroclus', 'Hektor', 'Eurybates', 'Polymele', 'Leucus', 'Orus', 'Chiron', 'Pholus', 'Chariklo',
-    'Toutatis', 'Geographos', 'Ganymed', 'Apollo',
+    'Toutatis', 'Geographos', 'Ganymed', 'Apollo', 'Apophis',
     'Elara', 'Pasiphae', 'Sinope', 'Lysithea', 'Carme', 'Ananke', 'Leda',
     'Helene', 'Telesto', 'Calypso', 'Despina', 'Galatea', 'Larissa',
     '109P', '55P', '21P',

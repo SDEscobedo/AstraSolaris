@@ -607,6 +607,21 @@ function InitSimPanel(){
     fill();
 }
 
+// Finer stretches of a table (issue #133, Apophis at its 2029 Earth flyby), for the data-source text.
+function segmentText(d){
+    const segs = d.segments || [];
+    let text = "";
+    for (let k = 0; k < segs.length; k++){
+        const g = segs[k];
+        text += " (" + g.stepSize + " steps from " + jdTdbDate(g.start) + " to " + jdTdbDate(g.stop) + " TDB)";
+    }
+    return text;
+}
+
+function jdTdbDate(jd){
+    return new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 16).replace("T", " ");
+}
+
 /**
  * Data source and coverage of one body, as used for its position (plain text).
  * Everything comes from the loaded Horizons files; nothing is stated that the data do not say.
@@ -624,7 +639,7 @@ function DescribeBodyData(name, t){
         const inside = t && t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb;
         return name + ": " + d.target.name + " (" + d.source + ", " + d.target.source + "), relative to " + OriginText(name)
             + (d.point === "system barycenter" ? "; system barycenter, not the body center" : "; body center")
-            + ". Geometric states, " + d.step + " d steps, cubic Hermite. Retrieved " + d.retrieved.slice(0, 10)
+            + ". Geometric states, " + d.step + " d steps" + segmentText(d) + ", cubic Hermite. Retrieved " + d.retrieved.slice(0, 10)
             + ". Coverage " + coverageText() + (inside ? "." : "; current time is OUTSIDE: approximate two-body extrapolation, not validated.");
     }
     // Moons on element orbits: source, rotation with the parent's pole and validation (issue #87).

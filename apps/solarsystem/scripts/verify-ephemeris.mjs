@@ -16,6 +16,9 @@
 //   3. Osculating elements computed from the first tabulated state match the Horizons ELEMENTS
 //      row for the same instant (validates the conversion and the stored GM).
 //   4. UTC -> TDB matches Horizons TDB-UT within 1 ms.
+//   5. The closest approach of Apophis to Earth on 2029-04-13, from the model's Apophis table (with
+//      its 1-hour segment, issue #133) and Earth table, matches Horizons geocentric states
+//      (test/fixtures/flyby/) within 20 km and 2 minutes.
 
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -120,6 +123,29 @@ for (const s of ref.tdbMinusUt.samples) {
   const d = Math.abs(got - s.tdbMinusUtSeconds);
   const ok = d < 1e-3;
   console.log(`  ${ok ? 'ok  ' : 'FAIL'} ${s.utc.slice(0, 19)}  model ${got.toFixed(6)} s  Horizons ${s.tdbMinusUtSeconds.toFixed(6)} s  diff ${(d * 1000).toFixed(3)} ms`);
+  if (!ok) failures++;
+}
+
+console.log('\n5. Apophis closest approach to Earth, 2029-04-13 (issue #133)');
+{
+  const text = await readFile(join(ROOT, 'test/fixtures/flyby/apophis-geocentric-2029.txt'), 'utf8');
+  const rows = text.slice(text.indexOf('$$SOE') + 5, text.indexOf('$$EOE')).trim().split('\n').map((l) => l.split(',').map((x) => x.trim()));
+  let ref5 = { d: Infinity, jd: 0 };
+  for (const r of rows) {
+    const d = Math.hypot(Number(r[2]), Number(r[3]), Number(r[4]));
+    if (d < ref5.d) ref5 = { d, jd: Number(r[0]) };
+  }
+  let model5 = { d: Infinity, jd: 0 };
+  const first = Number(rows[0][0]), last = Number(rows[rows.length - 1][0]);
+  for (let i = 0; first + i / 1440 <= last + 1e-9; i++) {
+    const jd = first + i / 1440;
+    const d = km(eph.bodies.Apophis.stateAt(jd).r, eph.bodies.Earth.stateAt(jd).r);
+    if (d < model5.d) model5 = { d, jd };
+  }
+  const minuteIso = (jd) => new Date(Math.round((jd - 2440587.5) * 1440) * 60000).toISOString().slice(0, 16);
+  const dKm = Math.abs(model5.d - ref5.d), dMin = Math.abs(model5.jd - ref5.jd) * 1440;
+  const ok = dKm < 20 && dMin < 2;
+  console.log(`  ${ok ? 'ok  ' : 'FAIL'} model ${model5.d.toFixed(1)} km at ${minuteIso(model5.jd)} TDB, Horizons ${ref5.d.toFixed(1)} km at ${minuteIso(ref5.jd)} TDB (difference ${dKm.toFixed(1)} km, ${dMin.toFixed(0)} min)`);
   if (!ok) failures++;
 }
 
