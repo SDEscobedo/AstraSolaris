@@ -148,6 +148,48 @@
       "file": "67p.json",
       "center": "500@10",
       "step": 4
+    },
+    {
+      "name": "Juno",
+      "file": "juno.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Psyche",
+      "file": "psyche.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Lutetia",
+      "file": "lutetia.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Ida",
+      "file": "ida.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Itokawa",
+      "file": "itokawa.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Ryugu",
+      "file": "ryugu.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Didymos",
+      "file": "didymos.json",
+      "center": "500@10",
+      "step": 4
     }
   ],
   "moons": "moons.json",
