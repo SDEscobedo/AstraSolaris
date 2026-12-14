@@ -70,6 +70,11 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body o
 | Mimas | Mimas (601) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 381.996527 |
 | Enceladus | Enceladus (602) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 262.732037 |
 | Tethys | Tethys (603) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 190.697809 |
+| Dione | Dione (604) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 131.534924 |
+| Rhea | Rhea (605) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 79.690039 |
+| Titan | Titan (606) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 22.576967 |
+| Hyperion | Hyperion (607) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 16.898809 |
+| Iapetus | Iapetus (608) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 4.538115 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
 
@@ -100,6 +105,11 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | Mimas | 2026-12-19 to 2027-01-13 | −12.3 to +12.5 | 1765 | 0.96 % |
 | Enceladus | 2026-01-19 to 2027-07-15 | −346.4 to +195.4 | 2343 | 0.98 % |
 | Tethys | 2026-08-01 to 2027-06-13 | −152.5 to +163.8 | 2921 | 0.99 % |
+| Dione | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 1347 | 0.36 % |
+| Rhea | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 707 | 0.13 % |
+| Titan | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 864 | 0.07 % |
+| Hyperion | 2026-12-06 to 2027-02-11 | −26.0 to +41.4 | 13536 | 0.99 % |
+| Iapetus | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 11843 | 0.34 % |
 
 ## Time scale
 
