@@ -1,4 +1,4 @@
-// Terminal script (partial implementation of Astra 1.1) compiled to JavaScript by the terminal script compiler 0.2.0.
+// Terminal script (partial implementation of Astra 1.1) compiled to JavaScript by the terminal script compiler 0.3.0.
 // Source: jupiter-system.astra (6 commands). Generated file: edit the source and compile it again.
 //
 // run(model, options) executes the commands in order through model.execute(line), the
@@ -7,7 +7,7 @@
 //   options.beforeCommand(command): awaited before each command (the model waits for the scene)
 //   options.onAnswer(result):       called after each answer
 
-export const astra = { language: "Astra", version: "1.1", profile: "terminal", compiler: "0.2.0", target: "javascript", source: "jupiter-system.astra" };
+export const astra = { language: "Astra", version: "1.1", profile: "terminal", compiler: "0.3.0", target: "javascript", source: "jupiter-system.astra" };
 
 export const commands = [
     { line: 1, form: "date YYYY-MM-DD[THH:MM[:SS]]", text: "date 2027-01-01", interactive: false },

@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Implements | Astra 1.1, partially ([specification](https://github.com/SDEscobedo/astra-language-specification)) |
-| Revision | 2026-12-14 (issue #89; reframed as a partial implementation of Astra 1.1, issue #102) |
+| Revision | 2026-12-14 (issue #89; reframed as a partial implementation of Astra 1.1, issue #102; orbit categories, issue #182) |
 | Status | Available. Describes the commands that the Solar System model's terminal runs on `develop`. |
 | Implementation | `apps/solarsystem/src/commands.mjs` (`COMMANDS`, `createController().execute`) and `apps/solarsystem/src/terminal.mjs` (line editing) |
 | Published at | `/science/terminal/` on the scientific site |
@@ -20,7 +20,7 @@ This document is the reference of exactly what the terminal accepts, so that the
 | --- | --- | --- |
 | `goto <object>` | `goto <object>` | |
 | `jump to <object>` | `jump to <object>` | |
-| `show <object>`, `hide <object>` | `show <object>`, `hide <object>` | also `show orbits`, `hide orbits` and the display effects listed in section 2 |
+| `show <object>`, `hide <object>` | `show <object>`, `hide <object>` | also `show orbits`, `hide orbits`, the orbits of one category (`show planet orbits`, …) and the display effects listed in section 2 |
 | `around` | `around` | around the current target, by 90°; `around <object>` and `by <angle>` are not supported |
 | `zoom`, `zoom in` | `zoom` | by a factor of 1.5; `to <object>` and `by <factor>` are not supported |
 | `zoom out` | `-zoom` | the terminal halves the zoom |
@@ -29,7 +29,7 @@ This document is the reference of exactly what the terminal accepts, so that the
 
 Not supported: the `space`, `observer` and `output` blocks, declarations, universe actions other than the date, observer positions and other settings, steps, sets, systems, functions, comments and products. The terminal reports such a line as an unknown command.
 
-Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits`) are extensions too.
+Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
 
 The rest of this document gives the exact form of each terminal line, which is stricter than Astra 1.1 in places: keywords are lower case and exact, and words are separated by exactly one space.
 
@@ -80,7 +80,9 @@ display-command   = "post processor on" | "post processor off"
                   | "filters" | "solar filter on" | "solar filter off"
                   | "create spline" | "close spline editor" | "create reference sphere" ;
 visibility-command = ( "hide" | "show" ) , sp ,
-                     ( "venus atmosphere" | "lens flares" | "orbits" | spaced-name ) ;
+                     ( "venus atmosphere" | "lens flares" | "orbits"
+                     | "planet orbits" | "moon orbits" | "dwarf planet orbits"
+                     | "asteroid orbits" | "comet orbits" | spaced-name ) ;
 
 trajectory-command = "load xyz" | "unload" | "closest" , sp , spaced-name ;
 
@@ -129,6 +131,16 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `show lens flares` | visibility-command | none |
 | `hide orbits` | visibility-command | none |
 | `show orbits` | visibility-command | none |
+| `hide planet orbits` | visibility-command | none |
+| `show planet orbits` | visibility-command | none |
+| `hide moon orbits` | visibility-command | none |
+| `show moon orbits` | visibility-command | none |
+| `hide dwarf planet orbits` | visibility-command | none |
+| `show dwarf planet orbits` | visibility-command | none |
+| `hide asteroid orbits` | visibility-command | none |
+| `show asteroid orbits` | visibility-command | none |
+| `hide comet orbits` | visibility-command | none |
+| `show comet orbits` | visibility-command | none |
 | `hide <object>` | visibility-command | object name (rest of line) |
 | `show <object>` | visibility-command | object name (rest of line) |
 | `load xyz` | trajectory-command | none; reads a file chosen by the user |
@@ -137,6 +149,8 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `clear` | command | none |
 
 ## 3. Semantics
+
+When the page opens, only the orbit lines of the planets and moons are visible; the orbits of the dwarf planets, asteroids and comets are hidden until a command shows them.
 
 The state a command can change is: the **interface mode** (Normal or Scientific), the **simulation time** (a UTC instant; positions are evaluated at the matching TDB instant), the **camera** (position, target point and zoom), the **selected body** (the body the camera keeps in view while it moves), the **visibility** of scene objects, the **display effects** (post-processing, solar filter, Venus atmosphere, lens flares, spline editor, reference sphere) and the **loaded trajectory** (at most one). Every command answers with a text, printed by the terminal on a new line.
 
@@ -166,7 +180,8 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `create reference sphere` | adds a reference sphere, or shows it if it exists | `reference sphere created`, or `reference sphere already existed: shown.` |
 | `hide venus atmosphere`, `show venus atmosphere` | visibility of Venus's atmosphere layer | `Venus atmosphere hidden`, `Venus atmosphere shown` |
 | `hide lens flares`, `show lens flares` | visibility of the Sun's lens flare | `Lens flares off`, `Lens flares on` |
-| `hide orbits`, `show orbits` | visibility of the orbit lines of Mercury to Neptune, the Moon, Phobos, Deimos, Io, Europa, Ganymede, Callisto, Mimas, Enceladus, Ceres and Pluto (`ORBIT_BODIES`) | `orbits hidden`, `orbits shown` |
+| `hide orbits`, `show orbits` | visibility of every orbit line the scene draws: the planets, moons, dwarf planets, asteroids and comets of `ORBIT_BODIES` (`apps/solarsystem/src/orbit-categories.mjs`) | `orbits hidden`, `orbits shown` |
+| `hide <category> orbits`, `show <category> orbits` (category `planet`, `moon`, `dwarf planet`, `asteroid` or `comet`) | visibility of the orbit lines of that category only (`ORBIT_CATEGORIES`): planets from the model's planet table, moons from its moon table (Charon included), dwarf planets from JPL's dwarf planet table plus the Pluto-Charon barycenter's orbit around the Sun, comets from the stored Horizons answers, and asteroids for every other small body, trans-Neptunian objects included, as JPL calls every minor planet an asteroid | `<category> orbits hidden`, `<category> orbits shown` |
 | `hide <object>`, `show <object>` | visibility of that object (for a loaded trajectory, its path and marker together) | `<object> hiden` (sic), `<object> shown` |
 | `load xyz` | **reads from the user**: opens a file picker; a valid `astra-trajectory/1` or `astra-elements/1` file replaces the loaded trajectory and is drawn, labeled as imported or as propagated (two-body). A file with errors changes nothing | `Loaded <name> from <file>: …` with the samples or validity range, frame, origin, time scale, units, source and the commands to use next; the answer arrives when the file has been read |
 | `unload` | removes the loaded trajectory (and deselects it if it was selected) | `Unloaded <name> (trajectory removed from the scene).` |
@@ -205,7 +220,7 @@ Errors change nothing: the scene, camera, selected body, clock, mode and loaded 
 
 ## 5. Matching in the terminal
 
-A conforming terminal line matches one form of section 2 exactly. The terminal in `commands.mjs` is more permissive than the grammar, and a compiler need not reproduce that: it should report a line outside the grammar as an error. For the record, the terminal tries the forms in this order and runs the first that matches: `mode`, `link`, `date`, `view … from …`, `closest`, then any line containing `goto `, then `jump to `, then `target `, then the fixed forms (`approach` … `show lens flares`), `clear`, `hide orbits`, `show orbits`, then any line containing `hide ` or `show `, then `load xyz`, `unload`. For the lines found by "containing", the object is taken from the space-separated words (`goto`: the second word, `jump to`: the third, `target`: the second; `hide` and `show`: everything after the first word). Anything else is an unknown command.
+A conforming terminal line matches one form of section 2 exactly. The terminal in `commands.mjs` is more permissive than the grammar, and a compiler need not reproduce that: it should report a line outside the grammar as an error. For the record, the terminal tries the forms in this order and runs the first that matches: `mode`, `link`, `date`, `view … from …`, `closest`, then any line containing `goto `, then `jump to `, then `target `, then the fixed forms (`approach` … `show lens flares`), `clear`, `hide orbits`, `show orbits`, then `hide <category> orbits` and `show <category> orbits`, where the terminal also accepts the plural of the category (`hide asteroids orbits`, `show dwarf planets orbits`), then any line containing `hide ` or `show `, then `load xyz`, `unload`. For the lines found by "containing", the object is taken from the space-separated words (`goto`: the second word, `jump to`: the third, `target`: the second; `hide` and `show`: everything after the first word). Anything else is an unknown command.
 
 ## 6. Scripts
 

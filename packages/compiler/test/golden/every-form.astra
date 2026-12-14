@@ -29,6 +29,16 @@ hide lens flares
 show lens flares
 hide orbits
 show orbits
+hide planet orbits
+show planet orbits
+hide moon orbits
+show moon orbits
+hide dwarf planet orbits
+show dwarf planet orbits
+hide asteroid orbits
+show asteroid orbits
+hide comet orbits
+show comet orbits
 hide reference sphere
 show reference sphere
 load xyz

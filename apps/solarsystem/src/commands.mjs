@@ -33,6 +33,7 @@
 // HOOKS (all optional; a missing hook answers that the command is unavailable here):
 //   postProcessing(on), solarFilter(on), venusAtmosphere(shown), referenceSphere(),
 //   splineEditor(open)
+import { ORBIT_BODIES, ORBIT_CATEGORIES, categoryFromWord } from './orbit-categories.mjs';
 import * as THREE from 'three';
 import { sceneLink } from './mode.mjs';
 import { phaseAngle, illuminatedFraction, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
@@ -46,26 +47,18 @@ export const TRAVEL_BUTTONS = [
     ['Urano', 'Uranus'], ['Neptuno', 'Neptune']
 ];
 
-/** Bodies whose orbit lines `hide orbits` / `show orbits` toggle. */
-export const ORBIT_BODIES = [
-    'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon',
-    'Io', 'Europa', 'Ganymede', 'Callisto', 'Mimas', 'Ceres', 'Pluto', 'Enceladus', 'Phobos', 'Deimos',
-    'Vesta', 'Eris', 'Makemake', 'Haumea', 'Pallas', 'Hygiea', 'Eros', 'Bennu',
-    'Halley', 'Encke', '67P', 'Dione', 'Rhea', 'Titan', 'Hyperion', 'Iapetus',
-    'Miranda', 'Ariel', 'Umbriel', 'Titania', 'Oberon', 'Triton',
-    'Amalthea', 'Phoebe', 'Proteus', 'Nereid',
-    'Juno', 'Psyche', 'Lutetia', 'Ida', 'Itokawa', 'Ryugu', 'Didymos',
-    'Varuna', 'Quaoar', 'Orcus', 'Sedna', 'Gonggong', 'Arrokoth',
-    '9P', '81P', '19P', '103P', '46P', 'Hale-Bopp',
-    'Thebe', 'Himalia', 'Janus', 'Epimetheus', 'Pandora',
-    'Gaspra', 'Mathilde', 'Steins', 'Annefrank', 'Dinkinesh', 'Eunomia', 'Interamnia', 'Davida', 'Sylvia', 'Cybele',
-    'Patroclus', 'Hektor', 'Eurybates', 'Polymele', 'Leucus', 'Orus', 'Chiron', 'Pholus', 'Chariklo',
-    'Toutatis', 'Geographos', 'Ganymed', 'Apollo', 'Apophis',
-    'Elara', 'Pasiphae', 'Sinope', 'Lysithea', 'Carme', 'Ananke', 'Leda',
-    'Helene', 'Telesto', 'Calypso', 'Despina', 'Galatea', 'Larissa',
-    '109P', '55P', '21P',
-    'Charon', 'Pluto-Charon barycenter'
-];
+/** Bodies whose orbit lines `hide orbits` / `show orbits` toggle, by category (src/orbit-categories.mjs). */
+export { ORBIT_BODIES };
+
+/**
+ * `hide <category> orbits` or `show <category> orbits`, with the category singular or plural
+ * (`hide asteroid orbits`, `hide asteroids orbits`): { category, visible }, or null for any other line.
+ */
+export function orbitCategoryCommand(command) {
+    const m = /^(hide|show) (.+) orbits$/.exec(command);
+    const category = m ? categoryFromWord(m[2]) : null;
+    return category === null ? null : { category: category, visible: m[1] == 'show' };
+}
 
 /** Every terminal command, for help text and for the verification script. */
 export const COMMANDS = [
@@ -78,7 +71,11 @@ export const COMMANDS = [
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere',
     'hide lens flares', 'show lens flares',
-    'hide orbits', 'show orbits', 'hide <object>', 'show <object>',
+    'hide orbits', 'show orbits',
+    'hide planet orbits', 'show planet orbits', 'hide moon orbits', 'show moon orbits',
+    'hide dwarf planet orbits', 'show dwarf planet orbits', 'hide asteroid orbits', 'show asteroid orbits',
+    'hide comet orbits', 'show comet orbits',
+    'hide <object>', 'show <object>',
     'load xyz', 'unload', 'closest <object>', 'clear'
 ];
 
@@ -178,12 +175,13 @@ export function createController(ctx) {
         });
     }
 
-    function setOrbits(visible) {
-        ORBIT_BODIES.forEach(function (body) {
+    function setOrbits(visible, bodies) {
+        (bodies || ORBIT_BODIES).forEach(function (body) {
             const orbit = named('OrbitOf' + body);
             if (orbit) orbit.visible = visible;
         });
     }
+
 
     function setVisible(name, visible) {
         const object = named(name);
@@ -599,6 +597,12 @@ export function createController(ctx) {
 
             setOrbits(true);
             response = "\r\n orbits shown";
+
+        } else if (orbitCategoryCommand(COMMAND) !== null) {
+
+            const orbits = orbitCategoryCommand(COMMAND);
+            setOrbits(orbits.visible, ORBIT_CATEGORIES[orbits.category]);
+            response = "\r\n " + orbits.category + " orbits " + (orbits.visible ? "shown" : "hidden");
 
         } else if (COMMAND.match(/hide .*/)) {
 

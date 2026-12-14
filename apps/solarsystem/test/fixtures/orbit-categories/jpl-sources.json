@@ -1,0 +1,24 @@
+{
+  "retrieved": "2026-12-14",
+  "dwarfPlanets": {
+    "source": "https://ssd.jpl.nasa.gov/planets/phys_par.html",
+    "sha256": "e49a487947295c389ba6e5833dd8fb04b63e826d39f70c123881882096e5e68b",
+    "table": "Dwarf Planet",
+    "bodies": [
+      "Ceres",
+      "Pluto",
+      "Eris",
+      "Makemake",
+      "Haumea"
+    ]
+  },
+  "minorPlanet": {
+    "source": "https://ssd.jpl.nasa.gov/glossary/mp.html",
+    "sha256": "9c0336033d242b2e217cdcdadc264c14da4e8e86ece1a1113164a614da886b33",
+    "sentences": [
+      "A minor planet is a general term for small-bodies in our solar system not classified as comets.",
+      "Asteroids and trans-Neptunian objects are considered minor planets.",
+      "We use the term “asteroid” to imply “minor planet” on this website."
+    ]
+  }
+}

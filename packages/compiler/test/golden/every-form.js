@@ -1,5 +1,5 @@
-// Terminal script (partial implementation of Astra 1.1) compiled to JavaScript by the terminal script compiler 0.2.0.
-// Source: every-form.astra (37 commands). Generated file: edit the source and compile it again.
+// Terminal script (partial implementation of Astra 1.1) compiled to JavaScript by the terminal script compiler 0.3.0.
+// Source: every-form.astra (47 commands). Generated file: edit the source and compile it again.
 //
 // run(model, options) executes the commands in order through model.execute(line), the
 // Solar System model's command controller (the same path as typing them in its terminal),
@@ -7,7 +7,7 @@
 //   options.beforeCommand(command): awaited before each command (the model waits for the scene)
 //   options.onAnswer(result):       called after each answer
 
-export const astra = { language: "Astra", version: "1.1", profile: "terminal", compiler: "0.2.0", target: "javascript", source: "every-form.astra" };
+export const astra = { language: "Astra", version: "1.1", profile: "terminal", compiler: "0.3.0", target: "javascript", source: "every-form.astra" };
 
 export const commands = [
     { line: 1, form: "mode", text: "mode", interactive: false },
@@ -41,12 +41,22 @@ export const commands = [
     { line: 29, form: "show lens flares", text: "show lens flares", interactive: false },
     { line: 30, form: "hide orbits", text: "hide orbits", interactive: false },
     { line: 31, form: "show orbits", text: "show orbits", interactive: false },
-    { line: 32, form: "hide <object>", text: "hide reference sphere", interactive: false },
-    { line: 33, form: "show <object>", text: "show reference sphere", interactive: false },
-    { line: 34, form: "load xyz", text: "load xyz", interactive: true },
-    { line: 35, form: "unload", text: "unload", interactive: false },
-    { line: 36, form: "closest <object>", text: "closest Earth", interactive: false },
-    { line: 37, form: "clear", text: "clear", interactive: false }
+    { line: 32, form: "hide planet orbits", text: "hide planet orbits", interactive: false },
+    { line: 33, form: "show planet orbits", text: "show planet orbits", interactive: false },
+    { line: 34, form: "hide moon orbits", text: "hide moon orbits", interactive: false },
+    { line: 35, form: "show moon orbits", text: "show moon orbits", interactive: false },
+    { line: 36, form: "hide dwarf planet orbits", text: "hide dwarf planet orbits", interactive: false },
+    { line: 37, form: "show dwarf planet orbits", text: "show dwarf planet orbits", interactive: false },
+    { line: 38, form: "hide asteroid orbits", text: "hide asteroid orbits", interactive: false },
+    { line: 39, form: "show asteroid orbits", text: "show asteroid orbits", interactive: false },
+    { line: 40, form: "hide comet orbits", text: "hide comet orbits", interactive: false },
+    { line: 41, form: "show comet orbits", text: "show comet orbits", interactive: false },
+    { line: 42, form: "hide <object>", text: "hide reference sphere", interactive: false },
+    { line: 43, form: "show <object>", text: "show reference sphere", interactive: false },
+    { line: 44, form: "load xyz", text: "load xyz", interactive: true },
+    { line: 45, form: "unload", text: "unload", interactive: false },
+    { line: 46, form: "closest <object>", text: "closest Earth", interactive: false },
+    { line: 47, form: "clear", text: "clear", interactive: false }
 ];
 
 export async function run(model, options) {
@@ -122,17 +132,37 @@ export async function run(model, options) {
     await step(29);
     // line 31: show orbits
     await step(30);
-    // line 32: hide reference sphere
+    // line 32: hide planet orbits
     await step(31);
-    // line 33: show reference sphere
+    // line 33: show planet orbits
     await step(32);
-    // line 34: load xyz (interactive: opens a file picker and waits for the chosen file)
+    // line 34: hide moon orbits
     await step(33);
-    // line 35: unload
+    // line 35: show moon orbits
     await step(34);
-    // line 36: closest Earth
+    // line 36: hide dwarf planet orbits
     await step(35);
-    // line 37: clear
+    // line 37: show dwarf planet orbits
     await step(36);
+    // line 38: hide asteroid orbits
+    await step(37);
+    // line 39: show asteroid orbits
+    await step(38);
+    // line 40: hide comet orbits
+    await step(39);
+    // line 41: show comet orbits
+    await step(40);
+    // line 42: hide reference sphere
+    await step(41);
+    // line 43: show reference sphere
+    await step(42);
+    // line 44: load xyz (interactive: opens a file picker and waits for the chosen file)
+    await step(43);
+    // line 45: unload
+    await step(44);
+    // line 46: closest Earth
+    await step(45);
+    // line 47: clear
+    await step(46);
     return answers;
 }

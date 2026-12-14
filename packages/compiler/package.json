@@ -1,6 +1,6 @@
 {
   "name": "@astra-solaris/compiler",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "private": true,
   "description": "Terminal script compiler: parser and JavaScript target for scripts of Solar System terminal lines, a partial implementation of Astra 1.1",
   "type": "module",
