@@ -10,6 +10,7 @@ import { createController } from './commands.mjs';
 import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
 import { describePositionSources, sceneOrigin, describeElementMoon } from './position-sources.mjs';
+import { eclipseState, describeEclipse } from './eclipse.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
@@ -693,6 +694,10 @@ function DescribeIllumination(name, t){
             parts.push("Sunlight " + relativeIrradiance(h.r).toPrecision(3) + " × its value at 1 au (inverse square, "
                 + d.toFixed(3) + " au" + (h.parentOnly ? ", " + h.via[0] + "'s distance" : "") + "); the rendering shows every body at the same brightness.");
         }
+        // Eclipse shadows (issue #117): shown for Earth and the Moon, and for any body while one is on.
+        const ecl = eclipseState(EPHEMERIS, t.jdTdb);
+        const active = ecl && ecl.some(function (s){ return s.kind !== "none"; });
+        if (name === "Earth" || name === "Moon" || active) parts.push(describeEclipse(ecl));
     }
     return parts.join(" ");
 }
