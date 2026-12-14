@@ -1,6 +1,13 @@
 # Object-linked bibliography
 
-First milestone of the object-linked bibliography in [PROJECT.md](../../../../PROJECT.md) (issue #30): a curated list of papers for **Mars** and its moon **Phobos**, shown in the Scientific skin of the Solar System model.
+The object-linked bibliography in [PROJECT.md](../../../../PROJECT.md): curated lists of papers shown in the Scientific skin of the Solar System model. The first milestone (issue #30) covers **Mars** and its moon **Phobos**; issue #88 added **Jupiter** and its moon **Europa**.
+
+| Body | Papers | API | Model link |
+| --- | --- | --- | --- |
+| Mars | 8 | `/api/bibliography/mars` | `/app/solarsystem?mode=scientific&body=Mars#bibliography` |
+| Phobos | 9 | `/api/bibliography/phobos` | `/app/solarsystem?mode=scientific&body=Phobos#bibliography` |
+| Jupiter | 9 | `/api/bibliography/jupiter` | `/app/solarsystem?mode=scientific&body=Jupiter#bibliography` |
+| Europa | 9 | `/api/bibliography/europa` | `/app/solarsystem?mode=scientific&body=Europa#bibliography` |
 
 ## Where it lives
 
@@ -10,7 +17,7 @@ First milestone of the object-linked bibliography in [PROJECT.md](../../../../PR
 | Paper metadata fetched from Crossref (cited, never typed in) | [papers.json](papers.json) |
 | Database schema (Drizzle ORM) | [db/schema.ts](../../../../db/schema.ts) |
 | Migrations (schema, then seed generated from the two files above) | `netlify/database/migrations/` |
-| API | [netlify/functions/bibliography.mts](../../../../netlify/functions/bibliography.mts): `GET /api/bibliography/mars`, `GET /api/bibliography/phobos` |
+| API | [netlify/functions/bibliography.mts](../../../../netlify/functions/bibliography.mts): `GET /api/bibliography/<body>` (`mars`, `phobos`, `jupiter`, `europa`) |
 | Page panel | `#biblio_panel` in [app/solarsystem.html](../../app/solarsystem.html), logic in [src/astra.js](../../src/astra.js) and [src/bibliography.mjs](../../src/bibliography.mjs) |
 | Checks (`pnpm test`) | [scripts/verify-bibliography.mjs](../../scripts/verify-bibliography.mjs) |
 
@@ -20,15 +27,15 @@ The papers are stored in Netlify Database (managed Postgres) on the sponsored te
 
 - `papers`: one row per DOI (lower case, unique), with title, authors in order, year, venue, Crossref work type, the Crossref request URL and the retrieval time.
 - `objects`: one row per Solar System body (`slug`, scene `name`, `kind`, NAIF ID from the model's Horizons files, parent).
-- `paper_objects`: links a paper to a body, with a required `relevance` note and a display `position`. A paper can belong to several bodies (three of the fourteen are linked to both Mars and Phobos).
+- `paper_objects`: links a paper to a body, with a required `relevance` note and a display `position`. A paper can belong to several bodies (of the 28 papers, three are linked to both Mars and Phobos and two to both Jupiter and Europa; the IAU rotational elements report is linked to all four bodies).
 
 Netlify provisions the database when the first deploy that contains migrations is built, and applies the migrations in `netlify/database/migrations/` automatically: on each Deploy Preview, to that preview's own database branch (a copy of production), and on production, just before a deploy is published. No connection string or password is stored in the repository; Netlify supplies the connection to the function at runtime.
 
 ## Sources and citation
 
-- **DOIs** were found with Crossref bibliographic searches on 2026-12-10. Each search URL is recorded in `curation.json` (`found`). None were written from memory.
+- **DOIs** were found with Crossref bibliographic searches: Mars and Phobos on 2026-12-10, Jupiter and Europa on 2026-12-14. Each search URL is recorded in `curation.json` (`found`). None were written from memory.
 - **Metadata** (title, authors, year, journal, volume, issue, pages, publisher) is fetched per DOI from the Crossref REST API, `https://api.crossref.org/works/<DOI>`. The exact URL and retrieval time are stored for each paper in `papers.json` and in the `metadata_source` and `retrieved_at` columns. Crossref metadata is CC0. Titles are kept as Crossref gives them (one is in capitals).
-- **Relevance notes** are curator notes for maintainer review. They use the paper's title, its Crossref abstract where Crossref has one, and the model's own data files (for example the `mar099` and `DE441` ephemeris sources in `data/horizons/`). They contain no numerical values.
+- **Relevance notes** are curator notes for maintainer review. They use the paper's title, its Crossref abstract where Crossref has one, and the model's own data files (for example the `mar099`, `jup365_merged` and `DE441` ephemeris sources in `data/horizons/`). They contain no numerical values.
 
 ## Shareable links
 

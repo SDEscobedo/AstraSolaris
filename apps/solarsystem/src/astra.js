@@ -808,6 +808,13 @@ function renderPaper(paper){
     return li;
 }
 
+/** The bodies with a curated list, from the panel's buttons: "Mars, Phobos, Jupiter or Europa". */
+function CuratedBodiesText(joiner){
+    const names = Array.prototype.map.call(document.querySelectorAll("[data-biblio-body]"), function (b) { return b.dataset.biblioBody; });
+    if (names.length < 2) return names.join("");
+    return names.slice(0, -1).join(", ") + " " + joiner + " " + names[names.length - 1];
+}
+
 function UpdateBibliography(){
     const panel = el("biblio_panel");
     if (!panel || mode !== "scientific") return;
@@ -823,7 +830,7 @@ function UpdateBibliography(){
     el("biblio_body").textContent = name || "no body selected";
     const slug = objectSlug(name);
     if (!slug){
-        status.textContent = "Select Mars or Phobos to see papers linked to it.";
+        status.textContent = "Select " + CuratedBodiesText("or") + " to see papers linked to it.";
         return;
     }
     status.textContent = "Loading papers linked to " + name + "…";
@@ -837,7 +844,7 @@ function UpdateBibliography(){
             el("biblio_json").href = API_BASE + encodeURIComponent(slug);
             foot.hidden = false;
         } else if (r.status === 404){
-            status.textContent = "No curated papers for " + name + " yet. The first collection covers Mars and Phobos.";
+            status.textContent = "No curated papers for " + name + " yet. Curated so far: " + CuratedBodiesText("and") + ".";
         } else {
             status.textContent = "Bibliography unavailable" + (r.status ? " (HTTP " + r.status + ")" : " (no connection to /api/bibliography)") + ". It needs the site's Netlify Function and database.";
         }

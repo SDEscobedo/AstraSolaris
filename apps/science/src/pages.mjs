@@ -60,12 +60,16 @@ export const pages = [
   <ul class="entries">
     <li>
       <div class="entry-head"><h3>Object-linked bibliography</h3>${status('available')}</div>
-      <p>Curated papers for a body, shown next to the scene when the body is selected. Each DOI is stored once and linked to one or more bodies with a note on why it belongs there. First collection: Mars and Phobos, in Netlify Database.</p>
+      <p>Curated papers for a body, shown next to the scene when the body is selected. Each DOI is stored once and linked to one or more bodies with a note on why it belongs there. Curated so far: Mars and Phobos, Jupiter and Europa, in Netlify Database.</p>
       <p class="links">
         <a href="${modelUrl('scientific', { body: 'Mars', hash: 'bibliography' })}">Mars in the model</a>
         <a href="${modelUrl('scientific', { body: 'Phobos', hash: 'bibliography' })}">Phobos in the model</a>
+        <a href="${modelUrl('scientific', { body: 'Jupiter', hash: 'bibliography' })}">Jupiter in the model</a>
+        <a href="${modelUrl('scientific', { body: 'Europa', hash: 'bibliography' })}">Europa in the model</a>
         <a href="${api('mars')}"><code>GET ${APP_PATHS.bibliographyApi}mars</code></a>
         <a href="${api('phobos')}"><code>GET ${APP_PATHS.bibliographyApi}phobos</code></a>
+        <a href="${api('jupiter')}"><code>GET ${APP_PATHS.bibliographyApi}jupiter</code></a>
+        <a href="${api('europa')}"><code>GET ${APP_PATHS.bibliographyApi}europa</code></a>
         ${ext(repositoryUrl('apps/solarsystem/data/bibliography/README.md'), 'How the list is curated')}
       </p>
     </li>
