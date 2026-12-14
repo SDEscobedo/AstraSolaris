@@ -83,6 +83,17 @@ export const TABULATED = [
   { name: 'Halley', command: 'DES=1P;CAP;', center: '500@10', step: 20, expect: 'Halley', point: 'body center' },
   { name: 'Encke', command: 'DES=2P;CAP;', center: '500@10', step: 1, expect: 'Encke', point: 'body center' },
   { name: '67P', command: 'DES=67P;CAP;', center: '500@10', step: 4, expect: '67P', point: 'body center' },
+  // Issue #144. Asteroids visited by spacecraft. Steps measured as above against 1-day states:
+  // Juno 10 d: 20.0 km (20 d: 320.1 km); Psyche 10 d: 4.8 km; Lutetia 10 d: 14.7 km (20 d: 234.6 km);
+  // Ida 10 d: 2.6 km; Itokawa 4 d: 74.4 km (10 d: 796.3 km); Ryugu 4 d: 16.6 km (10 d: 646.1 km);
+  // Didymos 4 d: 17.6 km (10 d: 686.0 km). Tolerance 100 km.
+  { name: 'Juno', command: '3;', center: '500@10', step: 10, expect: 'Juno', point: 'body center' },
+  { name: 'Psyche', command: '16;', center: '500@10', step: 10, expect: 'Psyche', point: 'body center' },
+  { name: 'Lutetia', command: '21;', center: '500@10', step: 10, expect: 'Lutetia', point: 'body center' },
+  { name: 'Ida', command: '243;', center: '500@10', step: 10, expect: 'Ida', point: 'body center' },
+  { name: 'Itokawa', command: '25143;', center: '500@10', step: 4, expect: 'Itokawa', point: 'body center' },
+  { name: 'Ryugu', command: '162173;', center: '500@10', step: 4, expect: 'Ryugu', point: 'body center' },
+  { name: 'Didymos', command: '65803;', center: '500@10', step: 4, expect: 'Didymos', point: 'small-body orbit solution' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.

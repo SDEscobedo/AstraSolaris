@@ -608,7 +608,7 @@ check("'closest <body>' reports the closest approach of the imported trajectory,
     assert.match(out, /Interpolation: cubic Hermite/);
     assert.deepEqual(h.state(), state, 'closest does not move the camera, the clock or the selection');
     assert.equal(h.run('closest earth'), out, 'body names are case-insensitive');
-    assert.match(h.run('closest'), /^\r\n Use: closest <body>, for example closest Earth\. Bodies: Sun, Mercury, Venus, Earth, Moon, Mars, Ceres, Vesta, Pallas, Hygiea, Eros, Bennu, Halley, Encke, 67P\.$/);
+    assert.match(h.run('closest'), /^\r\n Use: closest <body>, for example closest Earth\. Bodies: Sun, Mercury, Venus, Earth, Moon, Mars, Ceres, Vesta, Pallas, Hygiea, Eros, Bennu, Halley, Encke, 67P, Juno, Psyche, Lutetia, Ida, Itokawa, Ryugu\.$/);
     assert.match(h.run('closest Jupiter'), /^\r\n No closest approach to Jupiter: The model places Jupiter at its system barycenter/);
     assert.match(h.run('closest Nowhere'), /Unknown body "Nowhere"/);
     // The date the answer suggests puts the marker at the event.
