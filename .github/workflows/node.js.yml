@@ -49,12 +49,36 @@ jobs:
       - if: hashFiles('pnpm-lock.yaml') == ''
         run: npm run build
 
+      # Paths from packages/shared/src/sites.mjs (SITES, APP_PATHS) and the pages that
+      # apps/science builds (src/pages.mjs). python3 -m http.server applies no _redirects or
+      # pretty URLs, and answers a directory without index.html with a listing, so pages are
+      # requested by file name (/science/ as /science/index.html). The legacy pages under /site/
+      # have no index page, so two of them are requested. /api/bibliography/:object is a Netlify
+      # Function and is not served here: it is covered by scripts/verify-bibliography.mjs
+      # (pnpm test) and by Deploy Previews. Every path is requested, and the step fails if any
+      # of them fails.
       - name: Smoke test
         run: |
           root=.
-          if [ -f pnpm-lock.yaml ]; then root=dist; fi
+          paths="/ /app/solarsystem.html /app/gallery/orbital_elements.html /build/astra.js /build/orbital_elements.js"
+          if [ -f pnpm-lock.yaml ]; then
+            root=dist
+            paths="$paths /science/index.html /science/astra/index.html /science/compiler/index.html /science/docs/index.html"
+            paths="$paths /site/projects.html /site/about.html"
+            paths="$paths /data/horizons/manifest.json /data/horizons/PROVENANCE.md /docs/trajectory-import.md"
+          fi
           python3 -m http.server 8080 --bind 127.0.0.1 --directory "$root" >/dev/null 2>&1 &
           sleep 2
-          for p in / /app/solarsystem.html /app/gallery/orbital_elements.html /build/astra.js /build/orbital_elements.js; do
-            curl -fsS -o /dev/null "http://127.0.0.1:8080$p" && echo "ok $p"
+          failed=0
+          for p in $paths; do
+            if curl -fsS -o /dev/null "http://127.0.0.1:8080$p"; then
+              echo "ok   $p"
+            else
+              echo "FAIL $p"
+              failed=$((failed + 1))
+            fi
           done
+          if [ "$failed" -ne 0 ]; then
+            echo "$failed path(s) failed"
+            exit 1
+          fi
