@@ -2,10 +2,11 @@
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { loadEphemerides, toScene, orbitPolyline, poleSceneAxis } from './ephemeris.mjs';
+import { loadEphemerides, toScene, poleSceneAxis } from './ephemeris.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
+import { localOrbitLine } from './orbit-line.mjs';
 import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
 
 
@@ -773,21 +774,27 @@ function ApplyParentPoles(scene){
     }
 }
 
-/** Write the osculating ellipse `el` (au, frame of the ephemeris) into a body's orbit line. */
+/**
+ * Write the osculating ellipse `el` (au, frame of the ephemeris) into a body's orbit line. The line
+ * is placed at the body's position at the time of the refresh and its vertices are relative to it
+ * (src/orbit-line.mjs, issue #168), so that float32 vertices stay precise where the camera is.
+ */
 function SetOrbitLine(item, el, segments){
-    const pts = orbitPolyline(el, segments, el.E || 0);
+    const line = localOrbitLine(el, segments, el.E || 0, SceneUA);
     const geometry = item.orbit.geometry;
     // Reuse the existing GPU buffer when the vertex count is unchanged.
     let attr = geometry.getAttribute('position');
-    const reuse = attr !== undefined && attr.array.length === pts.length;
-    const arr = reuse ? attr.array : new Float32Array(pts.length);
-    for (let k = 0; k < pts.length; k += 3){
-        const v = toScene([pts[k], pts[k + 1], pts[k + 2]]);
-        arr[k] = v[0] * SceneUA; arr[k + 1] = v[1] * SceneUA; arr[k + 2] = v[2] * SceneUA;
+    if (attr !== undefined && attr.array.length === line.vertices.length){
+        attr.array.set(line.vertices);
+        attr.needsUpdate = true;
+    } else {
+        geometry.setAttribute('position', new THREE.BufferAttribute(line.vertices, 3));
     }
-    if (reuse) attr.needsUpdate = true;
-    else geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
     geometry.computeBoundingSphere();
+    item.orbit.position.set(line.origin[0], line.origin[1], line.origin[2]);
+    // The periapsis and line-of-nodes helpers start at the focus (the parent's center).
+    item.periapsis.position.set(line.focus[0], line.focus[1], line.focus[2]);
+    item.nodes.position.set(line.focus[0], line.focus[1], line.focus[2]);
     const P = toScene(el.P);
     item.periapsis.setDirection(_dir.set(P[0], P[1], P[2]).normalize());
     item.periapsis.setLength(el.a * (1 - el.e) * SceneUA);
