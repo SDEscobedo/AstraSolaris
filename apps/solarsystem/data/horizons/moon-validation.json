@@ -9,7 +9,7 @@
   "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
   "reference": {
     "file": "test/fixtures/horizons-moon-dense.json",
-    "retrieved": "2026-12-14T05:55:35.570Z",
+    "retrieved": "2026-12-14T05:59:04.631Z",
     "step": "33 h",
     "halfSpanDays": 400
   },
@@ -167,6 +167,72 @@
       "maxErrorKm": 11843,
       "maxErrorFraction": 0.0034,
       "samples": 582
+    },
+    "Miranda": {
+      "startJdTdb": 2461401.125,
+      "stopJdTdb": 2461410.75,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1297,
+      "maxErrorFraction": 0.00998,
+      "samples": 8
+    },
+    "Ariel": {
+      "startJdTdb": 2461398.375,
+      "stopJdTdb": 2461414.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1837,
+      "maxErrorFraction": 0.00962,
+      "samples": 13
+    },
+    "Umbriel": {
+      "startJdTdb": 2461375,
+      "stopJdTdb": 2461436.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 2520,
+      "maxErrorFraction": 0.00949,
+      "samples": 46
+    },
+    "Titania": {
+      "startJdTdb": 2461372.25,
+      "stopJdTdb": 2461436.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 4184,
+      "maxErrorFraction": 0.0096,
+      "samples": 48
+    },
+    "Oberon": {
+      "startJdTdb": 2461245.75,
+      "stopJdTdb": 2461519.375,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 5835,
+      "maxErrorFraction": 0.01,
+      "samples": 200
+    },
+    "Triton": {
+      "startJdTdb": 2461201.75,
+      "stopJdTdb": 2461611.5,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 3533,
+      "maxErrorFraction": 0.00996,
+      "samples": 299
     }
   }
 }

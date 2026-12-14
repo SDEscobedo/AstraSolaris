@@ -1,0 +1,16 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+ Revised: Sep 24, 2025             Titania / (Uranus)                       703
+
+ SATELLITE PHYSICAL PROPERTIES:
+  Radius (km)           = 788.9  +- 1.8     Density (g cm^-3)   =  1.65 +- 0.03
+  GM (km^3/s^2)         = 222.8  +- 4.1     Geometric Albedo    =  0.27 
+                                            V(1,0)              = +1.02
+
+ SATELLITE ORBITAL DATA (mean elements referred to equatorial plane & IAU pole)
+  Semi-major axis, a (km) = 435.8 (10^3)    Orbital period      = 8.706 d
+  Eccentricity, e         =   0.0022        Rotational period   = Synchronous
+  Inclination, i  (deg)   = 179.90
+*******************************************************************************
