@@ -1,0 +1,13 @@
+# Physical data for drawn sizes (issue #127)
+
+Stored JPL Horizons responses that give the radius at which the Solar System model draws each body
+(`DRAWN_RADII` in [src/body-radii.mjs](../../../src/body-radii.mjs)). Retrieved with curl on
+2026-12-14 from
+
+    https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='<id>'&OBJ_DATA='YES'&MAKE_EPHEM='NO'
+
+with `<id>` 401 Phobos, 402 Deimos, 501 Io, 502 Europa, 503 Ganymede, 504 Callisto, 601 Mimas,
+602 Enceladus, 603 Tethys, 999 Pluto, and the small-body records `1;` (Ceres, file
+physical-ceres.txt) and `4;` (Vesta, physical-vesta.txt). The Sun, planets and the Moon use the
+responses in [../trajectory/closest-approach/](../trajectory/closest-approach/).
+`node scripts/verify-sizes.mjs` checks that each drawn radius is printed in its file.

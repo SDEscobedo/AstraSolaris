@@ -249,7 +249,7 @@ class App {
         //CRATE SOLAR SYSTEM MODEL
         //Add stars and sun
         MC.AddStars(UA, scene);
-        MC.CreateSun(escala,scene);
+        MC.CreateSun(escala,scene,UA);
 
         // Simulation start: ?date=YYYY-MM-DD[THH:MM[:SS]] (UTC) in the page URL, otherwise now.
         const startParam = new URLSearchParams(window.location.search).get('date');
