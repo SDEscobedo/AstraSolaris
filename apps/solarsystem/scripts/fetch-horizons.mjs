@@ -128,6 +128,11 @@ export const ELEMENT_MOONS = [
   { name: 'Titania', command: '703', center: '500@799', expect: 'Titania' },
   { name: 'Oberon', command: '704', center: '500@799', expect: 'Oberon' },
   { name: 'Triton', command: '801', center: '500@899', expect: 'Triton' },
+  // Issue #142.
+  { name: 'Amalthea', command: '505', center: '500@599', expect: 'Amalthea' },
+  { name: 'Phoebe', command: '609', center: '500@699', expect: 'Phoebe' },
+  { name: 'Proteus', command: '808', center: '500@899', expect: 'Proteus' },
+  { name: 'Nereid', command: '802', center: '500@899', expect: 'Nereid' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that

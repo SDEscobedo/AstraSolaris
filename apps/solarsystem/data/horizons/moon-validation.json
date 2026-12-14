@@ -9,7 +9,7 @@
   "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
   "reference": {
     "file": "test/fixtures/horizons-moon-dense.json",
-    "retrieved": "2026-12-14T05:59:04.631Z",
+    "retrieved": "2026-12-14T06:04:11.526Z",
     "step": "33 h",
     "halfSpanDays": 400
   },
@@ -233,6 +233,50 @@
       "maxErrorKm": 3533,
       "maxErrorFraction": 0.00996,
       "samples": 299
+    },
+    "Amalthea": {
+      "startJdTdb": 2461395.625,
+      "stopJdTdb": 2461428.625,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1770,
+      "maxErrorFraction": 0.00974,
+      "samples": 25
+    },
+    "Phoebe": {
+      "startJdTdb": 2461258.125,
+      "stopJdTdb": 2461601.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 149145,
+      "maxErrorFraction": 0.00999,
+      "samples": 251
+    },
+    "Proteus": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 115,
+      "maxErrorFraction": 0.000982,
+      "samples": 582
+    },
+    "Nereid": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 20610,
+      "maxErrorFraction": 0.00765,
+      "samples": 582
     }
   }
 }
