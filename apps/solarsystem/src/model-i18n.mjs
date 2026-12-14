@@ -51,6 +51,7 @@ export const STATIC_ES = {
   'Interface mode': 'Modo de interfaz',
   'JSON': 'JSON',
   'Jupiter': 'Júpiter',
+  'Eris is placed at the barycenter of Eris and Dysnomia and drawn as a plain gray sphere, since no map of its surface exists. Makemake and Haumea are drawn as gray wireframe markers: Horizons gives no radius for them, so a marker is not their size.': 'Eris se coloca en el baricentro de Eris y Disnomia y se dibuja como una esfera gris lisa, porque no existe un mapa de su superficie. Makemake y Haumea se dibujan como marcadores grises de alambre: Horizons no da su radio, así que el marcador no es su tamaño.',
   'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters. Their body centers differ by up to about 2,100 km (Pluto). The moons of Jupiter and Saturn are placed about these barycenters, although their elements are relative to the planet’s center.': 'Júpiter, Saturno, Urano, Neptuno y Plutón se colocan en el baricentro de su sistema. El centro del cuerpo difiere hasta unos 2100 km (Plutón). Las lunas de Júpiter y Saturno se colocan respecto a esos baricentros, aunque sus elementos son relativos al centro del planeta.',
   'Language': 'Idioma',
   "Lighting: one point light at the Sun's center; no ambient or fill light.": 'Iluminación: una luz puntual en el centro del Sol; sin luz ambiental ni de relleno.',
@@ -72,7 +73,7 @@ export const STATIC_ES = {
   'Orbit lines are osculating two-body ellipses drawn through each body (display aid).': 'Las líneas de órbita son elipses osculadoras de dos cuerpos que pasan por cada cuerpo (ayuda visual).',
   'Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.': 'Fuera de las fechas cubiertas, las posiciones son una extrapolación aproximada de dos cuerpos y se indican arriba.',
   'Phobos': 'Fobos',
-  "Planets, Ceres, Vesta and Pluto: JPL Horizons geometric states relative to the Sun's center; the Moon relative to Earth's center. Ecliptic of J2000.0 frame, au and au/day, TDB. Cubic Hermite interpolation between samples.": 'Planetas, Ceres, Vesta y Plutón: estados geométricos de JPL Horizons relativos al centro del Sol; la Luna, relativa al centro de la Tierra. Marco de la eclíptica de J2000.0, au y au/día, TDB. Interpolación cúbica de Hermite entre muestras.',
+  "Planets, dwarf planets and Vesta: JPL Horizons geometric states relative to the Sun's center; the Moon relative to Earth's center. Ecliptic of J2000.0 frame, au and au/day, TDB. Cubic Hermite interpolation between samples.": 'Planetas, planetas enanos y Vesta: estados geométricos de JPL Horizons relativos al centro del Sol; la Luna, relativa al centro de la Tierra. Marco de la eclíptica de J2000.0, au y au/día, TDB. Interpolación cúbica de Hermite entre muestras.',
   'Remove': 'Quitar',
   'Remove the imported trajectory. Same as the terminal command: unload': 'Quita la trayectoria importada. Igual que el comando de terminal: unload',
   'Saturn': 'Saturno',
@@ -190,6 +191,7 @@ export const BODY_NAMES_ES = {
   Jupiter: 'Júpiter', Saturn: 'Saturno', Uranus: 'Urano', Neptune: 'Neptuno', Pluto: 'Plutón',
   Ceres: 'Ceres', Vesta: 'Vesta', Phobos: 'Fobos', Deimos: 'Deimos', Io: 'Ío', Europa: 'Europa',
   Ganymede: 'Ganímedes', Callisto: 'Calisto', Mimas: 'Mimas', Enceladus: 'Encélado', Tethys: 'Tetis',
+  Eris: 'Eris', Makemake: 'Makemake', Haumea: 'Haumea',
 };
 
 export function bodyName(name, lang) {

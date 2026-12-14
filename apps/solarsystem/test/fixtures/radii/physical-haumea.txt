@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              136108 Haumea (2003 EL61)        2026-Dec-13 21:41:51
+Rec #:  136108 (+COV) Soln.date: 2026-Jun-06_21:06:04   # obs: 6692 (1955-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458570.5 ! 2019-Mar-28.00 (TDB)         Residual RMS= .15791
+   EC= .1918267040096307   QR= 34.98943372351407   TP= 2500057.1374979508
+   OM= 122.1027094114637   W=  238.5554185666276   IN= 28.2108509315282
+   A= 43.29446901686668    MA= 216.4630598098139   ADIST= 51.59950431021929
+   PER= 284.87663          N= .003459835           ANGMOM= .111085265
+   DAN= 46.33848           DDN= 37.90787           L= 357.3460707
+   B= -23.7844384          MOID= 34.07139969       TP= 2132-Oct-27.6374979508
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= n.a.               ROTPER= 3.9154
+   H= .140                 G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#132, OCC=1
+2: source=ORB
+*******************************************************************************

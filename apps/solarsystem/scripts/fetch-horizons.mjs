@@ -12,6 +12,11 @@
 //                                                # (poles.json), moon reference vectors for
 //                                                # scripts/verify-moons.mjs, the manifest entry and
 //                                                # PROVENANCE.md; other files are not refetched
+//   node scripts/fetch-horizons.mjs --bodies=Eris,Makemake,Haumea
+//                                                # the named tabulated bodies only (issue #128): their
+//                                                # tables, their validation states in the reference
+//                                                # fixture, the manifest and PROVENANCE.md; other files
+//                                                # are not refetched
 //
 // Every value written by this script comes from the HTTP responses it receives; nothing is
 // typed in by hand. The exact query URL and the verbatim Horizons header are stored with each
@@ -54,6 +59,11 @@ export const TABULATED = [
   { name: 'Ceres', command: '1;', center: '500@10', step: 10, expect: 'Ceres', point: 'body center' },
   { name: 'Vesta', command: '4;', center: '500@10', step: 10, expect: 'Vesta', point: 'body center' },
   { name: 'Pluto', command: '9', center: '500@10', step: 60, expect: 'Pluto', point: 'system barycenter', bodyCenter: '999' },
+  // Issue #128. The small-body records of these dwarf planets are their orbit solutions; for Eris,
+  // Horizons notes that '136199;' is the system barycenter (Eris and Dysnomia).
+  { name: 'Eris', command: '136199;', center: '500@10', step: 60, expect: 'Eris', point: 'system barycenter (small-body orbit solution)' },
+  { name: 'Makemake', command: '136472;', center: '500@10', step: 60, expect: 'Makemake', point: 'small-body orbit solution' },
+  { name: 'Haumea', command: '136108;', center: '500@10', step: 60, expect: 'Haumea', point: 'small-body orbit solution' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.
@@ -485,16 +495,16 @@ function provenanceMarkdown(manifest, bodies, moons, ts, origins = [], extras = 
   lines.push(`- Declared coverage: JD ${manifest.coverage.startJdTdb} to ${manifest.coverage.stopJdTdb} TDB (${manifest.coverage.start} to ${manifest.coverage.stop} TDB). Tables with longer steps end on the first sample after the stop date; the model treats only the declared range as covered.`);
   lines.push('- Output: geometric Cartesian states (no light-time or aberration), position in au and velocity in au/d, sampled at a fixed step in TDB.');
   lines.push(`- Frame: ${bodies[0].frame} with REF_SYSTEM=ICRF, as reported by Horizons. The Horizons footer defines it as the ecliptic at J2000.0 with the IAU76 obliquity relative to the ICRF X-Y plane and the X axis along ICRF X.`);
-  lines.push('- Origin: Sun body center (500@10) for the planets, Ceres, Vesta and Pluto; Earth body center (500@399) for the Moon. The target point is the body center, except for the system barycenters listed below.');
+  lines.push('- Origin: Sun body center (500@10) for the planets, dwarf planets and asteroids; Earth body center (500@399) for the Moon. The target point is the body center, except for the system barycenters and small-body orbit solutions listed below.');
   lines.push(`- Interpolation: ${bodies[0].interpolation}. Interpolation errors measured against off-grid Horizons states are listed by \`pnpm test\` (scripts/verify-ephemeris.mjs).`);
   lines.push('');
   lines.push('## Tabulated bodies', '');
-  lines.push('| Body | Horizons target | Point used | Center | Ephemeris source | Step (d) | Samples | Keplerian GM (au³/d²) | File |');
-  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+  lines.push('| Body | Horizons target | Point used | Center | Ephemeris source | Step (d) | Samples | Keplerian GM (au³/d²) | Retrieved | File |');
+  lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
   for (const b of bodies) {
-    lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
+    lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | ${b.retrieved} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
   }
-  lines.push('', 'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation.');
+  lines.push('', 'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Eris, Makemake and Haumea are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
   lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
   lines.push('## Outside coverage', '');
   lines.push('Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.', '');
@@ -532,6 +542,22 @@ async function fetchOrigins(retrieved) {
 }
 
 const originManifestEntry = (o) => ({ origin: o.origin, name: o.name, file: o.file, center: o.center.command, step: o.step, use: o.use });
+
+// Validation states for one tabulated body (scripts/verify-ephemeris.mjs): Horizons geometric states
+// at the off-grid instants inside coverage and at the instants outside it.
+async function validationStates(b) {
+  const all = [...VALIDATION_IN, ...VALIDATION_OUT];
+  const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: b.command, CENTER: b.center, TLIST: all.join(' '), TLIST_TYPE: 'JD' });
+  const r = parseHorizons(await get(url), b.expect);
+  const states = r.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) }));
+  if (states.length !== all.length) throw new Error(`${b.name}: ${states.length} validation states`);
+  return {
+    query: url,
+    point: b.point,
+    inside: states.filter((s) => VALIDATION_IN.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
+    outside: states.filter((s) => VALIDATION_OUT.some((t) => Math.abs(t - s.jdTdb) < 1e-6)),
+  };
+}
 
 async function main() {
   const validation = process.argv.includes('--validation');
@@ -618,6 +644,42 @@ async function main() {
     manifest.poles = 'poles.json';
     manifest.moonValidation = 'moon-validation.json';
     await writeJson(join(OUT, 'manifest.json'), manifest);
+    console.log('done');
+    return;
+  }
+
+  const named = (process.argv.find((a) => a.startsWith('--bodies=')) || '').slice('--bodies='.length);
+  if (named) {
+    // Named tabulated bodies only (issue #128); everything else is read back from disk unchanged.
+    const list = named.split(',').map((n) => TABULATED.find((b) => b.name === n.trim()));
+    if (list.some((b) => !b)) throw new Error(`--bodies: names must be in TABULATED (${TABULATED.map((b) => b.name).join(', ')})`);
+    const manifest = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8'));
+    const refFile = join(ROOT, 'test', 'fixtures', 'horizons-reference-states.json');
+    const ref = JSON.parse(await readFile(refFile, 'utf8'));
+    for (const b of list) {
+      const data = await fetchTabulated(b, retrieved);
+      if (data.start > START_JD || data.stop < STOP_JD) throw new Error(`${b.name} does not span the declared coverage`);
+      await writeJson(join(OUT, `${b.name.toLowerCase()}.json`), data, 'states');
+      console.log(`${b.name}: ${data.count} samples, step ${b.step} d, ${data.target.source || data.target.name}`);
+      ref.bodies[b.name] = { ...await validationStates(b), retrieved };
+      console.log(`validation ${b.name}: ${ref.bodies[b.name].inside.length + ref.bodies[b.name].outside.length} states`);
+    }
+    // Manifest entries in TABULATED order; other entries are kept as they are.
+    const entry = (b) => ({ name: b.name, file: `${b.name.toLowerCase()}.json`, center: b.center, step: b.step });
+    const kept = new Map(manifest.tabulated.map((t) => [t.name, t]));
+    for (const b of list) kept.set(b.name, entry(b));
+    manifest.tabulated = TABULATED.filter((b) => kept.has(b.name)).map((b) => kept.get(b.name));
+    await writeJson(join(OUT, 'manifest.json'), manifest);
+    await writeJson(refFile, ref);
+    const bodies = [];
+    for (const t of manifest.tabulated) bodies.push(JSON.parse(await readFile(join(OUT, t.file), 'utf8')));
+    const moons = JSON.parse(await readFile(join(OUT, manifest.moons), 'utf8')).moons;
+    const ts = JSON.parse(await readFile(join(OUT, manifest.timeScaleFile), 'utf8'));
+    const origins = [];
+    for (const o of manifest.origins || []) origins.push({ ...JSON.parse(await readFile(join(OUT, o.file), 'utf8')), file: o.file });
+    const readOptional = async (f) => { try { return JSON.parse(await readFile(join(OUT, f), 'utf8')); } catch { return null; } };
+    const extras = { poles: await readOptional('poles.json'), validation: await readOptional('moon-validation.json') };
+    await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins, extras));
     console.log('done');
     return;
   }

@@ -1,0 +1,23 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS               136199 Eris (2003 UB313)       # obs: 19 (2005-2018)
+PRE-COMPUTED               Primary body: 920136199
+                        Soln.date: 2022-Sep-07_11:48:50
+ 
+NOTE: Eris PRIMARY body from TNO satellite solution 
+
+      See also:    '136199;' for CURRENT barycenter
+                  '20136199' for SATELLITE SOLUTION barycenter
+                 '120136199' for satellite body (Dysnomia)
+
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= 1069.1 - 1089.3 km^3/s^2   RAD= 1163 +/- 6 km        ROTPER= 25.9
+   GM_rat= 0.9729 to 0.9913         H= -1.21                     G= .150
+   B-V= n.a.                   ALBEDO= 0.97                   STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= wrt/JPL#80 system barycenter, OCC=3
+2: source= tnosat_v001_20136199_jpl080_20220908 
+*******************************************************************************
