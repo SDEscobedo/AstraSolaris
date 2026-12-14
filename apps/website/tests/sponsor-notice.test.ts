@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from 'vitest';
 
 import { Hero } from '../src/components/hero';
-import { SPONSOR_NOTICE_TEXT, SponsorNotice } from '../src/components/sponsor-notice';
+import { SPONSOR_NOTICE_TEXT, SPONSOR_URL, SponsorNotice } from '../src/components/sponsor-notice';
 import { AboutPage } from '../src/pages/about';
 import { CommunityPage } from '../src/pages/community';
 import { GalleryPage } from '../src/pages/gallery';
@@ -25,7 +25,7 @@ describe('Sponsor notice', () => {
     expect(SPONSOR_NOTICE_TEXT).toBe('Sponsored by Netlify');
   });
 
-  it('is a labelled aside, not an alert, with plain text and no link or image', () => {
+  it('is a labelled aside, not an alert, whose word Netlify links to netlify.com', () => {
     const notice = new SponsorNotice().render();
 
     expect(notice.tagName).toBe('ASIDE');
@@ -33,7 +33,14 @@ describe('Sponsor notice', () => {
     expect(notice.getAttribute('role')).toBeNull();
     expect(notice.getAttribute('aria-live')).toBeNull();
     expect(notice.textContent?.trim()).toBe('Sponsored by Netlify');
-    expect(notice.querySelector('a, img, svg, button')).toBeNull();
+    expect(notice.querySelector('button')).toBeNull();
+
+    const links = notice.querySelectorAll('a');
+    expect(links).toHaveLength(1);
+    expect(SPONSOR_URL).toBe('https://www.netlify.com/');
+    expect(links[0].getAttribute('href')).toBe('https://www.netlify.com/');
+    expect(links[0].textContent).toBe('Netlify');
+    expect(links[0].getAttribute('rel')).toBe('sponsored noopener');
   });
 
   it('is the first item of the home page hero, above the badge and the title', () => {

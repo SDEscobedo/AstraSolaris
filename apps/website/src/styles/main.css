@@ -442,6 +442,18 @@ pre code {
   color: var(--text-secondary);
 }
 
+.sponsor-notice-link {
+  color: var(--text-primary);
+  font-weight: var(--font-semibold);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.sponsor-notice-link:hover,
+.sponsor-notice-link:focus-visible {
+  color: var(--color-primary-300);
+}
+
 .hero-badge {
   display: inline-flex;
   align-items: center;
