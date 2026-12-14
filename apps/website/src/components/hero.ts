@@ -1,5 +1,7 @@
 import { REPOSITORY } from '@astra-solaris/shared/sites.mjs';
 
+import { SponsorNotice } from './sponsor-notice';
+
 interface HeroOptions {
   onExploreClick: () => void;
   onPlaygroundClick: () => void;
@@ -132,6 +134,7 @@ class Hero {
     const content = document.createElement('div');
     content.className = 'hero-content';
 
+    content.appendChild(new SponsorNotice().render());
     content.appendChild(this.createBadge());
     content.appendChild(this.createTitle());
     content.appendChild(this.createDescription());
