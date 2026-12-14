@@ -44,7 +44,7 @@ const ISO_RE = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2}(?:\.\d+)?)(Z|[+-
 const META_RE = /^#\s*([A-Za-z][A-Za-z0-9_]*)\s*:\s*(.*)$/;
 
 // JD at 1970-01-01T00:00 on the same Julian Date convention as src/ephemeris.mjs.
-const UNIX_EPOCH_JD = 2440587.5;
+export const UNIX_EPOCH_JD = 2440587.5;
 
 /** Days since 1970-01-01 of a proleptic Gregorian calendar date (H. Hinnant's days_from_civil). */
 function daysFromCivil(y, m, d) {
@@ -66,7 +66,7 @@ const GREGORIAN_START_DAYS = daysFromCivil(1582, 10, 15);
  * Parse an ISO 8601 date-time "YYYY-MM-DDThh:mm:ss[.fff][Z]" in the given scale.
  * @returns {{ok:true, days:number, seconds:number} | {ok:false, code:string, message:string}}
  */
-function parseIso(text, scale) {
+export function parseIso(text, scale) {
   const m = ISO_RE.exec(text);
   if (!m) return { ok: false, code: 'invalid-time', message: `"${text}" is not an ISO 8601 date-time of the form YYYY-MM-DDThh:mm:ss[.fff]` };
   const [, ys, mos, ds, hs, mis, ss, zone] = m;
@@ -89,7 +89,7 @@ function parseIso(text, scale) {
 const PROVENANCE_RE = /^(\d{4})-(\d{2})-(\d{2})(?:T(\d{2}):(\d{2})(?::(\d{2})(?:\.\d+)?)?(?:Z|[+-](\d{2})(?::?(\d{2}))?)?)?$/;
 
 /** True when the whole value is a valid ISO 8601 date or date-time (checked field by field). */
-function isProvenanceDate(text) {
+export function isProvenanceDate(text) {
   const m = PROVENANCE_RE.exec(text);
   if (!m) return false;
   const [y, mo, d] = [m[1], m[2], m[3]].map(Number);
@@ -102,7 +102,7 @@ function isProvenanceDate(text) {
   return true;
 }
 
-function parseNumber(text) {
+export function parseNumber(text) {
   if (NUMBER_RE.test(text)) {
     const v = Number(text);
     if (Number.isFinite(v)) return { ok: true, value: v };
@@ -117,7 +117,7 @@ function parseNumber(text) {
 // (ES2020), so this module is written in ES2019.
 const orNull = (v) => (v === null || v === undefined ? null : v);
 
-function matchEnum(value, accepted) {
+export function matchEnum(value, accepted) {
   const v = value.trim().toLowerCase();
   return orNull(accepted.find((a) => a.toLowerCase() === v));
 }
