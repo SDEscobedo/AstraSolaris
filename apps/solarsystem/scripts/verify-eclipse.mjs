@@ -114,4 +114,91 @@ await check('shader inputs are relative to the receiver, and the shader uses the
   ]) assert.ok(src.includes(line), line);
 });
 
+// Issue #176. NASA's eclipse catalogues for 2001-2030 (test/fixtures/eclipse-catalogue.json, written
+// by scripts/fetch-eclipse-catalogue.mjs; "Eclipse Predictions by Fred Espenak (NASA's GSFC)").
+// For each eclipse the model's greatest eclipse is the instant when the shadow axis passes closest
+// to Earth's center (solar: the line from the Sun through the Moon; lunar: the Moon's center from
+// the line from the Sun through Earth), and gamma is that distance in Earth equatorial radii.
+// The catalogue uses apparent positions; the model's are geometric. Seen from Earth the Sun is
+// displaced by aberration, Earth's speed over the speed of light, so the catalogue's greatest
+// eclipse comes earlier by that angle over the Moon's angular speed relative to the Sun's
+// direction (about 40 s). The check computes that lag from the model's own Earth velocity and
+// Moon motion and compares the rest.
+console.log('\nNASA eclipse catalogue, 2001-2030 (issue #176)');
+{
+  const cat = await readJson(join(ROOT, 'test/fixtures/eclipse-catalogue.json'));
+  const earthText = await readFile(join(ROOT, 'test/fixtures/trajectory/closest-approach/physical-399.txt'), 'utf8');
+  const R_EQ = Number(/Equ\. radius, km\s*=\s*([\d.]+)/.exec(earthText)[1]); // 6378.137 km, Horizons
+  const C_KM_S = 299792.458; // speed of light, exact by the SI definition of the metre
+  const MONTHS = { Jan: 0, Feb: 1, Mar: 2, Apr: 3, May: 4, Jun: 5, Jul: 6, Aug: 7, Sep: 8, Oct: 9, Nov: 10, Dec: 11 };
+  const tdJd = (row) => {
+    const [y, mo, d] = row.date.split(' '), [h, mi, se] = row.greatestTd.split(':').map(Number);
+    return Date.UTC(Number(y), MONTHS[mo], Number(d), h, mi, se) / 86400000 + 2440587.5; // TD, taken as TDB (they differ by under 2 ms)
+  };
+  const v3 = { sub: (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]], dot: (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2] };
+  const len = (a) => Math.sqrt(v3.dot(a, a));
+  const unit = (a) => { const n = len(a); return [a[0] / n, a[1] / n, a[2] / n]; };
+  // Distance (km) of `point` from the line through `from` and `through`.
+  const offAxis = (point, from, through) => {
+    const ax = unit(v3.sub(through, from)), w = v3.sub(point, through), t = v3.dot(w, ax);
+    return len(v3.sub(w, [ax[0] * t, ax[1] * t, ax[2] * t]));
+  };
+  const axisDistance = (kind, jd) => {
+    const b = eclipseBodies(eph, jd);
+    return kind === 'solar' ? offAxis(b.Earth.r, b.Sun.r, b.Moon.r) : offAxis(b.Moon.r, b.Sun.r, b.Earth.r);
+  };
+  const greatest = (kind, jd0) => {
+    let best = { d: Infinity, jd: jd0 };
+    for (let k = -120; k <= 120; k++) { const jd = jd0 + k / 1440, d = axisDistance(kind, jd); if (d < best.d) best = { d, jd }; }
+    const c = best.jd;
+    for (let k = -60; k <= 60; k++) { const jd = c + k / 86400, d = axisDistance(kind, jd); if (d < best.d) best = { d, jd }; }
+    return best;
+  };
+  // Seconds by which aberration of the Sun makes the catalogue's greatest eclipse earlier.
+  const aberrationLag = (kind, jd) => {
+    const h = 1 / 1440, b0 = eclipseBodies(eph, jd - h), b1 = eclipseBodies(eph, jd + h);
+    const vEarth = len(v3.sub(b1.Earth.r, b0.Earth.r)) / (2 * h * 86400);
+    const dirs = (b) => [unit(v3.sub(b.Sun.r, b.Earth.r)), unit(v3.sub(b.Moon.r, b.Earth.r))];
+    const [s0, m0] = dirs(b0), [s1, m1] = dirs(b1);
+    const ds = v3.sub(s1, s0), dm = v3.sub(m1, m0);
+    const rel = len(kind === 'solar' ? v3.sub(dm, ds) : [dm[0] + ds[0], dm[1] + ds[1], dm[2] + ds[2]]) / (2 * h * 86400);
+    return (vEarth / C_KM_S) / rel;
+  };
+  // Shadow kinds that match the catalogue's type (first letter). H (hybrid) is total along part of
+  // its path and annular along the rest.
+  const MATCH = { solar: { T: ['umbra'], A: ['antumbra'], H: ['umbra', 'antumbra'], P: ['penumbra'] }, lunar: { T: ['umbra'], P: ['umbra'], N: ['penumbra'] } };
+  // Lunar eclipses where the catalogue's enlarged shadow (Danjon's method) reaches the Moon and the
+  // model's geometric shadow does not: an umbral magnitude of 0.0148 (2013 Apr 25) and penumbral
+  // magnitudes of 0.0157 and 0.0014 (2013 May 25, 2027 Jul 18), as printed in the catalogue rows.
+  const ENLARGED_SHADOW = { '2013 Apr 25': 'penumbra', '2013 May 25': 'none', '2027 Jul 18': 'none' };
+  const TIME_TOL_S = 20, GAMMA_TOL = 0.0015;
+  for (const kind of ['solar', 'lunar']) {
+    const rows = cat[kind].rows;
+    await check(`${kind}: ${rows.length} eclipses: greatest eclipse within ${TIME_TOL_S} s after the aberration lag, gamma within ${GAMMA_TOL}, and the catalogue's type`, () => {
+      let worstT = 0, worstG = 0, lagMin = Infinity, lagMax = 0;
+      const typeNotes = [];
+      for (const row of rows) {
+        const jd = tdJd(row), g = greatest(kind, jd);
+        const lag = aberrationLag(kind, g.jd);
+        lagMin = Math.min(lagMin, lag); lagMax = Math.max(lagMax, lag);
+        const dt = (g.jd - jd) * 86400 - lag, dg = g.d / R_EQ - Math.abs(row.gamma);
+        worstT = Math.max(worstT, Math.abs(dt)); worstG = Math.max(worstG, Math.abs(dg));
+        assert.ok(Math.abs(dt) <= TIME_TOL_S, `${row.date}: greatest eclipse ${dt.toFixed(1)} s from the catalogue after a ${lag.toFixed(1)} s aberration lag`);
+        assert.ok(Math.abs(dg) <= GAMMA_TOL, `${row.date}: gamma ${(g.d / R_EQ).toFixed(4)}, catalogue ${row.gamma}`);
+        const state = eclipseState(eph, g.jd).find((x) => x.pair.kind === kind);
+        const expected = MATCH[kind][row.type[0]];
+        assert.ok(expected, `${row.date}: unknown type ${row.type}`);
+        if (kind === 'lunar' && ENLARGED_SHADOW[row.date] !== undefined) {
+          assert.equal(state.kind, ENLARGED_SHADOW[row.date], `${row.date}: ${state.kind}`);
+          typeNotes.push(`${row.date} ${row.type}: ${state.kind}`);
+        } else {
+          assert.ok(expected.includes(state.kind), `${row.date}: type ${row.type}, model ${state.kind}`);
+        }
+      }
+      console.log(`       largest time difference ${worstT.toFixed(1)} s (aberration lag ${lagMin.toFixed(0)} to ${lagMax.toFixed(0)} s), largest gamma difference ${worstG.toFixed(5)}`);
+      if (typeNotes.length) console.log(`       enlarged-shadow cases (catalogue type: model): ${typeNotes.join('; ')}`);
+    });
+  }
+}
+
 if (failures) { console.error(`${failures} eclipse check(s) failed`); process.exit(1); }
