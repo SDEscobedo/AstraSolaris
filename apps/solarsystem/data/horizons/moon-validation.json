@@ -9,7 +9,7 @@
   "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
   "reference": {
     "file": "test/fixtures/horizons-moon-dense.json",
-    "retrieved": "2026-12-14T09:17:23.211Z",
+    "retrieved": "2026-12-14T09:21:25.317Z",
     "step": "33 h",
     "halfSpanDays": 400
   },
@@ -409,6 +409,72 @@
       "maxErrorKm": 117548,
       "maxErrorFraction": 0.00968,
       "samples": 65
+    },
+    "Helene": {
+      "startJdTdb": 2461386,
+      "stopJdTdb": 2461421.75,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 3648,
+      "maxErrorFraction": 0.00965,
+      "samples": 27
+    },
+    "Telesto": {
+      "startJdTdb": 2461318.625,
+      "stopJdTdb": 2461487.75,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 2841,
+      "maxErrorFraction": 0.00964,
+      "samples": 124
+    },
+    "Calypso": {
+      "startJdTdb": 2461361.25,
+      "stopJdTdb": 2461469.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 2752,
+      "maxErrorFraction": 0.00934,
+      "samples": 80
+    },
+    "Despina": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 215,
+      "maxErrorFraction": 0.00409,
+      "samples": 582
+    },
+    "Galatea": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 125,
+      "maxErrorFraction": 0.00202,
+      "samples": 582
+    },
+    "Larissa": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 613,
+      "maxErrorFraction": 0.00833,
+      "samples": 582
     }
   }
 }
