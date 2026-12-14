@@ -7,6 +7,7 @@
 
 import {
     APP_PATHS,
+    EXTERNAL_LINKS,
     REPOSITORY,
     appUrl,
     modelUrl,
@@ -17,21 +18,23 @@ import { readFileSync } from 'node:fs';
 import { renderMarkdown, tableUnder } from './markdown.mjs';
 import { VERSION as COMPILER_VERSION, SUPPORTED_SPEC, TARGETS, PLANNED_TARGETS } from '../../../packages/compiler/src/index.mjs';
 
-// The Astra 1.0 specification is written once, in docs/astra-1.0.md, and rendered here (issue #89).
-export const ASTRA_SPEC_PATH = 'docs/astra-1.0.md';
-const astraSpec = readFileSync(new URL('../../../' + ASTRA_SPEC_PATH, import.meta.url), 'utf8');
-const specField = (name) => {
-    const m = astraSpec.match(new RegExp('^\\| ' + name + ' \\| ([^|]+) \\|', 'm'));
-    if (!m) throw new Error(ASTRA_SPEC_PATH + ': no ' + name + ' row');
+// Astra is the language of EXTERNAL_LINKS.astraSpecification (version 1.1); this repository does not
+// define it (issue #102). The model's terminal is a partial implementation of it, and its reference
+// is written once, in docs/astra-terminal.md, and rendered on /science/terminal/ (issues #89, #102).
+export const ASTRA_VERSION = '1.1';
+export const ASTRA_TERMINAL_PATH = 'docs/astra-terminal.md';
+const terminalRef = readFileSync(new URL('../../../' + ASTRA_TERMINAL_PATH, import.meta.url), 'utf8');
+const refField = (name) => {
+    const m = terminalRef.match(new RegExp('^\\| ' + name + ' \\| ([^|]+) \\|', 'm'));
+    if (!m) throw new Error(ASTRA_TERMINAL_PATH + ': no ' + name + ' row');
     return m[1].trim();
 };
-export const ASTRA_SPEC = {
-    version: specField('Version'),
-    revision: specField('Revision').replace(/\s*\(.*\)$/, ''),
-    forms: (tableUnder(astraSpec, /^Command forms$/) || []).map((row) => row[0].replace(/^`|`$/g, '')),
+export const ASTRA_TERMINAL = {
+    revision: refField('Revision').replace(/\s*\(.*\)$/, ''),
+    forms: (tableUnder(terminalRef, /^Command forms$/) || []).map((row) => row[0].replace(/^`|`$/g, '')),
 };
-// Everything after the metadata table: the specification itself.
-const astraSpecBody = () => renderMarkdown(astraSpec.split('\n').slice(astraSpec.split('\n').findIndex((l, i, a) => i > 0 && a[i - 1].startsWith('| Published at')) + 1).join('\n'));
+// Everything after the metadata table: the reference itself.
+const terminalRefBody = () => renderMarkdown(terminalRef.split('\n').slice(terminalRef.split('\n').findIndex((l, i, a) => i > 0 && a[i - 1].startsWith('| Published at')) + 1).join('\n'));
 
 const status = (kind) => {
     const label = { available: 'Available', progress: 'In progress', planned: 'Planned' }[kind];
@@ -113,10 +116,11 @@ export const pages = [
     </li>
     <li>
       <div class="entry-head"><h3>Command terminal</h3>${status('available')}</div>
-      <p>The terminal inside the model controls the same scene as the buttons: set the date, change mode, point the camera, or view a body's phase from another body.</p>
+      <p>The terminal inside the model controls the same scene as the buttons: set the date, change mode, point the camera, or view a body's phase from another body. It is a partial implementation of Astra ${ASTRA_VERSION}: it runs the observer actions the model supports, one line at a time, and adds commands of its own.</p>
       <p class="links">
         <a href="${appUrl(APP_PATHS.commandReference)}">Command reference (Spanish)</a>
-        <a href="${siteUrl('science', 'astra/')}#6-scripts">Examples</a>
+        <a href="${siteUrl('science', 'terminal/')}">Reference: Astra in the terminal</a>
+        <a href="${siteUrl('science', 'terminal/')}#6-scripts">Examples</a>
       </p>
     </li>
     <li>
@@ -138,8 +142,16 @@ export const pages = [
   <h2 id="astra-title">Astra toolchain</h2>
   <ul class="entries entries-compact">
     <li>
-      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Language specification</a></h3>${status('available')}</div>
-      <p>Astra ${ASTRA_SPEC.version}: the command language of the model's terminal, with its grammar, semantics, errors, script form and versioning. The scene syntax for images, videos and diagrams is future work.</p>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Astra language</a></h3>${status('available')}</div>
+      <p>Astra ${ASTRA_VERSION} is specified, with a formal grammar, in ${ext(EXTERNAL_LINKS.astraSpecification, 'its own repository')}: a script describes a space, an observer and the products to make, such as 3D scenes, images, videos and diagrams.</p>
+    </li>
+    <li>
+      <div class="entry-head"><h3>${ext(EXTERNAL_LINKS.astraCompiler, 'Astra compiler')}</h3>${status('progress')}</div>
+      <p>The full compiler for Astra ${ASTRA_VERSION} is developed in its own repository. Its first release is a design document; nothing compiles complete Astra scripts yet.</p>
+    </li>
+    <li>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'terminal/')}">Astra in the terminal</a></h3>${status('available')}</div>
+      <p>The model's terminal is a partial implementation of Astra ${ASTRA_VERSION}. The reference lists the Astra statements it supports, the commands it adds, and the exact form, answer and errors of every terminal line.</p>
     </li>
     <li>
       <div class="entry-head"><h3><a href="${siteUrl('science', 'compiler/')}">Compiler</a></h3>${status('available')}</div>
@@ -155,28 +167,82 @@ export const pages = [
     },
     {
         page: 'astra/',
-        nav: 'Specification',
-        title: 'Astra language specification',
-        description: 'Astra 1.0: grammar, semantics, errors, script form and versioning of the command language the Solar System model runs.',
+        nav: 'Astra',
+        title: 'Astra language',
+        description: `Astra ${ASTRA_VERSION}, the language for astronomy and astronautics simulation, modeling and visualization: where it is specified and what implements it.`,
         body: () => `
 <header class="page-head">
   <p class="kicker">Astra</p>
-  <h1>Astra ${ASTRA_SPEC.version} specification ${status('available')}</h1>
-  <p class="lede">The command language of the Solar System model's terminal, specified exactly as it runs. Version ${ASTRA_SPEC.version}, revision ${ASTRA_SPEC.revision}.</p>
+  <h1>Astra language ${status('available')}</h1>
+  <p class="lede">Astra is a language for astronomy and astronautics simulation, modeling and visualization, written in sentences close to plain English. A script describes a space and its objects, an observer, and the products to make: 3D scenes, images, videos and diagrams.</p>
   <p class="links">
-    <a href="${modelUrl('scientific')}">Try the commands in Scientific mode</a>
-    ${ext(repositoryUrl(ASTRA_SPEC_PATH), 'Source of this page on GitHub')}
-    <a href="${appUrl(APP_PATHS.commandReference)}">Command reference (Spanish)</a>
+    ${ext(EXTERNAL_LINKS.astraSpecification, `Astra ${ASTRA_VERSION} specification`)}
+    ${ext(EXTERNAL_LINKS.astraCompiler, 'Astra compiler')}
+    <a href="${siteUrl('science', 'terminal/')}">Astra in the terminal</a>
   </p>
 </header>
 
-<article class="doc" aria-label="Astra ${ASTRA_SPEC.version} specification">
-${astraSpecBody()}
-</article>
+<section aria-labelledby="spec-title">
+  <h2 id="spec-title">Specification</h2>
+  <article class="doc">
+  <p>The language is defined in ${ext(EXTERNAL_LINKS.astraSpecification, 'SDEscobedo/astra-language-specification')}, version ${ASTRA_VERSION}, with a formal grammar. That repository is the only definition of Astra: a script has <code>space</code>, <code>observer</code> and <code>output</code> blocks, and the specification gives its object types, reserved constants, universe and observer actions, sequences, processes, sets, systems and functions. It also says what a full and a partial implementation must do.</p>
+  <pre><code class="language-astra">Start space
+  Venus
+End space
+
+Start observer heliocentric
+  in front of Venus
+End observer
+
+Start output image</code></pre>
+  </article>
+</section>
+
+<section aria-labelledby="implementations-title">
+  <h2 id="implementations-title">Implementations</h2>
+  <ul class="entries">
+    <li>
+      <div class="entry-head"><h3>${ext(EXTERNAL_LINKS.astraCompiler, 'Astra compiler')}</h3>${status('progress')}</div>
+      <p>A full implementation of Astra ${ASTRA_VERSION}, developed in its own repository: it will read complete scripts and make each product with an output stage, from three.js pages to LaTeX. Its first release is a design document; nothing compiles complete Astra scripts yet.</p>
+    </li>
+    <li>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'terminal/')}">Solar System terminal</a></h3>${status('available')}</div>
+      <p>A partial implementation of Astra ${ASTRA_VERSION} in the model: each line typed into the terminal runs at once, as an observer action would. It supports <code>goto</code>, <code>jump to</code>, <code>show</code>, <code>hide</code>, <code>around</code> and <code>zoom</code> in the forms the model can perform, and adds commands of its own. The <a href="${siteUrl('science', 'compiler/')}">terminal script compiler</a> checks files of terminal lines and compiles them to JavaScript for the model.</p>
+    </li>
+  </ul>
+</section>
 
 <section aria-labelledby="contribute-title">
   <h2 id="contribute-title">Contributing to the definition</h2>
-  <p>Proposals for later versions, including the scene syntax, go to ${ext(REPOSITORY.discussions, 'GitHub Discussions')} or ${ext(REPOSITORY.issues, 'the issue tracker')}.</p>
+  <p>Proposals for the language go to ${ext(EXTERNAL_LINKS.astraSpecification, 'the specification repository')}. Proposals for the model's terminal go to ${ext(REPOSITORY.discussions, 'GitHub Discussions')} or ${ext(REPOSITORY.issues, 'the issue tracker')}.</p>
+</section>
+`,
+    },
+    {
+        page: 'terminal/',
+        nav: 'Terminal',
+        title: 'Astra in the Solar System terminal',
+        description: `The Solar System model's terminal, a partial implementation of Astra ${ASTRA_VERSION}: supported statements, extensions, and the grammar, semantics and errors of every terminal line.`,
+        body: () => `
+<header class="page-head">
+  <p class="kicker">Astra</p>
+  <h1>Astra in the Solar System terminal ${status('available')}</h1>
+  <p class="lede">The model's terminal is a partial implementation of <a href="${siteUrl('science', 'astra/')}">Astra ${ASTRA_VERSION}</a>. This reference gives exactly what it accepts and does, revision ${ASTRA_TERMINAL.revision}.</p>
+  <p class="links">
+    <a href="${modelUrl('scientific')}">Try the terminal in Scientific mode</a>
+    ${ext(repositoryUrl(ASTRA_TERMINAL_PATH), 'Source of this page on GitHub')}
+    <a href="${appUrl(APP_PATHS.commandReference)}">Command reference (Spanish)</a>
+    ${ext(EXTERNAL_LINKS.astraSpecification, `Astra ${ASTRA_VERSION} specification`)}
+  </p>
+</header>
+
+<article class="doc" aria-label="Astra in the Solar System terminal">
+${terminalRefBody()}
+</article>
+
+<section aria-labelledby="contribute-title">
+  <h2 id="contribute-title">Contributing</h2>
+  <p>Proposals for the terminal go to ${ext(REPOSITORY.discussions, 'GitHub Discussions')} or ${ext(REPOSITORY.issues, 'the issue tracker')}. Proposals for the language go to ${ext(EXTERNAL_LINKS.astraSpecification, 'the specification repository')}.</p>
 </section>
 `,
     },
@@ -197,7 +263,7 @@ ${astraSpecBody()}
   <table>
     <tbody>
       <tr><th scope="row">Release</th><td>${COMPILER_VERSION} (2026-12-14)</td></tr>
-      <tr><th scope="row">Specification</th><td><a href="${siteUrl('science', 'astra/')}">Astra ${SUPPORTED_SPEC}</a>, revision ${ASTRA_SPEC.revision}</td></tr>
+      <tr><th scope="row">Specification</th><td><a href="${siteUrl('science', 'terminal/')}">Astra ${SUPPORTED_SPEC}</a>, revision ${ASTRA_TERMINAL.revision}</td></tr>
       <tr><th scope="row">Package</th><td>${ext(repositoryUrl('packages/compiler/README.md'), '@astra-solaris/compiler')} in the repository (command line: <code>pnpm astra</code>)</td></tr>
     </tbody>
   </table>
@@ -218,7 +284,7 @@ ${[...Object.keys(TARGETS).map((t) => [t, 'available']), ...PLANNED_TARGETS.map(
 <section aria-labelledby="usage-title">
   <h2 id="usage-title">Usage</h2>
   <article class="doc">
-  <p>Write one Astra ${SUPPORTED_SPEC} command per line in a <code>.astra</code> file (specification, <a href="${siteUrl('science', 'astra/')}#6-scripts">section 6</a>). From the repository:</p>
+  <p>Write one Astra ${SUPPORTED_SPEC} command per line in a <code>.astra</code> file (terminal reference, <a href="${siteUrl('science', 'terminal/')}#6-scripts">section 6</a>). From the repository:</p>
   <pre><code>pnpm astra check tour.astra
 pnpm astra compile tour.astra --target javascript -o tour.js</code></pre>
   <p><code>check</code> lists every error and warning as <code>file:line:column: message</code>, with the specification's messages, and compiles nothing. <code>compile</code> writes the module, or nothing if the script has an error.</p>
@@ -247,7 +313,7 @@ pnpm astra compile tour.astra --target javascript -o tour.js</code></pre>
         page: 'docs/',
         nav: 'Documentation',
         title: 'Documentation',
-        description: 'Model requirements, data provenance, lighting, audit notes and the Astra command reference.',
+        description: 'Model requirements, data provenance, lighting, audit notes, and the Astra specification and terminal references.',
         body: () => `
 <header class="page-head">
   <p class="kicker">Reference</p>
@@ -285,12 +351,16 @@ pnpm astra compile tour.astra --target javascript -o tour.js</code></pre>
   <h2 id="astra-docs-title">Astra</h2>
   <ul class="entries entries-compact">
     <li>
-      <div class="entry-head"><h3><a href="${appUrl(APP_PATHS.commandReference)}">Astra 1.0 command reference</a> <span class="where">this deploy</span></h3></div>
-      <p>Every terminal command of the model, in Spanish. Commands marked with an asterisk are not implemented yet.</p>
+      <div class="entry-head"><h3>${ext(EXTERNAL_LINKS.astraSpecification, `Astra ${ASTRA_VERSION} specification`)}</h3>${status('available')}</div>
+      <p>The definition of the language, with its formal grammar, in its own repository.</p>
     </li>
     <li>
-      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Astra ${ASTRA_SPEC.version} specification</a></h3>${status('available')}</div>
-      <p>Grammar, semantics, errors and examples of the terminal command language, revision ${ASTRA_SPEC.revision}. ${ext(repositoryUrl(ASTRA_SPEC_PATH), 'On GitHub')}.</p>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'terminal/')}">Astra in the Solar System terminal</a></h3>${status('available')}</div>
+      <p>The terminal as a partial implementation of Astra ${ASTRA_VERSION}: supported statements, extensions, and the grammar, semantics, errors and examples of every terminal line, revision ${ASTRA_TERMINAL.revision}. ${ext(repositoryUrl(ASTRA_TERMINAL_PATH), 'On GitHub')}.</p>
+    </li>
+    <li>
+      <div class="entry-head"><h3><a href="${appUrl(APP_PATHS.commandReference)}">Terminal command reference (Spanish)</a> <span class="where">this deploy</span></h3></div>
+      <p>Every terminal command of the model, in Spanish, as a partial implementation of Astra ${ASTRA_VERSION}. Commands marked with an asterisk are not implemented yet.</p>
     </li>
   </ul>
 </section>

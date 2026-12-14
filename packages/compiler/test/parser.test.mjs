@@ -1,4 +1,4 @@
-// Parser tests: every form and production of Astra 1.0 (docs/astra-1.0.md), its lexical rules,
+// Parser tests: every form and production of the terminal reference (docs/astra-terminal.md), its lexical rules,
 // scripts, and every error the compiler reports.
 //
 //   node --test test/parser.test.mjs   (part of pnpm test)
@@ -14,7 +14,7 @@ import { parseUtc } from '../../../apps/solarsystem/src/utc.mjs';
 
 const HERE = dirname(fileURLToPath(import.meta.url));
 const ROOT = join(HERE, '..', '..', '..');
-const SPEC = await readFile(join(ROOT, 'docs', 'astra-1.0.md'), 'utf8');
+const SPEC = await readFile(join(ROOT, 'docs', 'astra-terminal.md'), 'utf8');
 
 /** The one command of a one-line script. */
 const one = (line) => parse(line).commands[0];

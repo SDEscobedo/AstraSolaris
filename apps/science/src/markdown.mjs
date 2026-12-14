@@ -1,5 +1,5 @@
 // A small Markdown renderer for documents the scientific site publishes from the repository
-// (issue #89: docs/astra-1.0.md on /science/astra/), so the page and the file cannot drift.
+// (issues #89, #102: docs/astra-terminal.md on /science/terminal/), so the page and the file cannot drift.
 //
 // It handles only what those documents use: ATX headings, paragraphs, pipe tables, fenced code
 // blocks, ordered and unordered lists with one nested level, and inline code, bold and links.

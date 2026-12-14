@@ -32,6 +32,8 @@ class CodePreview {
       title: 'Solar System',
       description: 'Visualize the entire solar system with orbital paths',
       code: `# Visualize the Solar System
+Planets := {Mercury, Venus, Earth, Mars, Jupiter, Saturn}
+
 Start space
   Sun
   Mercury
@@ -43,8 +45,8 @@ Start space
 End space
 
 Start observer heliocentric
-  show all orbits
-  at distance 30 AU
+  above Sun at 30 au
+  show Planets orbit
 End observer
 
 Start output scene`,
@@ -61,9 +63,10 @@ Start space
 End space
 
 Start observer geocentric
+  above Earth at 1000000 km
   show Moon orbit
   show Earth rotational axis
-  show labels
+  show Moon label
 End observer
 
 Start output scene`,
@@ -81,9 +84,9 @@ Start space
 End space
 
 Start observer heliocentric
+  above Sun at 3 au
   show Earth orbit
   show Mars orbit
-  at distance 3 AU
 End observer
 
 Start output scene`,
@@ -99,6 +102,7 @@ Start output scene`,
     'output',
     'scene',
     'show',
+    'above',
     'at',
     'in',
     'front',
@@ -107,12 +111,14 @@ Start output scene`,
     'orbits',
     'orbit',
     'distance',
-    'AU',
+    'au',
+    'km',
     'heliocentric',
     'geocentric',
     'rotational',
     'axis',
     'labels',
+    'label',
   ]);
 
   private readonly celestialBodies = new Set([
@@ -200,7 +206,7 @@ Start output scene`,
     const description = document.createElement('p');
     description.className = 'code-preview-description';
     description.textContent =
-      'Astra is a domain-specific language designed to make astronomical visualization accessible. Describe celestial objects, set your observer position, and produce 3D scenes with human-readable syntax. These examples show the planned scene syntax, which is not specified yet. Astra 1.0, the command language that the Solar System model\'s terminal runs today, is specified.';
+      'Astra is a domain-specific language designed to make astronomical visualization accessible. Describe celestial objects, set your observer position, and produce 3D scenes with human-readable syntax. These examples follow Astra 1.1, which is specified in its own repository. A full compiler for it is being designed, and the Solar System model\'s terminal already runs part of the language.';
 
     const features = this.createFeaturesList();
 

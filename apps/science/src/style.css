@@ -235,7 +235,7 @@ th, td { padding: 0.55rem 1rem 0.55rem 0; border-bottom: 1px solid var(--rule); 
 td:first-child { white-space: nowrap; }
 td code { white-space: nowrap; }
 
-/* Documents published from the repository (docs/astra-1.0.md on /science/astra/). */
+/* Documents published from the repository (docs/astra-terminal.md on /science/terminal/). */
 .doc { max-width: 52rem; }
 .doc h2 { margin-top: 2.2rem; }
 .doc h3 { margin: 1.4rem 0 0.4rem; }
