@@ -262,6 +262,66 @@
       "file": "hale-bopp.json",
       "center": "500@10",
       "step": 20
+    },
+    {
+      "name": "Gaspra",
+      "file": "gaspra.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Mathilde",
+      "file": "mathilde.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Steins",
+      "file": "steins.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Annefrank",
+      "file": "annefrank.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Dinkinesh",
+      "file": "dinkinesh.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Eunomia",
+      "file": "eunomia.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Interamnia",
+      "file": "interamnia.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Davida",
+      "file": "davida.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Sylvia",
+      "file": "sylvia.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Cybele",
+      "file": "cybele.json",
+      "center": "500@10",
+      "step": 20
     }
   ],
   "moons": "moons.json",

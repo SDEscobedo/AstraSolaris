@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                951 Gaspra (A916 OJ)           2026-Dec-13 22:31:26
+Rec #:     951 (+COV) Soln.date: 2026-Jun-05_04:16:02   # obs: 6315 (1913-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457494.5 ! 2016-Apr-16.00 (TDB)         Residual RMS= .25357
+   EC= .1732376805673328   QR= 1.826870243370493   TP= 2457223.0491970377
+   OM= 253.1590449794715   W=  129.5161306698612   IN= 4.102515912480554
+   A= 2.209668003041201    MA= 81.45254606028575   ADIST= 2.592465762711909
+   PER= 3.28472            N= .300063751           ANGMOM= .025184208
+   DAN= 2.40889            DDN= 1.93055            L= 22.747351
+   B= 3.1637712            MOID= .83362699         TP= 2015-Jul-19.5491970377
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 6.1                ROTPER= 7.042
+   H= 11.49                G= .150                 B-V= .870
+                           ALBEDO= .246            STYP= S
+
+ASTEROID comments: 
+1: soln ref.= JPL#162, OCC=0
+2: source=ORB
+*******************************************************************************
