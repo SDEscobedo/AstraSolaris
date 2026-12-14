@@ -8,13 +8,14 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 
 - Install with `pnpm install --frozen-lockfile`.
 - Build everything with `pnpm build`: it builds each workspace package and assembles the deployed site in `dist/`. Serve that locally with `pnpm start`, or run `pnpm build` and then `netlify dev --port 8889` to include `_redirects` and the `/api/bibliography` function.
-- Test with `pnpm test` (the Solar System checks in `apps/solarsystem/scripts/`, the public site's vitest suite in a jsdom environment (`pnpm --filter @astra-solaris/website test:run`), then `scripts/verify-sites.mjs` for the two sites and their links into the model). Run relevant tests where they exist.
+- Test with `pnpm test` (the compiler's tests, the Solar System checks in `apps/solarsystem/scripts/`, the public site's vitest suite in a jsdom environment (`pnpm --filter @astra-solaris/website test:run`), then `scripts/verify-sites.mjs` for the two sites and their links into the model, and `scripts/verify-astra-spec.mjs`). Run relevant tests where they exist.
 
 | Path | Contents | URL on the site |
 | --- | --- | --- |
 | `apps/solarsystem` | Solar System model (`app/solarsystem.html`) and Gallery (`app/gallery/`), sources in `src/`, data in `data/`, checks in `scripts/` and `test/`, model docs in `docs/`. Rollup builds `build/`. | `/app/`, `/build/`, `/css/`, `/data/`, `/docs/` |
 | `apps/website` | Public and educational site: the immersive landing from `refactored-setup` (Vite), with the Gallery; opens the model in Normal mode. Start it with `pnpm dev:website --host 127.0.0.1`. | `/` |
 | `apps/science` | Scientific site: research tools, Astra specification, compiler and documentation pages (static HTML from `src/pages.mjs`); opens the model in Scientific mode. | `/science/` |
+| `packages/compiler` | Astra Compiler (`@astra-solaris/compiler`): parser for the Astra 1.0 command language, JavaScript target and the `astra` CLI (`pnpm astra check <file>`, `pnpm astra compile <file>`); tests in `test/`, run by `pnpm test`. Sample scripts are in `apps/solarsystem/data/scripts/` and run in the model with `?script=`. | none |
 | `packages/shared` | Shared constants, utilities and types. `src/sites.mjs` holds every site address and the model and Gallery link helpers; change site paths only there. | none |
 | `site/`, `img_as/` | Legacy site pages and images, kept so old links keep working | `/site/`, `/img_as/` |
 | `docs/` | Repository documents: `astra-1.0.md`, the Astra 1.0 specification, rendered on the scientific site at `/science/astra/` (`scripts/verify-astra-spec.mjs` keeps it in step with the terminal's `COMMANDS`) | `/science/astra/` (rendered) |

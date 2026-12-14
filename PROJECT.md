@@ -22,7 +22,7 @@ The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both sk
 ## Astra toolchain
 
 - The **Astra Language Definition** specifies syntax and semantics for scripts that describe scenes, images, videos, and diagrams. Its first version, [Astra 1.0](docs/astra-1.0.md), specifies the command language of the Solar System model's terminal; the scene syntax is future work.
-- The **Astra Compiler** is a planned implementation of that specification. Candidate output targets include Python, LaTeX, and JavaScript. Version compiler releases independently and make supported capabilities discoverable in the technical documentation.
+- The **Astra Compiler** implements that specification (`packages/compiler`). Release 0.1.0 checks Astra 1.0 command scripts and compiles them to JavaScript that the model runs with `?script=`; Python and LaTeX are planned targets. Version compiler releases independently and make supported capabilities discoverable in the technical documentation.
 - **Astra Documentation** serves language users with a reference, examples, and getting-started material.
 - **artastra** is the reusable Three.js planet-rendering package.
 
@@ -34,6 +34,6 @@ The [Solar System model requirements](SOLAR-SYSTEM-MODEL.md) define what both sk
 
 ## Delivery and maintenance
 
-The pnpm workspace holds the Solar System app and Gallery (`apps/solarsystem`), the public site built from the refactored-setup landing page (`apps/website`, served at `/`), the scientific site (`apps/science`, served at `/science/`) and a shared package (`packages/shared`). For now both sites share one domain; their addresses are kept in `packages/shared/src/sites.mjs` so they can move to subdomains with redirects. The trajectory workflow and compiler are project targets. Check current code before assuming a capability is implemented.
+The pnpm workspace holds the Solar System app and Gallery (`apps/solarsystem`), the public site built from the refactored-setup landing page (`apps/website`, served at `/`), the scientific site (`apps/science`, served at `/science/`), the Astra Compiler (`packages/compiler`) and a shared package (`packages/shared`). For now both sites share one domain; their addresses are kept in `packages/shared/src/sites.mjs` so they can move to subdomains with redirects. The trajectory workflow is a project target, and the compiler has its first release with more targets planned. Check current code before assuming a capability is implemented.
 
 The hosting target is the sponsored Netlify team. Establish a repeatable build and verify a preview there before moving production traffic. Use GitHub checks and Netlify Deploy Previews to make proposed changes reviewable. Agent Runners can prepare bounded changes while the existing production release remains online. A maintainer can approve and merge changes when ready.

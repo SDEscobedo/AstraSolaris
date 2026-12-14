@@ -423,7 +423,7 @@ class AboutPage {
     description.innerHTML = `
       <p>
         At the heart of AstraSolaris is <strong>Astra</strong>, a domain-specific language designed to read like natural English.
-        Astra 1.0, the command language that the Solar System model's terminal runs today, is specified; the scene syntax is still in development and the compiler is planned.
+        Astra 1.0, the command language that the Solar System model's terminal runs today, is specified, and the first release of its compiler turns command scripts into JavaScript that runs in the model; the scene syntax is still in development.
       </p>
       <p>
         Astra was designed with one principle in mind: <em>if you can describe it, you can visualize it</em>. 

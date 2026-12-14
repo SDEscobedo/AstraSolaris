@@ -13,6 +13,7 @@ import { describePositionSources, sceneOrigin, describeElementMoon } from './pos
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
+import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -206,10 +207,15 @@ class App {
             // One trajectory is shown at a time, so when both are given the elements are loaded.
             const search = new URLSearchParams(window.location.search);
             const trajectoryParam = search.get(ELEMENTS_PARAM) || search.get(TRAJECTORY_PARAM);
-            if (trajectoryParam) controller.loadTrajectoryUrl(trajectoryParam).then(function (text) { console.info(text.trim()); });
+            const trajectoryLoaded = trajectoryParam
+                ? controller.loadTrajectoryUrl(trajectoryParam).then(function (text) { console.info(text.trim()); })
+                : Promise.resolve();
+            // ?script=<path on this site>: run an Astra script once the data (and trajectory) are in (#90).
+            trajectoryLoaded.then(StartScript, StartScript);
         }).catch(function (err) {
             ephemerisError = err;
             console.error("Ephemeris data unavailable: " + err);
+            StartScript();
         });
         InitSimPanel();
 
@@ -323,12 +329,102 @@ function animate() {
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
         updateFollow();
+        TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
         if (LineEditing === true) GE.SplinesRenderSetup();
         renderer.render(scene, camera);
         if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
         
+}
+
+// ---------------------------------------------------------------------------------------------
+// Astra scripts from the page address (?script=, issue #90; src/script-runner.mjs). Each line goes
+// through the terminal's controller. Before each line the page waits until the scene has been
+// redrawn and the camera has stopped moving (or 5 s have passed), as a person typing would.
+let frameNumber = 0;
+let cameraQuietFrames = 0;
+let lastCameraZoom = 1;
+const lastCameraPosition = new THREE.Vector3();
+const _rt = new THREE.Vector3();
+let scriptStarted = false;
+
+/** Count frames in which the camera moved less than 1e-4 of its distance to the target. */
+function TrackCameraRest(){
+    cameraControls.getTarget(_rt);
+    const distance = Math.max(_rt.distanceTo(camera.position), 1e-9);
+    const moved = camera.position.distanceTo(lastCameraPosition) / distance;
+    const zoomed = Math.abs(camera.zoom - lastCameraZoom) / Math.max(camera.zoom, 1e-9);
+    cameraQuietFrames = (moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
+    lastCameraPosition.copy(camera.position);
+    lastCameraZoom = camera.zoom;
+    frameNumber++;
+}
+
+/** Resolves when two frames have been drawn and the camera has been still for three. */
+function WaitForScene(){
+    const startFrame = frameNumber, started = performance.now();
+    return new Promise(function (resolve) {
+        const poll = function () {
+            if ((frameNumber - startFrame >= 2 && cameraQuietFrames >= 3) || performance.now() - started > 5000) resolve();
+            else requestAnimationFrame(poll);
+        };
+        requestAnimationFrame(poll);
+    });
+}
+
+function FetchScriptText(url){
+    return fetch(url, { credentials: "same-origin", headers: { Accept: "text/plain" } }).then(function (res) {
+        if (res.url && new URL(res.url).origin !== window.location.origin) throw new Error("redirected to another site");
+        if (!res.ok) throw new Error("HTTP " + res.status);
+        return res.text();
+    });
+}
+
+function StartScript(){
+    const param = new URLSearchParams(window.location.search).get(SCRIPT_PARAM);
+    if (!param || scriptStarted) return;
+    scriptStarted = true;
+    runScriptUrl(param, {
+        pageHref: window.location.href,
+        fetchText: FetchScriptText,
+        importModule: function (url) { return import(url); },
+        execute: function (line) { return controller.execute(line); },
+        settle: WaitForScene,
+        onUpdate: RenderScriptPanel
+    }).then(function (state) {
+        state.results.forEach(function (r) { console.info("Astra script line " + r.line + ": " + r.text + " -> " + answerLine(r.answer)); });
+        console.info("Astra script " + state.path + ": " + state.message);
+    });
+}
+
+/** Scientific panel: which script ran, how, and each line's answer. */
+function RenderScriptPanel(state){
+    const section = el("script_section");
+    if (!section) return;
+    section.hidden = false;
+    section.dataset.status = state.status;
+    const kind = state.kind === "javascript" ? "compiled JavaScript" : (state.kind === "astra" ? "Astra source" : "");
+    el("script_name").textContent = state.path + (kind ? " (" + kind + ")" : "");
+    const how = state.compiler ? "Astra " + state.spec + ", Astra Compiler " + state.compiler + ". " : "";
+    const progress = state.status === "running" ? "Running: " + state.results.length + " of " + state.total + " commands done." : state.message;
+    el("script_status").textContent = how + (progress || "Loading\u2026");
+    const list = el("script_results");
+    list.textContent = "";
+    state.results.forEach(function (r) {
+        const li = document.createElement("li");
+        const answer = answerLine(r.answer);
+        li.textContent = "line " + r.line + ": " + r.text + (answer ? " \u2192 " + (answer.length > 160 ? answer.slice(0, 159) + "\u2026" : answer) : "");
+        list.appendChild(li);
+    });
+    const errors = el("script_errors");
+    errors.hidden = state.errors.length === 0;
+    errors.textContent = "";
+    state.errors.forEach(function (e) {
+        const li = document.createElement("li");
+        li.textContent = e;
+        errors.appendChild(li);
+    });
 }
 
 function saveAsImage() {
