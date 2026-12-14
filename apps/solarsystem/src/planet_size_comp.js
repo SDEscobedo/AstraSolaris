@@ -194,3 +194,5 @@ function RenderLegend(layout, lang){
     legend.innerHTML = '<table><thead><tr><th></th><th style="text-align:right;padding-left:12px">' + text.heading + '</th></tr></thead><tbody>' + rows + '</tbody></table>'
         + '<p style="margin:6px 0 0">' + text.scale.replace('{earth}', formatKm(earth.km, lang)) + '</p>';
 }
+
+export { App }
