@@ -206,6 +206,13 @@ export const ELEMENT_MOONS = [
   { name: 'Carme', command: '511', center: '500@599', expect: 'Carme' },
   { name: 'Ananke', command: '512', center: '500@599', expect: 'Ananke' },
   { name: 'Leda', command: '513', center: '500@599', expect: 'Leda' },
+  // Issue #160. Saturn's trojan moons (Helene shares Dione's orbit, Telesto and Calypso share Tethys's) and Neptune's inner moons.
+  { name: 'Helene', command: '612', center: '500@699', expect: 'Helene' },
+  { name: 'Telesto', command: '613', center: '500@699', expect: 'Telesto' },
+  { name: 'Calypso', command: '614', center: '500@699', expect: 'Calypso' },
+  { name: 'Despina', command: '805', center: '500@899', expect: 'Despina' },
+  { name: 'Galatea', command: '806', center: '500@899', expect: 'Galatea' },
+  { name: 'Larissa', command: '807', center: '500@899', expect: 'Larissa' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that

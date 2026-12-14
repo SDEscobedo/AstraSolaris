@@ -139,6 +139,12 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body o
 | Carme | Carme (511) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 0.516225 |
 | Ananke | Ananke (512) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 0.580035 |
 | Leda | Leda (513) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 1.495637 |
+| Helene | Helene (612) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 131.456303 |
+| Telesto | Telesto (613) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 190.699700 |
+| Calypso | Calypso (614) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 190.702233 |
+| Despina | Despina (805) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 1075.733077 |
+| Galatea | Galatea (806) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 839.661315 |
+| Larissa | Larissa (807) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 649.054090 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
 
@@ -198,6 +204,12 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | Carme | 2026-10-13 to 2027-03-27 | −79.6 to +85.4 | 204641 | 0.98 % |
 | Ananke | 2026-12-06 to 2027-01-28 | −26.0 to +27.6 | 234150 | 0.99 % |
 | Leda | 2026-11-16 to 2027-02-12 | −45.3 to +42.8 | 117548 | 0.97 % |
+| Helene | 2026-12-11 to 2027-01-16 | −20.5 to +15.3 | 3648 | 0.97 % |
+| Telesto | 2026-10-05 to 2027-03-23 | −87.9 to +81.3 | 2841 | 0.96 % |
+| Calypso | 2026-11-16 to 2027-03-05 | −45.3 to +63.4 | 2752 | 0.93 % |
+| Despina | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 215 | 0.41 % |
+| Galatea | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 125 | 0.20 % |
+| Larissa | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 613 | 0.83 % |
 
 ## Time scale
 
