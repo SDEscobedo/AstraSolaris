@@ -81,6 +81,10 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body o
 | Titania | Titania (703) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 41.336862 |
 | Oberon | Oberon (704) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 26.742749 |
 | Triton | Triton (801) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 61.260131 |
+| Amalthea | Amalthea (505) | Jupiter (599) | jup365_merged | IAU_JUPITER body equator and node of date | 722.631720 |
+| Phoebe | Phoebe (609) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 0.653997 |
+| Proteus | Proteus (808) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 320.765639 |
+| Nereid | Nereid (802) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 0.999852 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
 
@@ -124,6 +128,10 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | Titania | 2026-11-27 to 2027-01-31 | −34.3 to +30.4 | 4184 | 0.96 % |
 | Oberon | 2026-07-24 to 2027-04-23 | −160.8 to +112.9 | 5835 | 1.00 % |
 | Triton | 2026-06-10 to 2027-07-25 | −204.8 to +205.0 | 3533 | 1.00 % |
+| Amalthea | 2026-12-21 to 2027-01-23 | −10.9 to +22.1 | 1770 | 0.97 % |
+| Phoebe | 2026-08-05 to 2027-07-15 | −148.4 to +195.4 | 149145 | 1.00 % |
+| Proteus | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 115 | 0.10 % |
+| Nereid | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 20610 | 0.77 % |
 
 ## Time scale
 
