@@ -121,6 +121,12 @@ export const DRAWN_RADII = {
   Halley: { command: 'DES=1P;CAP;', km: 5.5, source: 'rad', printed: 'RAD= 5.5', fixture: RD + 'physical-halley.txt', note: 'nucleus' },
   Encke: { command: 'DES=2P;CAP;', km: 2.4, source: 'rad', printed: 'RAD= 2.4', fixture: RD + 'physical-encke.txt', note: 'nucleus' },
   '67P': { command: 'DES=67P;CAP;', km: 1.7, source: 'rad', printed: 'RAD= 1.7', fixture: RD + 'physical-67p.txt', note: 'nucleus' },
+  '9P': { command: 'DES=9P;CAP;', km: 3, source: 'rad', printed: 'RAD= 3.', fixture: RD + 'physical-tempel1.txt', note: 'nucleus' },
+  '81P': { command: 'DES=81P;CAP;', km: 2, source: 'rad', printed: 'RAD= 2.', fixture: RD + 'physical-wild2.txt', note: 'nucleus' },
+  '19P': { command: 'DES=19P;CAP;', km: 2.4, source: 'rad', printed: 'RAD= 2.4', fixture: RD + 'physical-borrelly.txt', note: 'nucleus' },
+  '103P': { command: 'DES=103P;CAP;', km: 0.8, source: 'rad', printed: 'RAD= .800', fixture: RD + 'physical-hartley2.txt', note: 'nucleus' },
+  '46P': { command: 'DES=46P;CAP;', km: 0.6, source: 'rad', printed: 'RAD= .600', fixture: RD + 'physical-wirtanen.txt', note: 'nucleus' },
+  'Hale-Bopp': { command: 'DES=C/1995 O1;', km: 30, source: 'rad', printed: 'RAD= 30.', fixture: RD + 'physical-halebopp.txt', note: 'nucleus' },
   Pluto: { command: '999', km: 1188.3, source: 'mean', printed: 'Vol. mean radius (km) = 1188.3+-1.6', fixture: RD + 'physical-999.txt' },
 };
 

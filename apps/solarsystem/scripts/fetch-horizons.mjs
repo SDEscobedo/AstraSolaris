@@ -102,6 +102,17 @@ export const TABULATED = [
   { name: 'Sedna', command: '90377;', center: '500@10', step: 60, expect: 'Sedna', point: 'small-body orbit solution' },
   { name: 'Gonggong', command: '225088;', center: '500@10', step: 60, expect: 'Gonggong', point: 'small-body orbit solution' },
   { name: 'Arrokoth', command: '486958;', center: '500@10', step: 60, expect: 'Arrokoth', point: 'small-body orbit solution' },
+  // Issue #148. Comets visited by spacecraft (orbit solution of the apparition closest to the
+  // retrieval date, CAP) and Hale-Bopp. Steps measured against 1-day states: 9P/Tempel 1 4 d: 2.9 km
+  // (10 d: 114.5 km); 81P/Wild 2 4 d: 2.2 km; 19P/Borrelly 4 d: 6.7 km (10 d: 260.1 km);
+  // 103P/Hartley 2 4 d: 22.6 km (10 d: 873.4 km); 46P/Wirtanen 4 d: 20.2 km (10 d: 780.4 km);
+  // Hale-Bopp 20 d: 0.6 km (60 d: 47.1 km). Tolerance 100 km.
+  { name: '9P', command: 'DES=9P;CAP;', center: '500@10', step: 4, expect: '9P', point: 'body center' },
+  { name: '81P', command: 'DES=81P;CAP;', center: '500@10', step: 4, expect: '81P', point: 'body center' },
+  { name: '19P', command: 'DES=19P;CAP;', center: '500@10', step: 4, expect: '19P', point: 'body center' },
+  { name: '103P', command: 'DES=103P;CAP;', center: '500@10', step: 4, expect: '103P', point: 'body center' },
+  { name: '46P', command: 'DES=46P;CAP;', center: '500@10', step: 4, expect: '46P', point: 'body center' },
+  { name: 'Hale-Bopp', command: 'DES=C/1995 O1;', center: '500@10', step: 20, expect: 'Hale-Bopp', point: 'body center' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.
