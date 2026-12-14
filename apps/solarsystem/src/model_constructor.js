@@ -6,6 +6,7 @@ import { loadEphemerides, toScene, orbitPolyline, poleSceneAxis } from './epheme
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
+import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
 
 
 const GRADTORAD = Math.PI/180;
@@ -26,6 +27,9 @@ const origin = new THREE.Vector3(0,0,0);
  var EPH = null;            // loaded ephemerides (see LoadEphemerides)
  var SceneUA = 1;           // scene units per au, set by CreatePlanets
  const dynamicBodies = [];  // bodies positioned from the ephemerides each frame
+
+ // Issue #166. Pluto and Charon are drawn about their common barycenter (src/barycentric.mjs).
+ const PATH_POINTS = 360;   // vertices of an orbit drawn about a barycenter
 
  load_papa_parse();
 
@@ -616,14 +620,30 @@ const Planet = new THREE.Group();
  const SpinAxisFrame = new THREE.Group();
  SpinAxisFrame.name = Name + " spin axis frame";
  SpinAxisFrame.UserData = { tilt: OB > 0 ? OB : 0 };
- Planet.add(SpinAxisFrame);
+ // Issue #166: a body drawn about its system barycenter sits in a frame offset from the group's
+ // origin (the barycenter) by UpdateBodyPositions; its own orbit about the barycenter is a path.
+ const barycentric = BARYCENTRIC_SYSTEMS[Name];
+ var CenterFrame = null;
+ var bodyPath = null;
+ if (barycentric){
+     CenterFrame = new THREE.Group();
+     CenterFrame.name = Name + " center frame";
+     CenterFrame.add(SpinAxisFrame);
+     Planet.add(CenterFrame);
+     bodyPath = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial( { color : OrbitColor } ));
+     bodyPath.name = "OrbitOf" + Name;
+     bodyPath.frustumCulled = false;
+     Planet.add(bodyPath);
+ } else {
+     Planet.add(SpinAxisFrame);
+ }
 
   // Orbit line: osculating two-body ellipse from the ephemeris state, filled in by
   // UpdateBodyPositions. Its vertices are in the parent's frame (heliocentric for planets).
   var geometryOrbit = new THREE.BufferGeometry();
   var materialOrbit = new THREE.LineBasicMaterial( { color : OrbitColor } );
   var oscul = new THREE.Line( geometryOrbit, materialOrbit );
-  oscul.name = "OrbitOf" + Name;
+  oscul.name = "OrbitOf" + (barycentric ? barycentric.label : Name);
   oscul.frustumCulled = false;
 
   //Vectors of orbital parameters (directions and lengths set by UpdateBodyPositions)
@@ -725,7 +745,8 @@ else{
   // Hidden until UpdateBodyPositions places it from the ephemeris; stays hidden if no data.
   Group.visible = false;
   dynamicBodies.push({ name: Name, group: Group, system: Planet, orbit: oscul,
-      periapsis: periapsisVector, nodes: nodesVector, orbitJd: null });
+      periapsis: periapsisVector, nodes: nodesVector, orbitJd: null,
+      barycentric: barycentric || null, centerFrame: CenterFrame, bodyPath: bodyPath, pathJd: null });
 
 return Group;       
 }
@@ -775,6 +796,21 @@ function SetOrbitLine(item, el, segments){
     item.nodes.setLength(el.a * SceneUA);
 }
 
+/** Write a path (au, frame of the ephemeris, relative to the group's origin) into an orbit line. */
+function SetPathLine(line, pts){
+    const geometry = line.geometry;
+    let attr = geometry.getAttribute('position');
+    const reuse = attr !== undefined && attr.array.length === pts.length * 3;
+    const arr = reuse ? attr.array : new Float32Array(pts.length * 3);
+    for (let k = 0; k < pts.length; k++){
+        const v = toScene(pts[k]);
+        arr[3 * k] = v[0] * SceneUA; arr[3 * k + 1] = v[1] * SceneUA; arr[3 * k + 2] = v[2] * SceneUA;
+    }
+    if (reuse) attr.needsUpdate = true;
+    else geometry.setAttribute('position', new THREE.BufferAttribute(arr, 3));
+    geometry.computeBoundingSphere();
+}
+
 /** Names of the bodies placed from the ephemerides, in creation order. */
 export function DynamicBodyNames(){
     return dynamicBodies.map(function (item) { return item.name; });
@@ -798,6 +834,9 @@ export function UpdateBodyPositions(jdTdb, scene){
         const s = sunScenePosition(toScene, SceneUA);
         sun.position.set(s[0], s[1], s[2]);
     }
+    // Issue #166: offsets of the bodies drawn about their system barycenter (au, or null).
+    const offsets = {};
+    for (const name in BARYCENTRIC_SYSTEMS) offsets[name] = barycenterOffset(EPH, name, jdTdb);
     for (const item of dynamicBodies){
         const eph = EPH.bodies[item.name];
         if (eph == undefined){
@@ -806,9 +845,35 @@ export function UpdateBodyPositions(jdTdb, scene){
             continue;
         }
         const st = eph.stateAt(jdTdb);
-        const p = toScene(st.r);
-        item.system.position.set(p[0] * SceneUA, p[1] * SceneUA, p[2] * SceneUA);
         summary[st.mode].push(item.name);
+        const cfg = item.barycentric && EPH.bodies[item.barycentric.barycenter] ? item.barycentric : null;
+        const parent = barycentricParent(item.name);
+        if (cfg){
+            // The group sits at the barycenter; the body's frame is offset from it.
+            const baryEph = EPH.bodies[cfg.barycenter];
+            const pb = toScene(baryEph.stateAt(jdTdb).r);
+            item.system.position.set(pb[0] * SceneUA, pb[1] * SceneUA, pb[2] * SceneUA);
+            const off = toScene(offsets[item.name] || [0, 0, 0]);
+            item.centerFrame.position.set(off[0] * SceneUA, off[1] * SceneUA, off[2] * SceneUA);
+            UpdateBarycentricPaths(item, jdTdb);
+            // The orbit line around the Sun is the barycenter's.
+            if (item.orbitJd === null || Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh){
+                const el = baryEph.elementsAt(jdTdb);
+                item.orbitRefresh = Math.min(1, (2 * Math.PI / el.n) / 100);
+                SetOrbitLine(item, el, 4096);
+                item.orbitJd = jdTdb;
+            }
+            item.group.visible = true;
+            continue;
+        }
+        const off = parent && offsets[parent] ? offsets[parent] : null;
+        const p = toScene(off ? add3(st.r, off) : st.r);
+        item.system.position.set(p[0] * SceneUA, p[1] * SceneUA, p[2] * SceneUA);
+        if (parent){
+            // Its orbit line, about the barycenter, is drawn with the parent's (UpdateBarycentricPaths).
+            item.group.visible = true;
+            continue;
+        }
 
         // Refresh the orbit line when the osculating ellipse may have changed visibly:
         // after 1 % of an orbital period (at most a day), or after a jump in time.
@@ -826,6 +891,22 @@ export function UpdateBodyPositions(jdTdb, scene){
         item.group.visible = true;
     }
     return summary;
+}
+
+/**
+ * Issue #166. Orbit lines of a barycentric body and its moons about the system barycenter
+ * (systemPaths in src/barycentric.mjs), refreshed after a day of simulation time or a jump.
+ */
+function UpdateBarycentricPaths(item, jdTdb){
+    if (item.pathJd !== null && Math.abs(jdTdb - item.pathJd) < 1) return;
+    item.pathJd = jdTdb;
+    const paths = systemPaths(EPH, item.name, jdTdb, PATH_POINTS);
+    if (paths === null) return;
+    SetPathLine(item.bodyPath, paths.body);
+    for (const m in paths.moons){
+        const moon = dynamicBodies.filter(function (d){ return d.name === m; })[0];
+        if (moon != undefined) SetPathLine(moon.orbit, paths.moons[m]);
+    }
 }
 
 // ---------------------------------------------------------------------------------------------

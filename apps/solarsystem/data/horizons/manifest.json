@@ -90,6 +90,12 @@
       "step": 1
     },
     {
+      "name": "PlutoBarycenter",
+      "file": "plutobarycenter.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
       "name": "Eris",
       "file": "eris.json",
       "center": "500@10",

@@ -67,6 +67,10 @@ export const TABULATED = [
   // relative to Pluto's center. The 1-day step resolves Pluto's 6.39-day motion about the
   // barycenter: against hourly states, 1 d: 5.1 km, 2 d: 78.0 km, 4 d: 1021.4 km.
   { name: 'Pluto', command: '999', center: '500@10', step: 1, expect: 'Pluto', point: 'body center' },
+  // Issue #166. The Pluto system barycenter, about which Pluto and Charon are drawn: the Pluto group
+  // and its orbit line around the Sun sit here, and Pluto is offset from it by the difference of the
+  // two tables. Step 60 d, as used for this barycenter before issue #140.
+  { name: 'PlutoBarycenter', command: '9', center: '500@10', step: 60, expect: 'Pluto', point: 'system barycenter' },
   // Issue #128. The small-body records of these dwarf planets are their orbit solutions; for Eris,
   // Horizons notes that '136199;' is the system barycenter (Eris and Dysnomia).
   { name: 'Eris', command: '136199;', center: '500@10', step: 60, expect: 'Eris', point: 'system barycenter (small-body orbit solution)' },
@@ -635,7 +639,7 @@ function provenanceMarkdown(manifest, bodies, moons, ts, origins = [], extras = 
   for (const b of bodies) {
     lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | ${b.retrieved} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
   }
-  lines.push('', 'Jupiter, Saturn, Uranus and Neptune are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Pluto is placed at its own center (999), sampled daily, because the Pluto-Charon barycenter lies outside Pluto (issue #140). Eris, Makemake, Haumea, Didymos and the trans-Neptunian objects (Varuna, Quaoar, Orcus, Sedna, Gonggong, Arrokoth) are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
+  lines.push('', 'Jupiter, Saturn, Uranus and Neptune are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Pluto is placed at its own center (999), sampled daily, because the Pluto-Charon barycenter lies outside Pluto (issue #140); its group and its orbit line around the Sun sit at that barycenter (PlutoBarycenter, 9), and Pluto is offset from it by the difference of the two tables (issue #166). Eris, Makemake, Haumea, Didymos and the trans-Neptunian objects (Varuna, Quaoar, Orcus, Sedna, Gonggong, Arrokoth) are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
   lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
   lines.push('## Outside coverage', '');
   lines.push('Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.', '');
