@@ -164,7 +164,7 @@ Without the script, you can convert by hand: keep the rows between `$$SOE` and `
 
 ## Test fixtures
 
-[test/fixtures/trajectory/horizons/](../test/fixtures/trajectory/horizons/) holds nine verbatim Horizons API responses for Juno (NAIF ID −61) over its Earth flyby, 2013-10-09 18:20 to 20:20, every 10 minutes unless stated. They were retrieved with `curl` on 2026-12-12. Their exact query URLs are in [queries.json](../test/fixtures/trajectory/horizons/queries.json):
+[test/fixtures/trajectory/horizons/](../test/fixtures/trajectory/horizons/) holds verbatim Horizons API responses for Juno (NAIF ID −61) over its Earth flyby, 2013-10-09 18:20 to 20:20, every 10 minutes unless stated. They were retrieved with `curl` on 2026-12-12. Their exact query URLs are in [queries.json](../test/fixtures/trajectory/horizons/queries.json):
 
 | File | Frame | Origin | Units | Time scale | Columns |
 | --- | --- | --- | --- | --- | --- |
@@ -177,6 +177,9 @@ Without the script, you can convert by hand: keep the rows between `$$SOE` and `
 | `juno-icrf-earth-km-tdb.txt` (#70) | ICRF | Earth (399) | km, km/s | TDB | position and velocity |
 | `juno-ecliptic-sun-km-utc.txt` (#70) | ecliptic J2000 | Sun (10) | km, km/s | UTC (`TIME_TYPE=UT`) | position and velocity |
 | `juno-ecliptic-sun-km-tdb-1min.txt` (#70) | ecliptic J2000 | Sun (10) | km, km/s | TDB, every minute (121 samples) | position and velocity |
+| `juno-ecliptic-ssb-km-tdb-1min.txt` (#82) | ecliptic J2000 | barycenter (0) | km, km/s | TDB, every minute (121 samples) | position and velocity |
+
+One more response is not a Juno file: `sun-ecliptic-ssb-km-tdb.txt` (#82) is the Sun (10) from the barycenter (`500@0`, DE441) at the 13 flyby instants, listed under `references` in `queries.json`. The two #82 files were retrieved on 2026-12-14.
 
 The first five are the #69 parser fixtures; the four marked #70 are the references for the [transformation checks](#validation). The parser checks confirm the following:
 
@@ -245,7 +248,17 @@ Samples stay relative to the stated origin. When the trajectory is evaluated, th
 | --- | --- |
 | `10` Sun center | Nothing is added: this is the scene origin. Accepted at any date, because no model ephemeris is needed. Bodies outside their coverage are still labeled approximate by the model. |
 | `399` Earth center | The model's Earth ephemeris is added (Horizons 399 from `500@10`, DE441, 4-day table with cubic Hermite interpolation). Accepted only when every sample is inside that table's coverage, 2000-01-01 to 2031-01-01 TDB. Outside it, the model's Earth is an unvalidated two-body extrapolation, so the file is refused (`origin-outside-coverage`). |
-| `0` Solar System barycenter | Refused (`unsupported-origin`). The model has no ephemeris of the Sun about the barycenter, so it cannot shift these samples to the Sun-centered scene. Adding a Horizons table of the Sun (10) from `500@0` to `data/horizons/` would make this possible. That is a data change for the maintainer to decide. |
+| `0` Solar System barycenter | The model's table of the Sun about the barycenter is subtracted: scene position = sample − (Sun from barycenter). The table is Horizons Sun (10) from `500@0`, DE441, ecliptic J2000, every 10 days, with cubic Hermite interpolation ([data/horizons/sun-ssb.json](../data/horizons/sun-ssb.json), listed under `origins` in the manifest and in [PROVENANCE.md](../data/horizons/PROVENANCE.md); issue #82). It is not a scene body. Accepted only when every sample is inside its coverage, 2000-01-01 to 2031-01-01 TDB; it is never extrapolated, so other dates are refused (`origin-outside-coverage`). |
+
+The 10-day step of the Sun-from-barycenter table was chosen by measurement (2026-12-14). The 1-day Horizons table of the same quantity over the whole coverage (query in the header of [scripts/fetch-horizons.mjs](../scripts/fetch-horizons.mjs)) was compared with cubic Hermite interpolation of its every n-th row at the rows in between:
+
+| Step | 2 d | 4 d | 5 d | 8 d | 10 d | 16 d | 20 d | 30 d |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Largest error, 2000–2031 | 0.06 m | 0.98 m | 2.2 m | 15.2 m | 36.1 m | 209 m | 479 m | 1.9 km |
+
+The Sun moves at most 1 378 285 km from the barycenter and at most 15.9 m/s in this period, so a 10-day table (1 134 rows) keeps the error well below the other errors of an imported trajectory. The tolerance is 100 m, about 3 × the measured 36.1 m.
+
+**Horizons' own barycenter for spacecraft.** Horizons gives a spacecraft relative to the Sun or the Earth with the planetary positions of the spacecraft's trajectory kernel (`{source: Juno_merged}` in the response header), but relative to the barycenter with DE441 (`{source: DE441}`). The two need not agree. For Juno at its 2013 Earth flyby, the Juno file from the barycenter, minus Horizons' DE441 Sun, differs from the Juno file from the Sun by a constant 116.9 km (107.1, 43.8, −17.0 km, ecliptic J2000; 2026-12-14 data). The model moves a barycentric file with its DE441 Sun correctly (within 1 m of Horizons, below), so this offset is in the input, and the file's closest approach to the model's Earth is then 75.3 km and 9.4 s from the reference. For a spacecraft, export the file relative to the Sun (`500@10`) or the body it encounters when possible.
 
 Consequence: for a geocentric file, the position relative to the model's Earth equals the file's geocentric sample exactly (within 1 m in the checks), whatever the model's Earth error. For a heliocentric file, the position relative to the model's Earth differs from the true geocentric position by the model's Earth error (13.0 km at the Juno flyby). This matters for the flyby event geometry (#72).
 
@@ -276,8 +289,8 @@ The interpolation error depends on how the sample spacing compares with how fast
 | Code | Cause |
 | --- | --- |
 | `invalid-trajectory` | The parse result has errors or no samples. |
-| `unsupported-origin` | An origin the model cannot evaluate: the Solar System barycenter (`0`), or a body without a heliocentric body-center ephemeris in the model. |
-| `origin-outside-coverage` | Earth-centered samples outside the model's Earth table coverage (2000-01-01 to 2031-01-01 TDB). |
+| `unsupported-origin` | An origin the model cannot evaluate: a body without a heliocentric body-center ephemeris in the model, or the Solar System barycenter (`0`) when the loaded model data have no table of the Sun about it. |
+| `origin-outside-coverage` | Earth-centered or barycentric samples outside the coverage of the model's Earth table or of its Sun-from-barycenter table (both 2000-01-01 to 2031-01-01 TDB). |
 | `time-scale-unavailable` | A UTC sample before 1972-01-01, the start of the model's leap-second table. |
 | `non-monotonic-tdb` | Two samples are not in increasing order after conversion to TDB. This is a safeguard; a parsed file cannot produce it. |
 | `unsupported-frame` | A frame other than `ECLIPJ2000` or `ICRF`. This is a safeguard; the parser accepts only those. |
@@ -299,10 +312,14 @@ The fixtures are the Juno (NAIF −61) Horizons responses listed in [Test fixtur
 | Off-sample: geocentric 10-minute samples (ecliptic and ICRF), plus the model's Earth | 32.6 km | 70 km | Interpolation tolerance plus Earth tolerance (40 km + 30 km). |
 | Off-sample: 10-minute samples, positions only (cubic Lagrange) | 105 km | 200 km | About 2 × the measured value. |
 | Off-sample: 2-minute samples with velocities (every other row of the 1-minute table) at the odd minutes, 60 instants | 0.052 km | 100 m | The error falls about 400 times for a step 5 times shorter, close to the h⁴ scaling of cubic Hermite (625). |
+| Model Sun from the barycenter vs Horizons (`horizons-origin-reference.json`), 11 instants including both ends of the coverage (#82, 2026-12-14 data) | 13.2 m | 100 m | About 3 × the 36.1 m measured off-grid over 2000–2031 (table above). |
+| Barycentric files (10-minute positions and 1-minute states) moved to the Sun vs Horizons Juno − Sun, both from the DE441 barycenter, at the 13 flyby instants (`sun-ecliptic-ssb-km-tdb.txt`) | 0.64 m; velocity 0.016 mm/s | 100 m; 1 mm/s | The Sun-from-barycenter table tolerance. |
+| Barycentric 1-minute file moved to the Sun vs the heliocentric 1-minute file | 116.9 km, constant within 0.20 m | constant within 100 m | Reported, not an error: the offset between Horizons' two Suns described in [Origin](#origin). |
+| Off-sample: barycentric 10-minute positions (cubic Lagrange) vs the barycentric 1-minute states | 105 km | 200 km | The same interpolation as the heliocentric positions-only file. |
 
 The interpolation error is concentrated around the Earth encounter. The checks print it at the midpoint of each 10-minute interval, with Juno's distance from the model's Earth. Of the 1-minute instants, the one closest to Earth is 19:23 TDB, about 6 950 km from Earth's center. With Hermite interpolation, the error at the midpoints more than 30 minutes from that instant is below 0.3 km. It is 2.1 km and 10.7 km on the two intervals before it, and 21.2 km and 5.0 km on the two after it. The closest-approach time and distance themselves are computed and validated in [Closest approach](#closest-approach).
 
-**Validated range.** Juno over 2013-10-09 18:20 to 20:20 TDB, at the sample spacings above, within the model's Earth coverage. The tolerances apply only to these data. They are interpolation and model-ephemeris bounds for visual placement and for the later event check (#72), not navigation accuracy. Barycentric files and Earth-centered files outside 2000–2031 are refused rather than approximated.
+**Validated range.** Juno over 2013-10-09 18:20 to 20:20 TDB, at the sample spacings above, within the model's Earth coverage. The tolerances apply only to these data. They are interpolation and model-ephemeris bounds for visual placement and for the later event check (#72), not navigation accuracy. Barycentric and Earth-centered files outside 2000–2031 are refused rather than approximated. Barycentric files are validated for the transform only; the offset of Horizons' barycenter for spacecraft (see [Origin](#origin)) is a property of the input.
 
 ## Loading a trajectory in the model
 
@@ -361,7 +378,7 @@ The `date` command adds the trajectory's status at the new time. A selected traj
 
 - Loading a valid fixture adds only the path and the object, and does not move the camera, the clock or the selection. It marks the first and last samples and draws 13 sample dots.
 - At the first and last sample the marker is in `sample` mode. Between them it is interpolated, and one second outside it is hidden with "no data". Its scene position is `toScene(at(jd).r)` × the scene scale, and the reported frame, origin, units, sample range and interpolation match the file.
-- A file with parser errors, and a file the transform refuses (barycentric origin), add nothing and report every error. An already loaded trajectory stays.
+- A file with parser errors, and a file the transform refuses (barycentric samples after 2031), add nothing and report every error. An already loaded trajectory stays.
 - Warnings are reported. Reloading replaces the object, `unload` removes it and deselects it, and a dismissed picker changes nothing.
 - `goto`, `jump to`, `target`, `hide`, `show` and `view` behave as above. The panel control and `load xyz` give the same scene state. The bundled example equals the fixture. `?trajectory=` refuses another origin. Typing `load xyz` prints the answer and then the prompt. Switching skins keeps the selection, camera and time.
 - Every existing command answers as before.
@@ -466,6 +483,7 @@ The same flyby with other samplings and origins, as a user might load it:
 | Bundled example [juno-earth-flyby-2013.csv](../data/trajectories/juno-earth-flyby-2013.csv), 10-minute samples (**Load example**) | +4.03 s, −10.81 km, −0.072 km/s (altitude 550.7 km) | 8 s, 22 km, 0.15 km/s | About 2 × the measured values. The 10-minute interpolation error at the encounter (10.7 km and 21.2 km on the intervals around it, #70) dominates. This file is **not** validated against the published altitude: 550.7 km is 8.3 km from 559 km, outside the 7.6 km tolerance. Use the 1-minute file for the event. |
 | The 1-minute file without velocities (cubic Lagrange) | −5.7 ms, −28 m; no relative speed | 20 ms, 100 m | About 3 × the measured values. |
 | Horizons 1-minute heliocentric table (`juno-ecliptic-sun-km-tdb-1min.txt`, #70 fixture) against the model's Earth | −1.07 s, +3.68 km | 2.5 s, 30 km | The model's Earth ephemeris error enters (13 km at this time, #70). 30 km is the Earth tolerance of `verify-accuracy.mjs`, which is 2 s along the track. |
+| Horizons 1-minute barycentric table (`juno-ecliptic-ssb-km-tdb-1min.txt`, #82 fixture) against the same table built from the heliocentric one shifted by Horizons' own Sun offset (116.9 km, see [Origin](#origin)) | −0.84 ms, −0.43 m | 2 ms, 5 m | Only the model's Sun-from-barycenter table error (0.64 m at these instants) and the averaging of the offset remain. Against the reference the result is −9.43 s and +75.3 km, the source offset plus the model's Earth error; this is reported, not checked. |
 
 The checks also run the method on synthetic straight-line trajectories past the Sun. Both interpolations reproduce linear motion exactly, so the closest approach is known exactly; it is found within 2 ms and 1 mm. They check that a minimum after the last sample is flagged at that sample and not extrapolated, that the refusals above happen, and that the readout carries the same values as the result.
 

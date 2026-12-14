@@ -92,5 +92,15 @@
   ],
   "moons": "moons.json",
   "timeScaleFile": "time-scale.json",
-  "provenance": "PROVENANCE.md"
+  "provenance": "PROVENANCE.md",
+  "origins": [
+    {
+      "origin": 0,
+      "name": "Sun from SSB",
+      "file": "sun-ssb.json",
+      "center": "500@0",
+      "step": 10,
+      "use": "Shifts trajectory samples given relative to the Solar System barycenter (ORIGIN: 0) to the Sun-centered scene: scene position = sample - (Sun from SSB). Not a scene body."
+    }
+  ]
 }

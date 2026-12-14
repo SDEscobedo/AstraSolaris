@@ -19,8 +19,10 @@
 //      trajectory.
 //   4. Off-sample instants: interpolation errors against Horizons every minute, per method.
 //   5. Modes and boundaries: sample, interpolated and out-of-range; nothing is extrapolated.
-//   6. Origins and times the model cannot evaluate are refused with a specific error.
-//   7. Documentation and portability.
+//   6. Barycentric files (ORIGIN: 0, issue #82): the model's Sun-from-barycenter table against
+//      Horizons, and Juno given from the barycenter against the heliocentric Horizons tables.
+//   7. Origins and times the model cannot evaluate are refused with a specific error.
+//   8. Documentation and portability.
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -50,7 +52,11 @@ const readJson = async (p) => JSON.parse(await read(p));
 //                the flyby (2026-12-12 data).
 //   LAGRANGE_10  cubic Lagrange (positions only) between the 10-minute samples; about 2 × 105 km.
 //   HERMITE_2    cubic Hermite between 2-minute samples (every other row of the 1-minute table).
-const TOL = { EXACT: 1e-3, EARTH: 30, TIME_SCALE: 0.1, HERMITE_10: 40, LAGRANGE_10: 200, HERMITE_2: 0.1 };
+//   SSB_TABLE    the model's 10-day table of the Sun about the Solar System barycenter (issue #82),
+//                cubic Hermite, against Horizons: 36.1 m measured off-grid against the 1-day
+//                Horizons table over 2000-2031 (2026-12-14 data), so about 3 x. A barycentric
+//                sample moved to the Sun's center inherits this error.
+const TOL = { EXACT: 1e-3, EARTH: 30, TIME_SCALE: 0.1, HERMITE_10: 40, LAGRANGE_10: 200, HERMITE_2: 0.1, SSB_TABLE: 0.1 };
 
 const manifest = await readJson(join(HZ, 'queries.json'));
 const eph = await loadEphemerides((f) => readJson(join(ROOT, 'data', 'horizons', f)));
@@ -64,6 +70,14 @@ function check(label, fn) {
   try { fn(); console.log(`  ok   ${label}`); } catch (e) { failures++; console.log(`  FAIL ${label}\n       ${e.message}`); }
 }
 const info = (text) => console.log(`       ${text}`);
+/** Rows of a Horizons $$SOE block as numbers (km, and km/s where given), read without the converter. */
+function horizonsRows(text) {
+  const lines = text.split(/\r?\n/);
+  return lines.slice(lines.indexOf('$$SOE') + 1, lines.indexOf('$$EOE')).map((l) => {
+    const f = l.split(',').map((x) => x.trim());
+    return { jd: Number(f[0]), values: f.slice(2).filter((x) => x !== '').map(Number) };
+  });
+}
 const km = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]) * AU_KM;
 const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
 const fmt = (x, d = 3) => x.toFixed(d);
@@ -299,7 +313,107 @@ check('the result states the model frame, origin, unit and time scale', () => {
   assert.match(combos['geocentric ICRF, km, TDB'].traj.originSource, /Earth.*DE441/);
 });
 
-console.log('\n6. Origins and times the model cannot evaluate are refused');
+console.log('\n6. Barycentric files (ORIGIN: 0): the Sun is taken from the model\'s Sun-from-barycenter table');
+const sunSsb = eph.origins[0];
+const originRef = await readJson(join(ROOT, 'test', 'fixtures', 'horizons-origin-reference.json'));
+const sunSsbRef = originRef.references.find((r) => r.origin === 0);
+check('the table is Horizons Sun (10) from the Solar System barycenter (500@0), ecliptic J2000, TDB, and is not a scene body', () => {
+  assert.ok(sunSsb, 'eph.origins[0] is missing');
+  assert.match(sunSsb.data.target.name, /^Sun \(10\)/);
+  assert.match(sunSsb.data.center.name, /Solar System Barycenter \(0\)/);
+  assert.equal(sunSsb.data.frame, 'Ecliptic of J2000.0');
+  assert.equal(sunSsb.data.timeScale, 'TDB');
+  assert.ok(!Object.values(eph.bodies).includes(sunSsb) && !('Sun from SSB' in eph.bodies));
+  assert.equal(sunSsbRef.frame, 'Ecliptic of J2000.0');
+});
+check(`the table covers the model's declared coverage and is never extrapolated`, () => {
+  assert.equal(sunSsb.coverStart, eph.manifest.coverage.startJdTdb);
+  assert.equal(sunSsb.coverStop, eph.manifest.coverage.stopJdTdb);
+  assert.throws(() => sunSsb.stateAt(sunSsb.coverStart - 1), /never extrapolated/);
+  assert.throws(() => sunSsb.stateAt(sunSsb.coverStop + 1), /never extrapolated/);
+});
+check(`Sun from the barycenter, interpolated by the model, is within ${TOL.SSB_TABLE * 1e3} m of Horizons at both ends of the coverage and at off-grid instants`, () => {
+  let worst = 0, at = null;
+  for (const s of sunSsbRef.states) {
+    const d = km(sunSsb.stateAt(s.jdTdb).r, s.state.slice(0, 3));
+    if (d > worst) { worst = d; at = s.jdTdb; }
+  }
+  assert.ok(sunSsbRef.states.some((s) => s.jdTdb === eph.manifest.coverage.startJdTdb) && sunSsbRef.states.some((s) => s.jdTdb === eph.manifest.coverage.stopJdTdb), 'both ends are referenced');
+  assert.ok(worst <= TOL.SSB_TABLE, `${worst} km at JD ${at}`);
+  info(`${sunSsbRef.states.length} instants, largest difference ${fmt(worst * 1e3, 2)} m at JD ${at} TDB (step ${sunSsb.step} d)`);
+});
+const ssbPos = prepare(parsed('ecliptic-ssb-km-tdb-positions'));
+const ssb1 = prepare(parseTrajectory(horizonsToTrajectory(responses['juno-ecliptic-ssb-km-tdb-1min.txt'], { query: manifest.files.find((f) => f.file === 'juno-ecliptic-ssb-km-tdb-1min.txt').query, retrieved: '2026-12-14' })));
+check('a barycentric file is accepted; the result is in the Sun-centered scene frame and names the table it used', () => {
+  for (const t of [ssbPos, ssb1]) {
+    assert.deepEqual([t.frame, t.origin, t.unit, t.timeScale], ['ECLIPJ2000', 10, 'au', 'TDB']);
+    assert.equal(t.metadata.origin, 0);
+    assert.match(t.originSource, /Sun about the Solar System barycenter.*DE441.*subtracted/);
+  }
+  assert.equal(ssbPos.interpolation, INTERPOLATION.LAGRANGE);
+  assert.equal(ssb1.interpolation, INTERPOLATION.HERMITE);
+});
+// Horizons gives the heliocentric and geocentric Juno files relative to the Sun and Earth of the
+// Juno trajectory kernel ({source: Juno_merged} in their headers) and the barycentric files
+// relative to the DE441 barycenter. The two Suns differ, so a barycentric file moved to the
+// Sun is checked against Horizons' DE441 Sun at the same instants (sun-ecliptic-ssb-km-tdb.txt,
+// listed under "references" in queries.json), and its difference to the heliocentric file is
+// reported, not used as an error.
+const sunRef = manifest.references.find((f) => f.file === 'sun-ecliptic-ssb-km-tdb.txt');
+const sunRows = horizonsRows(await read(join(HZ, sunRef.file)));
+const jdMatch = (a, b) => Math.abs(a - b) <= SAMPLE_MATCH_DAYS;
+const ssbRowsPos = horizonsRows(responses['juno-ecliptic-ssb-km-tdb-positions.txt']);
+const ssbRows1 = horizonsRows(responses['juno-ecliptic-ssb-km-tdb-1min.txt']);
+check('the Sun reference is Horizons Sun (10) from the Solar System barycenter, DE441, at the 13 flyby instants', () => {
+  const text = responses['juno-ecliptic-ssb-km-tdb-positions.txt'];
+  assert.match(text, /Center body name: Solar System Barycenter \(0\)\s+\{source: DE441\}/);
+  assert.equal(sunRows.length, 13);
+  sunRows.forEach((row, i) => assert.ok(jdMatch(row.jd, ssbRowsPos[i].jd)));
+});
+check(`at the samples, Juno from the barycenter moved to the Sun equals Horizons (Juno - Sun, both from the DE441 barycenter) within ${TOL.SSB_TABLE * 1e3} m (10-minute positions and 1-minute states)`, () => {
+  let worst = 0, n = 0;
+  const expectAt = (row, sun) => [0, 1, 2].map((k) => (row.values[k] - sun.values[k]) / AU_KM);
+  for (const sun of sunRows) {
+    const p = ssbRowsPos.find((r) => jdMatch(r.jd, sun.jd));
+    const q = ssbRows1.find((r) => jdMatch(r.jd, sun.jd));
+    worst = Math.max(worst, km(ssbPos.at(p.jd).r, expectAt(p, sun)), km(ssb1.at(q.jd).r, expectAt(q, sun)));
+    n += 2;
+  }
+  assert.ok(worst <= TOL.SSB_TABLE, `${worst} km`);
+  info(`${n} samples, largest difference ${fmt(worst * 1e3, 2)} m (the Sun-from-barycenter table error at these instants)`);
+});
+check('the shifted velocity equals Horizons (Juno - Sun, DE441) within 1 mm/s (1-minute states)', () => {
+  let worst = 0;
+  for (const sun of sunRows) {
+    const q = ssbRows1.find((r) => jdMatch(r.jd, sun.jd));
+    const v = ssb1.stateAt(q.jd).v.map((x) => x * AU_KM / DAY_S);
+    worst = Math.max(worst, Math.hypot(...[0, 1, 2].map((k) => v[k] - (q.values[3 + k] - sun.values[3 + k]))));
+  }
+  assert.ok(worst <= 1e-6, `${worst} km/s`);
+  info(`largest difference ${fmt(worst * 1e6, 4)} mm/s`);
+});
+check('against the heliocentric Horizons file the result differs by one constant vector, the offset between the Sun of the Juno kernel and the DE441 Sun (reported, not an error)', () => {
+  const diffs = ssb1.samples.map((s, i) => {
+    assert.ok(jdMatch(s.jdTdb, ref1.samples[i].jdTdb));
+    return [0, 1, 2].map((k) => (ssb1.at(s.jdTdb).r[k] - ref1.samples[i].r[k]) * AU_KM);
+  });
+  const spread = Math.max(...diffs.map((d) => Math.hypot(...[0, 1, 2].map((k) => d[k] - diffs[0][k]))));
+  assert.ok(spread <= TOL.SSB_TABLE, `the offset changes by ${spread} km over the flyby`);
+  info(`offset ${fmt(Math.hypot(...diffs[0]), 1)} km (${diffs[0].map((x) => fmt(x, 1)).join(', ')} km), constant within ${fmt(spread * 1e3, 2)} m over the two hours`);
+});
+check(`off-sample: barycentric positions every 10 min (cubic Lagrange) against the barycentric 1-minute states moved to the Sun, within ${TOL.LAGRANGE_10} km`, () => {
+  let worst = 0, n = 0;
+  for (const s of ssb1.samples) {
+    const a = ssbPos.at(s.jdTdb);
+    if (a.mode !== TRAJECTORY_MODE.INTERPOLATED) continue;
+    n++;
+    worst = Math.max(worst, km(a.r, ssb1.at(s.jdTdb).r));
+  }
+  assert.ok(n > 100 && worst <= TOL.LAGRANGE_10, `${n} instants, ${worst} km`);
+  info(`${n} instants, largest difference ${fmt(worst)} km (the same interpolation error as the heliocentric positions-only file)`);
+});
+
+console.log('\n7. Origins and times the model cannot evaluate are refused');
 function expectRefusal(label, p, code) {
   check(`${label} -> ${code}`, () => {
     const r = prepareTrajectory(p, eph);
@@ -309,7 +423,14 @@ function expectRefusal(label, p, code) {
     assert.ok(r.errors[0].message.length > 20);
   });
 }
-expectRefusal('Solar System barycenter origin (ORIGIN: 0)', parsed('ecliptic-ssb-km-tdb-positions'), 'unsupported-origin');
+check('Solar System barycenter origin (ORIGIN: 0) without the model\'s Sun-from-barycenter table -> unsupported-origin', () => {
+  const r = prepareTrajectory(parsed('ecliptic-ssb-km-tdb-positions'), { ...eph, origins: {} });
+  assert.equal(r.trajectory, null);
+  assert.equal(r.errors[0].code, 'unsupported-origin');
+});
+const shiftedSsb = (days) => { const p = parsed('ecliptic-ssb-km-tdb-positions'); p.samples = p.samples.map((s) => ({ ...s, time: { scale: 'TDB', jd: s.time.jd + days } })); return p; };
+expectRefusal('barycentric samples after the Sun-from-barycenter table coverage (2031)', shiftedSsb(7000), 'origin-outside-coverage');
+expectRefusal('barycentric samples before the Sun-from-barycenter table coverage (2000)', shiftedSsb(-6000), 'origin-outside-coverage');
 const shifted = (days) => { const p = parsed('ecliptic-earth-km-tdb'); p.samples = p.samples.map((s) => ({ ...s, time: { scale: 'TDB', jd: s.time.jd + days } })); return p; };
 expectRefusal('Earth-centered samples after the model\'s Earth coverage (2031)', shifted(7000), 'origin-outside-coverage');
 expectRefusal('Earth-centered samples before the model\'s Earth coverage (2000)', shifted(-6000), 'origin-outside-coverage');
@@ -330,7 +451,7 @@ check('the parsed input is not modified', () => {
   assert.deepEqual(p, copy);
 });
 
-console.log('\n7. Documentation and portability');
+console.log('\n8. Documentation and portability');
 check('every refusal code is documented', () => {
   const codes = [...new Set([...moduleSource.matchAll(/fail\('([a-z-]+)'/g)].map((m) => m[1]))];
   assert.ok(codes.length >= 6);

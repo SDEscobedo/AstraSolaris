@@ -64,8 +64,10 @@ export function icrfToEcliptic(v) {
 // Origins that the model can place in its heliocentric frame: NAIF ID -> how.
 //   10   the scene origin itself
 //   399  the model's Earth ephemeris (tabulated Horizons states of 399 from 500@10)
-//   0    refused: the model has no ephemeris of the Sun about the Solar System barycenter
+//   0    the model's table of the Sun about the Solar System barycenter (Horizons 10 from 500@0,
+//        eph.origins[0], issue #82), subtracted: scene position = sample - (Sun from SSB)
 const SUN = 10;
+const SSB = 0;
 const ORIGIN_BODIES = { 399: 'Earth' };
 
 const scaleVec = (a, s) => [a[0] * s, a[1] * s, a[2] * s];
@@ -157,8 +159,18 @@ export function prepareTrajectory(parsed, eph) {
     originAt = (jd) => body.stateAt(jd).r;
     originVelocityAt = (jd) => body.stateAt(jd).v;
     originSource = `model ${name} ephemeris (${prop(body.data.target, 'source', 'JPL Horizons')}, ${prop(body.data.target, 'name', name)} from ${body.data.center.name})`;
-  } else if (m.origin === 0) {
-    return fail('unsupported-origin', 'The trajectory is relative to the Solar System barycenter (ORIGIN: 0), but the model has no ephemeris of the Sun about the barycenter, so it cannot shift the samples to the scene\'s Sun-centered frame. Give the samples relative to the Sun center (ORIGIN: 10) or the Earth center (ORIGIN: 399).');
+  } else if (m.origin === SSB) {
+    const table = eph.origins ? eph.origins[SSB] : null;
+    if (!table || !table.covers || !table.data || !/\(0\)/.test(prop(table.data.center, 'name', '')) || !/\(10\)/.test(prop(table.data.target, 'name', '')) || table.data.point !== 'body center') {
+      return fail('unsupported-origin', 'The trajectory is relative to the Solar System barycenter (ORIGIN: 0), but the loaded model data have no table of the Sun about the barycenter, so they cannot shift the samples to the scene\'s Sun-centered frame. Give the samples relative to the Sun center (ORIGIN: 10) or the Earth center (ORIGIN: 399).');
+    }
+    if (!table.covers(startJdTdb) || !table.covers(stopJdTdb)) {
+      return fail('origin-outside-coverage', `The samples span TDB JD ${startJdTdb} to ${stopJdTdb}, but the model's table of the Sun about the Solar System barycenter covers only JD ${table.coverStart} to ${table.coverStop} TDB, and it is never extrapolated. Give the samples relative to the Sun center (ORIGIN: 10).`);
+    }
+    const neg = (a) => [-a[0], -a[1], -a[2]];
+    originAt = (jd) => neg(table.stateAt(jd).r);
+    originVelocityAt = (jd) => neg(table.stateAt(jd).v);
+    originSource = `model table of the Sun about the Solar System barycenter (${prop(table.data.target, 'source', 'JPL Horizons')}, ${prop(table.data.target, 'name', 'Sun (10)')} from ${table.data.center.name}, ${table.step}-day steps, cubic Hermite), subtracted`;
   } else {
     return fail('unsupported-origin', `The model cannot evaluate origin NAIF ${m.origin}.`);
   }

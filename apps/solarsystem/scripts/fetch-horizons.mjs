@@ -5,12 +5,15 @@
 //   node scripts/fetch-horizons.mjs              # ephemerides, moon elements, time scale, PROVENANCE.md
 //   node scripts/fetch-horizons.mjs --validation # reference states used by scripts/verify-ephemeris.mjs
 //   node scripts/fetch-horizons.mjs --accuracy   # reference positions used by scripts/verify-accuracy.mjs
+//   node scripts/fetch-horizons.mjs --barycenter # origin tables only (Sun from the Solar System
+//                                                # barycenter), their reference states, the manifest
+//                                                # entry and PROVENANCE.md; other files are not refetched
 //
 // Every value written by this script comes from the HTTP responses it receives; nothing is
 // typed in by hand. The exact query URL and the verbatim Horizons header are stored with each
 // file so that the retrieval can be repeated and compared. Requires Node.js 18+ (global fetch).
 
-import { writeFile, mkdir } from 'node:fs/promises';
+import { readFile, writeFile, mkdir } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 
@@ -47,6 +50,22 @@ export const TABULATED = [
   { name: 'Vesta', command: '4;', center: '500@10', step: 10, expect: 'Vesta', point: 'body center' },
   { name: 'Pluto', command: '9', center: '500@10', step: 60, expect: 'Pluto', point: 'system barycenter', bodyCenter: '999' },
 ];
+
+// Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.
+// They are used only to shift imported trajectory samples into the Sun-centered scene; they add no
+// scene body and move nothing in the scene. Nothing is extrapolated outside their coverage.
+// The step was chosen by measurement (docs/trajectory-import.md, "Origin"): cubic Hermite between
+// 10-day samples stayed within 36.1 m of the 1-day Horizons states over the whole coverage
+// (8 d: 15.2 m, 20 d: 479 m), against a tolerance of 100 m.
+export const ORIGIN_TABLES = [
+  {
+    origin: 0, name: 'Sun from SSB', file: 'sun-ssb.json', command: '10', center: '500@0', step: 10, expect: 'Sun', point: 'body center',
+    use: 'Shifts trajectory samples given relative to the Solar System barycenter (ORIGIN: 0) to the Sun-centered scene: scene position = sample - (Sun from SSB). Not a scene body.',
+  },
+];
+// Reference instants for the origin-table interpolation check (scripts/verify-trajectory-transform.mjs):
+// both ends of the coverage and off-grid instants across it.
+const ORIGIN_REFERENCE_JD = [START_JD, START_JD + 3.7, 2453371.25, 2455000.25, 2456574.8, 2457760.8, 2459217.4, 2460000.77, 2461410.9, STOP_JD - 2.6, STOP_JD];
 
 // Moons that are not tabulated: osculating elements relative to the parent's body equator,
 // sampled at the epoch and at four further instants to fit a mean-longitude rate.
@@ -180,7 +199,7 @@ function parseHorizons(text, expect) {
 
 const sig = (x, n) => Number(Number(x).toPrecision(n));
 
-async function fetchTabulated(body, retrieved) {
+async function fetchTabulated(body, retrieved, { gm = true } = {}) {
   const stopJd = START_JD + Math.ceil((STOP_JD - START_JD) / body.step) * body.step;
   const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: body.command, CENTER: body.center, START_TIME: `JD ${START_JD}`, STOP_TIME: `JD ${stopJd}`, STEP_SIZE: `${body.step} d` });
   const r = parseHorizons(await get(url), body.expect);
@@ -192,6 +211,32 @@ async function fetchTabulated(body, retrieved) {
     if (v.length !== 6 || v.some((x) => !Number.isFinite(x))) throw new Error(`${body.name}: bad row ${i}`);
     return [...v.slice(0, 3).map((x) => sig(x, 11)), ...v.slice(3).map((x) => sig(x, 9))];
   });
+
+  const common = {
+    source: 'JPL Horizons API',
+    apiVersion: r.apiVersion,
+    retrieved,
+    query: url,
+    target: { command: body.command, name: r.target, source: r.targetSource },
+    center: { command: body.center, name: r.center, source: r.centerSource },
+    frame: r.frame,
+    referenceSystem: 'ICRF',
+    outputType: r.outputType,
+    aberration: 'none (geometric states)',
+    timeScale: 'TDB',
+    units: { position: 'au', velocity: 'au/d', time: 'Julian Date (TDB)' },
+    point: body.point,
+    precision: 'positions rounded to 11 and velocities to 9 significant digits',
+    start: jd0,
+    step: body.step,
+    count: states.length,
+    stop: jd0 + (states.length - 1) * body.step,
+    interpolation: 'cubic Hermite on position and velocity between adjacent samples',
+  };
+  if (!gm) {
+    // Origin tables: no GM and no extrapolation outside the coverage.
+    return { name: body.name, kind: 'tabulated-state-vectors', ...common, gm: null, header: r.header, columns: ['X', 'Y', 'Z', 'VX', 'VY', 'VZ'], states };
+  }
 
   // GM used by Horizons for this target/center pair, read from a one-row ELEMENTS query.
   // The same row is kept as a fixture for the state-to-elements conversion.
@@ -313,7 +358,7 @@ async function writeJson(file, obj, rowsKey) {
 
 const jdToIso = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().replace('.000Z', '').replace('T00:00:00', '');
 
-function provenanceMarkdown(manifest, bodies, moons, ts) {
+function provenanceMarkdown(manifest, bodies, moons, ts, origins = []) {
   const lines = [];
   lines.push('# Ephemeris data provenance', '');
   lines.push('This file is generated by `node scripts/fetch-horizons.mjs` from the responses it received. Do not edit by hand; rerun the script to refresh the data.', '');
@@ -335,6 +380,16 @@ function provenanceMarkdown(manifest, bodies, moons, ts) {
   lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
   lines.push('## Outside coverage', '');
   lines.push('Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.', '');
+  if (origins.length) {
+    lines.push('## Origin tables (trajectory import only)', '');
+    lines.push('These tables are not scene bodies and do not change any position in the scene. They are used only to place imported trajectory samples given relative to another origin (docs/trajectory-import.md, "Origin"). They have the same frame, units, time scale and interpolation as the tables above, and nothing is extrapolated outside their coverage: samples outside it are refused.', '');
+    lines.push('| Table | Horizons target | Center | Ephemeris source | Step (d) | Samples | Coverage (TDB) | Retrieved | Use | File |');
+    lines.push('| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |');
+    for (const o of origins) {
+      lines.push(`| ${o.name} | ${o.target.name} (\`${o.target.command}\`) | ${o.center.name} (\`${o.center.command}\`) | ${o.target.source || 'see header in file'} | ${o.step} | ${o.count} | JD ${o.start} to ${o.stop} | ${o.retrieved} | ${o.use} | [${o.file}](${o.file}) |`);
+    }
+    lines.push('', 'Each origin file stores its exact query URL (`query`) and the verbatim Horizons header (`header`). The step was chosen by comparing the off-grid cubic Hermite interpolation of coarser tables with the 1-day Horizons table over the whole coverage; the measurements are in docs/trajectory-import.md.', '');
+  }
   lines.push('## Moons without tabulated states', '');
   lines.push(`Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use an approximate two-body orbit. Osculating elements come from Horizons at JD ${MOON_EPOCH_JD} TDB (${jdToIso(MOON_EPOCH_JD)}), relative to the parent's body equator (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements ${-MOON_FIT[0]} days either side of that epoch. The model places these orbits in the parent's displayed equatorial plane. The parent pole orientation is not modeled yet, so these positions are labeled approximate at every date.`, '');
   lines.push('| Moon | Horizons target | Center | Source | Frame | Fitted mean-longitude rate (deg/d) |');
@@ -348,10 +403,58 @@ function provenanceMarkdown(manifest, bodies, moons, ts) {
   return lines.join('\n');
 }
 
+async function fetchOrigins(retrieved) {
+  const origins = [];
+  for (const t of ORIGIN_TABLES) {
+    const data = await fetchTabulated(t, retrieved, { gm: false });
+    data.name = t.name;
+    data.origin = t.origin;
+    data.use = t.use;
+    await writeJson(join(OUT, t.file), data, 'states');
+    console.log(`${t.name}: ${data.count} samples, step ${t.step} d, ${data.target.source || data.target.name} from ${data.center.name}`);
+    origins.push({ ...data, file: t.file });
+  }
+  return origins;
+}
+
+const originManifestEntry = (o) => ({ origin: o.origin, name: o.name, file: o.file, center: o.center.command, step: o.step, use: o.use });
+
 async function main() {
   const validation = process.argv.includes('--validation');
   await mkdir(OUT, { recursive: true });
   const retrieved = new Date().toISOString();
+
+  if (process.argv.includes('--barycenter')) {
+    // Origin tables only; the body tables, moons and time scale are read back from disk unchanged.
+    const origins = await fetchOrigins(retrieved);
+    const refs = [];
+    for (const t of ORIGIN_TABLES) {
+      const url = horizonsUrl({ ...COMMON_VECTORS, COMMAND: t.command, CENTER: t.center, TLIST: ORIGIN_REFERENCE_JD.join(' '), TLIST_TYPE: 'JD' });
+      const r = parseHorizons(await get(url), t.expect);
+      const states = r.rows.map((row) => ({ jdTdb: Number(row[0]), state: row.slice(2, 8).map(Number) }));
+      if (states.length !== ORIGIN_REFERENCE_JD.length) throw new Error(`${t.name}: ${states.length} reference states`);
+      refs.push({ origin: t.origin, name: t.name, query: url, target: { command: t.command, name: r.target, source: r.targetSource }, center: { command: t.center, name: r.center, source: r.centerSource }, frame: r.frame, units: r.units, states });
+      console.log(`reference ${t.name}: ${states.length} states`);
+    }
+    await mkdir(join(ROOT, 'test', 'fixtures'), { recursive: true });
+    await writeJson(join(ROOT, 'test', 'fixtures', 'horizons-origin-reference.json'), {
+      retrieved,
+      generator: 'node scripts/fetch-horizons.mjs --barycenter',
+      source: 'JPL Horizons API',
+      note: 'Geometric states (VEC_TABLE=2, VEC_CORR=NONE) at both ends of the coverage and at off-grid TDB instants, in the frame and units of data/horizons/ (ecliptic of J2000.0, au, au/d). Used by scripts/verify-trajectory-transform.mjs to check the origin tables and their interpolation.',
+      references: refs,
+    });
+    const manifest = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8'));
+    manifest.origins = origins.map(originManifestEntry);
+    await writeJson(join(OUT, 'manifest.json'), manifest);
+    const bodies = [];
+    for (const t of manifest.tabulated) bodies.push(JSON.parse(await readFile(join(OUT, t.file), 'utf8')));
+    const moons = JSON.parse(await readFile(join(OUT, manifest.moons), 'utf8')).moons;
+    const ts = JSON.parse(await readFile(join(OUT, manifest.timeScaleFile), 'utf8'));
+    await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins));
+    console.log('done');
+    return;
+  }
 
   if (validation) {
     const ref = { retrieved, note: 'Horizons geometric states at off-grid instants inside coverage (inside) and outside coverage (outside). Same frame, origin and units as the tabulated files.', bodies: {} };
@@ -479,6 +582,7 @@ async function main() {
   });
   const ts = await fetchTimeScale(retrieved);
   await writeJson(join(OUT, 'time-scale.json'), ts);
+  const origins = await fetchOrigins(retrieved);
 
   if (bodies.some((b) => b.start > START_JD || b.stop < STOP_JD)) throw new Error('A table does not span the declared coverage');
   const startJd = START_JD;
@@ -495,9 +599,10 @@ async function main() {
     moons: 'moons.json',
     timeScaleFile: 'time-scale.json',
     provenance: 'PROVENANCE.md',
+    origins: origins.map(originManifestEntry),
   };
   await writeJson(join(OUT, 'manifest.json'), manifest);
-  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts));
+  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins));
   console.log('done');
 }
 
