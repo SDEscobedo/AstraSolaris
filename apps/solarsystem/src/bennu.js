@@ -17,6 +17,7 @@ import {PerspectiveCamera,
 
 import Stats from 'three/examples/jsm/libs/stats.module';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader';
+import { mountGalleryInfo } from './gallery-info.mjs';
 //import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 
 //import { RoughnessMipmapper } from './../node_modules/three/examples/jsm/utils/RoughnessMipmapper.js';
@@ -28,6 +29,7 @@ let camera, cameraTarget, scene, renderer;
 class App
 {
     init() {
+        mountGalleryInfo('bennu');
 
         container = document.createElement( 'div' );
         document.body.appendChild( container );

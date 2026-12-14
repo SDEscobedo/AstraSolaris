@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import CameraControls from 'camera-controls';
 import { GUI } from 'three/examples/jsm/libs/dat.gui.module';
+import { mountGalleryInfo } from './gallery-info.mjs';
 
 
 let container, stats, planet, cameraControls, satellite, Orbit_Line, OrbitPlane, Orbit, time,
@@ -16,6 +17,7 @@ time = 0;
 
 class App {
     init() {
+        mountGalleryInfo('orbital_elements');
 
     
         const params = {
@@ -71,11 +73,6 @@ class App {
         container = document.createElement( 'div' );
         document.body.appendChild( container );
 
-         //add informatio
-         var div = document.createElement( 'div' );
-         div.innerHTML = `<h3><a href="https://spaceflight.nasa.gov/realdata/elements/index.html" target="_blank" rel="noopener">Elementos orbitales</a></h3>
-         Animación y modelo para <a href="http://www.astrasolaris.org" target="_blank" rel="noopener">AstraSolaris</a>.<br/>
-         Proyecto en construcción. <a href="https://github.com/SDEscobedo/AstraSolaris/tree/master/galery/orbital_elements.html" target="_blank" rel="noopener">Ver Código fuente</a>.<br/>`;   
          
         
 
