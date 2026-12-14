@@ -1,5 +1,8 @@
 import { REPOSITORY, SITES, modelUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
 
+import { LANGUAGES, LANGUAGE_NAMES, getLanguage, localize, setLanguage } from '../i18n';
+import type { Language } from '../i18n';
+
 type PageName = 'home' | 'gallery' | 'about' | 'community';
 
 interface HeaderOptions {
@@ -38,7 +41,37 @@ class Header {
     this.currentPage = options.currentPage;
     this.element = this.createElement();
     this.setupScrollListener();
+    localize(this.element);
+    if (this.mobileMenu) localize(this.mobileMenu);
   }
+
+  /** EN / ES switch (issue #107): saves the choice; the app re-renders in the new language. */
+  private createLanguageSwitch(extraClass = ''): HTMLElement {
+    const group = document.createElement('div');
+    group.className = `lang-switch ${extraClass}`.trim();
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-label', 'Language');
+    const current = getLanguage();
+    LANGUAGES.forEach((lang: Language) => {
+      const button = document.createElement('button');
+      button.type = 'button';
+      button.className = 'lang-switch-button';
+      button.textContent = lang.toUpperCase();
+      button.lang = lang;
+      button.setAttribute('translate', 'no');
+      button.title = LANGUAGE_NAMES[lang];
+      button.setAttribute('aria-pressed', String(lang === current));
+      button.dataset.lang = lang;
+      button.addEventListener('click', () => {
+        this.closeMobileMenu();
+        setLanguage(lang);
+      });
+      group.appendChild(button);
+    });
+    return group;
+  }
+
+
 
   render(): HTMLElement {
     return this.element;
@@ -181,6 +214,7 @@ class Header {
     `;
     mobileToggle.addEventListener('click', () => this.toggleMobileMenu());
 
+    actions.appendChild(this.createLanguageSwitch());
     actions.appendChild(githubLink);
     actions.appendChild(mobileToggle);
 
@@ -227,6 +261,8 @@ class Header {
 
       menuContent.appendChild(link);
     });
+
+    menuContent.appendChild(this.createLanguageSwitch('lang-switch-mobile'));
 
     const githubLink = document.createElement('a');
     githubLink.className = 'mobile-menu-link mobile-menu-github';
