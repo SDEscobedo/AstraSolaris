@@ -1,0 +1,30 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                      1P/Halley                2026-Dec-13 21:51:12
+Rec #:90000030        Soln.date: 2025-Nov-21_15:57:34   # obs: 8518 (1835-1994)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2439875.5 ! 1968-Jan-20.0000000 (TDB)    RMSW= n.a.
+   EC= .9679359956953212   QR= .5748638313743413   TP= 2446469.9736161465
+   OM= 59.09894720612437   W= 112.2414314637764    IN= 162.1905300439129
+   A= 17.92863504856929    MA= 274.3823371364693   ADIST= 35.28240626576424
+   PER= 75.9152528074041   N= .012983244           ANGMOM= .018296559
+   DAN= 1.78543            DDN= .82795             L= 305.8544912
+   B= 16.4450919           MOID= .0745097          TP= 1986-Feb-08.4736161465
+ 
+Comet physical (GM= km^3/s^2; RAD= km):
+   GM= n.a.                RAD= 5.5
+   M1=  5.5      M2=  13.6     k1=  8.     k2=  5.      PHCOF=  .030
+Comet non-gravitational force model (AMRAT=m^2/kg;A1-A3=au/d^2;DT=days;R0=au):
+   AMRAT=  0.                                      DT=  0.
+   A1= 4.887055233121E-10  A2= 1.554720290005E-10  A3= 0.
+ Non-standard or simulated/proxy model:
+   ALN=  .1112620426   NK=  4.6142   NM=  2.15     NN=  5.093    R0=  2.808
+
+COMET comments 
+1: soln ref.= JPL#75, data arc: 1835-08-21 to 1994-01-11
+2: k1=8.0, k2=5.0, phase coef.=0.03;
+*******************************************************************************

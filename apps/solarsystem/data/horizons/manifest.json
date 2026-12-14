@@ -130,6 +130,24 @@
       "file": "bennu.json",
       "center": "500@10",
       "step": 4
+    },
+    {
+      "name": "Halley",
+      "file": "halley.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Encke",
+      "file": "encke.json",
+      "center": "500@10",
+      "step": 1
+    },
+    {
+      "name": "67P",
+      "file": "67p.json",
+      "center": "500@10",
+      "step": 4
     }
   ],
   "moons": "moons.json",
