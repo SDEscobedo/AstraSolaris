@@ -140,6 +140,10 @@ export const TABULATED = [
   { name: 'Geographos', command: '1620;', center: '500@10', step: 4, expect: 'Geographos', point: 'body center' },
   { name: 'Ganymed', command: '1036;', center: '500@10', step: 4, expect: 'Ganymed', point: 'body center' },
   { name: 'Apollo', command: '1862;', center: '500@10', step: 2, expect: 'Apollo', point: 'small-body orbit solution' },
+  // Issue #161. Parent comets of the Perseids (109P/Swift-Tuttle), Leonids (55P/Tempel-Tuttle) and Draconids (21P/Giacobini-Zinner), each with the orbit solution for its current apparition (CAP). Steps measured against 1-day states: 109P 60 d: 15.6 km; 55P 10 d: 36.1 km (20 d: 519.6 km); 21P 4 d: 26.1 km (10 d: 1015.7 km). Tolerance 100 km. 12P/Pons-Brooks is left out: Horizons gives no radius for it.
+  { name: '109P', command: 'DES=109P;CAP;', center: '500@10', step: 60, expect: '109P', point: 'body center' },
+  { name: '55P', command: 'DES=55P;CAP;', center: '500@10', step: 10, expect: '55P', point: 'body center' },
+  { name: '21P', command: 'DES=21P;CAP;', center: '500@10', step: 4, expect: '21P', point: 'body center' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.

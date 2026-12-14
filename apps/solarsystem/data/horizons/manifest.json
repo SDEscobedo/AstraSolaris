@@ -400,6 +400,24 @@
       "file": "apollo.json",
       "center": "500@10",
       "step": 2
+    },
+    {
+      "name": "109P",
+      "file": "109p.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "55P",
+      "file": "55p.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "21P",
+      "file": "21p.json",
+      "center": "500@10",
+      "step": 4
     }
   ],
   "moons": "moons.json",
