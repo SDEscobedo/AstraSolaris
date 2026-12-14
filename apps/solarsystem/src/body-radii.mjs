@@ -90,6 +90,7 @@ export const DRAWN_RADII = {
   Tethys: { command: '603', km: 536.3, source: 'mean', printed: 'Mean Radius (km)       = 536.3  +- 1.5', fixture: RD + 'physical-603.txt' },
   Ceres: { command: '1;', km: 469.7, source: 'rad', printed: 'RAD= 469.7', fixture: RD + 'physical-ceres.txt' },
   Vesta: { command: '4;', km: 261.385, source: 'rad', printed: 'RAD= 261.385', fixture: RD + 'physical-vesta.txt' },
+  Eris: { command: '920136199', km: 1163, source: 'rad', printed: 'RAD= 1163 +/- 6 km', fixture: RD + 'physical-920136199.txt', note: 'Horizons primary-body record of Eris (the model places the Eris-Dysnomia barycenter)' },
   Pluto: { command: '999', km: 1188.3, source: 'mean', printed: 'Vol. mean radius (km) = 1188.3+-1.6', fixture: RD + 'physical-999.txt' },
 };
 
@@ -117,3 +118,16 @@ export function sceneRadius(name, relativeRadius, earthScale, unitsPerAu) {
   const km = drawnRadiusKm(name);
   return km === null ? relativeRadius * earthScale : km * unitsPerAu / AU_KM_EXACT;
 }
+
+/**
+ * Bodies the model places from Horizons but for which Horizons gives no radius (issue #128): their
+ * small-body records print "RAD= n.a.". They are drawn as a marker of fixed size, a display symbol
+ * and not a size, and the panel says so. scripts/verify-sizes.mjs checks the stored responses.
+ */
+export const MARKER_BODIES = {
+  Makemake: { command: '136472;', printed: 'RAD= n.a.', fixture: RD + 'physical-makemake.txt' },
+  Haumea: { command: '136108;', printed: 'RAD= n.a.', fixture: RD + 'physical-haumea.txt' },
+};
+/** Scene radius of the marker (scene units); the same for every marker body. */
+export const MARKER_SCENE_RADIUS = 1;
+export function isMarkerBody(name) { return Object.prototype.hasOwnProperty.call(MARKER_BODIES, name); }

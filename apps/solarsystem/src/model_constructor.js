@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene, orbitPolyline, poleSceneAxis } from './ephemeris.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
-import { sceneRadius as SceneRadius } from './body-radii.mjs';
+import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 
 
 const GRADTORAD = Math.PI/180;
@@ -195,6 +195,18 @@ export function AddStars(UA, scene){
 
                 const EcRadius = Number(results.data[i]["Relative_Ecuatorial_Radius"]); //Radius
 
+                if (EcRadius <= 0 && isMarkerBody(results.data[i]["Name"])){
+                    // Placed from Horizons, but Horizons gives no radius (issue #128): a fixed-size
+                    // wireframe marker, a display symbol and not the body's size.
+                    const MarkerMaterial = new THREE.MeshBasicMaterial( {color: 0xB0B0B0, wireframe: true} );
+                    const marker = CreatePlanet( 0, MARKER_SCENE_RADIUS, EarthScale, UA, results.data[i]["Name"], OrbitColor,
+                        MarkerMaterial, undefined, "", 1, false);
+                    const body = marker.getObjectByName(results.data[i]["Name"]);
+                    body.geometry.dispose();
+                    body.geometry = new THREE.OctahedronBufferGeometry(MARKER_SCENE_RADIUS);
+                    body.UserData = Object.assign({}, body.UserData, {Marker : true});
+                    scene.add(marker);
+                }
                 if (EcRadius > 0){
                 // Position and orbit come from the Horizons ephemerides (UpdateBodyPositions).
                 const OB = Number(results.data[i]["Obliquity"]) * GRADTORAD; //Obliquity

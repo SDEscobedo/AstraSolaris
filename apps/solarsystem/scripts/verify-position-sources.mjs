@@ -23,6 +23,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides, unixMsToJd } from '../src/ephemeris.mjs';
+import { isMarkerBody } from '../src/body-radii.mjs';
 import { positionSources, describePositionSources, sceneOrigin, describeElementMoon } from '../src/position-sources.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -33,7 +34,7 @@ async function sceneBodies(file) {
   const [head, ...rows] = (await readFile(join(ROOT, 'data', file), 'utf8')).trim().split(/\r?\n/);
   const cols = head.split(',');
   const r = cols.indexOf('Relative_Ecuatorial_Radius');
-  return rows.map((row) => row.split(',')).filter((c) => Number(c[r]) > 0).map((c) => c[0]);
+  return rows.map((row) => row.split(',')).filter((c) => Number(c[r]) > 0 || isMarkerBody(c[0])).map((c) => c[0]);
 }
 const names = [
   ...await sceneBodies('planets_run.csv'), ...await sceneBodies('dwarf_planets_run.csv'), ...await sceneBodies('moons_run.csv'),
@@ -82,7 +83,7 @@ check('validated moons are named with the tolerance in the panel and the date li
 });
 check('Horizons-table clause names only tabulated bodies', () => {
   const clause = inside.line.slice(0, inside.line.indexOf('Two-body orbit'));
-  assert.match(clause, /^Positions from JPL Horizons tables \(DE441, mar099, JPL#48, JPL#36, covered 2000-01-01 to 2031-01-01 TDB\): /);
+  assert.match(clause, /^Positions from JPL Horizons tables \(DE441, mar099, JPL#48, JPL#103, JPL#130, JPL#132, JPL#36, covered 2000-01-01 to 2031-01-01 TDB\): /);
   for (const m of elementMoons) assert.ok(!clause.includes(m), `${m} in the tables clause`);
   for (const b of inside.sources.tabulated) assert.ok(clause.includes(b), `${b} not in the tables clause`);
 });

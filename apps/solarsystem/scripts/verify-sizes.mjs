@@ -16,7 +16,7 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DRAWN_RADII, drawnRadiusKm, drawnRadiusQuery, sceneRadius } from '../src/body-radii.mjs';
+import { DRAWN_RADII, drawnRadiusKm, drawnRadiusQuery, sceneRadius, MARKER_BODIES, isMarkerBody } from '../src/body-radii.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const AU_KM = 149597870.7;
@@ -40,6 +40,14 @@ async function drawnRows(file) {
 const rows = [...await drawnRows('planets_run.csv'), ...await drawnRows('dwarf_planets_run.csv'), ...await drawnRows('moons_run.csv')];
 const drawn = ['Sun', ...rows.map((r) => r.name)];
 console.log(`Drawn bodies (${drawn.length}): ${drawn.join(', ')}`);
+// Bodies placed from Horizons with no Horizons radius (issue #128): drawn as markers.
+const markerRows = [];
+for (const file of ['planets_run.csv', 'dwarf_planets_run.csv', 'moons_run.csv']) {
+  const [head, ...lines] = (await readFile(join(ROOT, 'data', file), 'utf8')).trim().split(/\r?\n/);
+  const r = head.split(',').indexOf('Relative_Ecuatorial_Radius');
+  for (const c of lines.map((l) => l.split(','))) if (!(Number(c[r]) > 0) && isMarkerBody(c[0])) markerRows.push(c[0]);
+}
+console.log(`Markers (${markerRows.length}): ${markerRows.join(', ')}`);
 
 console.log('\n1. Cited radii');
 await check('every drawn body has a cited radius, and nothing else is listed', () => {
@@ -70,6 +78,16 @@ await check('Ceres and Vesta are drawn at their radius, not their diameter', () 
   assert.ok(sceneRadius('Ceres', 0.148319, EARTH_SCALE, UA) < 0.5 * 0.148319 * EARTH_SCALE + 1e-3);
 });
 
+await check('marker bodies have no radius in Horizons, are in the tables and have none in DRAWN_RADII', async () => {
+  assert.deepEqual(markerRows.sort(), Object.keys(MARKER_BODIES).sort());
+  for (const [name, m] of Object.entries(MARKER_BODIES)) {
+    const text = await readFile(join(ROOT, m.fixture), 'utf8');
+    assert.ok(text.includes(m.printed), `${name}: "${m.printed}" not in ${m.fixture}`);
+    assert.ok(text.includes(`Rec #:  ${m.command.replace(';', '')}`), `${name}: ${m.fixture} is not record ${m.command}`);
+    assert.equal(DRAWN_RADII[name], undefined, `${name} has a drawn radius but is a marker`);
+  }
+});
+
 console.log('\n2. One scale for sizes and distances');
 await check('the scene radius is the km radius times UA / AU_KM', () => {
   for (const name of drawn) {
@@ -89,6 +107,7 @@ await check('the scene code sizes every body with sceneRadius', async () => {
   assert.ok(!/109\.076 \* EarthScale/.test(src), 'the Sun is still sized from the table ratio');
   assert.ok(/SceneRadius\('Sun'/.test(src));
   assert.ok(/multiplyScalar\(ModelScale \* UA \/ AU_KM\)/.test(src), '3D models are not on the km scale');
+  assert.ok(/OctahedronBufferGeometry\(MARKER_SCENE_RADIUS\)/.test(src) && /wireframe: true/.test(src), 'markers are not wireframe symbols');
   assert.ok(/MC\.CreateSun\(escala,\s*scene,\s*UA\)/.test(astra), 'astra.js does not pass UA to CreateSun');
   assert.ok(/UA = 23454\.8 \* escala/.test(astra) && /escala = 5\b/.test(astra), 'scale in astra.js changed; update UA here');
 });
