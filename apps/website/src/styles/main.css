@@ -343,6 +343,41 @@ pre code {
   gap: var(--space-4);
 }
 
+/* Language switch (issue #107) */
+.lang-switch {
+  display: inline-flex;
+  border: 1px solid rgba(255, 255, 255, 0.2);
+  border-radius: 999px;
+  overflow: hidden;
+}
+
+.lang-switch-button {
+  background: transparent;
+  border: 0;
+  color: var(--color-text-secondary, #c7c9d9);
+  font: inherit;
+  font-size: 0.75rem;
+  font-weight: 600;
+  letter-spacing: 0.05em;
+  padding: 0.3rem 0.6rem;
+  cursor: pointer;
+}
+
+.lang-switch-button[aria-pressed='true'] {
+  background: rgba(129, 140, 248, 0.35);
+  color: #fff;
+}
+
+.lang-switch-button:focus-visible {
+  outline: 2px solid #a5b4fc;
+  outline-offset: -2px;
+}
+
+.lang-switch-mobile {
+  align-self: flex-start;
+  margin: 0.75rem 0;
+}
+
 .header-mobile-toggle {
   display: flex;
   align-items: center;

@@ -1,5 +1,7 @@
 import { modelUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
 
+import { tr } from '../i18n';
+
 interface CodeExample {
   id: string;
   title: string;
@@ -593,7 +595,7 @@ Start output scene`,
 
     const description = editor.querySelector('.code-editor-description');
     if (description) {
-      description.textContent = this.examples[this.activeExampleIndex].description;
+      description.textContent = tr(this.examples[this.activeExampleIndex].description);
     }
   }
 

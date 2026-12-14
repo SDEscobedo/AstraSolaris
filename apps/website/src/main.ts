@@ -9,7 +9,10 @@ import { CommunityPage } from '@pages/community';
 import { GalleryPage } from '@pages/gallery';
 import { HomePage } from '@pages/home';
 
+import { languageFromSearch, withLanguage } from '@astra-solaris/shared/i18n.mjs';
 import { SITES, modelUrl } from '@astra-solaris/shared/sites.mjs';
+
+import { getLanguage, localize, localizeDocument, onLanguageChange } from './i18n';
 
 import '@styles/variables.css';
 import '@styles/main.css';
@@ -58,6 +61,8 @@ class AstraSolarisApp {
   async initialize(): Promise<void> {
     try {
       this.initializeStarfield();
+      localizeDocument();
+      onLanguageChange(() => void this.changeLanguage());
       this.setupStructure();
       this.setupRouting();
       await this.renderCurrentPage();
@@ -90,7 +95,22 @@ class AstraSolarisApp {
     this.state.starfield.start();
   }
 
+  /** Re-renders the site in the language just chosen (issue #107), keeping the page. */
+  private async changeLanguage(): Promise<void> {
+    const lang = getLanguage();
+    localizeDocument(lang);
+    if (languageFromSearch(window.location.search)) {
+      const { pathname, search, hash } = window.location;
+      window.history.replaceState(window.history.state, '', withLanguage(pathname + search + hash, lang));
+    }
+    this.setupStructure();
+    await this.renderCurrentPage();
+    const switchButton = document.querySelector<HTMLButtonElement>(`.header .lang-switch-button[data-lang="${lang}"]`);
+    switchButton?.focus();
+  }
+
   private setupStructure(): void {
+    this.header?.destroy();
     this.clearAppContent();
 
     this.header = new Header({
@@ -107,7 +127,9 @@ class AstraSolarisApp {
 
     this.appElement.appendChild(this.header.render());
     this.appElement.appendChild(this.mainContent);
-    this.appElement.appendChild(this.footer.render());
+    const footerElement = this.footer.render();
+    localize(footerElement);
+    this.appElement.appendChild(footerElement);
   }
 
   private clearAppContent(): void {
@@ -168,6 +190,7 @@ class AstraSolarisApp {
     this.mainContent.innerHTML = '';
 
     const pageContent = this.createPageContent(this.state.currentPage);
+    localize(pageContent);
     this.mainContent.appendChild(pageContent);
 
     this.mainContent.classList.remove('page-transitioning');
@@ -230,7 +253,7 @@ class AstraSolarisApp {
 
   /** The public site opens the shared Solar System model in its mode (Normal). */
   private openPlayground(): void {
-    window.location.assign(modelUrl(SITES.public.mode));
+    window.location.assign(withLanguage(modelUrl(SITES.public.mode), getLanguage()));
   }
 
   private hideLoadingScreen(): void {
@@ -270,6 +293,7 @@ class AstraSolarisApp {
         </div>
       </div>
     `;
+    localize(this.mainContent);
   }
 
   private setupGlobalEventListeners(): void {

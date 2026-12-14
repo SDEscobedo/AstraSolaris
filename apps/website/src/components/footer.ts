@@ -1,5 +1,7 @@
 import { EXTERNAL_LINKS, REPOSITORY, galleryUrl, modelUrl, repositoryUrl, siteUrl } from '@astra-solaris/shared/sites.mjs';
 
+import { tr } from '../i18n';
+
 interface FooterLink {
   label: string;
   href: string;
@@ -223,7 +225,7 @@ class Footer {
 
       const message = document.createElement('p');
       message.className = 'footer-newsletter-success';
-      message.textContent = '✨ Thanks for subscribing!';
+      message.textContent = tr('✨ Thanks for subscribing!');
 
       const existingMessage = form.parentElement?.querySelector('.footer-newsletter-success');
       if (existingMessage) {
@@ -458,7 +460,7 @@ class Footer {
 
     const copyright = document.createElement('p');
     copyright.className = 'footer-copyright';
-    copyright.innerHTML = `© ${this.currentYear} AstraSolaris. Released under the <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer">MIT License</a>.`;
+    copyright.innerHTML = `© <span translate="no">${this.currentYear}</span> AstraSolaris. Released under the <a href="https://opensource.org/licenses/MIT" target="_blank" rel="noopener noreferrer">MIT License</a>.`;
 
     const builtWith = document.createElement('p');
     builtWith.className = 'footer-built-with';
