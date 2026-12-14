@@ -163,6 +163,14 @@ export const ELEMENT_MOONS = [
   { name: 'Phoebe', command: '609', center: '500@699', expect: 'Phoebe' },
   { name: 'Proteus', command: '808', center: '500@899', expect: 'Proteus' },
   { name: 'Nereid', command: '802', center: '500@899', expect: 'Nereid' },
+  // Issue #150. Metis, Adrastea, Prometheus and Puck were tried and left out: their two-body orbits
+  // stay within 1 % of Horizons for 3 days or less (none for Metis and Adrastea), since the
+  // planet's oblateness turns their orbits faster than a fixed ellipse can follow (issue #151).
+  { name: 'Thebe', command: '514', center: '500@599', expect: 'Thebe' },
+  { name: 'Himalia', command: '506', center: '500@599', expect: 'Himalia' },
+  { name: 'Janus', command: '610', center: '500@699', expect: 'Janus' },
+  { name: 'Epimetheus', command: '611', center: '500@699', expect: 'Epimetheus' },
+  { name: 'Pandora', command: '617', center: '500@699', expect: 'Pandora' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that

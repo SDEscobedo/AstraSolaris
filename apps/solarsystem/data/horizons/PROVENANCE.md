@@ -104,6 +104,11 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body o
 | Phoebe | Phoebe (609) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 0.653997 |
 | Proteus | Proteus (808) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 320.765639 |
 | Nereid | Nereid (802) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 0.999852 |
+| Thebe | Thebe (514) | Jupiter (599) | jup365_merged | IAU_JUPITER body equator and node of date | 533.700282 |
+| Himalia | Himalia (506) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 1.438483 |
+| Janus | Janus (610) | Saturn (699) | sat415_merged_DE437 | IAU_SATURN body equator and node of date | 518.237273 |
+| Epimetheus | Epimetheus (611) | Saturn (699) | sat415_merged_DE437 | IAU_SATURN body equator and node of date | 518.489302 |
+| Pandora | Pandora (617) | Saturn (699) | sat415_merged_DE437 | IAU_SATURN body equator and node of date | 572.788588 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
 
@@ -151,6 +156,11 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | Phoebe | 2026-08-05 to 2027-07-15 | −148.4 to +195.4 | 149145 | 1.00 % |
 | Proteus | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 115 | 0.10 % |
 | Nereid | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 20610 | 0.77 % |
+| Thebe | 2026-12-21 to 2027-01-19 | −10.9 to +18.0 | 2062 | 0.94 % |
+| Himalia | 2026-11-23 to 2027-02-14 | −38.4 to +44.1 | 124958 | 0.96 % |
+| Janus | 2026-11-29 to 2027-01-17 | −32.9 to +16.6 | 1489 | 0.98 % |
+| Epimetheus | 2026-11-30 to 2027-01-14 | −31.5 to +13.9 | 1406 | 0.92 % |
+| Pandora | 2026-12-26 to 2027-01-03 | −5.4 to +2.9 | 1408 | 1.00 % |
 
 ## Time scale
 

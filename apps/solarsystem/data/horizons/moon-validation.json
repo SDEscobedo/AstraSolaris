@@ -9,7 +9,7 @@
   "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
   "reference": {
     "file": "test/fixtures/horizons-moon-dense.json",
-    "retrieved": "2026-12-14T06:04:11.526Z",
+    "retrieved": "2026-12-14T06:27:08.350Z",
     "step": "33 h",
     "halfSpanDays": 400
   },
@@ -277,6 +277,61 @@
       "maxErrorKm": 20610,
       "maxErrorFraction": 0.00765,
       "samples": 582
+    },
+    "Thebe": {
+      "startJdTdb": 2461395.625,
+      "stopJdTdb": 2461424.5,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 2062,
+      "maxErrorFraction": 0.00937,
+      "samples": 22
+    },
+    "Himalia": {
+      "startJdTdb": 2461368.125,
+      "stopJdTdb": 2461450.625,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 124958,
+      "maxErrorFraction": 0.00962,
+      "samples": 61
+    },
+    "Janus": {
+      "startJdTdb": 2461373.625,
+      "stopJdTdb": 2461423.125,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1489,
+      "maxErrorFraction": 0.00977,
+      "samples": 37
+    },
+    "Epimetheus": {
+      "startJdTdb": 2461375,
+      "stopJdTdb": 2461420.375,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1406,
+      "maxErrorFraction": 0.0092,
+      "samples": 34
+    },
+    "Pandora": {
+      "startJdTdb": 2461401.125,
+      "stopJdTdb": 2461409.375,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 1408,
+      "maxErrorFraction": 0.00997,
+      "samples": 7
     }
   }
 }
