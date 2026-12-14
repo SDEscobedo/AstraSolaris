@@ -148,7 +148,7 @@ async function viaParam(source, name, kind) {
     assert.equal(final.status, 'done', final.message);
     assert.equal(final.kind, kind);
     assert.equal(final.path, '/data/scripts/' + name);
-    assert.equal(final.compiler, '0.2.0');
+    assert.equal(final.compiler, '0.3.0');
     assert.equal(final.spec, '1.1');
     assert.equal(final.total, final.results.length);
     assert.match(final.message, new RegExp(`^Ran ${final.total} of ${final.total} command`));
@@ -196,8 +196,8 @@ check('round trip states differ from a fresh model (the scripts change the scene
     assert.equal(all.state.mode, 'scientific');
     assert.equal(all.state.simMs, Date.UTC(2030, 5, 1));
     assert.deepEqual(all.state.hooks.map((h) => h[0]), ['postProcessing', 'postProcessing', 'solarFilter', 'solarFilter', 'splineEditor', 'splineEditor', 'referenceSphere', 'venusAtmosphere', 'venusAtmosphere']);
-    assert.match(all.answers[33], /^\r\n Loaded /);
-    assert.match(all.answers[34], /Unloaded/);
+    assert.match(all.answers[43], /^\r\n Loaded /);
+    assert.match(all.answers[44], /Unloaded/);
 });
 
 check('data/scripts/jupiter-system.js is the compiler\'s output for jupiter-system.astra', async () => {

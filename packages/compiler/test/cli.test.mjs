@@ -76,7 +76,7 @@ test('astra compile: a script with errors writes nothing', async () => {
 test('astra compile: unavailable targets, usage errors and unreadable files exit with 2', async () => {
     const py = await astra(['compile', 'good.astra', '--target', 'python'], dir);
     assert.equal(py.code, 2);
-    assert.match(py.stderr, /target "python" is not available in the terminal script compiler 0\.2\.0\. Available: javascript\./);
+    assert.match(py.stderr, /target "python" is not available in the terminal script compiler 0\.3\.0\. Available: javascript\./);
     for (const args of [[], ['frobnicate'], ['compile'], ['check', 'good.astra', '-o', 'x.js'], ['compile', 'a.astra', 'b.astra'], ['compile', '--fast', 'good.astra']]) {
         const r = await astra(args, dir);
         assert.equal(r.code, 2, args.join(' '));
@@ -88,9 +88,9 @@ test('astra compile: unavailable targets, usage errors and unreadable files exit
 });
 
 test('astra --version and help', async () => {
-    assert.deepEqual(await astra(['--version'], dir), { code: 0, stdout: '0.2.0\n', stderr: '' });
+    assert.deepEqual(await astra(['--version'], dir), { code: 0, stdout: '0.3.0\n', stderr: '' });
     const help = await astra(['help'], dir);
     assert.equal(help.code, 0);
-    assert.match(help.stdout, /^Terminal script compiler 0\.2\.0 \(Solar System terminal, a partial implementation of Astra 1\.1\)/);
+    assert.match(help.stdout, /^Terminal script compiler 0\.3\.0 \(Solar System terminal, a partial implementation of Astra 1\.1\)/);
     assert.match(help.stdout, /Targets: javascript\.\nThe full Astra compiler is designed at https:\/\/github\.com\/SDEscobedo\/astra-compiler\./);
 });

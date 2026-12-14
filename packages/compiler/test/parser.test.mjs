@@ -94,6 +94,11 @@ test('lexical rule 3: one space between tokens; spaces are significant except fo
     // `hide orbits ` is the object "orbits " (the rest of the line), not the orbit lines.
     assert.equal(one('hide orbits ').form, 'hide <object>');
     assert.equal(one('hide orbits ').args[0].value, 'orbits ');
+    // The orbit category forms are fixed forms (issue #182); with another word or spacing they are an object name.
+    assert.equal(one('hide dwarf planet orbits').form, 'hide dwarf planet orbits');
+    assert.equal(one('show comet orbits').args.length, 0);
+    assert.equal(one('hide asteroids orbits').form, 'hide <object>');
+    assert.equal(one('hide planet orbits ').form, 'hide <object>');
     // mode, date and closest: spaces around the argument are ignored.
     assert.equal(one('mode   scientific  ').form, 'mode scientific');
     assert.equal(one('mode   scientific  ').args[0].column, 8);
@@ -218,15 +223,15 @@ test('warnings: a hide or show name that the terminal runs as another command', 
 });
 
 test('compile: JavaScript, for the model, is the only target; other outputs belong to the Astra compiler', () => {
-    assert.match(compile('approach'), /^\/\/ Terminal script \(partial implementation of Astra 1\.1\) compiled to JavaScript by the terminal script compiler 0\.2\.0\./);
+    assert.match(compile('approach'), /^\/\/ Terminal script \(partial implementation of Astra 1\.1\) compiled to JavaScript by the terminal script compiler 0\.3\.0\./);
     assert.equal(compile('approach', { target: 'javascript' }), compile('approach'));
-    assert.throws(() => compile('approach', { target: 'python' }), /Target "python" is not available in the terminal script compiler 0\.2\.0\. Available: javascript\./);
+    assert.throws(() => compile('approach', { target: 'python' }), /Target "python" is not available in the terminal script compiler 0\.3\.0\. Available: javascript\./);
     assert.throws(() => compile('approach', { target: 'cobol' }), /Target "cobol" is not available/);
 });
 
 test('the release version is the package version', async () => {
     const pkg = JSON.parse(await readFile(join(HERE, '..', 'package.json'), 'utf8'));
     assert.equal(VERSION, pkg.version);
-    assert.equal(VERSION, '0.2.0');
+    assert.equal(VERSION, '0.3.0');
     assert.equal(pkg.name, '@astra-solaris/compiler');
 });

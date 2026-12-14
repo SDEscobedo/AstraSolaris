@@ -1,10 +1,10 @@
 # Terminal script compiler
 
-`@astra-solaris/compiler`, release **0.2.0**. It compiles scripts of Solar System terminal lines to **JavaScript** that the model runs. The terminal is a partial implementation of [Astra 1.1](https://github.com/SDEscobedo/astra-language-specification), described in the [terminal reference](../../docs/astra-terminal.md), and this compiler belongs to that partial implementation: it reads the terminal profile of Astra, not the whole language.
+`@astra-solaris/compiler`, release **0.3.0**. It compiles scripts of Solar System terminal lines to **JavaScript** that the model runs. The terminal is a partial implementation of [Astra 1.1](https://github.com/SDEscobedo/astra-language-specification), described in the [terminal reference](../../docs/astra-terminal.md), and this compiler belongs to that partial implementation: it reads the terminal profile of Astra, not the whole language.
 
 It is **not the Astra compiler**. The full compiler, which reads any Astra script and produces scenes, images, videos and documents, is designed in [SDEscobedo/astra-compiler](https://github.com/SDEscobedo/astra-compiler) ([PROJECT.md](../../PROJECT.md#astra-toolchain)). This package gains no other targets. It is versioned independently of the specification and of the model.
 
-| | 0.2.0 |
+| | 0.3.0 |
 | --- | --- |
 | Implements | The terminal profile of Astra 1.1 ([terminal reference](../../docs/astra-terminal.md), revision 2026-12-14) |
 | Targets | `javascript` |
@@ -95,6 +95,10 @@ A `hide` or `show` name that contains `goto `, `jump to `, `target ` (or, for `s
 The round trip against the model's command controller (typed, compiled and run with `?script=`) is `apps/solarsystem/scripts/verify-scripts.mjs`.
 
 ## Releases
+
+### 0.3.0 (2026-12-14)
+
+Issue #182. The orbit category forms of the terminal: `hide|show planet orbits`, `moon orbits`, `dwarf planet orbits`, `asteroid orbits` and `comet orbits`, each a fixed form of `visibility-command`. Before, such a line parsed as `hide <object>` with the object `planet orbits`. No other form changed.
 
 ### 0.2.0 (2026-12-14)
 

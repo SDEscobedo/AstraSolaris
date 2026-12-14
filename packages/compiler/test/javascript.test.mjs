@@ -53,7 +53,7 @@ test('the output is deterministic and records the source name, never a path', as
 test('the emitted module exports its metadata, its commands and run()', async () => {
     const source = await readFile(join(GOLDEN, 'every-form.astra'), 'utf8');
     const mod = await load(compile(source, { filename: 'every-form.astra' }));
-    assert.deepEqual(mod.astra, { language: 'Astra', version: '1.1', profile: 'terminal', compiler: '0.2.0', target: 'javascript', source: 'every-form.astra' });
+    assert.deepEqual(mod.astra, { language: 'Astra', version: '1.1', profile: 'terminal', compiler: '0.3.0', target: 'javascript', source: 'every-form.astra' });
     const ast = parse(source);
     assert.deepEqual(mod.commands, ast.commands.map((c) => ({ line: c.line, form: c.form, text: c.text, interactive: c.interactive })));
     assert.equal(typeof mod.run, 'function');

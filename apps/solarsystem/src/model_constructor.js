@@ -7,6 +7,7 @@ import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
+import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
 import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
 
@@ -640,6 +641,7 @@ const Planet = new THREE.Group();
      bodyPath = new THREE.Line(new THREE.BufferGeometry(), new THREE.LineBasicMaterial( { color : OrbitColor } ));
      bodyPath.name = "OrbitOf" + Name;
      bodyPath.frustumCulled = false;
+     bodyPath.visible = orbitVisibleByDefault(Name);   // only planet and moon orbits show at first
      Planet.add(bodyPath);
  } else {
      Planet.add(SpinAxisFrame);
@@ -652,6 +654,9 @@ const Planet = new THREE.Group();
   var oscul = new THREE.Line( geometryOrbit, materialOrbit );
   oscul.name = "OrbitOf" + (barycentric ? barycentric.label : Name);
   oscul.frustumCulled = false;
+  // Only planet and moon orbits show when the page opens (src/orbit-categories.mjs); the terminal's
+  // show|hide <category> orbits commands change the rest.
+  oscul.visible = orbitVisibleByDefault(barycentric ? barycentric.label : Name);
 
   //Vectors of orbital parameters (directions and lengths set by UpdateBodyPositions)
   const periapsisVector = new THREE.ArrowHelper(new THREE.Vector3(1,0,0),origin,1,0xffff);

@@ -52,6 +52,16 @@ export const FORMS = [
     ['show lens flares', 'visibility-command'],
     ['hide orbits', 'visibility-command'],
     ['show orbits', 'visibility-command'],
+    ['hide planet orbits', 'visibility-command'],
+    ['show planet orbits', 'visibility-command'],
+    ['hide moon orbits', 'visibility-command'],
+    ['show moon orbits', 'visibility-command'],
+    ['hide dwarf planet orbits', 'visibility-command'],
+    ['show dwarf planet orbits', 'visibility-command'],
+    ['hide asteroid orbits', 'visibility-command'],
+    ['show asteroid orbits', 'visibility-command'],
+    ['hide comet orbits', 'visibility-command'],
+    ['show comet orbits', 'visibility-command'],
     ['hide <object>', 'visibility-command'],
     ['show <object>', 'visibility-command'],
     ['load xyz', 'trajectory-command'],
@@ -69,7 +79,11 @@ const FIXED = [
     'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere', 'hide lens flares', 'show lens flares',
-    'hide orbits', 'show orbits', 'load xyz', 'clear'
+    'hide orbits', 'show orbits',
+    'hide planet orbits', 'show planet orbits', 'hide moon orbits', 'show moon orbits',
+    'hide dwarf planet orbits', 'show dwarf planet orbits', 'hide asteroid orbits', 'show asteroid orbits',
+    'hide comet orbits', 'show comet orbits',
+    'load xyz', 'clear'
 ];
 
 /** Forms that read input from the user (section 3): `load xyz` opens a file picker. */
