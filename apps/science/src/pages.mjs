@@ -16,7 +16,7 @@ import {
 } from '../../../packages/shared/src/sites.mjs';
 import { readFileSync } from 'node:fs';
 import { renderMarkdown, tableUnder } from './markdown.mjs';
-import { VERSION as COMPILER_VERSION, SUPPORTED_SPEC, TARGETS, PLANNED_TARGETS } from '../../../packages/compiler/src/index.mjs';
+import { VERSION as COMPILER_VERSION, SUPPORTED_SPEC, TARGETS } from '../../../packages/compiler/src/index.mjs';
 
 // Astra is the language of EXTERNAL_LINKS.astraSpecification (version 1.1); this repository does not
 // define it (issue #102). The model's terminal is a partial implementation of it, and its reference
@@ -44,7 +44,7 @@ const status = (kind) => {
 const ext = (href, text) => `<a href="${href}" rel="noopener">${text}</a>`;
 
 // Display names of the compiler's output targets (packages/compiler/src/index.mjs).
-const TARGET_NAMES = { javascript: 'JavaScript', python: 'Python', latex: 'LaTeX' };
+const TARGET_NAMES = { javascript: 'JavaScript' };
 
 const api = (slug) => appUrl(APP_PATHS.bibliographyApi + slug);
 
@@ -154,8 +154,8 @@ export const pages = [
       <p>The model's terminal is a partial implementation of Astra ${ASTRA_VERSION}. The reference lists the Astra statements it supports, the commands it adds, and the exact form, answer and errors of every terminal line.</p>
     </li>
     <li>
-      <div class="entry-head"><h3><a href="${siteUrl('science', 'compiler/')}">Compiler</a></h3>${status('available')}</div>
-      <p>Astra Compiler ${COMPILER_VERSION}: checks Astra ${SUPPORTED_SPEC} scripts and compiles them to JavaScript that runs in the model. Python and LaTeX targets are planned.</p>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'compiler/')}">Terminal script compiler</a></h3>${status('available')}</div>
+      <p>Terminal script compiler ${COMPILER_VERSION}: checks scripts of terminal lines and compiles them to JavaScript that runs in the model. It belongs to the terminal's partial implementation of Astra ${SUPPORTED_SPEC} and is not the Astra compiler.</p>
     </li>
     <li>
       <div class="entry-head"><h3><a href="${siteUrl('science', 'docs/')}">Documentation</a></h3>${status('available')}</div>
@@ -248,14 +248,15 @@ ${terminalRefBody()}
     },
     {
         page: 'compiler/',
-        nav: 'Compiler',
-        title: 'Astra compiler',
-        description: `Astra Compiler ${COMPILER_VERSION}: release, supported specification, output targets and usage.`,
+        nav: 'Script compiler',
+        title: 'Terminal script compiler',
+        description: `Terminal script compiler ${COMPILER_VERSION}: compiles scripts of Solar System terminal lines, a partial implementation of Astra ${SUPPORTED_SPEC}, to JavaScript for the model.`,
         body: () => `
 <header class="page-head">
   <p class="kicker">Astra</p>
-  <h1>Compiler ${status('available')}</h1>
-  <p class="lede">The Astra Compiler implements the <a href="${siteUrl('science', 'astra/')}">language specification</a>. Release ${COMPILER_VERSION} reads Astra ${SUPPORTED_SPEC} scripts, reports errors with their line and column, and compiles them to JavaScript that runs in the Solar System model exactly as if the lines were typed into its terminal. Releases are versioned independently of the specification and the model.</p>
+  <h1>Terminal script compiler ${status('available')}</h1>
+  <p class="lede">The terminal script compiler is part of the Solar System terminal's <a href="${siteUrl('science', 'terminal/')}">partial implementation</a> of <a href="${siteUrl('science', 'astra/')}">Astra ${SUPPORTED_SPEC}</a>. Release ${COMPILER_VERSION} reads scripts of terminal lines, reports errors with their line and column, and compiles them to JavaScript that runs in the Solar System model exactly as if the lines were typed into its terminal. Releases are versioned independently of the specification and the model.</p>
+  <p>It is not the Astra compiler. The full compiler, which reads any Astra script and produces scenes, images, videos and documents, is designed in ${ext(EXTERNAL_LINKS.astraCompiler, 'its own repository')}.</p>
 </header>
 
 <section aria-labelledby="release-title">
@@ -263,7 +264,7 @@ ${terminalRefBody()}
   <table>
     <tbody>
       <tr><th scope="row">Release</th><td>${COMPILER_VERSION} (2026-12-14)</td></tr>
-      <tr><th scope="row">Specification</th><td><a href="${siteUrl('science', 'terminal/')}">Astra ${SUPPORTED_SPEC}</a>, revision ${ASTRA_TERMINAL.revision}</td></tr>
+      <tr><th scope="row">Implements</th><td>The terminal profile of Astra ${SUPPORTED_SPEC}: <a href="${siteUrl('science', 'terminal/')}">terminal reference</a>, revision ${ASTRA_TERMINAL.revision}</td></tr>
       <tr><th scope="row">Package</th><td>${ext(repositoryUrl('packages/compiler/README.md'), '@astra-solaris/compiler')} in the repository (command line: <code>pnpm astra</code>)</td></tr>
     </tbody>
   </table>
@@ -274,21 +275,21 @@ ${terminalRefBody()}
   <table>
     <thead><tr><th scope="col">Target</th><th scope="col">Status</th></tr></thead>
     <tbody>
-${[...Object.keys(TARGETS).map((t) => [t, 'available']), ...PLANNED_TARGETS.map((t) => [t, 'planned'])]
+${Object.keys(TARGETS).map((t) => [t, 'available'])
     .map(([t, kind]) => `      <tr><td>${TARGET_NAMES[t] || t}</td><td>${status(kind)}</td></tr>`).join('\n')}
     </tbody>
   </table>
-  <p class="source">Targets from ${ext(repositoryUrl('PROJECT.md') + '#astra-toolchain', 'PROJECT.md')}. The JavaScript target emits an ES module whose <code>run(model)</code> executes the commands, one after the other, through the model's command controller, the function the terminal calls.</p>
+  <p class="source">JavaScript, for the model, is its only target (${ext(repositoryUrl('PROJECT.md') + '#astra-toolchain', 'PROJECT.md')}); other outputs of Astra belong to the Astra compiler. The JavaScript target emits an ES module whose <code>run(model)</code> executes the commands, one after the other, through the model's command controller, the function the terminal calls.</p>
 </section>
 
 <section aria-labelledby="usage-title">
   <h2 id="usage-title">Usage</h2>
   <article class="doc">
-  <p>Write one Astra ${SUPPORTED_SPEC} command per line in a <code>.astra</code> file (terminal reference, <a href="${siteUrl('science', 'terminal/')}#6-scripts">section 6</a>). From the repository:</p>
+  <p>Write one terminal command per line in a <code>.astra</code> file (terminal reference, <a href="${siteUrl('science', 'terminal/')}#6-scripts">section 6</a>). From the repository:</p>
   <pre><code>pnpm astra check tour.astra
 pnpm astra compile tour.astra --target javascript -o tour.js</code></pre>
-  <p><code>check</code> lists every error and warning as <code>file:line:column: message</code>, with the specification's messages, and compiles nothing. <code>compile</code> writes the module, or nothing if the script has an error.</p>
-  <p>The model runs a script from its address with <code>?script=</code> and a path on the same site: a <code>.js</code> file as a compiled module, any other file as Astra source, checked in the page and then run. A source with an error runs nothing. Before each line the page waits for the camera to stop and the positions to be redrawn, and the Scientific panel shows which script ran and each line's answer. Examples:</p>
+  <p><code>check</code> lists every error and warning as <code>file:line:column: message</code>, with the terminal reference's messages, and compiles nothing. <code>compile</code> writes the module, or nothing if the script has an error.</p>
+  <p>The model runs a script from its address with <code>?script=</code> and a path on the same site: a <code>.js</code> file as a compiled module, any other file as terminal script source, checked in the page and then run. A source with an error runs nothing. Before each line the page waits for the camera to stop and the positions to be redrawn, and the Scientific panel shows which script ran and each line's answer. Examples:</p>
   <ul>
     <li><a href="${modelUrl('scientific', { script: APP_PATHS.scriptExample })}">The Moon's phase from Earth on 1 June 2030</a> (source: ${ext(appUrl(APP_PATHS.scriptExample), 'moon-phase.astra')})</li>
     <li><a href="${modelUrl('scientific', { script: APP_PATHS.scriptCompiledExample })}">A tour of the Jupiter system</a> (compiled: ${ext(appUrl(APP_PATHS.scriptCompiledExample), 'jupiter-system.js')})</li>
@@ -302,7 +303,11 @@ pnpm astra compile tour.astra --target javascript -o tour.js</code></pre>
   <ul class="entries">
     <li>
       <div class="entry-head"><h3>${COMPILER_VERSION}</h3>${status('available')}</div>
-      <p>First release, 2026-12-14. Supports Astra ${SUPPORTED_SPEC}: parser with line and column diagnostics for every form of the specification, JavaScript target, the <code>astra compile</code> and <code>astra check</code> commands, and <code>?script=</code> in the Solar System model. Tested against the terminal: a compiled script, the same script run from source and its lines typed one by one leave the model in the same state.</p>
+      <p>2026-12-14 (issue #103). Renamed the terminal script compiler: it records the terminal profile of Astra ${SUPPORTED_SPEC} in compiled modules, and the planned Python and LaTeX targets were dropped, since full compilation belongs to the Astra compiler.</p>
+    </li>
+    <li>
+      <div class="entry-head"><h3>0.1.0</h3></div>
+      <p>First release, 2026-12-14 (issue #90). Parser with line and column diagnostics for every form of the terminal reference, JavaScript target, the <code>astra compile</code> and <code>astra check</code> commands, and <code>?script=</code> in the Solar System model. Tested against the terminal: a compiled script, the same script run from source and its lines typed one by one leave the model in the same state.</p>
       <p class="links">${ext(repositoryUrl('packages/compiler/README.md'), 'Release notes and documentation')}</p>
     </li>
   </ul>

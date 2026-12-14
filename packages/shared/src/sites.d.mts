@@ -37,9 +37,9 @@ export declare const APP_PATHS: {
   trajectoryExample: string;
   /** Bundled 1-minute trajectory of the validated flyby (closest approach, issue #72). */
   trajectoryFlybyValidation: string;
-  /** Sample Astra 1.0 script, runnable with modelUrl(..., { script }) (issue #90). */
+  /** Sample terminal script, runnable with modelUrl(..., { script }) (issue #90). */
   scriptExample: string;
-  /** Sample script compiled by the Astra Compiler's JavaScript target (issue #90). */
+  /** Sample script compiled by the terminal script compiler's JavaScript target (issue #90). */
   scriptCompiledExample: string;
 };
 export declare const REPOSITORY: { url: string; branch: string; issues: string; discussions: string };

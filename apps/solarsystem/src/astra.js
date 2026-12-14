@@ -404,9 +404,9 @@ function RenderScriptPanel(state){
     if (!section) return;
     section.hidden = false;
     section.dataset.status = state.status;
-    const kind = state.kind === "javascript" ? "compiled JavaScript" : (state.kind === "astra" ? "Astra source" : "");
+    const kind = state.kind === "javascript" ? "compiled JavaScript" : (state.kind === "astra" ? "terminal script source" : "");
     el("script_name").textContent = state.path + (kind ? " (" + kind + ")" : "");
-    const how = state.compiler ? "Astra " + state.spec + ", Astra Compiler " + state.compiler + ". " : "";
+    const how = state.compiler ? "Terminal profile of Astra " + state.spec + ", terminal script compiler " + state.compiler + ". " : "";
     const progress = state.status === "running" ? "Running: " + state.results.length + " of " + state.total + " commands done." : state.message;
     el("script_status").textContent = how + (progress || "Loading\u2026");
     const list = el("script_results");

@@ -160,6 +160,8 @@ test('scripts: LF or CRLF, empty lines skipped, line numbers kept, byte order ma
     assert.equal(script.type, 'Script');
     assert.equal(script.language, 'Astra');
     assert.equal(script.version, SUPPORTED_SPEC);
+    assert.equal(SUPPORTED_SPEC, '1.1');
+    assert.equal(script.profile, 'terminal');
     assert.deepEqual(script.commands.map((c) => [c.line, c.form]),
         [[1, 'mode scientific'], [3, 'date YYYY-MM-DD[THH:MM[:SS]]'], [5, 'view <object> from <object>'], [6, 'link']]);
     assert.equal(script.commands[0].text, 'mode scientific');
@@ -206,7 +208,7 @@ test('parse throws one AstraSyntaxError listing every error; check does not thro
     assert.throws(() => compile(source), AstraSyntaxError);
 });
 
-test('warnings: a hide or show name that the 1.0 terminal runs as another command', () => {
+test('warnings: a hide or show name that the terminal runs as another command', () => {
     const r = check('hide goto Mars\nshow jump to Moon\nhide target Mars\nshow hide Mars\nhide Mars\nhide goto');
     assert.ok(r.ok);
     assert.deepEqual(r.warnings.map((w) => [w.line, w.column]), [[1, 6], [2, 6], [3, 6], [4, 6]]);
@@ -215,16 +217,16 @@ test('warnings: a hide or show name that the 1.0 terminal runs as another comman
     assert.deepEqual(r.script.warnings, r.warnings);
 });
 
-test('compile: JavaScript is the only target of 0.1; Python and LaTeX are planned', () => {
-    assert.match(compile('approach'), /^\/\/ Astra 1\.0 script compiled to JavaScript by Astra Compiler 0\.1\.0\./);
+test('compile: JavaScript, for the model, is the only target; other outputs belong to the Astra compiler', () => {
+    assert.match(compile('approach'), /^\/\/ Terminal script \(partial implementation of Astra 1\.1\) compiled to JavaScript by the terminal script compiler 0\.2\.0\./);
     assert.equal(compile('approach', { target: 'javascript' }), compile('approach'));
-    assert.throws(() => compile('approach', { target: 'python' }), /Target "python" is planned but is not available in Astra Compiler 0\.1\.0\. Available: javascript\./);
+    assert.throws(() => compile('approach', { target: 'python' }), /Target "python" is not available in the terminal script compiler 0\.2\.0\. Available: javascript\./);
     assert.throws(() => compile('approach', { target: 'cobol' }), /Target "cobol" is not available/);
 });
 
 test('the release version is the package version', async () => {
     const pkg = JSON.parse(await readFile(join(HERE, '..', 'package.json'), 'utf8'));
     assert.equal(VERSION, pkg.version);
-    assert.equal(VERSION, '0.1.0');
+    assert.equal(VERSION, '0.2.0');
     assert.equal(pkg.name, '@astra-solaris/compiler');
 });

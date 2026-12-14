@@ -1,2 +1,2 @@
-/** Astra Compiler release (the package version; a test checks that they match). */
-export const VERSION = '0.1.0';
+/** Terminal script compiler release (the package version; a test checks that they match). */
+export const VERSION = '0.2.0';
