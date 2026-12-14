@@ -200,7 +200,7 @@ Start output scene`,
     const description = document.createElement('p');
     description.className = 'code-preview-description';
     description.textContent =
-      'Astra is a domain-specific language designed to make astronomical visualization accessible. Describe celestial objects, set your observer position, and produce 3D scenes with human-readable syntax. These examples show the planned syntax: the specification is in progress, and the Solar System model\'s terminal runs the Astra 1.0 commands today.';
+      'Astra is a domain-specific language designed to make astronomical visualization accessible. Describe celestial objects, set your observer position, and produce 3D scenes with human-readable syntax. These examples show the planned scene syntax, which is not specified yet. Astra 1.0, the command language that the Solar System model\'s terminal runs today, is specified.';
 
     const features = this.createFeaturesList();
 

@@ -13,6 +13,24 @@ import {
     repositoryUrl,
     siteUrl,
 } from '../../../packages/shared/src/sites.mjs';
+import { readFileSync } from 'node:fs';
+import { renderMarkdown, tableUnder } from './markdown.mjs';
+
+// The Astra 1.0 specification is written once, in docs/astra-1.0.md, and rendered here (issue #89).
+export const ASTRA_SPEC_PATH = 'docs/astra-1.0.md';
+const astraSpec = readFileSync(new URL('../../../' + ASTRA_SPEC_PATH, import.meta.url), 'utf8');
+const specField = (name) => {
+    const m = astraSpec.match(new RegExp('^\\| ' + name + ' \\| ([^|]+) \\|', 'm'));
+    if (!m) throw new Error(ASTRA_SPEC_PATH + ': no ' + name + ' row');
+    return m[1].trim();
+};
+export const ASTRA_SPEC = {
+    version: specField('Version'),
+    revision: specField('Revision').replace(/\s*\(.*\)$/, ''),
+    forms: (tableUnder(astraSpec, /^Command forms$/) || []).map((row) => row[0].replace(/^`|`$/g, '')),
+};
+// Everything after the metadata table: the specification itself.
+const astraSpecBody = () => renderMarkdown(astraSpec.split('\n').slice(astraSpec.split('\n').findIndex((l, i, a) => i > 0 && a[i - 1].startsWith('| Published at')) + 1).join('\n'));
 
 const status = (kind) => {
     const label = { available: 'Available', progress: 'In progress', planned: 'Planned' }[kind];
@@ -94,7 +112,7 @@ export const pages = [
       <p>The terminal inside the model controls the same scene as the buttons: set the date, change mode, point the camera, or view a body's phase from another body.</p>
       <p class="links">
         <a href="${appUrl(APP_PATHS.commandReference)}">Command reference (Spanish)</a>
-        <a href="${siteUrl('science', 'astra/')}#commands">Examples</a>
+        <a href="${siteUrl('science', 'astra/')}#6-scripts">Examples</a>
       </p>
     </li>
     <li>
@@ -116,8 +134,8 @@ export const pages = [
   <h2 id="astra-title">Astra toolchain</h2>
   <ul class="entries entries-compact">
     <li>
-      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Language specification</a></h3>${status('progress')}</div>
-      <p>Syntax and semantics for scripts that describe scenes, images, videos and diagrams.</p>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Language specification</a></h3>${status('available')}</div>
+      <p>Astra ${ASTRA_SPEC.version}: the command language of the model's terminal, with its grammar, semantics, errors, script form and versioning. The scene syntax for images, videos and diagrams is future work.</p>
     </li>
     <li>
       <div class="entry-head"><h3><a href="${siteUrl('science', 'compiler/')}">Compiler</a></h3>${status('planned')}</div>
@@ -135,49 +153,26 @@ export const pages = [
         page: 'astra/',
         nav: 'Specification',
         title: 'Astra language specification',
-        description: 'Status of the Astra Language Definition and the commands the Solar System model runs today.',
+        description: 'Astra 1.0: grammar, semantics, errors, script form and versioning of the command language the Solar System model runs.',
         body: () => `
 <header class="page-head">
   <p class="kicker">Astra</p>
-  <h1>Language specification ${status('progress')}</h1>
-  <p class="lede">The Astra Language Definition will specify the syntax and semantics of scripts that describe scenes, images, videos and diagrams. It has not been published yet. This page will hold it, versioned, with the date of each revision.</p>
+  <h1>Astra ${ASTRA_SPEC.version} specification ${status('available')}</h1>
+  <p class="lede">The command language of the Solar System model's terminal, specified exactly as it runs. Version ${ASTRA_SPEC.version}, revision ${ASTRA_SPEC.revision}.</p>
+  <p class="links">
+    <a href="${modelUrl('scientific')}">Try the commands in Scientific mode</a>
+    ${ext(repositoryUrl(ASTRA_SPEC_PATH), 'Source of this page on GitHub')}
+    <a href="${appUrl(APP_PATHS.commandReference)}">Command reference (Spanish)</a>
+  </p>
 </header>
 
-<section aria-labelledby="scope-title">
-  <h2 id="scope-title">What the specification must cover</h2>
-  <p>Astra scripts are meant to be shared as scientific results, so the language must carry what is needed to interpret one:</p>
-  <ul class="plain">
-    <li>sources of the data a scene uses,</li>
-    <li>units, reference frames and time scales,</li>
-    <li>assumptions and display approximations, kept apart from physical values.</li>
-  </ul>
-  <p class="source">From ${ext(repositoryUrl('PROJECT.md'), 'PROJECT.md')} and ${ext(repositoryUrl('SOLAR-SYSTEM-MODEL.md'), 'the Solar System model requirements')}.</p>
-</section>
-
-<section aria-labelledby="commands">
-  <h2 id="commands">Astra 1.0 commands in the model today</h2>
-  <p>The model's terminal runs the Astra 1.0 command set. Command names, arguments and behavior are kept stable while the model changes. A few examples:</p>
-  <table>
-    <thead><tr><th scope="col">Command</th><th scope="col">Effect</th></tr></thead>
-    <tbody>
-      <tr><td><code>date</code></td><td>Shows the simulation time in UTC, its TDB equivalent, and whether positions come from the Horizons tables or an approximate model.</td></tr>
-      <tr><td><code>date 2030-06-01</code></td><td>Sets the simulation date (UTC). Time keeps running at the real rate.</td></tr>
-      <tr><td><code>date now</code></td><td>Returns to the current date and time.</td></tr>
-      <tr><td><code>mode scientific</code></td><td>Switches the interface skin; body, camera and time stay the same.</td></tr>
-      <tr><td><code>view Moon from Earth</code></td><td>Places the camera at Earth looking at the Moon and reports the phase angle and illuminated fraction from the model's positions.</td></tr>
-      <tr><td><code>hide orbits</code> / <code>show orbits</code></td><td>Hides or shows the orbit lines.</td></tr>
-    </tbody>
-  </table>
-  <p class="links">
-    <a href="${appUrl(APP_PATHS.commandReference)}">Full command reference (Spanish)</a>
-    <a href="${modelUrl('scientific')}">Try them in Scientific mode</a>
-  </p>
-  <p class="note">Commands marked with an asterisk in the reference are not implemented yet.</p>
-</section>
+<article class="doc" aria-label="Astra ${ASTRA_SPEC.version} specification">
+${astraSpecBody()}
+</article>
 
 <section aria-labelledby="contribute-title">
   <h2 id="contribute-title">Contributing to the definition</h2>
-  <p>Proposals and questions about the language go to ${ext(REPOSITORY.discussions, 'GitHub Discussions')} or ${ext(REPOSITORY.issues, 'the issue tracker')}.</p>
+  <p>Proposals for later versions, including the scene syntax, go to ${ext(REPOSITORY.discussions, 'GitHub Discussions')} or ${ext(REPOSITORY.issues, 'the issue tracker')}.</p>
 </section>
 `,
     },
@@ -261,8 +256,8 @@ export const pages = [
       <p>Every terminal command of the model, in Spanish. Commands marked with an asterisk are not implemented yet.</p>
     </li>
     <li>
-      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Language specification</a></h3>${status('progress')}</div>
-      <p>Getting-started material, a language reference and examples will follow the specification.</p>
+      <div class="entry-head"><h3><a href="${siteUrl('science', 'astra/')}">Astra ${ASTRA_SPEC.version} specification</a></h3>${status('available')}</div>
+      <p>Grammar, semantics, errors and examples of the terminal command language, revision ${ASTRA_SPEC.revision}. ${ext(repositoryUrl(ASTRA_SPEC_PATH), 'On GitHub')}.</p>
     </li>
   </ul>
 </section>
