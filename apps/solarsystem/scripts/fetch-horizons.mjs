@@ -72,6 +72,13 @@ export const TABULATED = [
   { name: 'Hygiea', command: '10;', center: '500@10', step: 10, expect: 'Hygiea', point: 'body center' },
   { name: 'Eros', command: '433;', center: '500@10', step: 4, expect: 'Eros', point: 'body center' },
   { name: 'Bennu', command: '101955;', center: '500@10', step: 4, expect: 'Bennu', point: 'body center' },
+  // Issue #130. Comets: the orbit solution of the apparition closest to the retrieval date (CAP),
+  // used by Horizons over the whole coverage. Steps measured as above: Halley 20 d: 0.5 km (60 d:
+  // 15.6 km); 67P 4 d: 9.9 km (8 d: 157.5 km); Encke 1 d: 28.2 km against 1-hour states at its
+  // 2010 perihelion (0.5 d: 1.8 km, 2 d: 447.4 km). Tolerance 100 km.
+  { name: 'Halley', command: 'DES=1P;CAP;', center: '500@10', step: 20, expect: 'Halley', point: 'body center' },
+  { name: 'Encke', command: 'DES=2P;CAP;', center: '500@10', step: 1, expect: 'Encke', point: 'body center' },
+  { name: '67P', command: 'DES=67P;CAP;', center: '500@10', step: 4, expect: '67P', point: 'body center' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.

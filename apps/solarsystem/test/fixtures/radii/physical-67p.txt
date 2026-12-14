@@ -1,0 +1,30 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              67P/Churyumov-Gerasimenko        2026-Dec-13 21:51:05
+Rec #:90000703 (+COV) Soln.date: 2026-Sep-04_10:25:07   # obs: 8610 (2008-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457305.5 ! 2015-Oct-10.0000000 (TDB)    RMSW= n.a.
+   EC= .6409081308996354   QR= 1.243265640702404   TP= 2457247.5886578122
+   OM= 50.13557377155012   W= 12.79824970228189    IN= 7.040294937543767
+   A= 3.462249490129549    MA= 8.859927425222466   ADIST= 5.681233339556694
+   PER= 6.44237116469175   N= .152991229           ANGMOM= .024570022
+   DAN= 1.25545            DDN= 5.44002            L= 62.8404706
+   B= 1.5558267            MOID= .25693199         TP= 2015-Aug-13.0886578122
+ 
+Comet physical (GM= km^3/s^2; RAD= km):
+   GM= 6.622E-7            RAD= 1.7
+   M1=  12.9     M2=  n.a.     k1=  7.5    k2= n.a.     PHCOF= n.a.
+Comet non-gravitational force model (AMRAT=m^2/kg;A1-A3=au/d^2;DT=days;R0=au):
+   AMRAT=  0.                                      DT=  45.66665
+   A1= 1.042562574148E-9   A2= -6.733588408679E-11 A3= 2.960397861898E-10
+ Non-standard or simulated/proxy model:
+   ALN=  .1112620426   NK=  4.6142   NM=  2.15     NN=  5.093    R0=  2.808
+
+COMET comments 
+1: soln ref.= JPL#K284/1, data arc: 2008-06-01 to 2025-06-21
+2: k1=7.5;
+*******************************************************************************

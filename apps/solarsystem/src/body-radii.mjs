@@ -95,6 +95,9 @@ export const DRAWN_RADII = {
   Hygiea: { command: '10;', km: 203.56, source: 'rad', printed: 'RAD= 203.56', fixture: RD + 'physical-hygiea.txt' },
   Eros: { command: '433;', km: 8.42, source: 'rad', printed: 'RAD= 8.42', fixture: RD + 'physical-eros.txt' },
   Bennu: { command: '101955;', km: 0.241, source: 'rad', printed: 'RAD= .241', fixture: 'test/fixtures/gallery/horizons-101955-bennu.txt' },
+  Halley: { command: 'DES=1P;CAP;', km: 5.5, source: 'rad', printed: 'RAD= 5.5', fixture: RD + 'physical-halley.txt', note: 'nucleus' },
+  Encke: { command: 'DES=2P;CAP;', km: 2.4, source: 'rad', printed: 'RAD= 2.4', fixture: RD + 'physical-encke.txt', note: 'nucleus' },
+  '67P': { command: 'DES=67P;CAP;', km: 1.7, source: 'rad', printed: 'RAD= 1.7', fixture: RD + 'physical-67p.txt', note: 'nucleus' },
   Pluto: { command: '999', km: 1188.3, source: 'mean', printed: 'Vol. mean radius (km) = 1188.3+-1.6', fixture: RD + 'physical-999.txt' },
 };
 
