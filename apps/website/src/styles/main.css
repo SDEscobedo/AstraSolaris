@@ -421,6 +421,27 @@ pre code {
   z-index: var(--z-raised);
 }
 
+/* Sponsor notice (issue #93): first item of the hero, in normal flow, so it sits below the
+   fixed header and above the badge at every width. Text #cbd5e1 on #0f172a is about 12:1. */
+.sponsor-notice {
+  display: flex;
+  justify-content: center;
+  margin-bottom: var(--space-4);
+}
+
+.sponsor-notice-text {
+  display: inline-block;
+  margin: 0;
+  padding: var(--space-1) var(--space-3);
+  background: var(--color-neutral-900);
+  border: 1px solid var(--border-default);
+  border-radius: var(--radius-md);
+  font-size: var(--text-sm);
+  font-weight: var(--font-medium);
+  line-height: var(--leading-normal);
+  color: var(--text-secondary);
+}
+
 .hero-badge {
   display: inline-flex;
   align-items: center;
@@ -1623,6 +1644,11 @@ pre code {
   .hero {
     min-height: auto;
     padding: 2rem 0;
+  }
+
+  .sponsor-notice-text {
+    background: none;
+    color: black;
   }
 
   .hero-title,
