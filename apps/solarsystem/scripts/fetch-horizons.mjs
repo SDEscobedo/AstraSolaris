@@ -64,6 +64,14 @@ export const TABULATED = [
   { name: 'Eris', command: '136199;', center: '500@10', step: 60, expect: 'Eris', point: 'system barycenter (small-body orbit solution)' },
   { name: 'Makemake', command: '136472;', center: '500@10', step: 60, expect: 'Makemake', point: 'small-body orbit solution' },
   { name: 'Haumea', command: '136108;', center: '500@10', step: 60, expect: 'Haumea', point: 'small-body orbit solution' },
+  // Issue #129. Steps measured against 1-day Horizons states over the whole coverage (cubic Hermite
+  // at the samples between table nodes): Pallas 10 d: 13.2 km (20 d: 210.5 km); Hygiea 10 d: 2.9 km;
+  // Eros 4 d: 7.8 km (8 d: 124.7 km); Bennu 4 d: 24.3 km (5 d: 54.6 km, 8 d: 387.9 km). Tolerance 100 km.
+  // Apophis is left out: its 2029 Earth encounter needs a denser table (issue #133).
+  { name: 'Pallas', command: '2;', center: '500@10', step: 10, expect: 'Pallas', point: 'body center' },
+  { name: 'Hygiea', command: '10;', center: '500@10', step: 10, expect: 'Hygiea', point: 'body center' },
+  { name: 'Eros', command: '433;', center: '500@10', step: 4, expect: 'Eros', point: 'body center' },
+  { name: 'Bennu', command: '101955;', center: '500@10', step: 4, expect: 'Bennu', point: 'body center' },
 ];
 
 // Origin tables (issue #82): states of the scene origin (the Sun's center) about another origin.
@@ -194,7 +202,8 @@ function parseHorizons(text, expect) {
   const apiVersion = (text.match(/API VERSION:\s*(\S+)/) || [])[1] || null;
   const headerStart = text.indexOf('*******');
   const header = text.slice(headerStart, soe).trimEnd();
-  const target = (header.match(/Target body name:\s*(.+?)\s{2,}/) || [])[1];
+  // The name ends at two spaces or at its {source: ...} note (one space for some special SPK records).
+  const target = (header.match(/Target body name:\s*(.+?)(?:\s{2,}|\s*\{source:)/) || [])[1];
   if (!target || !target.includes(expect)) throw new Error(`Unexpected target "${target}" (expected ${expect})`);
   const line = (label) => {
     const m = header.match(new RegExp(`${label}\\s*:\\s*(.+)`));

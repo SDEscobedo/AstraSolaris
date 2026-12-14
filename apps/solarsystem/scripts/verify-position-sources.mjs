@@ -83,7 +83,10 @@ check('validated moons are named with the tolerance in the panel and the date li
 });
 check('Horizons-table clause names only tabulated bodies', () => {
   const clause = inside.line.slice(0, inside.line.indexOf('Two-body orbit'));
-  assert.match(clause, /^Positions from JPL Horizons tables \(DE441, mar099, JPL#48, JPL#103, JPL#130, JPL#132, JPL#36, covered 2000-01-01 to 2031-01-01 TDB\): /);
+  // The ephemeris sources named are those of the tabulated bodies, in scene order (DE441, mar099, ...).
+  const sources = [...new Set(inside.sources.tabulated.map((b) => eph.bodies[b].data.target.source))];
+  assert.ok(sources.includes('DE441') && sources.includes('mar099'));
+  assert.ok(clause.startsWith(`Positions from JPL Horizons tables (${sources.join(', ')}, covered 2000-01-01 to 2031-01-01 TDB): `), clause);
   for (const m of elementMoons) assert.ok(!clause.includes(m), `${m} in the tables clause`);
   for (const b of inside.sources.tabulated) assert.ok(clause.includes(b), `${b} not in the tables clause`);
 });

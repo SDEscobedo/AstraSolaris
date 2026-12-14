@@ -106,6 +106,30 @@
       "file": "haumea.json",
       "center": "500@10",
       "step": 60
+    },
+    {
+      "name": "Pallas",
+      "file": "pallas.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Hygiea",
+      "file": "hygiea.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Eros",
+      "file": "eros.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Bennu",
+      "file": "bennu.json",
+      "center": "500@10",
+      "step": 4
     }
   ],
   "moons": "moons.json",

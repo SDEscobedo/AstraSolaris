@@ -91,6 +91,10 @@ export const DRAWN_RADII = {
   Ceres: { command: '1;', km: 469.7, source: 'rad', printed: 'RAD= 469.7', fixture: RD + 'physical-ceres.txt' },
   Vesta: { command: '4;', km: 261.385, source: 'rad', printed: 'RAD= 261.385', fixture: RD + 'physical-vesta.txt' },
   Eris: { command: '920136199', km: 1163, source: 'rad', printed: 'RAD= 1163 +/- 6 km', fixture: RD + 'physical-920136199.txt', note: 'Horizons primary-body record of Eris (the model places the Eris-Dysnomia barycenter)' },
+  Pallas: { command: '2;', km: 256.5, source: 'rad', printed: 'RAD= 256.5', fixture: RD + 'physical-pallas.txt' },
+  Hygiea: { command: '10;', km: 203.56, source: 'rad', printed: 'RAD= 203.56', fixture: RD + 'physical-hygiea.txt' },
+  Eros: { command: '433;', km: 8.42, source: 'rad', printed: 'RAD= 8.42', fixture: RD + 'physical-eros.txt' },
+  Bennu: { command: '101955;', km: 0.241, source: 'rad', printed: 'RAD= .241', fixture: 'test/fixtures/gallery/horizons-101955-bennu.txt' },
   Pluto: { command: '999', km: 1188.3, source: 'mean', printed: 'Vol. mean radius (km) = 1188.3+-1.6', fixture: RD + 'physical-999.txt' },
 };
 
