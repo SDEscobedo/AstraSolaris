@@ -14,6 +14,8 @@ import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance,
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
+import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
+import { localizeStatic, message as modelMessage, briefText, bodyName, joinNames } from './model-i18n.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -72,7 +74,7 @@ function follow(object){
     biblioChoice = null;
     const label = document.getElementById("sel_body");
     // An imported trajectory is labeled as such ("Juno (spacecraft) (imported)").
-    if (label) label.textContent = object.UserData && object.UserData.imported ? object.UserData.label : object.name;
+    if (label) label.textContent = SelectedLabel();
     UpdateBibliography();
 }
 
@@ -81,8 +83,14 @@ function clearFollow(){
     followed = null;
     selectedName = null;
     const label = document.getElementById("sel_body");
-    if (label) label.textContent = "none";
+    if (label) label.textContent = SelectedLabel();
     UpdateBibliography();
+}
+
+/** The selected body in the interface language; an imported trajectory keeps its own label. */
+function SelectedLabel(){
+    if (followed == null) return T("none");
+    return followed.UserData && followed.UserData.imported ? followed.UserData.label : bodyName(followed.name, LANG);
 }
 
 function updateFollow(){
@@ -124,6 +132,57 @@ function SetMode(next, updateUrl = true){
     return m;
 }
 
+// ---------------------------------------------------------------------------------------------
+// Interface language (issue #108, PROJECT.md "Languages"): English or Spanish, from ?lang=, the
+// saved choice or the browser. Terminal commands and replies, and the generated scientific
+// readouts, stay in English.
+let LANG = 'en';
+
+function T(id, vars){ return modelMessage(LANG, id, vars); }
+
+function SetLanguage(next, updateUrl){
+    const lang = normalizeLanguage(next) || 'en';
+    LANG = lang;
+    document.documentElement.lang = lang;
+    localizeStatic(document.body, lang);
+    ['en', 'es'].forEach(function (name) {
+        const button = document.getElementById("lang_" + name);
+        if (button) button.setAttribute("aria-pressed", String(name === lang));
+    });
+    const help = document.getElementById("terminal_help");
+    if (help) help.setAttribute("href", lang === "es" ? "astra_commands_reference.html" : "astra_commands_reference_en.html");
+    // Text the model set earlier: write it again in this language.
+    const label = document.getElementById("sel_body");
+    if (label) label.textContent = SelectedLabel();
+    const hold = document.getElementById("sim_hold");
+    if (hold) hold.textContent = sim.held ? T("run") : T("hold");
+    const save = document.getElementById("saveLink");
+    if (save) save.textContent = T("saveImage");
+    const copy = document.getElementById("biblio_copy");
+    if (copy) copy.textContent = T("copyLink");
+    const closest = document.getElementById("traj_closest_body");
+    if (closest) Array.prototype.forEach.call(closest.options, function (o) { o.textContent = bodyName(o.value, lang); });
+    panelUpdatedAt = 0;
+    biblioShown = undefined;
+    UpdateBibliography();
+    if (updateUrl){
+        saveLanguage(lang, window);
+        if (window.history && window.history.replaceState){
+            try { window.history.replaceState(window.history.state, "", withLanguage(window.location.href, lang)); }
+            catch (e) { /* e.g. file:// URLs; the language still changes */ }
+        }
+    }
+    return lang;
+}
+
+function InitLanguage(){
+    ['en', 'es'].forEach(function (name) {
+        const button = document.getElementById("lang_" + name);
+        if (button) button.addEventListener('click', function () { SetLanguage(name, true); });
+    });
+    SetLanguage(detectLanguage(window), false);
+}
+
 function InitModeSwitch(){
     // Opening mode from ?mode=normal|scientific; Normal by default. The URL is left as given.
     // The Normal / Scientific buttons are wired with the other controls (controller.bindControls).
@@ -140,6 +199,7 @@ class App {
     init() {
 
         InitModeSwitch();
+        InitLanguage();
 
         escala = 5 //Earth size (refference for all celestial bodies)
         
@@ -172,7 +232,7 @@ class App {
         saveLink.style.color = 'white !important';
         saveLink.style.textAlign = 'center';
         saveLink.innerHTML =
-            '<button href="#" id="saveLink">Capturar imagen</button>';
+            '<button type="button" id="saveLink">' + T("saveImage") + '</button>';
         document.body.appendChild(saveLink);
         document.getElementById("saveLink").addEventListener('click', saveAsImage);
 
@@ -245,6 +305,7 @@ class App {
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
             pageHref: function () { return window.location.href; },
+            uiText: function (id) { return T(id); },
             copyText: function (text) {
                 return (navigator.clipboard && navigator.clipboard.writeText)
                     ? navigator.clipboard.writeText(text) : Promise.reject(new Error("no clipboard"));
@@ -518,8 +579,8 @@ function InitSimPanel(){
     };
     el("sim_exact_set").addEventListener('click', function () {
         const ms = parseUtc(exact.value);
-        if (isNaN(ms)) { msg.textContent = "Invalid date. Use YYYY-MM-DD hh:mm:ss.sss"; return; }
-        if (!setFromScale(ms, scaleSel.value)) { msg.textContent = "TDB entry needs the ephemeris data (not loaded)."; return; }
+        if (isNaN(ms)) { msg.textContent = T("dateInvalid"); return; }
+        if (!setFromScale(ms, scaleSel.value)) { msg.textContent = T("tdbNeedsData"); return; }
         msg.textContent = "";
         fill();
     });
@@ -535,7 +596,7 @@ function InitSimPanel(){
     hold.addEventListener('click', function () {
         const held = !sim.held;
         setSimHeld(held);
-        hold.textContent = held ? "Run" : "Hold";
+        hold.textContent = held ? T("run") : T("hold");
         hold.setAttribute("aria-pressed", String(held));
         fill();
     });
@@ -652,7 +713,7 @@ function UpdateSimPanel(ms, t){
         el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
         el("sim_frame").textContent = DescribeBodyFrame(selectedName);
     }
-    el("sim_clock").textContent = sim.held ? "held" : "running at 1 s per s";
+    el("sim_clock").textContent = sim.held ? T("clockHeld") : T("clockRunning");
     const status = el("sim_status");
     // Plain-language status for the Normal skin; the full status is shown in Scientific.
     const brief = el("sim_status_brief") || { textContent: "" };
@@ -660,13 +721,13 @@ function UpdateSimPanel(ms, t){
         panel.dataset.state = "unavailable";
         el("sim_scale").textContent = "";
         status.textContent = "Ephemeris data unavailable: bodies are hidden. (" + ephemerisError.message + ")";
-        brief.textContent = "Position data unavailable: bodies are hidden.";
+        brief.textContent = T("unavailableBrief");
         return;
     }
     if (!EPHEMERIS || !t){
         panel.dataset.state = "loading";
         status.textContent = "Loading JPL Horizons ephemeris…";
-        brief.textContent = "Loading position data…";
+        brief.textContent = T("loadingBrief");
         return;
     }
     el("sim_scale").textContent = formatPrecise(ms, "UTC") + " · " + formatPrecise(ms + t.tdbMinusUtc * 1000, "TDB")
@@ -675,7 +736,7 @@ function UpdateSimPanel(ms, t){
     const d = PositionSources(t.jdTdb);
     panel.dataset.state = d.state;
     status.textContent = d.status;
-    brief.textContent = d.brief;
+    brief.textContent = LANG === "en" || !d.briefParts ? d.brief : briefText(LANG, d.briefParts);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -792,11 +853,11 @@ function UpdateTrajectoryPanel(t){
     section.dataset.state = info.loaded ? (info.inRange ? "shown" : "no-data") : (info.errors.length ? "error" : "none");
     // Issue #86: a path computed from orbital elements is labeled propagated, in both skins.
     section.dataset.kind = info.loaded && info.propagated ? "propagated" : "imported";
-    if (el("traj_tag")) el("traj_tag").textContent = info.loaded && info.propagated ? "propagated (two-body)" : "imported";
+    if (el("traj_tag")) el("traj_tag").textContent = info.loaded && info.propagated ? T("tagPropagated") : T("tagImported");
     el("traj_unload").hidden = !info.loaded;
     el("traj_msg").textContent = trajectoryMessage;
     el("traj_msg").hidden = !trajectoryMessage;
-    el("traj_brief").textContent = info.loaded ? info.brief : "No imported trajectory.";
+    el("traj_brief").textContent = info.loaded ? info.brief : T("noTrajectory");
     const sci = el("traj_sci");
     if (info.loaded){
         if (sci.childNodes.length !== info.lines.length) {
@@ -805,7 +866,7 @@ function UpdateTrajectoryPanel(t){
         }
         info.lines.forEach(function (line, i) { sci.childNodes[i].textContent = line; });
     } else {
-        sci.textContent = "No imported trajectory. Load an astra-trajectory/1 file (format: docs/trajectory-import.md) or astra-elements/1 orbital elements, propagated with a two-body model (docs/elements-import.md).";
+        sci.textContent = T("noTrajectoryScientific");
     }
     const link = el("traj_source_link");
     link.hidden = !(info.loaded && info.sourceUrl);
@@ -824,7 +885,7 @@ function FillClosestBodies(eph){
     select.textContent = "";
     closestApproachBodies(eph).forEach(function (name) {
         const option = document.createElement("option");
-        option.value = name; option.textContent = name;
+        option.value = name; option.textContent = bodyName(name, LANG);
         select.appendChild(option);
     });
     select.value = "Earth";
@@ -907,8 +968,7 @@ function renderPaper(paper){
 /** The bodies with a curated list, from the panel's buttons: "Mars, Phobos, Jupiter or Europa". */
 function CuratedBodiesText(joiner){
     const names = Array.prototype.map.call(document.querySelectorAll("[data-biblio-body]"), function (b) { return b.dataset.biblioBody; });
-    if (names.length < 2) return names.join("");
-    return names.slice(0, -1).join(", ") + " " + joiner + " " + names[names.length - 1];
+    return joinNames(names, LANG, joiner);
 }
 
 function UpdateBibliography(){
@@ -923,26 +983,26 @@ function UpdateBibliography(){
     });
     list.textContent = "";
     foot.hidden = true;
-    el("biblio_body").textContent = name || "no body selected";
+    el("biblio_body").textContent = name ? bodyName(name, LANG) : T("noBodySelected");
     const slug = objectSlug(name);
     if (!slug){
-        status.textContent = "Select " + CuratedBodiesText("or") + " to see papers linked to it.";
+        status.textContent = T("biblioSelect", { list: CuratedBodiesText("or") });
         return;
     }
-    status.textContent = "Loading papers linked to " + name + "…";
+    status.textContent = T("biblioLoading", { name: bodyName(name, LANG) });
     fetchBibliography(slug).then(function (r) {
         if (biblioShown !== name) return;   // the selection changed meanwhile
         if (r.status === 200 && r.data && Array.isArray(r.data.papers)){
             r.data.papers.forEach(function (paper) { list.appendChild(renderPaper(paper)); });
-            status.textContent = r.data.count + " paper" + (r.data.count === 1 ? "" : "s") + " linked to " + r.data.object.name + ".";
+            status.textContent = T(r.data.count === 1 ? "biblioCountOne" : "biblioCount", { count: r.data.count, name: bodyName(r.data.object.name, LANG) });
             const share = bibliographyLink(window.location.href, r.data.object.name);
             el("biblio_link").href = share;
             el("biblio_json").href = API_BASE + encodeURIComponent(slug);
             foot.hidden = false;
         } else if (r.status === 404){
-            status.textContent = "No curated papers for " + name + " yet. Curated so far: " + CuratedBodiesText("and") + ".";
+            status.textContent = T("biblioNone", { name: bodyName(name, LANG), list: CuratedBodiesText("and") });
         } else {
-            status.textContent = "Bibliography unavailable" + (r.status ? " (HTTP " + r.status + ")" : " (no connection to /api/bibliography)") + ". It needs the site's Netlify Function and database.";
+            status.textContent = T("biblioUnavailable", { detail: r.status ? "HTTP " + r.status : T("biblioNoConnection") });
         }
     });
 }
@@ -981,10 +1041,10 @@ function InitBibliography(){
     });
     el("biblio_copy").addEventListener('click', function () {
         const href = el("biblio_link").href, button = el("biblio_copy");
-        const done = function (text) { button.textContent = text; setTimeout(function () { button.textContent = "Copy link"; }, 1500); };
+        const done = function (text) { button.textContent = text; setTimeout(function () { button.textContent = T("copyLink"); }, 1500); };
         if (navigator.clipboard && navigator.clipboard.writeText)
-            navigator.clipboard.writeText(href).then(function () { done("Copied"); }, function () { done("Copy failed"); });
-        else done("Copy failed");
+            navigator.clipboard.writeText(href).then(function () { done(T("copied")); }, function () { done(T("copyFailed")); });
+        else done(T("copyFailed"));
     });
     initialBody = bodyFromSearch(window.location.search);
     if (initialBody) SelectInitialBody(initialBody);

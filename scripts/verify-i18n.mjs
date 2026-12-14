@@ -80,12 +80,50 @@ check('translates with fallback and placeholders', () => {
 });
 
 // Dictionary sets of the public site, the model and the Gallery register here as they are added.
-const DICTIONARIES = [];
+const DICTIONARIES = [
+  { name: 'Solar System model', load: async () => (await import('../apps/solarsystem/src/model-i18n.mjs')).MESSAGES },
+];
 for (const { name, load } of DICTIONARIES) {
   const dictionaries = await load();
   check(`${name}: English and Spanish have the same keys`, () => {
     const missing = missingKeys(dictionaries);
     assert.deepEqual(missing, { en: [], es: [] }, JSON.stringify(missing));
+  });
+}
+
+// Solar System model (issue #108): every string of the page has Spanish, and the command
+// reference exists in both languages, each linking the other.
+{
+  const { readFile } = await import('node:fs/promises');
+  const model = await import('../apps/solarsystem/src/model-i18n.mjs');
+  const html = await readFile(new URL('../apps/solarsystem/app/solarsystem.html', import.meta.url), 'utf8');
+  check('Solar System model: every string of the page has Spanish', () => {
+    const missing = model.staticStrings(html).filter((text) => !(text in model.STATIC_ES));
+    assert.deepEqual(missing, []);
+  });
+  check('Solar System model: no unused Spanish entries', () => {
+    const used = new Set(model.staticStrings(html));
+    const unused = Object.keys(model.STATIC_ES).filter((text) => !used.has(text));
+    assert.deepEqual(unused, []);
+  });
+  check('Solar System model: the language switch and the English command reference are linked', () => {
+    assert.match(html, /id="lang_en"/);
+    assert.match(html, /id="lang_es"/);
+    assert.match(html, /id="terminal_help" href="astra_commands_reference_en\.html"/);
+  });
+  const es = await readFile(new URL('../apps/solarsystem/app/astra_commands_reference.html', import.meta.url), 'utf8');
+  const en = await readFile(new URL('../apps/solarsystem/app/astra_commands_reference_en.html', import.meta.url), 'utf8');
+  check('command reference in English and Spanish, each linking the other', () => {
+    assert.match(es, /<html lang="es"/);
+    assert.match(en, /<html lang="en"/);
+    assert.match(es, /href="astra_commands_reference_en\.html"/);
+    assert.match(en, /href="astra_commands_reference\.html"/);
+  });
+  check('model messages: body lists and placeholders in Spanish', () => {
+    assert.equal(model.joinNames(['Mars', 'Phobos', 'Jupiter', 'Europa'], 'es', 'or'), 'Marte, Fobos, Júpiter o Europa');
+    assert.equal(model.joinNames(['Mars', 'Jupiter'], 'en', 'and'), 'Mars and Jupiter');
+    assert.equal(model.message('es', 'briefMissing', { list: ['Ganymede', 'Io'] }), 'Sin datos de posición: Ganímedes y Ío (ocultos).');
+    assert.equal(model.briefText('es', [{ id: 'briefHorizons', vars: {} }]), 'Posiciones de los datos de JPL Horizons de la NASA.');
   });
 }
 

@@ -44,6 +44,7 @@ const list = (names) => names.join(', ');
  *             'approximate'  outside coverage: tabulated bodies are extrapolated
  *   status    full text, every group named (Scientific panel)
  *   brief     plain-language text (Normal panel)
+ *   briefParts the same as message ids and values, for the Spanish interface (model-i18n.mjs)
  *   line      text for the terminal `date` command (bodies without data counted, not listed)
  * @param names  bodies placed from the ephemerides in the scene
  */
@@ -63,10 +64,11 @@ export function describePositionSources(eph, names, jdTdb) {
     + list(s.validated) + '.';
   const hidden = 'No ephemeris data (hidden): ' + list(s.missing) + '.';
 
-  const status = [], brief = [], line = [];
+  const status = [], brief = [], line = [], briefParts = [];
   if (outside) {
     status.push('Outside data coverage (' + covered + ').', extrapolated);
     brief.push('Approximate positions: this date is outside the data (' + c.start + ' to ' + c.stop + ').');
+    briefParts.push({ id: 'briefOutside', vars: { start: c.start, stop: c.stop } });
     line.push('OUTSIDE DATA COVERAGE (' + covered + '). ' + extrapolated);
   }
   if (s.tabulated.length) {
@@ -85,17 +87,22 @@ export function describePositionSources(eph, names, jdTdb) {
     brief.push(s.approximate.length === 0 ? 'Positions from NASA JPL Horizons data.'
       : s.tabulated.length === 0 ? 'Approximate positions: ' + list(s.approximate) + '.'
       : 'Positions from NASA JPL Horizons data. Approximate: ' + list(s.approximate) + '.');
+    briefParts.push(s.approximate.length === 0 ? { id: 'briefHorizons', vars: {} }
+      : s.tabulated.length === 0 ? { id: 'briefApproxOnly', vars: { list: s.approximate.slice() } }
+      : { id: 'briefHorizonsApprox', vars: { list: s.approximate.slice() } });
   } else if (s.approximate.length) {
     brief.push('Approximate at this date: ' + list(s.approximate) + '.');
+    briefParts.push({ id: 'briefApproxAtDate', vars: { list: s.approximate.slice() } });
   }
   if (s.missing.length) {
     status.push(hidden);
     brief.push('No position data for: ' + list(s.missing) + ' (hidden).');
+    briefParts.push({ id: 'briefMissing', vars: { list: s.missing.slice() } });
     line.push(s.missing.length + ' bod' + (s.missing.length === 1 ? 'y' : 'ies') + ' without ephemeris data hidden.');
   }
 
   const state = outside ? 'approximate' : (s.approximate.length || s.missing.length) ? 'mixed' : 'covered';
-  return { state, status: status.join(' '), brief: brief.join(' '), line: line.join(' '), sources: s };
+  return { state, status: status.join(' '), brief: brief.join(' '), briefParts, line: line.join(' '), sources: s };
 }
 
 const bodyName = (horizonsName) => horizonsName.replace(/\s*\(.*\)\s*$/, '');

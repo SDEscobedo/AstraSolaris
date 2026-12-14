@@ -28,7 +28,8 @@ The public and educational site, the Gallery and the Solar System model are offe
 - The page opens in the language given by `?lang=en|es` in the address, then the reader's saved choice, then the browser's language, then English. A language switch on each page saves the choice, and links between the site, the Gallery and the model carry `?lang=`.
 - Terminal commands, their arguments and the terminal's replies stay in English in both languages, so scripts and shared commands work everywhere. The command reference is offered in both languages, with the commands themselves in English.
 - Every new user-facing string is written in both languages. Scientific names, symbols, units and Astra code are not translated.
-- The shared language code is `packages/shared/src/i18n.mjs`; `scripts/verify-i18n.mjs` checks that each dictionary has the same keys in both languages.
+- In the Solar System model, the interface (buttons, panels, labels, status and help text) follows the language. The generated scientific readouts of the Scientific mode (a body's data source, frame and lighting, trajectory and closest-approach details, script results and paper metadata) stay in English, like the terminal, because they quote data sources and terms that are checked against them. Body names on buttons and labels are translated; terminal commands take the English names.
+- The shared language code is `packages/shared/src/i18n.mjs`; the public site's strings are in `apps/website/src/i18n/es.json` and the model's in `apps/solarsystem/src/model-i18n.mjs`. `scripts/verify-i18n.mjs` checks that each dictionary has the same keys in both languages and that every string of the model page has Spanish.
 
 ## Astra toolchain
 

@@ -28,6 +28,14 @@ const checks = [
         assert.equal(none.searchParams.has('body'), false);
         assert.equal(bodyFromSearch(none.search), null);
     }],
+    ['scene link keeps the interface language (issue #108)', () => {
+        const t = Date.UTC(2031, 2, 4, 5, 6, 7);
+        const es = new URL(sceneLink('https://example.org/app/solarsystem.html?lang=es&x=1', { mode: 'normal', simTimeMs: t, body: 'Mars' }));
+        assert.equal(es.searchParams.get('lang'), 'es');
+        assert.equal(es.searchParams.has('x'), false);
+        const plain = new URL(sceneLink('https://example.org/app/solarsystem.html?lang=fr', { mode: 'normal', simTimeMs: t }));
+        assert.equal(plain.searchParams.has('lang'), false);
+    }],
     ['two modes, Normal by default', () => {
         assert.deepEqual(MODES, ['normal', 'scientific']);
         assert.equal(DEFAULT_MODE, 'normal');
