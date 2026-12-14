@@ -1,8 +1,8 @@
 {
   "name": "@astra-solaris/compiler",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
-  "description": "Astra Compiler: parser and JavaScript target for the Astra 1.0 command language",
+  "description": "Terminal script compiler: parser and JavaScript target for scripts of Solar System terminal lines, a partial implementation of Astra 1.1",
   "type": "module",
   "main": "./src/index.mjs",
   "module": "./src/index.mjs",

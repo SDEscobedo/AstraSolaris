@@ -107,20 +107,24 @@ execFileSync(process.execPath, [join(ROOT, 'apps', 'science', 'scripts', 'build.
         assert.deepEqual(missing, []);
     });
 
-    check('scientific site: the compiler page shows the compiler package as it is', async () => {
-        // Release, specification version and targets come from packages/compiler (issue #90).
+    check('scientific site: the compiler page shows the terminal script compiler as it is', async () => {
+        // Release, Astra version and targets come from packages/compiler (issues #90, #103). It is the
+        // terminal's script compiler, not the Astra compiler, and promises no other targets.
         const html = await readFile(join(tmp, 'compiler', 'index.html'), 'utf8');
         const pkg = JSON.parse(await readFile(join(ROOT, 'packages', 'compiler', 'package.json'), 'utf8'));
-        assert.match(html, new RegExp(`<h1>Compiler <span class="status status-available">`));
+        assert.match(html, new RegExp(`<h1>Terminal script compiler <span class="status status-available">`));
+        assert.ok(html.includes(`href="${EXTERNAL_LINKS.astraCompiler}"`), 'no link to the Astra compiler');
+        assert.match(html, /It is not the Astra compiler\./);
         assert.ok(html.includes(`<td>${pkg.version} (`), 'release version');
         assert.match(html, /<tr><td>JavaScript<\/td><td><span class="status status-available">/);
-        for (const t of ['Python', 'LaTeX']) assert.match(html, new RegExp(`<tr><td>${t}</td><td><span class="status status-planned">`));
+        const targets = html.slice(html.indexOf('id="targets-title"'), html.indexOf('id="usage-title"'));
+        assert.doesNotMatch(targets, /Python|LaTeX|status-planned/, 'no planned targets');
         for (const p of [APP_PATHS.scriptExample, APP_PATHS.scriptCompiledExample]) {
             assert.ok(html.includes(`href="${modelUrl('scientific', { script: p })}"`), `no model link running ${p}`);
             assert.ok(await served(p, tmp), `${p} is not served`);
         }
         const overview = await readFile(join(tmp, 'index.html'), 'utf8');
-        assert.match(overview, new RegExp(`Compiler</a></h3><span class="status status-available">Available</span></div>\\s*<p>Astra Compiler ${pkg.version.replace(/\./g, '\\.')}`));
+        assert.match(overview, new RegExp(`Terminal script compiler</a></h3><span class="status status-available">Available</span></div>\\s*<p>Terminal script compiler ${pkg.version.replace(/\./g, '\\.')}`));
     });
 
 check('Gallery items exist in the app and have thumbnails on the public site', async () => {

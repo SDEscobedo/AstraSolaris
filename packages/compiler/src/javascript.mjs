@@ -1,4 +1,4 @@
-// JavaScript target of the Astra Compiler: AST -> ES module.
+// JavaScript target of the terminal script compiler: AST -> ES module.
 //
 // The module exports `run(model, options)`, which executes the commands in source order through
 // `model.execute(line)`: the Solar System model's command controller, the same function the
@@ -36,7 +36,7 @@ export function emitJavaScript(script, options) {
     const source = (options && options.source) || script.filename || 'script.astra';
     const n = script.commands.length;
     const out = [];
-    out.push('// Astra ' + script.version + ' script compiled to JavaScript by Astra Compiler ' + VERSION + '.');
+    out.push('// Terminal script (partial implementation of Astra ' + script.version + ') compiled to JavaScript by the terminal script compiler ' + VERSION + '.');
     out.push('// Source: ' + commentText(source) + ' (' + n + ' command' + (n === 1 ? '' : 's') + '). Generated file: edit the source and compile it again.');
     out.push('//');
     out.push('// run(model, options) executes the commands in order through model.execute(line), the');
@@ -46,7 +46,7 @@ export function emitJavaScript(script, options) {
     out.push('//   options.onAnswer(result):       called after each answer');
     out.push('');
     out.push('export const astra = { language: ' + literal(script.language) + ', version: ' + literal(script.version)
-        + ', compiler: ' + literal(VERSION) + ', target: "javascript", source: ' + literal(source) + ' };');
+        + ', profile: ' + literal(script.profile) + ', compiler: ' + literal(VERSION) + ', target: "javascript", source: ' + literal(source) + ' };');
     out.push('');
     if (n === 0) {
         out.push('export const commands = [];');

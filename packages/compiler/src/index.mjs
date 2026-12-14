@@ -1,4 +1,6 @@
-// Astra Compiler 0.1: Astra 1.0 (docs/astra-terminal.md) with a JavaScript target.
+// Terminal script compiler 0.2: scripts of Solar System terminal lines, the terminal's partial
+// implementation of Astra 1.1 (docs/astra-terminal.md), compiled to JavaScript for the model. It is not
+// the Astra compiler, which is designed in https://github.com/SDEscobedo/astra-compiler.
 //
 //   parse(source)                           -> AST (throws AstraSyntaxError)
 //   check(source)                           -> { ok, script, errors, warnings }
@@ -7,22 +9,21 @@
 //
 // Bundled into the Solar System model: no `?.`, `??` or Node/DOM globals in src/.
 
-import { parse, check, AstraSyntaxError, formatDiagnostic, FORMS, INTERACTIVE_FORMS, MESSAGES, LANGUAGE, LANGUAGE_VERSION, parseDate } from './parser.mjs';
+import { parse, check, AstraSyntaxError, formatDiagnostic, FORMS, INTERACTIVE_FORMS, MESSAGES, LANGUAGE, LANGUAGE_VERSION, PROFILE, parseDate } from './parser.mjs';
 import { emitJavaScript } from './javascript.mjs';
 import { VERSION } from './version.mjs';
 
-export { parse, check, AstraSyntaxError, formatDiagnostic, FORMS, INTERACTIVE_FORMS, MESSAGES, LANGUAGE, LANGUAGE_VERSION, parseDate, emitJavaScript, VERSION };
+export { parse, check, AstraSyntaxError, formatDiagnostic, FORMS, INTERACTIVE_FORMS, MESSAGES, LANGUAGE, LANGUAGE_VERSION, PROFILE, parseDate, emitJavaScript, VERSION };
 
-/** Output targets: available in this release, and planned (PROJECT.md, Astra toolchain). */
+/** Output targets. JavaScript, for the Solar System model, is the only one: other outputs of Astra
+ *  belong to the Astra compiler (PROJECT.md, Astra toolchain). */
 export const TARGETS = { javascript: emitJavaScript };
-export const PLANNED_TARGETS = ['python', 'latex'];
 
-/** The specification version this release implements. */
+/** The Astra version of which the terminal, and so this compiler, implements a part. */
 export const SUPPORTED_SPEC = LANGUAGE_VERSION;
 
 /**
- * Compile Astra 1.0 source text. options.target: 'javascript' (the default and only target in
- * 0.1); options.filename: the source file's name, recorded in the output and in error messages.
+ * Compile a terminal script. options.target: 'javascript' (the default and only target); options.filename: the source file's name, recorded in the output and in error messages.
  * Throws AstraSyntaxError when the script has errors, and an Error for an unknown target.
  */
 export function compile(source, options) {
@@ -30,8 +31,7 @@ export function compile(source, options) {
     const target = opts.target || 'javascript';
     const emit = TARGETS[target];
     if (!emit) {
-        const planned = PLANNED_TARGETS.indexOf(target) >= 0 ? ' is planned but' : '';
-        throw new Error('Target "' + target + '"' + planned + ' is not available in Astra Compiler ' + VERSION + '. Available: ' + Object.keys(TARGETS).join(', ') + '.');
+        throw new Error('Target "' + target + '" is not available in the terminal script compiler ' + VERSION + '. Available: ' + Object.keys(TARGETS).join(', ') + '.');
     }
     const script = parse(source, { filename: opts.filename || null });
     return emit(script, { source: opts.filename || null });

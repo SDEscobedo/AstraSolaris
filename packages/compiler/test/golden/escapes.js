@@ -1,4 +1,4 @@
-// Astra 1.0 script compiled to JavaScript by Astra Compiler 0.1.0.
+// Terminal script (partial implementation of Astra 1.1) compiled to JavaScript by the terminal script compiler 0.2.0.
 // Source: escapes.astra (4 commands). Generated file: edit the source and compile it again.
 //
 // run(model, options) executes the commands in order through model.execute(line), the
@@ -7,7 +7,7 @@
 //   options.beforeCommand(command): awaited before each command (the model waits for the scene)
 //   options.onAnswer(result):       called after each answer
 
-export const astra = { language: "Astra", version: "1.0", compiler: "0.1.0", target: "javascript", source: "escapes.astra" };
+export const astra = { language: "Astra", version: "1.1", profile: "terminal", compiler: "0.2.0", target: "javascript", source: "escapes.astra" };
 
 export const commands = [
     { line: 1, form: "hide <object>", text: "hide a \"quoted\" \\\\ name", interactive: false },

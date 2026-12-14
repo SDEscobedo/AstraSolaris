@@ -1,17 +1,22 @@
-// Front end of the Astra Compiler: Astra 1.0 source text -> AST (docs/astra-terminal.md).
+// Front end of the terminal script compiler: terminal script text -> AST (docs/astra-terminal.md).
+// The Solar System terminal is a partial implementation of Astra 1.1, whose language is defined in
+// https://github.com/SDEscobedo/astra-language-specification; this parser reads only the lines the
+// terminal runs (the terminal profile), not the whole language.
 //
-// The parser follows the specification, not the terminal: a line outside the grammar of section 2
-// (with the lexical rules of section 1) is an error, even where the 1.0 terminal would still run
-// something (section 5). Errors use the messages of section 4.
+// The parser follows the terminal reference, not the terminal's matching: a line outside the grammar
+// of section 2 (with the lexical rules of section 1) is an error, even where the terminal would still
+// run something (section 5). Errors use the messages of section 4.
 //
 // This file is bundled into the Solar System model (src/script-runner.mjs), so it avoids `?.`, `??`
 // and every Node or DOM global: the model's Rollup 2 and terser build cannot parse the former.
 
 export const LANGUAGE = 'Astra';
-export const LANGUAGE_VERSION = '1.0';
+export const LANGUAGE_VERSION = '1.1';
+/** The part of Astra this compiler reads: the commands of the Solar System terminal. */
+export const PROFILE = 'terminal';
 
 /**
- * Every command form of Astra 1.0, in the order of the specification's table (section 2, "Command
+ * Every command form of the terminal, in the order of the terminal reference's table (section 2, "Command
  * forms"), with its grammar production. The form strings are the entries of `COMMANDS` in
  * apps/solarsystem/src/commands.mjs; a test checks that the two lists are the same.
  */
@@ -82,7 +87,7 @@ export const MESSAGES = {
 const DATE_SYNTAX = /^[+-]?\d{4,6}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?Z?$/;
 
 /**
- * UTC milliseconds of an Astra 1.0 date (section 1.7), or NaN when it is invalid. The text is
+ * UTC milliseconds of a terminal date (section 1.7), or NaN when it is invalid. The text is
  * checked against the date syntax and then read by Date.parse, as the model's clock reads it
  * (apps/solarsystem/src/utc.mjs; a test checks that the two agree).
  */
@@ -134,7 +139,7 @@ function keywordArgument(text, keyword) {
 }
 
 /**
- * Words in a hide/show name that make the 1.0 terminal run another command (section 5: it looks
+ * Words in a hide/show name that make the terminal run another command (section 5: it looks
  * for these anywhere in the line before it tries hide and show).
  */
 const TERMINAL_CAPTURES = [['goto ', 'goto'], ['jump to ', 'jump to'], ['target ', 'target']];
@@ -200,14 +205,14 @@ export function parseLine(text, line, warnings) {
     m = /^(hide|show) ([\s\S]+)$/.exec(text);   // any character, line separators included
     if (m) {
         const name = m[2];
-        // The grammar reads the rest of the line as the name; the 1.0 terminal looks for other
+        // The grammar reads the rest of the line as the name; the terminal looks for other
         // commands first (section 5). Say so, because the compiled script runs through it.
         const captures = TERMINAL_CAPTURES.slice();
         if (m[1] === 'show') captures.push(['hide ', 'hide']);
         for (let i = 0; i < captures.length; i++) {
             if (text.indexOf(captures[i][0]) >= 0) {
                 warnings.push({ line: line, column: 6, message: 'The object name "' + name + '" contains "' + captures[i][0].trim()
-                    + '": the 1.0 terminal runs this line as ' + captures[i][1] + ', not as ' + m[1] + ' (Astra 1.0, section 5).' });
+                    + '": the terminal runs this line as ' + captures[i][1] + ', not as ' + m[1] + ' (terminal reference, section 5).' });
                 break;
             }
         }
@@ -225,7 +230,7 @@ export function sourceLines(source) {
 }
 
 /**
- * Parse an Astra 1.0 script without throwing.
+ * Parse a terminal script without throwing.
  * Returns { ok, script, errors, warnings }; `script` is the AST when there are no errors.
  */
 export function check(source, options) {
@@ -241,6 +246,7 @@ export function check(source, options) {
         type: 'Script',
         language: LANGUAGE,
         version: LANGUAGE_VERSION,
+        profile: PROFILE,
         filename: filename,
         lineCount: lines.length,
         commands: commands,
@@ -249,7 +255,7 @@ export function check(source, options) {
     return { ok: errors.length === 0, script: script, errors: errors, warnings: warnings, filename: filename };
 }
 
-/** Parse an Astra 1.0 script into its AST; throws AstraSyntaxError listing every error. */
+/** Parse a terminal script into its AST; throws AstraSyntaxError listing every error. */
 export function parse(source, options) {
     const r = check(source, options);
     if (!r.ok) throw new AstraSyntaxError(r.errors, r.filename);

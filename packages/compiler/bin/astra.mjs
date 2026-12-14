@@ -1,5 +1,6 @@
 #!/usr/bin/env node
-// Astra Compiler command line.
+// Terminal script compiler command line (scripts of Solar System terminal lines; the terminal is a
+// partial implementation of Astra 1.1).
 //
 //   astra compile <file.astra> [--target javascript] [-o out.js]
 //   astra check <file.astra>
@@ -10,16 +11,17 @@
 
 import { readFile, writeFile } from 'node:fs/promises';
 import { basename } from 'node:path';
-import { check, compile, formatDiagnostic, VERSION, SUPPORTED_SPEC, TARGETS, PLANNED_TARGETS } from '../src/index.mjs';
+import { check, compile, formatDiagnostic, VERSION, SUPPORTED_SPEC, TARGETS } from '../src/index.mjs';
 
-const USAGE = `Astra Compiler ${VERSION} (Astra ${SUPPORTED_SPEC})
+const USAGE = `Terminal script compiler ${VERSION} (Solar System terminal, a partial implementation of Astra ${SUPPORTED_SPEC})
 
 Usage:
   astra compile <file> [--target javascript] [-o <out.js>]   compile a script (to standard output without -o)
   astra check <file>                                          report errors and warnings, compile nothing
   astra --version
 
-Targets: ${Object.keys(TARGETS).join(', ')} (planned: ${PLANNED_TARGETS.join(', ')}).
+Targets: ${Object.keys(TARGETS).join(', ')}.
+The full Astra compiler is designed at https://github.com/SDEscobedo/astra-compiler.
 `;
 
 function usage(message) {
@@ -59,8 +61,7 @@ async function main(argv) {
     }
     if (file === null) return usage('no source file');
     if (!TARGETS[target]) {
-        const planned = PLANNED_TARGETS.includes(target) ? ' is planned but' : '';
-        process.stderr.write(`astra: target "${target}"${planned} is not available in Astra Compiler ${VERSION}. Available: ${Object.keys(TARGETS).join(', ')}.\n`);
+        process.stderr.write(`astra: target "${target}" is not available in the terminal script compiler ${VERSION}. Available: ${Object.keys(TARGETS).join(', ')}.\n`);
         return 2;
     }
 
@@ -85,7 +86,7 @@ async function main(argv) {
     if (command === 'check') {
         const n = result.script.commands.length;
         const interactive = result.script.commands.filter((c) => c.interactive).length;
-        process.stdout.write(`${file}: valid Astra ${SUPPORTED_SPEC}, ${n} command${n === 1 ? '' : 's'}`
+        process.stdout.write(`${file}: valid terminal script (Astra ${SUPPORTED_SPEC}, terminal profile), ${n} command${n === 1 ? '' : 's'}`
             + (interactive ? `, ${interactive} interactive (load xyz waits for a file chosen by the user)` : '') + '.\n');
         return 0;
     }

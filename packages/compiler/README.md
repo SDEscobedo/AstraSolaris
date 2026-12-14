@@ -1,12 +1,13 @@
-# Astra Compiler
+# Terminal script compiler
 
-`@astra-solaris/compiler`, release **0.1.0**. It implements the [Astra 1.0 specification](../../docs/astra-terminal.md) (the command language of the Solar System model's terminal) with one output target, **JavaScript**. Python and LaTeX are planned targets ([PROJECT.md](../../PROJECT.md#astra-toolchain)). The compiler is versioned independently of the specification and of the model.
+`@astra-solaris/compiler`, release **0.2.0**. It compiles scripts of Solar System terminal lines to **JavaScript** that the model runs. The terminal is a partial implementation of [Astra 1.1](https://github.com/SDEscobedo/astra-language-specification), described in the [terminal reference](../../docs/astra-terminal.md), and this compiler belongs to that partial implementation: it reads the terminal profile of Astra, not the whole language.
 
-| | 0.1.0 |
+It is **not the Astra compiler**. The full compiler, which reads any Astra script and produces scenes, images, videos and documents, is designed in [SDEscobedo/astra-compiler](https://github.com/SDEscobedo/astra-compiler) ([PROJECT.md](../../PROJECT.md#astra-toolchain)). This package gains no other targets. It is versioned independently of the specification and of the model.
+
+| | 0.2.0 |
 | --- | --- |
-| Specification | Astra 1.0 (revision 2026-12-14) |
+| Implements | The terminal profile of Astra 1.1 ([terminal reference](../../docs/astra-terminal.md), revision 2026-12-14) |
 | Targets | `javascript` |
-| Planned targets | `python`, `latex` |
 | Runs on | Node 20 or later (CLI); the library has no dependencies and also runs in the browser |
 
 ## Command line
@@ -35,7 +36,7 @@ await runScript(script, controller);     // run a parsed script through controll
 
 ### Front end
 
-`parse` follows the lexical rules (section 1) and the grammar (section 2) of the specification:
+`parse` follows the lexical rules (section 1) and the grammar (section 2) of the terminal reference:
 
 - One command per line; lines end at LF or CRLF; empty lines are skipped; a leading byte order mark is ignored. A line of spaces is not empty and is an error.
 - Keywords are lower case and exact. Tokens are separated by one space; `mode`, `date` and `closest` ignore spaces around their argument, and `link` and `unload` ignore spaces around the keyword. Only U+0020 is a space.
@@ -43,7 +44,7 @@ await runScript(script, controller);     // run a parsed script through controll
 - Dates are checked as the model's clock reads them (`YYYY-MM-DD[THH:MM[:SS[.fff]]][Z]`, 4 to 6 digit signed years, then `Date.parse`).
 - There are no comments.
 
-The AST is a `Script` (`language`, `version`, `filename`, `lineCount`, `commands`, `warnings`) whose commands are `Command` nodes:
+The AST is a `Script` (`language`, `version` (`'1.1'`), `profile` (`'terminal'`), `filename`, `lineCount`, `commands`, `warnings`) whose commands are `Command` nodes:
 
 ```js
 { type: 'Command', form: 'view <object> from <object>', production: 'view-command', text: 'view Moon from Earth',
@@ -51,11 +52,11 @@ The AST is a `Script` (`language`, `version`, `filename`, `lineCount`, `commands
   args: [{ name: 'target', value: 'Moon', line: 4, column: 6 }, { name: 'observer', value: 'Earth', line: 4, column: 16 }] }
 ```
 
-`form` is the command form as the specification's table (and the terminal's help, `COMMANDS`) writes it. Columns count characters from 1.
+`form` is the command form as the terminal reference's table (and the terminal's help, `COMMANDS`) writes it. Columns count characters from 1.
 
 ### Errors and warnings
 
-A line outside the grammar is an error, even where the 1.0 terminal would still run something (specification, section 5). The messages are those of section 4:
+A line outside the grammar is an error, even where the terminal would still run something (terminal reference, section 5). The messages are those of section 4:
 
 | Line | Error |
 | --- | --- |
@@ -67,13 +68,13 @@ A line outside the grammar is an error, even where the 1.0 terminal would still 
 
 Errors that depend on the scene (an object that is not there, a body without a closest approach, a display effect the page does not provide) are answers of the model when the script runs; the compiler does not know the scene.
 
-A `hide` or `show` name that contains `goto `, `jump to `, `target ` (or, for `show`, `hide `) is a warning: the grammar reads it as an object name, but the 1.0 terminal looks for those words first and runs another command.
+A `hide` or `show` name that contains `goto `, `jump to `, `target ` (or, for `show`, `hide `) is a warning: the grammar reads it as an object name, but the terminal looks for those words first and runs another command.
 
 ### JavaScript target
 
 `compile(source, { target: 'javascript' })` emits an ES module that imports nothing:
 
-- `astra`: `{ language, version, compiler, target, source }`;
+- `astra`: `{ language, version, profile, compiler, target, source }`, with `language: 'Astra'`, `version: '1.1'` and `profile: 'terminal'`;
 - `commands`: `[{ line, form, text, interactive }]`;
 - `run(model, options)`: executes the commands in order through `model.execute(line)` and resolves to `[{ line, text, answer }]`. Each command waits for the previous answer. `options.beforeCommand(command)` is awaited before each one, and `options.onAnswer(result)` is called after each answer.
 
@@ -81,13 +82,13 @@ A `hide` or `show` name that contains `goto `, `jump to `, `target ` (or, for `s
 
 ### In the model
 
-`/app/solarsystem?script=<path on this site>` runs a script when the page opens: a `.js` or `.mjs` file as a compiled module, any other file as Astra source, checked and then run with `runScript`. Only same-origin files are run, a source with errors runs nothing, and the page waits for the scene before each line. The Scientific panel shows which script ran and each answer. See [apps/solarsystem/data/scripts](../../apps/solarsystem/data/scripts/README.md).
+`/app/solarsystem?script=<path on this site>` runs a script when the page opens: a `.js` or `.mjs` file as a compiled module, any other file as terminal script source, checked and then run with `runScript`. Only same-origin files are run, a source with errors runs nothing, and the page waits for the scene before each line. The Scientific panel shows which script ran and each answer. See [apps/solarsystem/data/scripts](../../apps/solarsystem/data/scripts/README.md).
 
 ## Tests
 
 `pnpm --filter @astra-solaris/compiler test` (part of `pnpm test`):
 
-- `test/parser.test.mjs`: every form and production, the lexical rules, scripts, every error and warning; the forms are checked against the terminal's `COMMANDS` and the productions against the specification's EBNF.
+- `test/parser.test.mjs`: every form and production, the lexical rules, scripts, every error and warning; the forms are checked against the terminal's `COMMANDS` and the productions against the terminal reference's EBNF.
 - `test/javascript.test.mjs`: golden output (`test/golden/*.astra` → `*.js`; `UPDATE_GOLDEN=1` rewrites them after a deliberate change) and the emitted module's behavior.
 - `test/cli.test.mjs`: the command line.
 
@@ -95,6 +96,10 @@ The round trip against the model's command controller (typed, compiled and run w
 
 ## Releases
 
+### 0.2.0 (2026-12-14)
+
+Issue #103. Renamed the terminal script compiler, part of the terminal's partial implementation of Astra 1.1. Scripts and compiled modules record `version: '1.1'` and `profile: 'terminal'` (they recorded `1.0` before), and the model runs only modules with that version and profile. The planned Python and LaTeX targets were dropped: full compilation of Astra belongs to [astra-compiler](https://github.com/SDEscobedo/astra-compiler). The grammar of terminal lines is unchanged.
+
 ### 0.1.0 (2026-12-14)
 
-First release (issue #90). Parser for Astra 1.0 with line and column diagnostics, JavaScript target, `astra compile` and `astra check`, and `?script=` in the Solar System model.
+First release (issue #90). Parser for terminal lines with line and column diagnostics, JavaScript target, `astra compile` and `astra check`, and `?script=` in the Solar System model.

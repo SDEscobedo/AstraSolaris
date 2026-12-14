@@ -1,10 +1,12 @@
-// Run an Astra script from the page address: ?script=<path on this site> (issue #90).
+// Run a terminal script from the page address: ?script=<path on this site> (issue #90).
 //
 // Two kinds of script are accepted, chosen by the file extension:
-//   .js, .mjs   a module compiled by the Astra Compiler's JavaScript target (packages/compiler):
-//               its run(model) executes the commands
-//   otherwise   Astra 1.0 source (.astra): checked with the compiler's parser, then run by
-//               runScript; a script with any error runs nothing (Astra 1.0, section 6)
+//   .js, .mjs   a module compiled by the terminal script compiler's JavaScript target
+//               (packages/compiler): its run(model) executes the commands
+//   otherwise   terminal script source (.astra): checked with the compiler's parser, then run by
+//               runScript; a script with any error runs nothing (docs/astra-terminal.md, section 6)
+// The terminal is a partial implementation of Astra 1.1, so a module must record Astra 1.1 and the
+// terminal profile.
 // Either way every line goes through the model's command controller, `execute`, the function the
 // terminal calls, so a script and the same lines typed into the terminal do the same thing.
 // Before each line the page waits for the scene (`settle`), as a person typing would see the
@@ -16,7 +18,7 @@
 // Bundled into the model (Rollup 2 + terser): no `?.`, `??`, and no DOM or Node globals; the page
 // passes fetch and import in.
 
-import { check, runScript, formatDiagnostic, VERSION, SUPPORTED_SPEC } from '@astra-solaris/compiler';
+import { check, runScript, formatDiagnostic, VERSION, SUPPORTED_SPEC, PROFILE } from '@astra-solaris/compiler';
 
 export const SCRIPT_PARAM = 'script';
 export const COMPILER_VERSION = VERSION;
@@ -35,7 +37,7 @@ export function answerLine(answer) {
  * Run the script at `href` through the controller.
  * env = {
  *   pageHref: string                     the page's address (same-origin check, relative paths)
- *   fetchText(url) -> Promise<string>    reads an Astra source file
+ *   fetchText(url) -> Promise<string>    reads a terminal script source file
  *   importModule(url) -> Promise<module> imports a compiled module
  *   execute(line) -> string|Promise      the command controller (controller.execute)
  *   settle() -> Promise                  optional: resolves when the scene is ready for the next line
@@ -82,12 +84,13 @@ export function runScriptUrl(href, env) {
         return Promise.resolve().then(function () { return env.importModule(url.href); }).then(function (mod) {
             const meta = mod && mod.astra;
             if (!meta || meta.language !== 'Astra' || typeof mod.run !== 'function' || !Array.isArray(mod.commands)) {
-                return stop('invalid', state.path + ' is not a script compiled by the Astra Compiler (no astra, commands and run exports); nothing was run.');
+                return stop('invalid', state.path + ' is not a script compiled by the terminal script compiler (no astra, commands and run exports); nothing was run.');
             }
             state.compiler = meta.compiler;
             state.spec = meta.version;
-            if (meta.version !== SUPPORTED_SPEC) {
-                return stop('invalid', state.path + ' was compiled for Astra ' + meta.version + '; this model runs Astra ' + SUPPORTED_SPEC + '. Nothing was run.');
+            if (meta.version !== SUPPORTED_SPEC || meta.profile !== PROFILE) {
+                return stop('invalid', state.path + ' was compiled for Astra ' + meta.version + (meta.profile ? ' (' + meta.profile + ' profile)' : '')
+                    + '; this model runs the terminal profile of Astra ' + SUPPORTED_SPEC + '. Nothing was run.');
             }
             state.total = mod.commands.length;
             state.status = 'running';

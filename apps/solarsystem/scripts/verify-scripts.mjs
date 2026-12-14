@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Check Astra scripts in the model (issue #90): the Astra Compiler's output against the command
+// Check terminal scripts in the model (issues #90, #103): the terminal script compiler's output against the command
 // controller the terminal uses.
 //
 //   node scripts/verify-scripts.mjs   (part of pnpm test)
@@ -148,8 +148,8 @@ async function viaParam(source, name, kind) {
     assert.equal(final.status, 'done', final.message);
     assert.equal(final.kind, kind);
     assert.equal(final.path, '/data/scripts/' + name);
-    assert.equal(final.compiler, '0.1.0');
-    assert.equal(final.spec, '1.0');
+    assert.equal(final.compiler, '0.2.0');
+    assert.equal(final.spec, '1.1');
     assert.equal(final.total, final.results.length);
     assert.match(final.message, new RegExp(`^Ran ${final.total} of ${final.total} command`));
     // The page waited for the scene before each line, never between a line and its answer.
@@ -237,15 +237,19 @@ check('?script= runs nothing from a source with errors, and lists them with line
     assert.equal(updates[updates.length - 1], 'invalid');
 });
 
-check('?script= runs only modules compiled by the Astra Compiler for Astra 1.0', async () => {
+check('?script= runs only modules compiled by the terminal script compiler for the terminal profile of Astra 1.1', async () => {
     let executed = 0;
     const env = (mod) => ({ pageHref: PAGE, importModule: () => Promise.resolve(mod), execute: () => { executed++; } });
     const notAstra = await runScriptUrl('/x.js', env({ run: () => { executed++; } }));
     assert.equal(notAstra.status, 'invalid');
-    assert.match(notAstra.message, /is not a script compiled by the Astra Compiler/);
+    assert.match(notAstra.message, /is not a script compiled by the terminal script compiler/);
     const future = await runScriptUrl('/x.mjs', env({ astra: { language: 'Astra', version: '2.0', compiler: '9.0.0' }, commands: [], run: () => { executed++; } }));
     assert.equal(future.status, 'invalid');
-    assert.match(future.message, /was compiled for Astra 2\.0; this model runs Astra 1\.0/);
+    assert.match(future.message, /was compiled for Astra 2\.0; this model runs the terminal profile of Astra 1\.1/);
+    // A module for the whole language (no terminal profile) is not the terminal's.
+    const full = await runScriptUrl('/x.mjs', env({ astra: { language: 'Astra', version: '1.1', compiler: '9.0.0' }, commands: [], run: () => { executed++; } }));
+    assert.equal(full.status, 'invalid');
+    assert.match(full.message, /was compiled for Astra 1\.1; this model runs the terminal profile of Astra 1\.1/);
     assert.equal(executed, 0);
 });
 

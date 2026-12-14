@@ -52,7 +52,7 @@ pnpm dev:website                 # public site (apps/website) with Vite
 | --- | --- |
 | `apps/solarsystem` | Solar System model and Gallery (Orbital Elements, Sky, Bennu, planet sizes, periodic table), their sources, data and checks |
 | `apps/website` | Public and educational site at `/`: landing page and Gallery, opens the model in Normal mode |
-| `apps/science` | Scientific site at `/science/`: research tools, the Astra language page, the terminal reference, compiler and documentation, opens the model in Scientific mode |
+| `apps/science` | Scientific site at `/science/`: research tools, the Astra language page, the terminal reference, the terminal script compiler and documentation, opens the model in Scientific mode |
 | `packages/compiler` | Terminal script compiler: checks scripts of terminal lines (the terminal's partial implementation of Astra 1.1) and compiles them to JavaScript (`pnpm astra check <file>`, `pnpm astra compile <file>`) |
 | `packages/shared` | Shared constants, utilities and types; site addresses in `src/sites.mjs` |
 | `site/`, `img_as/` | Legacy site pages and images |

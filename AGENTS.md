@@ -14,7 +14,7 @@ The repository is a pnpm workspace (issue #21). Use Node.js 22 (`.nvmrc`; 20 or 
 | --- | --- | --- |
 | `apps/solarsystem` | Solar System model (`app/solarsystem.html`) and Gallery (`app/gallery/`), sources in `src/`, data in `data/`, checks in `scripts/` and `test/`, model docs in `docs/`. Rollup builds `build/`. | `/app/`, `/build/`, `/css/`, `/data/`, `/docs/` |
 | `apps/website` | Public and educational site: the immersive landing from `refactored-setup` (Vite), with the Gallery; opens the model in Normal mode. Start it with `pnpm dev:website --host 127.0.0.1`. | `/` |
-| `apps/science` | Scientific site: research tools, the Astra language page, the terminal reference, compiler and documentation pages (static HTML from `src/pages.mjs`); opens the model in Scientific mode. | `/science/` |
+| `apps/science` | Scientific site: research tools, the Astra language page, the terminal reference, the terminal script compiler and documentation pages (static HTML from `src/pages.mjs`); opens the model in Scientific mode. | `/science/` |
 | `packages/compiler` | Terminal script compiler (`@astra-solaris/compiler`), part of the terminal's partial implementation of Astra 1.1, not the full Astra compiler: parser for terminal lines, JavaScript target and the `astra` CLI (`pnpm astra check <file>`, `pnpm astra compile <file>`); tests in `test/`, run by `pnpm test`. Sample scripts are in `apps/solarsystem/data/scripts/` and run in the model with `?script=`. | none |
 | `packages/shared` | Shared constants, utilities and types. `src/sites.mjs` holds every site address and the model and Gallery link helpers; change site paths only there. | none |
 | `site/`, `img_as/` | Legacy site pages and images, kept so old links keep working | `/site/`, `/img_as/` |
