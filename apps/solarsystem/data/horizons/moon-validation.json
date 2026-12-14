@@ -9,7 +9,7 @@
   "method": "Model position (Horizons osculating elements at one epoch, two-body propagation, rotated from the parent's body equator of date to the ecliptic of J2000.0 with the parent's pole in poles.json) compared with Horizons geometric positions relative to the parent's body center, ecliptic of J2000.0, every 33 h within 400 days of the elements epoch. The window is the contiguous run of samples around the epoch within the tolerance; dates outside it are labelled approximate. A window that reaches the end of the samples (limitedBySamples) may extend further but was not checked there.",
   "reference": {
     "file": "test/fixtures/horizons-moon-dense.json",
-    "retrieved": "2026-12-14T00:51:46.148Z",
+    "retrieved": "2026-12-14T05:55:35.570Z",
     "step": "33 h",
     "halfSpanDays": 400
   },
@@ -112,6 +112,61 @@
       "maxErrorKm": 2921,
       "maxErrorFraction": 0.00992,
       "samples": 231
+    },
+    "Dione": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 1347,
+      "maxErrorFraction": 0.00357,
+      "samples": 582
+    },
+    "Rhea": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 707,
+      "maxErrorFraction": 0.00134,
+      "samples": 582
+    },
+    "Titan": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 864,
+      "maxErrorFraction": 0.000728,
+      "samples": 582
+    },
+    "Hyperion": {
+      "startJdTdb": 2461380.5,
+      "stopJdTdb": 2461447.875,
+      "limitedBySamples": {
+        "start": false,
+        "stop": false
+      },
+      "maxErrorKm": 13536,
+      "maxErrorFraction": 0.00992,
+      "samples": 50
+    },
+    "Iapetus": {
+      "startJdTdb": 2461006.5,
+      "stopJdTdb": 2461805.375,
+      "limitedBySamples": {
+        "start": true,
+        "stop": true
+      },
+      "maxErrorKm": 11843,
+      "maxErrorFraction": 0.0034,
+      "samples": 582
     }
   }
 }

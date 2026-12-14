@@ -51,7 +51,7 @@ export const ORBIT_BODIES = [
     'Mercury', 'Venus', 'Earth', 'Mars', 'Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Moon',
     'Io', 'Europa', 'Ganymede', 'Callisto', 'Mimas', 'Ceres', 'Pluto', 'Enceladus', 'Phobos', 'Deimos',
     'Vesta', 'Eris', 'Makemake', 'Haumea', 'Pallas', 'Hygiea', 'Eros', 'Bennu',
-    'Halley', 'Encke', '67P'
+    'Halley', 'Encke', '67P', 'Dione', 'Rhea', 'Titan', 'Hyperion', 'Iapetus'
 ];
 
 /** Every terminal command, for help text and for the verification script. */

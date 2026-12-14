@@ -66,7 +66,8 @@ export const STATIC_ES = {
   'Mars': 'Marte',
   'Mercury': 'Mercurio',
   'Mode': 'Modo',
-  "Moons of Mars, Jupiter and Saturn: two-body orbits from Horizons elements at 2027-01-01 TDB, rotated to the ecliptic with the parent's pole as Horizons uses it. Each is validated (within 1 % of Horizons positions) only in a window around that date, from about 25 days for Mimas to at least 800 days for Deimos, Ganymede and Callisto, and approximate at other dates; the status above says which applies now. The windows are listed in data/horizons/PROVENANCE.md.": 'Lunas de Marte, Júpiter y Saturno: órbitas de dos cuerpos con elementos de Horizons en 2027-01-01 TDB, giradas a la eclíptica con el polo del planeta que usa Horizons. Cada una está validada (dentro del 1 % de las posiciones de Horizons) solo en una ventana alrededor de esa fecha, desde unos 25 días para Mimas hasta al menos 800 días para Deimos, Ganímedes y Calisto, y es aproximada en otras fechas; el estado de arriba indica cuál aplica ahora. Las ventanas están en data/horizons/PROVENANCE.md.',
+  'Dione, Rhea, Titan, Hyperion and Iapetus are drawn as plain spheres with the mean radius Horizons gives. Hyperion is irregular and its rotation is chaotic; its two-body orbit is validated for about 67 days.': 'Dione, Rea, Titán, Hiperión y Jápeto se dibujan como esferas lisas con el radio medio que da Horizons. Hiperión es irregular y su rotación es caótica; su órbita de dos cuerpos está validada durante unos 67 días.',
+  "Moons of Mars, Jupiter and Saturn: two-body orbits from Horizons elements at 2027-01-01 TDB, rotated to the ecliptic with the parent's pole as Horizons uses it. Each is validated (within 1 % of Horizons positions) only in a window around that date, from about 25 days for Mimas to at least 800 days for Deimos, Ganymede, Callisto, Dione, Rhea, Titan and Iapetus, and approximate at other dates; the status above says which applies now. The windows are listed in data/horizons/PROVENANCE.md.": 'Lunas de Marte, Júpiter y Saturno: órbitas de dos cuerpos con elementos de Horizons en 2027-01-01 TDB, giradas a la eclíptica con el polo del planeta que usa Horizons. Cada una está validada (dentro del 1 % de las posiciones de Horizons) solo en una ventana alrededor de esa fecha, desde unos 25 días para Mimas hasta al menos 800 días para Deimos, Ganímedes, Calisto, Dione, Rea, Titán y Jápeto, y es aproximada en otras fechas; el estado de arriba indica cuál aplica ahora. Las ventanas están en data/horizons/PROVENANCE.md.',
   'Neptune': 'Neptuno',
   'No imported trajectory.': 'Ninguna trayectoria importada.',
   'Normal': 'Normal',
@@ -195,6 +196,7 @@ export const BODY_NAMES_ES = {
   Ganymede: 'Ganímedes', Callisto: 'Calisto', Mimas: 'Mimas', Enceladus: 'Encélado', Tethys: 'Tetis',
   Eris: 'Eris', Makemake: 'Makemake', Haumea: 'Haumea', Pallas: 'Palas', Hygiea: 'Higía', Eros: 'Eros', Bennu: 'Bennu',
   Halley: 'Halley', Encke: 'Encke', '67P': '67P',
+  Dione: 'Dione', Rhea: 'Rea', Titan: 'Titán', Hyperion: 'Hiperión', Iapetus: 'Jápeto',
 };
 
 export function bodyName(name, lang) {

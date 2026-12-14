@@ -17,6 +17,10 @@
 //                                                # tables, their validation states in the reference
 //                                                # fixture, the manifest and PROVENANCE.md; other files
 //                                                # are not refetched
+//   node scripts/fetch-horizons.mjs --moons=Titan,Rhea
+//                                                # elements of the named element moons only (issue
+//                                                # #136), merged into moons.json, and PROVENANCE.md;
+//                                                # then run --poles and scripts/verify-moons.mjs --write
 //
 // Every value written by this script comes from the HTTP responses it receives; nothing is
 // typed in by hand. The exact query URL and the verbatim Horizons header are stored with each
@@ -111,6 +115,12 @@ export const ELEMENT_MOONS = [
   { name: 'Mimas', command: '601', center: '500@699', expect: 'Mimas' },
   { name: 'Enceladus', command: '602', center: '500@699', expect: 'Enceladus' },
   { name: 'Tethys', command: '603', center: '500@699', expect: 'Tethys' },
+  // Issue #136.
+  { name: 'Dione', command: '604', center: '500@699', expect: 'Dione' },
+  { name: 'Rhea', command: '605', center: '500@699', expect: 'Rhea' },
+  { name: 'Titan', command: '606', center: '500@699', expect: 'Titan' },
+  { name: 'Hyperion', command: '607', center: '500@699', expect: 'Hyperion' },
+  { name: 'Iapetus', command: '608', center: '500@699', expect: 'Iapetus' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that
@@ -575,6 +585,19 @@ async function validationStates(b) {
   };
 }
 
+// PROVENANCE.md from the files on disk (partial modes, which refetch only some files).
+async function rewriteProvenance(manifest) {
+  const bodies = [];
+  for (const t of manifest.tabulated) bodies.push(JSON.parse(await readFile(join(OUT, t.file), 'utf8')));
+  const moons = JSON.parse(await readFile(join(OUT, manifest.moons), 'utf8')).moons;
+  const ts = JSON.parse(await readFile(join(OUT, manifest.timeScaleFile), 'utf8'));
+  const origins = [];
+  for (const o of manifest.origins || []) origins.push({ ...JSON.parse(await readFile(join(OUT, o.file), 'utf8')), file: o.file });
+  const readOptional = async (f) => { try { return JSON.parse(await readFile(join(OUT, f), 'utf8')); } catch { return null; } };
+  const extras = { poles: await readOptional('poles.json'), validation: await readOptional('moon-validation.json') };
+  await writeFile(join(OUT, 'PROVENANCE.md'), provenanceMarkdown(manifest, bodies, moons, ts, origins, extras));
+}
+
 async function main() {
   const validation = process.argv.includes('--validation');
   await mkdir(OUT, { recursive: true });
@@ -661,6 +684,27 @@ async function main() {
     manifest.moonValidation = 'moon-validation.json';
     await writeJson(join(OUT, 'manifest.json'), manifest);
     console.log('done');
+    return;
+  }
+
+  const namedMoons = (process.argv.find((a) => a.startsWith('--moons=')) || '').slice('--moons='.length);
+  if (namedMoons) {
+    // Elements of the named element moons only (issue #136), merged into moons.json in
+    // ELEMENT_MOONS order; the other moons keep their entries unchanged.
+    const list = namedMoons.split(',').map((n) => ELEMENT_MOONS.find((m) => m.name === n.trim()));
+    if (list.some((m) => !m)) throw new Error(`--moons: names must be in ELEMENT_MOONS (${ELEMENT_MOONS.map((m) => m.name).join(', ')})`);
+    const manifest = JSON.parse(await readFile(join(OUT, 'manifest.json'), 'utf8'));
+    const file = join(OUT, manifest.moons);
+    const doc = JSON.parse(await readFile(file, 'utf8'));
+    const kept = new Map(doc.moons.map((m) => [m.name, m]));
+    for (const m of list) {
+      kept.set(m.name, { ...await fetchMoonElements(m), retrieved });
+      console.log(`${m.name}: elements at JD ${MOON_EPOCH_JD}`);
+    }
+    doc.moons = ELEMENT_MOONS.filter((m) => kept.has(m.name)).map((m) => kept.get(m.name));
+    await writeJson(file, doc);
+    await rewriteProvenance(manifest);
+    console.log('done; now run --poles and node scripts/verify-moons.mjs --write');
     return;
   }
 

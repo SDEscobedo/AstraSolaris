@@ -7,7 +7,7 @@ Stored JPL Horizons responses that give the radius at which the Solar System mod
     https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND='<id>'&OBJ_DATA='YES'&MAKE_EPHEM='NO'
 
 with `<id>` 401 Phobos, 402 Deimos, 501 Io, 502 Europa, 503 Ganymede, 504 Callisto, 601 Mimas,
-602 Enceladus, 603 Tethys, 999 Pluto, 920136199 (the primary-body record of Eris), and the
+602 Enceladus, 603 Tethys, 604 Dione, 605 Rhea, 606 Titan, 607 Hyperion, 608 Iapetus, 999 Pluto, 920136199 (the primary-body record of Eris), and the
 small-body records `1;` (Ceres, file physical-ceres.txt), `4;` (Vesta, physical-vesta.txt),
 `2;` (Pallas), `10;` (Hygiea) and `433;` (Eros). The comet nuclei come from `DES=1P;CAP;` (Halley), `DES=2P;CAP;` (Encke) and `DES=67P;CAP;` (67P).
 Bennu's radius is read from
