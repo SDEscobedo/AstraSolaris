@@ -1,0 +1,16 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+ Revised: Sep 24, 2025             Ariel  / (Uranus)                        701
+
+ SATELLITE PHYSICAL PROPERTIES:
+  Radius (km)           = 581.1x577.9x577.7 Density (g cm^-3)   = 1.54 +- 0.026
+  GM (km^3/s^2)         =   83.43 +- 1.40   Geometric Albedo    =  0.34 
+                                            V(1,0)              = +1.45
+
+ SATELLITE ORBITAL DATA (mean elements referred to equatorial plane & IAU pole)
+  Semi-major axis, a (km) = 191.2 (10^3)    Orbital period      = 2.520 d
+  Eccentricity, e         =   0.0034        Rotational period   = Synchronous
+  Inclination, i  (deg)   = 179.69
+*******************************************************************************

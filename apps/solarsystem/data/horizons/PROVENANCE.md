@@ -75,6 +75,12 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body o
 | Titan | Titan (606) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 22.576967 |
 | Hyperion | Hyperion (607) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 16.898809 |
 | Iapetus | Iapetus (608) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 4.538115 |
+| Miranda | Miranda (705) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 254.803785 |
+| Ariel | Ariel (701) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 142.898051 |
+| Umbriel | Umbriel (702) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 86.884723 |
+| Titania | Titania (703) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 41.336862 |
+| Oberon | Oberon (704) | Uranus (799) | ura184_merged | IAU_URANUS body equator and node of date | 26.742749 |
+| Triton | Triton (801) | Neptune (899) | nep098_merged | IAU_NEPTUNE body equator and node of date | 61.260131 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
 
@@ -89,6 +95,8 @@ The pole is measured, not typed: for one moon of each parent, Horizons states in
 | Mars | Phobos (401), mar099 | 317.269202071 | -0.00000299179956506 | 54.4325159539 | -0.00000159537440476 | 1.14e-7 |
 | Jupiter | Io (501), jup365_merged | 268.056594979 | -1.77933036887e-7 | 64.4953029895 | 6.60643010926e-8 | 3.39e-8 |
 | Saturn | Mimas (601), sat441l | 40.5890000737 | -9.85626280684e-7 | 83.5369999917 | -1.09514043447e-7 | 1.43e-7 |
+| Uranus | Ariel (701), ura184_merged | 257.311 | 0 | -15.175 | 0 | 1.25e-12 |
+| Neptune | Triton (801), nep098_merged | 299.36 | 0 | 43.46 | 0 | 5.12e-13 |
 
 ### Validation windows
 
@@ -110,6 +118,12 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | Titan | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 864 | 0.07 % |
 | Hyperion | 2026-12-06 to 2027-02-11 | −26.0 to +41.4 | 13536 | 0.99 % |
 | Iapetus | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 11843 | 0.34 % |
+| Miranda | 2026-12-26 to 2027-01-05 | −5.4 to +4.3 | 1297 | 1.00 % |
+| Ariel | 2026-12-23 to 2027-01-09 | −8.1 to +8.4 | 1837 | 0.96 % |
+| Umbriel | 2026-11-30 to 2027-01-31 | −31.5 to +30.4 | 2520 | 0.95 % |
+| Titania | 2026-11-27 to 2027-01-31 | −34.3 to +30.4 | 4184 | 0.96 % |
+| Oberon | 2026-07-24 to 2027-04-23 | −160.8 to +112.9 | 5835 | 1.00 % |
+| Triton | 2026-06-10 to 2027-07-25 | −204.8 to +205.0 | 3533 | 1.00 % |
 
 ## Time scale
 

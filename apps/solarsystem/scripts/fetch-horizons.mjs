@@ -121,6 +121,13 @@ export const ELEMENT_MOONS = [
   { name: 'Titan', command: '606', center: '500@699', expect: 'Titan' },
   { name: 'Hyperion', command: '607', center: '500@699', expect: 'Hyperion' },
   { name: 'Iapetus', command: '608', center: '500@699', expect: 'Iapetus' },
+  // Issue #137.
+  { name: 'Miranda', command: '705', center: '500@799', expect: 'Miranda' },
+  { name: 'Ariel', command: '701', center: '500@799', expect: 'Ariel' },
+  { name: 'Umbriel', command: '702', center: '500@799', expect: 'Umbriel' },
+  { name: 'Titania', command: '703', center: '500@799', expect: 'Titania' },
+  { name: 'Oberon', command: '704', center: '500@799', expect: 'Oberon' },
+  { name: 'Triton', command: '801', center: '500@899', expect: 'Triton' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that
@@ -251,6 +258,8 @@ export const POLE_PARENTS = [
   { parent: 'Mars', naif: 499, via: '401', center: '500@499', expect: 'Phobos' },
   { parent: 'Jupiter', naif: 599, via: '501', center: '500@599', expect: 'Io' },
   { parent: 'Saturn', naif: 699, via: '601', center: '500@699', expect: 'Mimas' },
+  { parent: 'Uranus', naif: 799, via: '701', center: '500@799', expect: 'Ariel' },
+  { parent: 'Neptune', naif: 899, via: '801', center: '500@899', expect: 'Triton' },
 ];
 const POLE_STEP = '30 d';
 export const POLE_EPOCH_JD = 2451545.0; // J2000.0 TDB, origin of the fitted rates
