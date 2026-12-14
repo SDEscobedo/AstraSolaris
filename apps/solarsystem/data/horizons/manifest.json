@@ -87,7 +87,7 @@
       "name": "Pluto",
       "file": "pluto.json",
       "center": "500@10",
-      "step": 60
+      "step": 1
     },
     {
       "name": "Eris",

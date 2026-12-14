@@ -32,8 +32,8 @@ const AU_KM = 149597870.7; // from the Horizons footer: "1 au= 149597870.700 km"
 const TOLERANCE_KM = 100;
 
 // Bodies the scene places at a system barycenter (used only to label the informational report).
-// Pluto's data file is "Pluto Barycenter (9)".
-const BARYCENTER_BODIES = new Set(['Jupiter', 'Saturn', 'Uranus', 'Neptune', 'Pluto']);
+// Pluto is drawn at its own center (999) since issue #140.
+const BARYCENTER_BODIES = new Set(['Jupiter', 'Saturn', 'Uranus', 'Neptune']);
 
 let failures = 0;
 const fail = (msg) => { failures++; console.log(`  FAIL ${msg}`); };
@@ -87,7 +87,7 @@ for (const [name, r] of Object.entries(ref.bodies)) {
 // difference between the two Horizons sources (satellite ephemeris vs DE441). It is not interpolation
 // error. scripts/verify-accuracy.mjs prints that breakdown separately.
 console.log('\n   Distance between the Horizons body-center position and the position the scene uses (informational)');
-console.log('   Jupiter, Saturn, Uranus, Neptune and Pluto: scene position = system barycenter, so each figure includes the center-barycenter offset (giant planets: plus the source difference; see verify-accuracy.mjs)');
+console.log('   Jupiter, Saturn, Uranus and Neptune: scene position = system barycenter, so each figure includes the center-barycenter offset (giant planets: plus the source difference; see verify-accuracy.mjs)');
 for (const [name, r] of Object.entries(ref.bodies)) {
   if (!r.bodyCenter) continue;
   let worst = 0;
