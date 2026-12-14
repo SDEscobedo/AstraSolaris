@@ -132,6 +132,13 @@ Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body o
 | Janus | Janus (610) | Saturn (699) | sat415_merged_DE437 | IAU_SATURN body equator and node of date | 518.237273 |
 | Epimetheus | Epimetheus (611) | Saturn (699) | sat415_merged_DE437 | IAU_SATURN body equator and node of date | 518.489302 |
 | Pandora | Pandora (617) | Saturn (699) | sat415_merged_DE437 | IAU_SATURN body equator and node of date | 572.788588 |
+| Elara | Elara (507) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 1.388847 |
+| Pasiphae | Pasiphae (508) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 0.524721 |
+| Sinope | Sinope (509) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 0.521883 |
+| Lysithea | Lysithea (510) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 1.391685 |
+| Carme | Carme (511) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 0.516225 |
+| Ananke | Ananke (512) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 0.580035 |
+| Leda | Leda (513) | Jupiter (599) | jup347_merged_DE442 | IAU_JUPITER body equator and node of date | 1.495637 |
 
 Queries and the sampled elements are stored in [moons.json](moons.json).
 
@@ -184,6 +191,13 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | Janus | 2026-11-29 to 2027-01-17 | −32.9 to +16.6 | 1489 | 0.98 % |
 | Epimetheus | 2026-11-30 to 2027-01-14 | −31.5 to +13.9 | 1406 | 0.92 % |
 | Pandora | 2026-12-26 to 2027-01-03 | −5.4 to +2.9 | 1408 | 1.00 % |
+| Elara | 2026-10-28 to 2027-02-08 | −64.5 to +38.6 | 142480 | 0.99 % |
+| Pasiphae | 2026-12-23 to 2027-01-10 | −8.1 to +9.8 | 154488 | 0.92 % |
+| Sinope | 2026-12-19 to 2027-01-13 | −12.3 to +12.5 | 288391 | 0.99 % |
+| Lysithea | 2026-10-20 to 2027-02-19 | −72.8 to +49.6 | 128086 | 1.00 % |
+| Carme | 2026-10-13 to 2027-03-27 | −79.6 to +85.4 | 204641 | 0.98 % |
+| Ananke | 2026-12-06 to 2027-01-28 | −26.0 to +27.6 | 234150 | 0.99 % |
+| Leda | 2026-11-16 to 2027-02-12 | −45.3 to +42.8 | 117548 | 0.97 % |
 
 ## Time scale
 

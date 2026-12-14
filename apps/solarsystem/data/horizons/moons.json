@@ -2604,6 +2604,636 @@
       ],
       "header": "*******************************************************************************\nEphemeris / API_USER Sun Dec 13 22:27:08 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Pandora (617)                   {source: sat415_merged_DE437}\nCenter body name: Saturn (699)                    {source: sat415_merged_DE437}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_SATURN                      {West-longitude positive}\nCenter radii    : 60268.0, 60268.0, 54364.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 8.4576148220913363E-08 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_SATURN body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
       "retrieved": "2026-12-14T06:27:07.131Z"
+    },
+    {
+      "name": "Elara",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27507%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "507",
+        "name": "Elara (507)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.2227057700021788,
+        "IN": 29.83332974895276,
+        "OM": 87.76529856974614,
+        "W": 223.0826545948376,
+        "MA": 271.4054592151251,
+        "A": 0.07800798964181865,
+        "N_osculating": 1.397670670632514
+      },
+      "meanLongitudeRate": {
+        "value": 1.388846537397581,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.2290372286709344,
+          "IN": 30.31025476185951,
+          "OM": 88.66295081089557,
+          "W": 216.1100427870074,
+          "N": 1.392656375536335,
+          "MA": 25.33233226810067,
+          "A": 0.0781951239722017
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.2214989666698029,
+          "IN": 29.82121369669983,
+          "OM": 87.89778173345441,
+          "W": 222.1447287940972,
+          "N": 1.390968491423301,
+          "MA": 251.3291463807949,
+          "A": 0.07825836893652238
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.2227057700021788,
+          "IN": 29.83332974895276,
+          "OM": 87.76529856974614,
+          "W": 223.0826545948376,
+          "N": 1.397670670632514,
+          "MA": 271.4054592151251,
+          "A": 0.07800798964181865
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.2240869052174543,
+          "IN": 29.83905181732846,
+          "OM": 87.74337257859901,
+          "W": 223.4320347178829,
+          "N": 1.39965357501261,
+          "MA": 292.2120223979788,
+          "A": 0.07793429572522409
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.2154552810454092,
+          "IN": 29.54680029590088,
+          "OM": 87.34976757808106,
+          "W": 222.9795660032139,
+          "N": 1.383166481803512,
+          "MA": 166.7049784348257,
+          "A": 0.0785523802896822
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:21 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Elara (507)                     {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
+    },
+    {
+      "name": "Pasiphae",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27508%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "508",
+        "name": "Pasiphae (508)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.4097898470522363,
+        "IN": 153.1042552327324,
+        "OM": 76.72265921561124,
+        "W": 276.9753882398691,
+        "MA": 24.74236047673956,
+        "A": 0.1556743102216091,
+        "N_osculating": 0.495778918030462
+      },
+      "meanLongitudeRate": {
+        "value": 0.5247206947282286,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.3973074185117332,
+          "IN": 153.7092234603234,
+          "OM": 75.9195789837633,
+          "W": 273.4336647925384,
+          "N": 0.484898646952001,
+          "MA": 296.5213421624745,
+          "A": 0.1579943920569775
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.4118368073524621,
+          "IN": 153.1893665655142,
+          "OM": 76.60549456014482,
+          "W": 277.5545208924916,
+          "N": 0.4912595042158847,
+          "MA": 16.89633611480701,
+          "A": 0.1566276180137223
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.4097898470522363,
+          "IN": 153.1042552327324,
+          "OM": 76.72265921561124,
+          "W": 276.9753882398691,
+          "N": 0.495778918030462,
+          "MA": 24.74236047673956,
+          "A": 0.1556743102216091
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.4080500755326918,
+          "IN": 153.0355390896725,
+          "OM": 76.76992026001906,
+          "W": 276.4684321325859,
+          "N": 0.4998479960807969,
+          "MA": 32.64667090897262,
+          "A": 0.154828301706442
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.3622602576266582,
+          "IN": 153.497630540951,
+          "OM": 78.7801892015769,
+          "W": 281.4091487237567,
+          "N": 0.4926096141553014,
+          "MA": 117.2083015892461,
+          "A": 0.1563413044567577
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:22 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Pasiphae (508)                  {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
+    },
+    {
+      "name": "Sinope",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27509%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "509",
+        "name": "Sinope (509)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.1887915738790387,
+        "IN": 158.9959218232253,
+        "OM": 50.49101742898257,
+        "W": 79.62343640557131,
+        "MA": 177.4520048921307,
+        "A": 0.1644498531760374,
+        "N_osculating": 0.4566287432136317
+      },
+      "meanLongitudeRate": {
+        "value": 0.521882886707907,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.2767361931911015,
+          "IN": 157.7690142122094,
+          "OM": 45.84773900515967,
+          "W": 62.58085026682564,
+          "N": 0.5101284106363675,
+          "MA": 102.4654459374766,
+          "A": 0.152741123009197
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.193507600762243,
+          "IN": 158.9215431813784,
+          "OM": 49.70601408637319,
+          "W": 76.8615360393816,
+          "N": 0.4596423866762523,
+          "MA": 173.4727094378814,
+          "A": 0.1637302555313409
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.1887915738790387,
+          "IN": 158.9959218232253,
+          "OM": 50.49101742898257,
+          "W": 79.62343640557131,
+          "N": 0.4566287432136317,
+          "MA": 177.4520048921307,
+          "A": 0.1644498531760374
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.1845400814531259,
+          "IN": 159.0392850303953,
+          "OM": 51.2328723998657,
+          "W": 82.09598681947442,
+          "N": 0.4541758696258436,
+          "MA": 181.7322413471024,
+          "A": 0.1650414191485049
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.2413620035069559,
+          "IN": 158.1369996284121,
+          "OM": 57.80930953608946,
+          "W": 108.1585130135785,
+          "N": 0.4994425077158236,
+          "MA": 235.41346630818,
+          "A": 0.1549120919083407
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:22 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Sinope (509)                    {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
+    },
+    {
+      "name": "Lysithea",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27510%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "510",
+        "name": "Lysithea (510)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.1149067249895246,
+        "IN": 25.04867424046268,
+        "OM": 333.6888816908514,
+        "W": 125.6622072137969,
+        "MA": 304.0980224099981,
+        "A": 0.077991773276737,
+        "N_osculating": 1.398106607302933
+      },
+      "meanLongitudeRate": {
+        "value": 1.3916853607873862,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.1359030941772228,
+          "IN": 24.85625773453514,
+          "OM": 333.861263394078,
+          "W": 121.3872591296704,
+          "N": 1.389571471112625,
+          "MA": 54.86683985272594,
+          "A": 0.07831081206844685
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.1146787816797202,
+          "IN": 25.03870382880481,
+          "OM": 333.6701359619,
+          "W": 124.4062384562856,
+          "N": 1.393196145388172,
+          "MA": 284.3361188604165,
+          "A": 0.07817492576512235
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.1149067249895246,
+          "IN": 25.04867424046268,
+          "OM": 333.6888816908514,
+          "W": 125.6622072137969,
+          "N": 1.398106607302933,
+          "MA": 304.0980224099981,
+          "A": 0.077991773276737
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.114727476181233,
+          "IN": 25.05006967069127,
+          "OM": 333.678017924379,
+          "W": 126.5304477261652,
+          "N": 1.401378570414064,
+          "MA": 324.3291072225138,
+          "A": 0.07787032828634975
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.1175696022105654,
+          "IN": 25.08944383583833,
+          "OM": 333.6735495864477,
+          "W": 119.8989343567374,
+          "N": 1.39049428556713,
+          "MA": 204.5080351206852,
+          "A": 0.07827616043614508
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:22 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Lysithea (510)                  {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
+    },
+    {
+      "name": "Carme",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27511%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "511",
+        "name": "Carme (511)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.2306726139070274,
+        "IN": 162.5149987333879,
+        "OM": 241.7086784369026,
+        "W": 166.9434185338539,
+        "MA": 14.16495862619213,
+        "A": 0.1512367431505707,
+        "N_osculating": 0.5177588201428172
+      },
+      "meanLongitudeRate": {
+        "value": 0.516225309008258,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.2774283407984797,
+          "IN": 162.7376087904013,
+          "OM": 238.7727816866152,
+          "W": 171.5645672692968,
+          "N": 0.5067969562490452,
+          "MA": 278.5841138466666,
+          "A": 0.1534097592468532
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.2346448032837223,
+          "IN": 162.5393517485487,
+          "OM": 241.7145628230722,
+          "W": 166.5842048696794,
+          "N": 0.5140895484674944,
+          "MA": 6.553743180223527,
+          "A": 0.1519555163145589
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.2306726139070274,
+          "IN": 162.5149987333879,
+          "OM": 241.7086784369026,
+          "W": 166.9434185338539,
+          "N": 0.5177588201428172,
+          "MA": 14.16495862619213,
+          "A": 0.1512367431505707
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.23119019386962,
+          "IN": 162.5288791483929,
+          "OM": 241.7209999426867,
+          "W": 167.5521521120458,
+          "N": 0.5165642711028721,
+          "MA": 21.52217725240965,
+          "A": 0.1514698088876365
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.2901550750796311,
+          "IN": 162.5420832550653,
+          "OM": 246.066270864581,
+          "W": 177.1756813045754,
+          "N": 0.4815425904850313,
+          "MA": 94.10174842143641,
+          "A": 0.1587276246667974
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:22 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Carme (511)                     {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
+    },
+    {
+      "name": "Ananke",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27512%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "512",
+        "name": "Ananke (512)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.09822758602536052,
+        "IN": 149.9575000748682,
+        "OM": 105.8328552877898,
+        "W": 142.2760171340745,
+        "MA": 171.4364251290438,
+        "A": 0.14422738730204,
+        "N_osculating": 0.5559578619002119
+      },
+      "meanLongitudeRate": {
+        "value": 0.5800349523394731,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.1572869722026481,
+          "IN": 150.3046497624985,
+          "OM": 104.5099437452931,
+          "W": 129.3484421577737,
+          "N": 0.5898075881386204,
+          "MA": 76.21147395261093,
+          "A": 0.1386549621290417
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.102266212140527,
+          "IN": 150.070000376077,
+          "OM": 105.5798899424854,
+          "W": 138.6188867453198,
+          "N": 0.5598101734794358,
+          "MA": 167.1594160881862,
+          "A": 0.1435649627271166
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.09822758602536052,
+          "IN": 149.9575000748682,
+          "OM": 105.8328552877898,
+          "W": 142.2760171340745,
+          "N": 0.5559578619002119,
+          "MA": 171.4364251290438,
+          "A": 0.14422738730204
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.09495956303016086,
+          "IN": 149.852472696475,
+          "OM": 106.0173279458512,
+          "W": 145.4724578838016,
+          "N": 0.5531027961488452,
+          "MA": 176.124780568792,
+          "A": 0.144723286950898
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.1466071017044693,
+          "IN": 148.4593922279281,
+          "OM": 106.3056922682639,
+          "W": 168.870039116197,
+          "N": 0.5968207705779325,
+          "MA": 246.6068860751245,
+          "A": 0.1375666096870977
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:22 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Ananke (512)                    {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
+    },
+    {
+      "name": "Leda",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27ELEMENTS%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27AU-D%27&CSV_FORMAT=%27YES%27&TIME_TYPE=%27TDB%27&COMMAND=%27513%27&CENTER=%27500%40599%27&REF_PLANE=%27BODY%27&TLIST=%272461224+2461391.5+2461406.5+2461421.5+2461589%27&TLIST_TYPE=%27JD%27",
+      "target": {
+        "command": "513",
+        "name": "Leda (513)",
+        "source": "jup347_merged_DE442"
+      },
+      "center": {
+        "command": "500@599",
+        "name": "Jupiter (599)",
+        "source": "jup347_merged_DE442"
+      },
+      "frame": "IAU_JUPITER body equator and node of date",
+      "outputType": "GEOMETRIC osculating elements",
+      "units": "AU-D, deg, Julian Day Number (Tp)",
+      "gm": {
+        "value": 2.8247609193859084e-7,
+        "units": "au^3/d^2"
+      },
+      "epochJdTdb": 2461406.5,
+      "elements": {
+        "EC": 0.1518537359146712,
+        "IN": 30.47397652380078,
+        "OM": 182.5309944445559,
+        "W": 333.7593026534497,
+        "MA": 180.9202876854618,
+        "A": 0.07489984293524031,
+        "N_osculating": 1.485566577409279
+      },
+      "meanLongitudeRate": {
+        "value": 1.4956365012743966,
+        "units": "deg/d",
+        "method": "fitted to Horizons mean longitude (OM+W+MA) between epoch-182.5 d and epoch+182.5 d"
+      },
+      "samples": [
+        {
+          "jd": 2461224,
+          "EC": 0.158349085826487,
+          "IN": 30.24347306292618,
+          "OM": 183.3312911929771,
+          "W": 331.5937330586601,
+          "N": 1.504963471331457,
+          "MA": 269.8617676213079,
+          "A": 0.07425488237029058
+        },
+        {
+          "jd": 2461391.5,
+          "EC": 0.1508060155451085,
+          "IN": 30.40757536006272,
+          "OM": 182.6241171648268,
+          "W": 333.1231761267031,
+          "N": 1.484161000324649,
+          "MA": 159.4125796541973,
+          "A": 0.07494712481936411
+        },
+        {
+          "jd": 2461406.5,
+          "EC": 0.1518537359146712,
+          "IN": 30.47397652380078,
+          "OM": 182.5309944445559,
+          "W": 333.7593026534497,
+          "N": 1.485566577409279,
+          "MA": 180.9202876854618,
+          "A": 0.07489984293524031
+        },
+        {
+          "jd": 2461421.5,
+          "EC": 0.1533772468358081,
+          "IN": 30.54672757133336,
+          "OM": 182.4795847828369,
+          "W": 334.6711162390131,
+          "N": 1.489282644116539,
+          "MA": 202.0968673589106,
+          "A": 0.07477519738101077
+        },
+        {
+          "jd": 2461589,
+          "EC": 0.1597490829721896,
+          "IN": 30.78096614195382,
+          "OM": 182.3781360525324,
+          "W": 333.4447591054394,
+          "N": 1.506083600478148,
+          "MA": 94.87121968012805,
+          "A": 0.07421806043403918
+        }
+      ],
+      "header": "*******************************************************************************\nEphemeris / API_USER Mon Dec 14 01:17:23 2026 Pasadena, USA      / Horizons\n*******************************************************************************\nTarget body name: Leda (513)                      {source: jup347_merged_DE442}\nCenter body name: Jupiter (599)                   {source: jup347_merged_DE442}\nCenter-site name: BODY CENTER\n*******************************************************************************\nStart time      : A.D. 2026-Jul-02 12:00:00.0000 TDB\nStop  time      : A.D. 2027-Jul-02 12:00:00.0000 TDB\nStep-size       : DISCRETE TIME-LIST\n*******************************************************************************\nCenter geodetic : 0.0, 0.0, 0.0                   {W-lon(deg),Lat(deg),Alt(km)}\nCenter cylindric: 0.0, 0.0, 0.0                   {W-lon(deg),Dxy(km),Dz(km)}\nCenter pole/equ : IAU_JUPITER                     {West-longitude positive}\nCenter radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}\nKeplerian GM    : 2.8247609193859084E-07 au^3/d^2\nOutput units    : AU-D, deg, Julian Day Number (Tp)\nCalendar mode   : Mixed Julian/Gregorian\nOutput type     : GEOMETRIC osculating elements\nOutput format   : 10\nReference frame : IAU_JUPITER body equator and node of date\n*******************************************************************************\n            JDTDB,            Calendar Date (TDB),                     EC,                     QR,                     IN,                     OM,                      W,                     Tp,                      N,                     MA,                     TA,                      A,                     AD,                     PR,\n**************************************************************************************************************************************************************************************************************************************************************************************************************************************************",
+      "retrieved": "2026-12-14T09:17:21.492Z"
     }
   ]
 }

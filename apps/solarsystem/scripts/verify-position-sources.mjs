@@ -128,11 +128,11 @@ check("only tabulated bodies inside coverage: state 'covered', no approximation 
   assert.doesNotMatch(d.status + d.line, /APPROXIMATE/);
 });
 check('bodies without data are named in the panel and counted in the date line', () => {
-  const d = describePositionSources(eph, ['Earth', 'Adrastea', 'Elara'], jdOf('2026-12-10T00:00:00Z'));
+  const d = describePositionSources(eph, ['Earth', 'Adrastea', 'Aitne'], jdOf('2026-12-10T00:00:00Z'));
   assert.equal(d.state, 'mixed');
-  assert.deepEqual(positionSources(eph, ['Earth', 'Adrastea', 'Elara'], 0).missing, ['Adrastea', 'Elara']);
-  assert.match(d.status, /No ephemeris data \(hidden\): Adrastea, Elara\.$/);
-  assert.match(d.brief, /No position data for: Adrastea, Elara \(hidden\)\.$/);
+  assert.deepEqual(positionSources(eph, ['Earth', 'Adrastea', 'Aitne'], 0).missing, ['Adrastea', 'Aitne']);
+  assert.match(d.status, /No ephemeris data \(hidden\): Adrastea, Aitne\.$/);
+  assert.match(d.brief, /No position data for: Adrastea, Aitne \(hidden\)\.$/);
   assert.match(d.line, /2 bodies without ephemeris data hidden\.$/);
 });
 
