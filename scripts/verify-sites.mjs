@@ -47,6 +47,7 @@ check('model links carry body, date and hash as the model reads them', () => {
     const url = new URL(href, 'https://example.org');
     assert.equal(bodyFromSearch(url.search), 'Phobos');
     assert.equal(modelUrl('normal', { date: '2030-06-01' }), '/app/solarsystem?mode=normal&date=2030-06-01');
+    assert.equal(modelUrl('scientific', { script: '/data/scripts/moon-phase.astra' }), '/app/solarsystem?mode=scientific&script=%2Fdata%2Fscripts%2Fmoon-phase.astra');
     assert.throws(() => modelUrl('expert'));
 });
 
@@ -106,6 +107,22 @@ execFileSync(process.execPath, [join(ROOT, 'apps', 'science', 'scripts', 'build.
         assert.deepEqual(missing, []);
     });
 
+    check('scientific site: the compiler page shows the compiler package as it is', async () => {
+        // Release, specification version and targets come from packages/compiler (issue #90).
+        const html = await readFile(join(tmp, 'compiler', 'index.html'), 'utf8');
+        const pkg = JSON.parse(await readFile(join(ROOT, 'packages', 'compiler', 'package.json'), 'utf8'));
+        assert.match(html, new RegExp(`<h1>Compiler <span class="status status-available">`));
+        assert.ok(html.includes(`<td>${pkg.version} (`), 'release version');
+        assert.match(html, /<tr><td>JavaScript<\/td><td><span class="status status-available">/);
+        for (const t of ['Python', 'LaTeX']) assert.match(html, new RegExp(`<tr><td>${t}</td><td><span class="status status-planned">`));
+        for (const p of [APP_PATHS.scriptExample, APP_PATHS.scriptCompiledExample]) {
+            assert.ok(html.includes(`href="${modelUrl('scientific', { script: p })}"`), `no model link running ${p}`);
+            assert.ok(await served(p, tmp), `${p} is not served`);
+        }
+        const overview = await readFile(join(tmp, 'index.html'), 'utf8');
+        assert.match(overview, new RegExp(`Compiler</a></h3><span class="status status-available">Available</span></div>\\s*<p>Astra Compiler ${pkg.version.replace(/\./g, '\\.')}`));
+    });
+
 check('Gallery items exist in the app and have thumbnails on the public site', async () => {
     for (const item of GALLERY) {
         assert.ok(await exists(join(SOLARSYSTEM, galleryUrl(item.id) + '.html')), `${item.id}: no ${galleryUrl(item.id)}.html`);
@@ -151,8 +168,9 @@ check('site copy discloses the approximate moon positions where it cites Horizon
 });
 
 check('public site presents Astra as in development, not as a usable language', async () => {
-    // Astra 1.0, the terminal's command language, is specified (docs/astra-1.0.md, issue #89); the
-    // scene syntax the public site shows is planned and not specified, and the compiler is planned.
+    // Astra 1.0, the terminal's command language, is specified (docs/astra-1.0.md, issue #89) and has
+    // a first compiler release (packages/compiler, issue #90); the scene syntax the public site shows
+    // is planned and not specified.
     const sources = [join(WEBSITE, 'index.html'), ...['components/hero.ts', 'components/code-preview.ts', 'components/feature-cards.ts', 'pages/about.ts']
         .map((f) => join(WEBSITE, 'src', f))];
     const stale = /specification is (in progress|being written)|is being specified/;
@@ -165,6 +183,8 @@ check('public site presents Astra as in development, not as a usable language', 
             assert.match(before, /Astra 1\.0, the command language/, `${f.slice(ROOT.length + 1)}: "…${before}is specified"`);
         }
     }
+    // The compiler is no longer described as planned.
+    for (const f of sources) assert.doesNotMatch(await readFile(f, 'utf8'), /compiler is planned/, f.slice(ROOT.length + 1));
     const preview = await readFile(join(WEBSITE, 'src', 'components', 'code-preview.ts'), 'utf8');
     assert.match(preview, /planned scene syntax, which is not specified yet/);
     const current = /Describe space scenarios in|Write space scenarios in|produce (stunning )?interactive 3D visualizations with the Astra|lets anyone describe space scenarios|reads like natural English|Astra speaks your language/;

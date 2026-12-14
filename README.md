@@ -53,6 +53,7 @@ pnpm dev:website                 # public site (apps/website) with Vite
 | `apps/solarsystem` | Solar System model and Gallery (Orbital Elements, Sky, Bennu, planet sizes, periodic table), their sources, data and checks |
 | `apps/website` | Public and educational site at `/`: landing page and Gallery, opens the model in Normal mode |
 | `apps/science` | Scientific site at `/science/`: research tools, Astra specification, compiler and documentation, opens the model in Scientific mode |
+| `packages/compiler` | Astra Compiler: checks Astra 1.0 scripts and compiles them to JavaScript (`pnpm astra check <file>`, `pnpm astra compile <file>`) |
 | `packages/shared` | Shared constants, utilities and types; site addresses in `src/sites.mjs` |
 | `site/`, `img_as/` | Legacy site pages and images |
 | `netlify/`, `db/` | Netlify Functions and Netlify Database migrations and schema |

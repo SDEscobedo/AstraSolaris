@@ -49,6 +49,8 @@ export const APP_PATHS = {
     trajectoryDocs: '/docs/trajectory-import.md',
     trajectoryExample: '/data/trajectories/juno-earth-flyby-2013.csv',
     trajectoryFlybyValidation: '/data/trajectories/juno-earth-flyby-2013-1min.csv',
+    scriptExample: '/data/scripts/moon-phase.astra',
+    scriptCompiledExample: '/data/scripts/jupiter-system.js',
 };
 
 /** Source repository; documents that are not deployed (PROJECT.md, SOLAR-SYSTEM-MODEL.md) link here. */
@@ -115,15 +117,17 @@ export function appUrl(path) {
  * Link to the Solar System model.
  *   modelUrl('scientific')                                        -> /app/solarsystem?mode=scientific
  *   modelUrl('scientific', { body: 'Phobos', hash: 'bibliography' }) -> /app/solarsystem?mode=scientific&body=Phobos#bibliography
- * The model reads `mode`, `body`, `date` and `trajectory` (a path on the same site to an
- * astra-trajectory/1 file; src/mode.mjs, src/bibliography.mjs, src/astra.js).
+ * The model reads `mode`, `body`, `date`, `trajectory` (a path on the same site to an
+ * astra-trajectory/1 file) and `script` (a path on the same site to an Astra script, run when the
+ * page opens; issue #90) (src/mode.mjs, src/bibliography.mjs, src/astra.js, src/script-runner.mjs).
  */
-export function modelUrl(mode, { body, date, trajectory, hash } = {}) {
+export function modelUrl(mode, { body, date, trajectory, script, hash } = {}) {
     if (!MODEL_MODES.includes(mode)) throw new Error(`Unknown model mode: ${mode}`);
     const params = new URLSearchParams({ mode });
     if (body) params.set('body', body);
     if (date) params.set('date', date);
     if (trajectory) params.set('trajectory', trajectory);
+    if (script) params.set('script', script);
     return appUrl(APP_PATHS.model) + '?' + params.toString() + (hash ? '#' + hash : '');
 }
 

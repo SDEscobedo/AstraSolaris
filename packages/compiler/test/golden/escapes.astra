@@ -1,0 +1,4 @@
+hide a "quoted" \\ name
+show Ganymède
+goto </script>
+hide ${x} `y`
