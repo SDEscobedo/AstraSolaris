@@ -111,10 +111,11 @@ const bodyName = (horizonsName) => horizonsName.replace(/\s*\(.*\)\s*$/, '');
  * Origin of a body's displayed position, as the scene actually uses it (issue #46).
  *
  * The scene adds each body's state to the displayed position of the body it is relative to.
- * Jupiter, Saturn, Uranus, Neptune and Pluto are drawn at their system barycenters, so a moon
+ * Jupiter, Saturn, Uranus and Neptune are drawn at their system barycenters, so a moon
  * whose data are relative to the parent's body center (e.g. Io, 500@599) is placed about the
  * parent's system barycenter (Jupiter Barycenter, 5) in the scene. The center–barycenter offset
- * of the parent is not modeled. For every other body the data origin is the scene origin.
+ * of the parent is not modeled. Pluto is drawn at its own center (issue #140), so Charon's origin is
+ * Pluto's center. For every other body the data origin is the scene origin.
  *
  * @returns {{origin:string, dataOrigin:string, barycentric:boolean, parent:string|null}|null}
  *   origin      origin used in the scene, as a Horizons name (e.g. "Jupiter Barycenter (5)")

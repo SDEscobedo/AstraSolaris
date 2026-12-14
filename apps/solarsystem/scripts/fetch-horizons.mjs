@@ -46,10 +46,10 @@ const STOP_JD = 2462867.5; // 2031-01-01 00:00 TDB
 // that the ID refers to the intended body. Steps (days) keep the cubic Hermite interpolation
 // error below the tolerance in scripts/verify-ephemeris.mjs.
 //
-// The giant planets and Pluto use their system barycenters: their body centers wobble around
-// the barycenter with their moons' periods of days, which a coarse table cannot resolve. The
-// scene places the body at that barycenter; `bodyCenter` is fetched only for validation, which
-// reports the center-to-barycenter offset.
+// The giant planets use their system barycenters: their body centers wobble around the
+// barycenter with their moons' periods of days, which a coarse table cannot resolve. The scene
+// places the body at that barycenter; `bodyCenter` is fetched only for validation, which reports
+// the center-to-barycenter offset. Pluto is drawn at its own center (issue #140, below).
 export const TABULATED = [
   { name: 'Mercury', command: '199', center: '500@10', step: 1, expect: 'Mercury', point: 'body center' },
   { name: 'Venus', command: '299', center: '500@10', step: 4, expect: 'Venus', point: 'body center' },
@@ -62,7 +62,11 @@ export const TABULATED = [
   { name: 'Neptune', command: '8', center: '500@10', step: 60, expect: 'Neptune', point: 'system barycenter', bodyCenter: '899' },
   { name: 'Ceres', command: '1;', center: '500@10', step: 10, expect: 'Ceres', point: 'body center' },
   { name: 'Vesta', command: '4;', center: '500@10', step: 10, expect: 'Vesta', point: 'body center' },
-  { name: 'Pluto', command: '9', center: '500@10', step: 60, expect: 'Pluto', point: 'system barycenter', bodyCenter: '999' },
+  // Issue #140. Pluto at its own body center (999), not the Pluto system barycenter (9): the
+  // barycenter lies about 2,100 km from Pluto's center, outside Pluto, and Charon's elements are
+  // relative to Pluto's center. The 1-day step resolves Pluto's 6.39-day motion about the
+  // barycenter: against hourly states, 1 d: 5.1 km, 2 d: 78.0 km, 4 d: 1021.4 km.
+  { name: 'Pluto', command: '999', center: '500@10', step: 1, expect: 'Pluto', point: 'body center' },
   // Issue #128. The small-body records of these dwarf planets are their orbit solutions; for Eris,
   // Horizons notes that '136199;' is the system barycenter (Eris and Dysnomia).
   { name: 'Eris', command: '136199;', center: '500@10', step: 60, expect: 'Eris', point: 'system barycenter (small-body orbit solution)' },
@@ -217,6 +221,8 @@ export const ELEMENT_MOONS = [
   { name: 'Despina', command: '805', center: '500@899', expect: 'Despina' },
   { name: 'Galatea', command: '806', center: '500@899', expect: 'Galatea' },
   { name: 'Larissa', command: '807', center: '500@899', expect: 'Larissa' },
+  // Issue #140. Charon, relative to Pluto's body center, which the scene now uses for Pluto.
+  { name: 'Charon', command: '901', center: '500@999', expect: 'Charon' },
 ];
 
 // Validation instants (TDB, JD): off-grid times inside coverage, and times outside it that
@@ -349,6 +355,7 @@ export const POLE_PARENTS = [
   { parent: 'Saturn', naif: 699, via: '601', center: '500@699', expect: 'Mimas' },
   { parent: 'Uranus', naif: 799, via: '701', center: '500@799', expect: 'Ariel' },
   { parent: 'Neptune', naif: 899, via: '801', center: '500@899', expect: 'Triton' },
+  { parent: 'Pluto', naif: 999, via: '901', center: '500@999', expect: 'Charon' },
 ];
 const POLE_STEP = '30 d';
 export const POLE_EPOCH_JD = 2451545.0; // J2000.0 TDB, origin of the fitted rates
@@ -628,7 +635,7 @@ function provenanceMarkdown(manifest, bodies, moons, ts, origins = [], extras = 
   for (const b of bodies) {
     lines.push(`| ${b.name} | ${b.target.name} (\`${b.target.command}\`) | ${b.point} | ${b.center.name} (\`${b.center.command}\`) | ${b.target.source || 'see header in file'} | ${b.step} | ${b.count} | ${b.gm.value} | ${b.retrieved} | [${b.name.toLowerCase()}.json](${b.name.toLowerCase()}.json) |`);
   }
-  lines.push('', 'Jupiter, Saturn, Uranus, Neptune and Pluto are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Eris, Makemake, Haumea, Didymos and the trans-Neptunian objects (Varuna, Quaoar, Orcus, Sedna, Gonggong, Arrokoth) are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
+  lines.push('', 'Jupiter, Saturn, Uranus and Neptune are placed at their system barycenters, not their body centers. Their centers move around the barycenter with their moons\' periods of a few days, which these steps cannot resolve. `pnpm test` reports the measured center-to-barycenter offset; the interface lists it as an approximation. Pluto is placed at its own center (999), sampled daily, because the Pluto-Charon barycenter lies outside Pluto (issue #140). Eris, Makemake, Haumea, Didymos and the trans-Neptunian objects (Varuna, Quaoar, Orcus, Sedna, Gonggong, Arrokoth) are placed with the orbit solution of their Horizons small-body record; for Eris, Horizons states that this is the barycenter of Eris and Dysnomia.');
   lines.push('', 'Each JSON file stores its exact query URL (`query`), the GM query (`gm.query`) and the verbatim Horizons header (`header`).', '');
   lines.push('## Outside coverage', '');
   lines.push('Before the first or after the last sample, the model propagates the nearest boundary state as a two-body Kepler orbit with the Horizons GM listed above. The interface labels these positions as approximate. This is a display fallback, not a validated ephemeris; `pnpm test` reports its deviation from Horizons at several dates outside coverage.', '');

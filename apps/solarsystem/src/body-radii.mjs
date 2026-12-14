@@ -120,6 +120,7 @@ export const DRAWN_RADII = {
   Despina: { command: '805', km: 74, source: 'mean', printed: 'Mean radius (km)        = 74 +- 10', fixture: RD + 'physical-805.txt' },
   Galatea: { command: '806', km: 79, source: 'mean', printed: 'Mean radius (km)        = 79 +- 12', fixture: RD + 'physical-806.txt' },
   Larissa: { command: '807', km: 96, source: 'mean', printed: 'Mean radius (km)        =  96 +- 7', fixture: RD + 'physical-807.txt' },
+  Charon: { command: '901', km: 606, source: 'mean', printed: 'Radius (km, IAU2015)    = 606 +- 0.5', fixture: RD + 'physical-901.txt' },
   Triton: { command: '801', km: 1352.6, source: 'mean', printed: 'Mean radius (km)        = 1352.6 +- 2.4', fixture: RD + 'physical-801.txt' },
   Ceres: { command: '1;', km: 469.7, source: 'rad', printed: 'RAD= 469.7', fixture: RD + 'physical-ceres.txt' },
   Vesta: { command: '4;', km: 261.385, source: 'rad', printed: 'RAD= 261.385', fixture: RD + 'physical-vesta.txt' },
