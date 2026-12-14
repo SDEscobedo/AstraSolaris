@@ -4,7 +4,7 @@ Issue #84, the first step of the propagated-trajectories milestone (v1.2). Requi
 
 **Status: proposal, pending maintainer review.** This page specifies version 1 of the `astra-elements` format: one set of osculating orbital elements at an epoch, with everything needed to interpret it. The parser is [src/elements.mjs](../src/elements.mjs) (`parseElements`), pure JavaScript with no Node, DOM or Three.js dependency. The checks are [scripts/verify-elements.mjs](../scripts/verify-elements.mjs), part of `pnpm test`.
 
-**Scope of version 1.** Elliptic orbits (eccentricity below 1) about the Sun's center, referred to the ecliptic and mean equinox of J2000.0, with times in TDB. The parser reads and validates; it does not propagate or draw anything. Two-body propagation of these elements, validated against JPL Horizons, is the next issue (#85), and loading a propagated trajectory in the model follows (#86).
+**Scope of version 1.** Elliptic orbits (eccentricity below 1) about the Sun's center, referred to the ecliptic and mean equinox of J2000.0, with times in TDB. The parser reads and validates. [Two-body propagation](#two-body-propagation) (src/propagate.mjs, #85) turns an element set into positions and velocities, with the deviation from JPL Horizons measured; loading a propagated trajectory in the model follows (#86).
 
 ## Design
 
@@ -61,7 +61,7 @@ This is [test/fixtures/elements/bennu-2021-01-01.elements](../test/fixtures/elem
 | --- | --- |
 | `OBJECT_NAME`, `OBJECT_ID` | Name and integer NAIF ID of the object. A warning (`missing-object`) is given when both are missing. |
 | `SOURCE`, `SOURCE_URL`, `RETRIEVED` | Provenance. A warning (`missing-provenance`) is given when both `SOURCE` and `SOURCE_URL` are missing; `RETRIEVED` must be an ISO 8601 date or date-time (`invalid-provenance` otherwise). |
-| `VALID_FROM`, `VALID_TO` | The interval over which the source considers the elements usable, in `TIME_SCALE` and `TIME_FORMAT`. Version 1 records them; the propagator (#85) will state how they are used. |
+| `VALID_FROM`, `VALID_TO` | The interval over which the source considers the elements usable, in `TIME_SCALE` and `TIME_FORMAT`. Version 1 records them. The propagator does not use them: its own measured validity range applies ([Validity range](#validity-range)). |
 | `COMMENT` | Free text; may repeat. |
 | `X_*` | Extension fields, kept and not interpreted (`extension-metadata` warning). |
 
@@ -144,6 +144,74 @@ Horizons' derived columns `N`, `TA`, `AD` and `PR`, and its `JDTDB` and calendar
 | `extension-metadata` | An `X_` field. |
 | `epoch-outside-validity` | `EPOCH` outside `VALID_FROM` to `VALID_TO`. |
 
+## Two-body propagation
+
+Issue #85. **Status: proposal, pending maintainer review (scientific change).** [src/propagate.mjs](../src/propagate.mjs) generates a trajectory from an element set. Like the parser it is pure JavaScript with no Node, DOM or Three.js dependency.
+
+### Model and assumptions
+
+- **Model:** two-body Keplerian. The object moves on the fixed ellipse of the osculating elements around a point mass with the file's `GM` (in km³/s², as `elements.gm.kmS`). The source of `GM` is the file's `GM_SOURCE`, and the trajectory states it.
+- **Not modeled:** planetary perturbations, relativistic terms and non-gravitational forces (for example the Yarkovsky effect). The error therefore grows with the distance in time from `EPOCH`; the table below measures it.
+- **Time:** the mean anomaly at a TDB instant t is M = `MA` + n (t − `EPOCH`), with the mean motion n = √(GM / a³) and 1 day = 86 400 s.
+- **Kepler's equation** E − e sin E = M is solved by Newton's method, starting from E = M (from E = ±π when e ≥ 0.8), after reducing M to (−π, π]. It stops when the step |ΔE| ≤ 1 × 10⁻¹⁴ rad (`KEPLER_TOLERANCE_RAD`), within 50 iterations; otherwise the propagation is refused (`kepler-not-converged`). The checks find residuals below 1.8 × 10⁻¹⁵ rad in at most 11 iterations for e from 0 to 0.99.
+- **State:** position and velocity in the perifocal frame, rotated by ω, i and Ω to heliocentric ecliptic J2000, in km and km/s.
+
+### Result
+
+`propagateElements(parsedElements, tdbJdList)` takes a `parseElements()` result (or its `elements`) and strictly increasing Julian Dates in TDB. It returns the same shape as `parseTrajectory()` ([trajectory-import.md](trajectory-import.md)): `{ metadata, samples, warnings, errors }`, with `ORIGIN` 10 (Sun center), `TIME_SCALE` TDB, `ECLIPJ2000`, km and km/s, and velocities. So `prepareTrajectory()` places it in the model like an imported file, with cubic Hermite interpolation between samples.
+
+- Every sample has `propagated: true` and `line: null`; `metadata.propagated` is true. `prepareTrajectory()` keeps both: its samples and the trajectory carry `propagated`, and `trajectory.propagation` holds the model text ("two-body Keplerian, GM from <GM_SOURCE>, no perturbations"), the assumptions, GM and its source, the epoch, the period, the Kepler tolerance, the validity range and the largest distance in days of the instants from the epoch. Imported trajectories have `propagated: false` and `propagation: null`.
+- `stateAt(elements, jdTdb)` gives one state without the trajectory wrapper; `solveKepler(M, e)` and `orbitConstants(elements)` are exported for the checks.
+
+| Error | Cause |
+| --- | --- |
+| `invalid-elements` | The element set has errors or is missing values. |
+| `unsupported-orbit` | Not elliptic with a positive GM, or not heliocentric in ECLIPJ2000. |
+| `no-times` | No instants. |
+| `invalid-time` | An instant that is not a finite number. |
+| `non-monotonic-times` | Instants not in strictly increasing order. |
+| `kepler-not-converged` | Newton's method did not converge (not seen for 0 ≤ e < 1). |
+
+| Warning | Cause |
+| --- | --- |
+| `outside-validity` | An instant is more than 100 days from `EPOCH`: beyond the measured display range. |
+
+### Deviation from JPL Horizons
+
+The osculating elements of asteroid 101955 Bennu at 2021-01-01 00:00 TDB ([Test fixtures](#test-fixtures)) were propagated to the instants of Horizons state vectors for the same object and solution (`ORX_merged_DE424`), geometric, heliocentric, ecliptic J2000, TDB, km and km/s, retrieved with `curl` on 2026-12-14 ([test/fixtures/propagation/](../test/fixtures/propagation/), [queries.json](../test/fixtures/propagation/queries.json)):
+
+```
+https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27101955%3B%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&CENTER=%27500%4010%27&REF_PLANE=%27ECLIPTIC%27&REF_SYSTEM=%27ICRF%27&VEC_TABLE=%272%27&VEC_CORR=%27NONE%27&VEC_LABELS=%27NO%27&TLIST=%272458850.5%202459115.5%202459185.5%202459205.5%202459214.5%202459215.5%202459216.5%202459225.5%202459245.5%202459315.5%202459580.5%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&CSV_FORMAT=%27YES%27&OUT_UNITS=%27KM-S%27
+```
+
+Deviation of the two-body state from Horizons (both element files give the same values within 0.5 mm):
+
+| Days from epoch | Position (km) | Velocity (m/s) |
+| --- | --- | --- |
+| -365 | 54639 | 7.87 |
+| -100 | 4905 | 0.834 |
+| -30 | 527.9 | 0.408 |
+| -10 | 58.0 | 0.135 |
+| -1 | 0.573 | 0.0133 |
+| 0 | 3.12e-7 | 4.63e-11 |
+| +1 | 0.571 | 0.0132 |
+| +10 | 56.2 | 0.129 |
+| +30 | 492.4 | 0.378 |
+| +100 | 5170 | 1.09 |
+| +365 | 3228 | 0.995 |
+
+At the epoch the two-body state equals the Horizons vector within 0.3 mm and 5 × 10⁻¹¹ m/s, the precision of the printed numbers, which confirms the element conversion. Away from it the error grows with the perturbations that the model leaves out; the smaller value at +365 days than at −365 days reflects where Bennu is on its orbit at those dates, not a better model. `scripts/verify-propagation.mjs` prints this table from the stored fixtures and fails if a row differs from this page.
+
+### Validity range
+
+Measured for Bennu with these elements (`VALIDITY` in src/propagate.mjs):
+
+- Within **30 days** of `EPOCH` the position error stayed below **1 000 km** (largest measured 528 km, at −30 days).
+- Within **100 days** of `EPOCH` it stayed below **10 000 km** (largest measured 5 170 km, at +100 days).
+- Beyond 100 days the propagated positions are a **display aid** only: the error reached 54 639 km at −365 days. `propagateElements()` then returns the `outside-validity` warning.
+
+These limits hold at the measured offsets for this object. Another object, especially one with close planetary encounters, can drift faster; its elements should be compared with Horizons in the same way before the range is relied on. In the model, a cubic Hermite through daily propagated samples stays within 11 m of the propagator itself, so the interpolation adds nothing visible to these errors.
+
 ## Converting a JPL Horizons elements table
 
 [scripts/horizons-to-elements.mjs](../scripts/horizons-to-elements.mjs) converts a verbatim Horizons API response:
@@ -178,3 +246,5 @@ Horizons' source for these elements is `ORX_merged_DE424` (the OSIRIS-REx recons
 - The ISO 8601 form of the epoch gives the same Julian Date.
 - Every error and warning code listed above is produced by at least one case, with its line number where it has one, and every code the parser can emit is listed here.
 - The documented tolerances are the ones in the parser, and the parser runs in a browser (no imports other than the trajectory parser's helpers, no Node or DOM globals, no ES2020 syntax).
+
+`scripts/verify-propagation.mjs` checks the propagator ([Two-body propagation](#two-body-propagation)): the fixture is the stated Horizons response; both element files propagate to the same states; at the epoch the state equals the Horizons vector within 1 m and 1 µm/s; the deviation table above; the validity range holds at every measured offset and is the widest measured window for each limit; Kepler's equation is solved to 1 × 10⁻¹³ rad for e from 0 to 0.99; circular and eccentric orbits (e = 0, 0.2036, 0.9) return to their start after one period within 1 × 10⁻¹⁰ of a, and conserve energy and angular momentum within 1 × 10⁻¹² relative over 10 periods; perihelion lies at distance q in the direction set by Ω, i and ω; `prepareTrajectory()` accepts the result and keeps it marked as propagated; every error above has a case; and the propagator runs in a browser.

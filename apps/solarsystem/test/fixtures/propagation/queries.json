@@ -1,0 +1,30 @@
+{
+  "source": "JPL Horizons API (https://ssd.jpl.nasa.gov/api/horizons.api), documentation https://ssd-api.jpl.nasa.gov/doc/horizons.html",
+  "retrieved": "2026-12-14",
+  "retrievedWith": "curl -sS --max-time 90 -o <file> \"<query>\"",
+  "note": "Verbatim API response (format=text), saved unmodified, for issue #85. Geometric heliocentric state vectors of asteroid 101955 Bennu (ORX_merged_DE424, the same solution as the elements in ../elements/) in the ecliptic and mean equinox of J2000.0, km and km/s, TDB, at the elements' epoch JD 2459215.5 and at -365, -100, -30, -10, -1, +1, +10, +30, +100 and +365 days. Checked by scripts/verify-propagation.mjs.",
+  "files": [
+    {
+      "file": "bennu-vectors-ecliptic-sun-km-tdb.txt",
+      "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27101955%3B%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&CENTER=%27500%4010%27&REF_PLANE=%27ECLIPTIC%27&REF_SYSTEM=%27ICRF%27&VEC_TABLE=%272%27&VEC_CORR=%27NONE%27&VEC_LABELS=%27NO%27&TLIST=%272458850.5%202459115.5%202459185.5%202459205.5%202459214.5%202459215.5%202459216.5%202459225.5%202459245.5%202459315.5%202459580.5%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&CSV_FORMAT=%27YES%27&OUT_UNITS=%27KM-S%27",
+      "elements": [
+        "../elements/bennu-2021-01-01.elements",
+        "../elements/bennu-2021-01-01-km.elements"
+      ],
+      "epochJdTdb": 2459215.5,
+      "offsetsDays": [
+        -365,
+        -100,
+        -30,
+        -10,
+        -1,
+        0,
+        1,
+        10,
+        30,
+        100,
+        365
+      ]
+    }
+  ]
+}
