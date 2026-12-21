@@ -1,0 +1,117 @@
+# Start the backlog manager: a Netlify Agent Runner task that plans the work (issues, order,
+# milestones, stalled work) as .github/agents/backlog-manager.md describes. It changes no files.
+#
+# Runs daily, when the backlog sequencer finds nothing to start, and by hand. Skips when:
+#   - the previous manager run is still active;
+#   - it started less than MIN_HOURS ago (unless dispatched with force);
+#   - the estimated available credits (.github/scripts/credits.sh) are below MIN_CREDITS.
+# Each start is logged as a comment on the open issue labelled backlog-manager (created if missing);
+# the agent reports there too.
+#
+# Requires NETLIFY_AUTH_TOKEN. Runs from the default branch (master).
+name: Backlog manager
+
+on:
+  schedule:
+    - cron: "30 8 * * *"   # shortly after Netlify's usage period starts (00:00 Pacific)
+  workflow_dispatch:
+    inputs:
+      force:
+        description: Start even if the last run was recent
+        type: boolean
+        default: false
+      reason:
+        description: Why it was started
+        default: manual
+
+permissions: {}
+
+concurrency:
+  group: backlog-manager
+  cancel-in-progress: false
+
+env:
+  SITE_ID: 5f48f41b-2e10-460d-ba4c-7ba8c78695a6
+  ACCOUNT_ID: 603982f660cf860091b04820
+  BASE: develop
+  AGENT: claude
+  MODEL: claude-opus-5-5
+  EFFORT: high
+  MIN_HOURS: 6
+  MIN_CREDITS: 300
+  MAX_NEW: 8
+  RESERVE: 1000
+
+jobs:
+  start:
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+          sparse-checkout: .github
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          NETLIFY_AUTH_TOKEN: ${{ secrets.NETLIFY_AUTH_TOKEN }}
+          FORCE: ${{ inputs.force || false }}
+          REASON: ${{ inputs.reason || github.event_name }}
+        run: |
+          set -euo pipefail
+          if [ -z "${NETLIFY_AUTH_TOKEN:-}" ]; then echo "::notice::NETLIFY_AUTH_TOKEN is not set."; exit 0; fi
+          repo=$GITHUB_REPOSITORY; api=https://api.netlify.com/api/v1; auth="Authorization: Bearer $NETLIFY_AUTH_TOKEN"
+
+          gh label create backlog-manager -R "$repo" -c 5319e7 -d "Backlog manager log" 2>/dev/null || true
+          log=$(gh issue list -R "$repo" --label backlog-manager --state open --limit 1 --json number --jq '.[0].number // empty')
+          if [ -z "$log" ]; then
+            url=$(gh issue create -R "$repo" --label backlog-manager --title "Backlog manager log" \
+              --body "Each backlog-manager run is started and reported here. Do not close this issue.")
+            log=${url##*/}
+          fi
+
+          last=$(gh api --paginate "repos/$repo/issues/$log/comments" \
+            --jq '.[] | select(.body | test("^Backlog manager started")) | "\(.created_at) \(.body)"' | tail -n1)
+          if [ -n "$last" ]; then
+            run=$(grep -oE 'run `[0-9a-f]{16,}`' <<<"$last" | tr -d '`' | cut -d' ' -f2 || true)
+            if [ -n "$run" ]; then
+              state=$(curl -fsS -H "$auth" "$api/agent_runners/$run" | jq -r .state || echo unknown)
+              case "$state" in new|running) echo "Previous manager run $run is $state."; exit 0 ;; esac
+            fi
+            age=$(( ($(date +%s) - $(date -d "${last%% *}" +%s)) / 3600 ))
+            if [ "$FORCE" != true ] && [ "$age" -lt "$MIN_HOURS" ]; then
+              echo "Last manager run started ${age}h ago (< $MIN_HOURS h)."; exit 0; fi
+          fi
+
+          credits=$(RESERVE=$RESERVE .github/scripts/credits.sh)
+          echo "$credits"
+          available=$(jq -r .available <<<"$credits")
+          if [ "$available" -lt "$MIN_CREDITS" ]; then
+            echo "::notice::Only $available credits available (< $MIN_CREDITS); next period starts $(jq -r .next_period_start <<<"$credits")."
+            exit 0
+          fi
+
+          count() { gh issue list -R "$repo" --state open --label "$1" --json number --jq length; }
+          milestones=$(gh api "repos/$repo/milestones?state=open&sort=due_on&per_page=100" \
+            --jq '.[] | "- \(.title): \(.open_issues) open, \(.closed_issues) closed"')
+          status=$(printf '%s\n' \
+            "## Budget and pipeline status (computed $(date -u +%FT%TZ))" \
+            "Credits (estimate; Netlify has no balance API): $(jq -c . <<<"$credits")" \
+            "\"available\" is what agents may still spend this period, after the hosting reserve." \
+            "Open issues: $(gh issue list -R "$repo" --state open --json number --jq length) total;" \
+            "agent-stalled $(count agent-stalled), maintainer-review $(count maintainer-review), agent-running $(count agent-running), agent-waiting-credits $(count agent-waiting-credits)." \
+            "Open milestones:" "${milestones:-none}" \
+            "" "Repository: $repo. Tracking issue for your report: #$log. MAX_NEW: $MAX_NEW." \
+            "Started because: $REASON.")
+          prompt=$(printf '%s\n\n%s\n' "$(cat .github/agents/backlog-manager.md)" "$status")
+          payload=$(jq -n --arg p "$prompt" --arg b "$BASE" --arg a "$AGENT" --arg m "$MODEL" --arg e "$EFFORT" \
+            '{prompt:$p, branch:$b, agent:$a, model:$m, effort:$e}')
+          resp=$(curl -sS -w '\n%{http_code}' -X POST -H "$auth" -H 'Content-Type: application/json' \
+            -d "$payload" "$api/agent_runners?site_id=$SITE_ID")
+          code=$(tail -n1 <<<"$resp"); json=$(sed '$d' <<<"$resp")
+          if [ "$code" != 200 ] && [ "$code" != 201 ]; then
+            echo "::error::HTTP $code $(head -c 300 <<<"$json")"; exit 1; fi
+          run=$(jq -r .id <<<"$json")
+          gh issue comment "$log" -R "$repo" -b "Backlog manager started (run \`$run\`; $AGENT, $MODEL, effort $EFFORT; reason: $REASON; ~$available credits available)."
+          echo "Started manager run $run."
