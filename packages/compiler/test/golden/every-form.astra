@@ -1,0 +1,47 @@
+mode
+mode normal
+mode scientific
+date
+date now
+date 2030-06-01T00:00
+link
+goto Mars
+jump to Europa
+target Jupiter
+view Moon from Earth
+approach
+away
+zoom
+-zoom
+around
+-around
+post processor on
+post processor off
+filters
+solar filter on
+solar filter off
+create spline
+close spline editor
+create reference sphere
+hide venus atmosphere
+show venus atmosphere
+hide lens flares
+show lens flares
+hide orbits
+show orbits
+hide planet orbits
+show planet orbits
+hide moon orbits
+show moon orbits
+hide dwarf planet orbits
+show dwarf planet orbits
+hide asteroid orbits
+show asteroid orbits
+hide comet orbits
+show comet orbits
+hide reference sphere
+show reference sphere
+load xyz
+unload
+closest Earth
+clear

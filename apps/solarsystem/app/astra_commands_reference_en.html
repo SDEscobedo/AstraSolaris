@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astra 1.1 in the terminal: command reference</title>
+    <link rel="alternate" hreflang="es" href="astra_commands_reference.html">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,700,800&display=swap" rel="stylesheet">
+</head>
+<body>
+    <style>
+        body { padding-right: 20px; padding-left: 20px; font-family: 'Open Sans', sans-serif; }
+        h1 { text-align: center; }
+        p { text-align: justify; padding-top: 10px; }
+        .divdocs { padding-left: 50px; }
+    </style>
+    <div>
+        <h1>Astra 1.1 in the terminal</h1>
+<h2>Command reference</h2>
+<p><a href="astra_commands_reference.html" lang="es" hreflang="es">Versión en español</a>. Commands are always typed in English, also when the model is shown in Spanish.</p>
+<p>The Solar System model's terminal is a partial implementation of Astra 1.1: it runs the language's observer actions that make sense in the model, plus a few extensions of its own. The language is defined only in its <a href="https://github.com/SDEscobedo/astra-language-specification" target="_blank" rel="noopener">official specification</a>; the complete reference of this implementation is on the <a href="/science/terminal/" target="_blank">scientific site</a>.</p>
+<h4>Note: commands marked with an asterisk (*) are not implemented yet.</h4>
+    </div>
+
+    <div class="divdocs">
+        <h3>Camera movement</h3>
+        <ul>
+            <li><b>goto [object]</b> Moves the camera smoothly from its current position to a position near [object].<br>
+            Example: <i>goto Earth</i> moves the camera to a region near Earth, pointing at it.</li>
+            <li><b>jump to [object]</b> Places the camera near [object] so that it is seen in the foreground.</li>
+            <li><b>target [object]</b> Makes [object] the camera's target and points at it.</li>
+            <li><b>view [object] from [observer]</b> Places the camera just above the surface of [observer], on the line to [object], and zooms in to show its phase as seen from the observer's center. It answers with the phase angle and the illuminated fraction of the disk computed from the model positions, and says whether those positions come from the JPL Horizons tables or are APPROXIMATE (outside the data coverage, or moons on two-body orbits outside their validated window; inside it they are reported as validated).<br>
+            Example: <i>view Moon from Earth</i> shows the Moon's phase as seen from Earth; <i>view Venus from Earth</i>, that of Venus.</li>
+            <li><b>around</b> Moves the camera 90 degrees around the object on a circular orbit (to the right, counterclockwise).</li>
+            <li><b>-around</b> Moves the camera -90 degrees around the object on a circular orbit (to the left, clockwise).</li>
+            <li><b>approach</b> Moves the camera toward the target. The step is proportional to the distance from the camera to the target.</li>
+            <li><b>away</b> Moves the camera away from the target. The step is proportional to the distance from the camera to the target.</li>
+            <li><b>zoom</b> Zooms in on the target without moving the observer.</li>
+            <li><b>-zoom</b> Zooms out from the target without moving the observer.</li>
+        </ul>
+
+        <h3>Simulation time</h3>
+        <ul>
+            <li><b>date</b> Shows the simulation date and time (UTC), its TDB equivalent, and whether positions come from JPL Horizons data, from moon orbits validated against Horizons at that date, or from an approximate model.</li>
+            <li><b>date [YYYY-MM-DD]</b> or <b>date [YYYY-MM-DDTHH:MM]</b> Sets the simulation date (UTC). Time keeps running at the real-time rate.<br>
+            Example: <i>date 2035-01-01</i> shows the bodies at that date. Outside the interval covered by the data (2000-01-01 to 2031-01-01 TDB) the panel says that positions are approximate.</li>
+            <li><b>date now</b> Returns the simulation to the current date and time.</li>
+            <li>The initial date can also be given in the link: <i>solarsystem.html?date=2030-06-01</i>.</li>
+        </ul>
+
+        <h3>Interface mode</h3>
+        <ul>
+            <li><b>mode</b> Shows the current interface mode (normal or scientific).</li>
+            <li><b>mode normal</b> or <b>mode scientific</b> Changes the interface mode, like the <i>Mode</i> switch. The selected object, the camera and the simulation time do not change.<br>
+            Normal mode shows simple controls; Scientific mode also shows the time scale (TDB), the reference frame, the units and the detailed data status.</li>
+            <li>The initial mode can be given in the link: <i>solarsystem.html?mode=scientific</i>. Without it the model opens in Normal mode.</li>
+            <li><b>link</b> Shows a link that reopens the current scene: interface mode, simulation time (UTC), selected object and language (<i>?mode=…&amp;date=…&amp;body=…&amp;lang=…</i>). The <i>Copy scene link</i> button of the simulation panel copies the same link. The camera position is not included.</li>
+        </ul>
+
+        <h3>Information and display</h3>
+        <ul>
+            <li><b>hide [object]</b> Hides [object].<br>Example: <i>hide Mars</i> hides Mars.</li>
+            <li><b>show [object]</b> Shows [object].<br>Example: <i>show Mars</i> shows Mars if it was hidden.</li>
+            <li><b>hide orbits</b>, <b>show orbits</b> Hide or show every orbit. When the model opens, only the orbits of the planets and moons are visible.</li>
+            <li><b>hide [category] orbits</b>, <b>show [category] orbits</b> Hide or show the orbits of one category: <i>planet</i>, <i>moon</i>, <i>dwarf planet</i>, <i>asteroid</i> (trans-Neptunian objects included) or <i>comet</i>. The plural is accepted too.<br>Example: <i>show comet orbits</i> shows the orbits of the comets.</li>
+            <li><b>solar filter on</b> Turns on the solar filter. Note: this filter only affects the Sun.</li>
+            <li><b>solar filter off</b> Turns off the solar filter.</li>
+            <li><b>filters</b> Lists the filters available for an object.</li>
+            <li><b>post processor on</b> Turns on the node post-processor for color correction, contrast, saturation and so on. (Note: it can slow down the animation.)</li>
+            <li><b>post processor off</b> Turns off the node post-processor.</li>
+            <li><b>*info</b> Shows information about the selected object (target).</li>
+            <li><b>*help</b></li>
+            <li><b>*near</b> Lists nearby objects.</li>
+            <li><b>*find [object]</b> Looks for [object] and, if found, points the camera at it.</li>
+            <li><b>*bib</b> Shows the bibliography of the selected object.</li>
+            <li><b>*links</b> Lists links related to the selected object.</li>
+            <li><b>*visual_modes</b> Lists the available display modes.</li>
+            <li><b>show lens flares</b> Shows the lens flare in the scene.</li>
+            <li><b>hide lens flares</b> Hides the lens flare in the scene.</li>
+        </ul>
+
+        <h3>Imported trajectories</h3>
+        <ul>
+            <li><b>load xyz</b> Opens a file picker and loads a trajectory in the <i>astra-trajectory/1</i> format (CSV with a metadata header; see <a href="../docs/trajectory-import.md">docs/trajectory-import.md</a>). The path, its samples (the first in green, the last in red) and a marker at the simulation time are drawn, labeled <i>imported</i>. Outside the sample interval the marker is hidden and the panel says there is no data. A file with errors is not drawn, and its errors are listed with their line numbers. The <i>Load file…</i> button of the simulation panel does the same; <i>Load example</i> loads Juno's Earth flyby (JPL Horizons).<br>
+            Example: <i>load xyz</i>, then <i>date 2013-10-09T19:20</i> and <i>goto Juno</i>.</li>
+            <li><b>unload</b> Removes the imported trajectory (also the <i>Remove</i> button). Loading another file replaces it.</li>
+            <li><b>closest &lt;body&gt;</b> Closest approach of the imported trajectory to a body's center within its samples: instant (TDB and UTC), distance to the center, altitude above the mean radius (JPL Horizons) and relative speed if the file has velocities, with the interpolation used. It does not change the scene; the answer suggests the <i>date</i> command for the event. In Scientific mode the simulation panel gives the same values (<i>Compute</i>) and <i>Go to event</i> sets the clock to the event. Bodies: Sun, Mercury, Venus, Earth, Moon, Mars, Ceres, Vesta (the giant planets are placed at their barycenters and are not accepted). Validated with Juno's Earth flyby (<a href="../docs/trajectory-import.md#closest-approach">docs/trajectory-import.md</a>).<br>
+            Example: open <i>solarsystem?mode=scientific&amp;trajectory=/data/trajectories/juno-earth-flyby-2013-1min.csv</i> and type <i>closest Earth</i>.</li>
+            <li><b>goto</b>, <b>jump to</b>, <b>target</b>, <b>hide</b> and <b>show</b> work with the name of the imported trajectory (for example <i>Juno</i>).</li>
+            <li>The link <i>solarsystem.html?trajectory=/data/trajectories/juno-earth-flyby-2013.csv</i> loads a file from the same site when the page opens.</li>
+            <li><b>Orbital elements</b> <i>load xyz</i> and <i>Load file…</i> also accept an <i>astra-elements/1</i> file (osculating elements; see <a href="../docs/elements-import.md#loading-elements-in-the-model">docs/elements-import.md</a>), recognized by its <i>FORMAT</i> line. It is propagated with a two-body model over its validity interval (epoch ± 100 days) and drawn labeled <i>propagated (two-body)</i>; outside that interval there is no data. The Scientific panel shows the epoch, GM and its source, the model and the validity interval. <i>closest</i> also works. <i>Example elements</i> loads Bennu's elements (JPL Horizons).<br>
+            Example: open <i>solarsystem.html?mode=scientific&amp;date=2021-01-01T00:00:00Z&amp;elements=/data/trajectories/bennu-2021-01-01.elements</i> and type <i>goto Bennu</i>.</li>
+        </ul>
+
+        <h3>Building geometric objects</h3>
+        <ul>
+            <li><b>create spline</b> Starts the spline editor to create a path in space.</li>
+            <li><b>close spline editor</b> Closes the spline editor without adding the path to the model.</li>
+            <li><b>*point</b> [coordinates] Creates a point at the given coordinates.</li>
+            <li><b>*line from [object1] to [object2]</b> Creates a line from [object1] to [object2].</li>
+            <li><b>*spline from [object1] to [object2]</b> Creates a curve from [object1] to [object2].</li>
+            <li><b>*orbit at [object] ([param1],[param2])</b> Creates an orbit with [object] at one focus. [param1] and [param2] are orbital parameters.</li>
+            <li><b>*ecuatorial orbit at [planet] ([param1],[param2])</b> Creates an equatorial orbit with [planet] at one focus.</li>
+            <li><b>*polar orbit at [planet] ([param1],[param2])</b> Creates a polar orbit with [planet] at one focus.</li>
+            <li><b>*stationary orbit at [planet] ([param1],[param2])</b> Creates a stationary orbit with [planet] at one focus.</li>
+            <li><b>*transfer from [orbit1] to [orbit2] ([param1],[param2])</b> Creates a transfer trajectory from [orbit1] to [orbit2].</li>
+            <li><b>*descend from [orbit] ([param1],[param2])</b> Creates a descent trajectory from [orbit].</li>
+            <li><b>*fly by [object] ([param1],[param2])</b> Creates a flyby trajectory past [object].</li>
+        </ul>
+
+        <h3>Simulation</h3>
+        <ul>
+            <li><b>*particle</b> Creates a particle driven by a physics engine.</li>
+            <li><b>*rigid_body</b> Creates a rigid body driven by a physics engine.</li>
+        </ul>
+
+        <h3>Instrumentation</h3>
+        <ul>
+            <li><b>*show navigation_panel</b> Shows the navigation control (spacecraft style).</li>
+        </ul>
+    </div>
+</body>
+</html>

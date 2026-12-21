@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS               617 Patroclus (A906 UL)         2026-Dec-13 22:31:45
+Rec #:     617 (+COV) Soln.date: 2026-Sep-09_15:56:19   # obs: 7108 (1906-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2459343.5 ! 2021-May-09.00 (TDB)         Residual RMS= .073188
+   EC= .1394751047302379   QR= 4.485722782104588   TP= 2460486.2368518328
+   OM= 44.34955006318282   W=  307.9473530661888   IN= 22.05719735919851
+   A= 5.21277514080331     MA= 265.3660822839595   ADIST= 5.939827499502032
+   PER= 11.90177           N= .082813394           ANGMOM= .038891087
+   DAN= 4.70761            DDN= 5.59089            L= 354.4264264
+   B= -17.2256436          MOID= 3.53143001        TP= 2024-Jun-24.7368518328
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 70.181             ROTPER= 102.8
+   H= 8.22                 G= .150                 B-V= .677
+                           ALBEDO= .047            STYP= P
+
+ASTEROID comments: 
+1: soln ref.= JPL#87, OCC=0
+2: source=ORB
+*******************************************************************************

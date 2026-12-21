@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS            152830 Dinkinesh (1999 VD57)       2026-Dec-13 22:31:43
+Rec #:  152830 (+COV) Soln.date: 2023-Mar-16_11:29:46    # obs: 690 (1999-2023)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2460249.5 ! 2023-Nov-01.00 (TDB)         Residual RMS= .10251
+   EC= .1121269945294693   QR= 1.945882791435475   TP= 2459917.6529205604
+   OM= 21.38248704730461   W=  66.78467710309617   IN= 2.093523142255687
+   A= 2.191622877873451    MA= 100.80761403436     ADIST= 2.437362964311428
+   PER= 3.24457            N= .303777313           ANGMOM= .025305619
+   DAN= 2.07247            DDN= 2.26414            L= 88.1533019
+   B= 1.9239439            MOID= .96316898         TP= 2022-Dec-04.1529205604
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= 3.3E-8              RAD= .3595              ROTPER= 52.67
+   H= 17.4                 G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#23, OCC=0
+2: source=ORB
+*******************************************************************************

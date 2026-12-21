@@ -1,0 +1,193 @@
+#!/usr/bin/env node
+// Issue #115. Texture and mesh provenance, and alignment of the surface maps.
+//
+//  1. Every texture and mesh that the Solar System model loads has a row in docs/assets.md with a
+//     source and a licence. A row whose licence is "Not recorded" must be listed under
+//     "Open gaps" with the issue that tracks it.
+//  2. Every file under app/textures/ and app/models/ has a row (gallery-only and unused files too).
+//  3. The maps that scripts/fetch-textures.mjs downloaded or derived still have the recorded
+//     SHA-256, so the source written in docs/assets.md is the source of the file in the repository.
+//  4. Alignment: maps that do not come from the USGS map server are compared with a USGS map of the
+//     same body (360x180 grey previews in test/fixtures/textures/). The longitude shift with the
+//     best weighted correlation must be within 2 degrees of zero, and the map must match better as
+//     it is than mirrored east-west or turned upside down. Earth's day map is checked with land and
+//     sea points instead.
+//  5. The model no longer loads the fictional Ceres map.
+import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
+import { readdirSync, readFileSync, statSync } from 'node:fs';
+import { dirname, join, relative } from 'node:path';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const APP = join(ROOT, 'app');
+const FIXTURES = join(ROOT, 'test', 'fixtures', 'textures');
+const read = (p) => readFileSync(join(ROOT, p), 'utf8');
+const sha256 = (p) => createHash('sha256').update(readFileSync(p)).digest('hex');
+let checks = 0;
+const ok = (msg) => { checks++; console.log('ok - ' + msg); };
+
+// ---------------------------------------------------------------- files the model loads
+function modelFiles() {
+  const files = new Set();
+  for (const csv of ['data/planets_run.csv', 'data/moons_run.csv', 'data/dwarf_planets_run.csv']) {
+    for (const m of read(csv).matchAll(/(?:^|,)"?((?:textures|models)\/[^",\r\n]+)"?/gm)) files.add(m[1]);
+  }
+  for (const src of ['src/model_constructor.js', 'src/astra.js']) {
+    for (const line of read(src).split('\n')) {
+      if (/^\s*\/\//.test(line)) continue;
+      for (const m of line.matchAll(/['"](?:\.\/\.\.\/app\/)?((?:textures|models)\/[^'"]+\.(?:jpg|jpeg|png|tif|glb|gltf|stl))['"]/gi)) files.add(m[1]);
+    }
+  }
+  return [...files].sort();
+}
+
+function walk(dir) {
+  const out = [];
+  for (const name of readdirSync(dir)) {
+    const p = join(dir, name);
+    if (statSync(p).isDirectory()) out.push(...walk(p)); else out.push(relative(APP, p).split('\\').join('/'));
+  }
+  return out;
+}
+
+// ---------------------------------------------------------------- docs/assets.md
+function parseAssets() {
+  const text = read('docs/assets.md');
+  const rows = new Map();
+  const table = /\n## Files\n([\s\S]*?)(\n## |$)/.exec(text);
+  assert.ok(table, 'docs/assets.md has a "Files" section');
+  for (const line of table[1].split('\n')) {
+    if (!line.startsWith('| `')) continue;
+    const cells = line.split('|').slice(1, -1).map((c) => c.trim());
+    const file = /^`([^`]+)`$/.exec(cells[0]);
+    if (!file) continue;
+    assert.equal(cells.length, 6, 'docs/assets.md row for ' + file[1] + ' has 6 columns');
+    assert.ok(!rows.has(file[1]), 'docs/assets.md lists ' + file[1] + ' once');
+    rows.set(file[1], { usedBy: cells[1], kind: cells[2], source: cells[3], licence: cells[4], alignment: cells[5] });
+  }
+  const gaps = /## Open gaps\n([\s\S]*?)(\n## |$)/.exec(text);
+  return { rows, gaps: gaps ? gaps[1] : '' };
+}
+
+const loaded = modelFiles();
+const { rows, gaps } = parseAssets();
+assert.ok(loaded.length >= 20, 'found the files the model loads (' + loaded.length + ')');
+for (const f of loaded) {
+  assert.ok(statSync(join(APP, f)).isFile(), f + ' exists');
+  const row = rows.get(f);
+  assert.ok(row, 'docs/assets.md has a row for ' + f + ', which the model loads');
+  assert.match(row.usedBy, /model/i, f + ': "Used by" names the model');
+  assert.ok(row.source.length > 3, f + ' has a source');
+  assert.ok(row.licence.length > 3, f + ' has a licence');
+  if (/not recorded/i.test(row.licence) || /not recorded/i.test(row.source)) {
+    const line = gaps.split('\n').find((l) => l.includes('`' + f + '`'));
+    assert.ok(line && /#\d+/.test(line), f + ': a missing source or licence is listed under "Open gaps" with its issue');
+  }
+}
+ok(`all ${loaded.length} textures and meshes the model loads have a source and a licence in docs/assets.md (gaps listed with their issue)`);
+
+const onDisk = [...walk(join(APP, 'textures')), ...walk(join(APP, 'models'))].filter((f) => !/(LICENSE\.txt|README\.md)$/.test(f));
+for (const f of onDisk) assert.ok(rows.has(f), 'docs/assets.md lists ' + f);
+for (const f of rows.keys()) assert.ok(onDisk.includes(f), 'docs/assets.md lists ' + f + ', which is not in app/');
+ok(`docs/assets.md lists every one of the ${onDisk.length} files under app/textures and app/models, and no other`);
+
+// ---------------------------------------------------------------- recorded sources
+const sources = JSON.parse(readFileSync(join(FIXTURES, 'sources.json'), 'utf8'));
+for (const m of sources.maps) {
+  assert.equal(sha256(join(APP, 'textures', m.file)), m.sha256, m.file + ' is the file downloaded from ' + m.query);
+  assert.match(m.query, /^https:\/\/planetarymaps\.usgs\.gov\/cgi-bin\/mapserv\?map=.*&bbox=-180,-90,180,90&width=(\d+)&height=(\d+)/, m.file + ': whole-globe request');
+  const row = rows.get('textures/' + m.file);
+  assert.ok(row && row.source.includes('USGS') && row.source.includes(m.layer), 'docs/assets.md names the USGS layer of ' + m.file);
+  assert.ok(loaded.includes('textures/' + m.file), 'the model loads ' + m.file);
+  assert.ok(!loaded.includes('textures/' + m.replaces), 'the model no longer loads ' + m.replaces);
+}
+for (const d of sources.derived) {
+  assert.equal(sha256(join(APP, 'textures', d.from)), d.fromSha256, d.from + ' is unchanged');
+  assert.equal(sha256(join(APP, 'textures', d.file)), d.sha256, d.file + ' is the file made by: ' + d.command);
+}
+ok(`${sources.maps.length} USGS maps and ${sources.derived.length} derived maps match their recorded SHA-256`);
+assert.ok(!loaded.some((f) => /fictional/i.test(f)), 'no fictional map is loaded');
+ok('the fictional Ceres map is replaced by the Dawn mosaic');
+
+// ---------------------------------------------------------------- alignment
+function readPgm(p) {
+  const buf = readFileSync(p);
+  const header = buf.toString('latin1', 0, 64).match(/^P5\s+(?:#.*\s+)*(\d+)\s+(\d+)\s+(\d+)\s/);
+  assert.ok(header, p + ' is a binary PGM');
+  const [w, h] = [+header[1], +header[2]];
+  return { w, h, px: buf.subarray(header[0].length, header[0].length + w * h) };
+}
+
+/** Weighted correlation of a texture preview (shifted east by `shift` degrees) with a reference. */
+function correlation(tex, ref, shift, mirror = false, flip = false) {
+  const { w, h } = ref;
+  let sw = 0, st = 0, sr = 0;
+  const samples = [];
+  for (let y = 0; y < h; y++) {
+    const lat = 90 - (y + 0.5) * 180 / h;
+    if (Math.abs(lat) > 60) continue;
+    const wt = Math.cos(lat * Math.PI / 180);
+    for (let x = 0; x < w; x++) {
+      const r = ref.px[y * w + x];
+      if (r <= 3) continue; // no data in the reference
+      let tx = ((x - shift) % w + w) % w;
+      if (mirror) tx = w - 1 - tx;
+      const ty = flip ? h - 1 - y : y;
+      const t = tex.px[ty * w + tx];
+      samples.push(wt, t, r); sw += wt; st += wt * t; sr += wt * r;
+    }
+  }
+  const mt = st / sw, mr = sr / sw;
+  let c = 0, vt = 0, vr = 0;
+  for (let i = 0; i < samples.length; i += 3) {
+    const [wt, t, r] = [samples[i], samples[i + 1] - mt, samples[i + 2] - mr];
+    c += wt * t * r; vt += wt * t * t; vr += wt * r * r;
+  }
+  return c / Math.sqrt(vt * vr);
+}
+
+function bestShift(tex, ref, mirror) {
+  let best = { r: -2, shift: 0 };
+  for (let s = -180; s < 180; s++) {
+    const r = correlation(tex, ref, s, mirror);
+    if (r > best.r) best = { r, shift: s };
+  }
+  return best;
+}
+
+for (const a of sources.alignment) {
+  assert.equal(sha256(join(APP, 'textures', a.texture)), a.textureSha256,
+    a.texture + ' changed since its preview was made; run `node scripts/fetch-textures.mjs --alignment`');
+  const tex = readPgm(join(FIXTURES, a.name + '-texture.pgm'));
+  assert.deepEqual([tex.w, tex.h], [360, 180], a.name + ' preview is 360x180');
+  if (!a.reference) continue;
+  const ref = readPgm(join(FIXTURES, a.name + '-reference.pgm'));
+  const best = bestShift(tex, ref, false);
+  const mirrored = bestShift(tex, ref, true);
+  const upsideDown = correlation(tex, ref, best.shift, false, true);
+  assert.ok(Math.abs(best.shift) <= 2, `${a.texture}: best longitude shift ${best.shift} deg (limit 2 deg)`);
+  assert.ok(best.r >= 0.4, `${a.texture}: correlation ${best.r.toFixed(3)} with USGS ${a.reference.layer} (at least 0.4)`);
+  assert.ok(best.r - Math.max(mirrored.r, upsideDown) >= 0.05, `${a.texture}: matches better as it is (${best.r.toFixed(3)}) than mirrored (${mirrored.r.toFixed(3)}) or upside down (${upsideDown.toFixed(3)})`);
+  ok(`${a.texture} is aligned with USGS ${a.reference.layer}: best shift ${best.shift} deg, r = ${best.r.toFixed(3)} (mirrored ${mirrored.r.toFixed(3)}, upside down ${upsideDown.toFixed(3)})`);
+}
+
+// Earth's day map: deserts are brighter than open ocean at these points (longitude east, latitude).
+const LAND = [[10, 23], [45, 22], [133, -25], [105, 43], [22, -23], [-113, 38]];
+const SEA = [[-150, 0], [-140, -30], [-30, -30], [80, -30], [170, 30], [-40, 30]];
+const earth = readPgm(join(FIXTURES, 'earth-texture.pgm'));
+const at = (img, lon, lat, mode) => {
+  let x = Math.floor((lon + 180) * img.w / 360), y = Math.floor((90 - lat) * img.h / 180);
+  if (mode === 'mirror') x = img.w - 1 - x;
+  if (mode === 'shift') x = (x + img.w / 2) % img.w;
+  if (mode === 'flip') y = img.h - 1 - y;
+  let s = 0;
+  for (let dy = -1; dy <= 1; dy++) for (let dx = -1; dx <= 1; dx++) s += img.px[(y + dy) * img.w + ((x + dx + img.w) % img.w)];
+  return s / 9;
+};
+const separates = (mode) => Math.min(...LAND.map(([lo, la]) => at(earth, lo, la, mode))) > Math.max(...SEA.map(([lo, la]) => at(earth, lo, la, mode)));
+assert.ok(separates(), 'earth_blue_NASA_2.jpg: every land point is brighter than every sea point');
+for (const mode of ['mirror', 'shift', 'flip']) assert.ok(!separates(mode), 'the land and sea test fails when the map is ' + mode + 'ed, so it checks alignment');
+ok('earth_blue_NASA_2.jpg has longitude 0 at the centre, east to the right and north up (6 land and 6 sea points)');
+
+console.log(`\nverify-assets: ${checks} checks passed`);

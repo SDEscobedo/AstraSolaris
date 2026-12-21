@@ -1,0 +1,16 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+ Revised: Sep 24, 2025             Oberon  / (Uranus)                       704
+
+ SATELLITE PHYSICAL PROPERTIES:
+  Radius (km)           = 761.4  +- 2.6     Density (g cm^-3)   =  1.66 +- 0.05
+  GM (km^3/s^2)         = 205.34 +- 5.8     Geometric Albedo    =  0.24 
+                                            V(1,0)              = +1.23
+
+ SATELLITE ORBITAL DATA (mean elements referred to equatorial plane & IAU pole)
+  Semi-major axis, a (km) = 582.6 (10^3)    Orbital period      = 13.463 d
+  Eccentricity, e         =   0.0008        Rotational period   = Synchronous
+  Inclination, i  (deg)   = 179.90
+*******************************************************************************

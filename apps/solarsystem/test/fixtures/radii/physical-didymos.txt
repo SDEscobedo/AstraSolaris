@@ -1,0 +1,29 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS               65803 Didymos (1996 GT)         2026-Dec-13 22:12:22
+Rec #:   65803 (+COV) Soln.date: 2026-Mar-01_16:49:59   # obs: 1869 (2022-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2460455. ! 2024-May-24.50 (TDB)          Residual RMS= .0013376
+   EC= .3832347938481661   QR= 1.013120610629613   TP= 2460643.3652231637
+   OM= 72.98675992294248   W=  319.5959766697973   IN= 3.414218406992741
+   A= 1.642635804556402    MA= 271.8153752968748   ADIST= 2.272150998483192
+   PER= 2.10533            N= .468157674           ANGMOM= .020363854
+   DAN= 1.0848             DDN= 1.97888            L= 32.6329688
+   B= -2.2122456           MOID= .0407811          TP= 2024-Nov-28.8652231637
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= .390               ROTPER= 2.2593
+   H= 18.11                G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= S
+
+Non-default Earth gravity model (EOBL_LIM= au):
+   EOBL_LIM= 1.000                                 EOBL_MOD = 2x0 (J2 only)
+
+ASTEROID comments: 
+1: soln ref.= JPL#240, PHA  OCC=0       radar( 4 delay, 0 Dop.)
+2: source=ORB
+*******************************************************************************

@@ -1,4 +1,7 @@
-# Redirects from what the browser requests to what we serve
+# Redirects from what the browser requests to what we serve.
+# Site addresses are defined in packages/shared/src/sites.mjs (issue #29): public site at /,
+# scientific site at /science/. If a site moves to a subdomain, change its url there and add a
+# redirect here from its old path, e.g.  /science/*  https://science.example.org/:splat  301
 /solarsystem                             /app/solarsystem
 /solarsystem.html                        /app/solarsystem
 /galery/orbital_elements.html            /app/gallery/orbital_elements
@@ -7,3 +10,5 @@
 /galery/3d_periodictable.html            /app/gallery/3d_periodictable
 /galery/planet_size_comp.html            /app/gallery/planet_size_comp
 /index_galery.html                       /site/projects
+# The model's title link used to point here (a page that never existed).
+/app/index.html                          /                        301

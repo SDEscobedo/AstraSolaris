@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS                90482 Orcus (2004 DW)          2026-Dec-13 22:12:37
+Rec #:   90482 (+COV) Soln.date: 2026-Jun-06_14:13:31   # obs: 2158 (1951-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458156.5 ! 2018-Feb-07.00 (TDB)         Residual RMS= .20008
+   EC= .2209774550711432   QR= 30.66917076235097   TP= 2413429.8092276487
+   OM= 268.7483982994257   W=  72.28832344045864   IN= 20.58635158882053
+   A= 39.36878459037638    MA= 178.4607976862686   ADIST= 48.06839841840178
+   PER= 247.02233          N= .003990029           ANGMOM= .105265554
+   DAN= 35.08752           DDN= 40.14522           L= 339.9113243
+   B= 19.5696045           MOID= 29.72060013       TP= 1895-Aug-24.3092276487
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= n.a.               ROTPER= 13.188
+   H= 2.13                 G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#61, OCC=1
+2: source=ORB
+*******************************************************************************

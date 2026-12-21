@@ -1,0 +1,450 @@
+{
+  "dataset": "Astra Solaris Horizons ephemerides",
+  "generator": "node scripts/fetch-horizons.mjs",
+  "retrieved": "2026-12-10T00:16:42.519Z",
+  "coverage": {
+    "startJdTdb": 2451544.5,
+    "stopJdTdb": 2462867.5,
+    "start": "2000-01-01",
+    "stop": "2031-01-01",
+    "timeScale": "TDB"
+  },
+  "frame": "Ecliptic of J2000.0",
+  "units": {
+    "position": "au",
+    "velocity": "au/d",
+    "time": "Julian Date (TDB)"
+  },
+  "sceneFrame": "scene X = -X_ecl, scene Y = Z_ecl, scene Z = Y_ecl (proper rotation; Y is ecliptic north)",
+  "tabulated": [
+    {
+      "name": "Mercury",
+      "file": "mercury.json",
+      "center": "500@10",
+      "step": 1
+    },
+    {
+      "name": "Venus",
+      "file": "venus.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Earth",
+      "file": "earth.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Moon",
+      "file": "moon.json",
+      "center": "500@399",
+      "step": 2
+    },
+    {
+      "name": "Mars",
+      "file": "mars.json",
+      "center": "500@10",
+      "step": 8
+    },
+    {
+      "name": "Jupiter",
+      "file": "jupiter.json",
+      "center": "500@10",
+      "step": 30
+    },
+    {
+      "name": "Saturn",
+      "file": "saturn.json",
+      "center": "500@10",
+      "step": 40
+    },
+    {
+      "name": "Uranus",
+      "file": "uranus.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Neptune",
+      "file": "neptune.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Ceres",
+      "file": "ceres.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Vesta",
+      "file": "vesta.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Pluto",
+      "file": "pluto.json",
+      "center": "500@10",
+      "step": 1
+    },
+    {
+      "name": "PlutoBarycenter",
+      "file": "plutobarycenter.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Eris",
+      "file": "eris.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Makemake",
+      "file": "makemake.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Haumea",
+      "file": "haumea.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Pallas",
+      "file": "pallas.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Hygiea",
+      "file": "hygiea.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Eros",
+      "file": "eros.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Bennu",
+      "file": "bennu.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Halley",
+      "file": "halley.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Encke",
+      "file": "encke.json",
+      "center": "500@10",
+      "step": 1
+    },
+    {
+      "name": "67P",
+      "file": "67p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Juno",
+      "file": "juno.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Psyche",
+      "file": "psyche.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Lutetia",
+      "file": "lutetia.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Ida",
+      "file": "ida.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Itokawa",
+      "file": "itokawa.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Ryugu",
+      "file": "ryugu.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Didymos",
+      "file": "didymos.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Varuna",
+      "file": "varuna.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Quaoar",
+      "file": "quaoar.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Orcus",
+      "file": "orcus.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Sedna",
+      "file": "sedna.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Gonggong",
+      "file": "gonggong.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Arrokoth",
+      "file": "arrokoth.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "9P",
+      "file": "9p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "81P",
+      "file": "81p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "19P",
+      "file": "19p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "103P",
+      "file": "103p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "46P",
+      "file": "46p.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Hale-Bopp",
+      "file": "hale-bopp.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Gaspra",
+      "file": "gaspra.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Mathilde",
+      "file": "mathilde.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Steins",
+      "file": "steins.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Annefrank",
+      "file": "annefrank.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Dinkinesh",
+      "file": "dinkinesh.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Eunomia",
+      "file": "eunomia.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "Interamnia",
+      "file": "interamnia.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Davida",
+      "file": "davida.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Sylvia",
+      "file": "sylvia.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Cybele",
+      "file": "cybele.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Patroclus",
+      "file": "patroclus.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Hektor",
+      "file": "hektor.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Eurybates",
+      "file": "eurybates.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Polymele",
+      "file": "polymele.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Leucus",
+      "file": "leucus.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Orus",
+      "file": "orus.json",
+      "center": "500@10",
+      "step": 20
+    },
+    {
+      "name": "Chiron",
+      "file": "chiron.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Pholus",
+      "file": "pholus.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Chariklo",
+      "file": "chariklo.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "Toutatis",
+      "file": "toutatis.json",
+      "center": "500@10",
+      "step": 2
+    },
+    {
+      "name": "Geographos",
+      "file": "geographos.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Ganymed",
+      "file": "ganymed.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "Apollo",
+      "file": "apollo.json",
+      "center": "500@10",
+      "step": 2
+    },
+    {
+      "name": "Apophis",
+      "file": "apophis.json",
+      "center": "500@10",
+      "step": 4
+    },
+    {
+      "name": "109P",
+      "file": "109p.json",
+      "center": "500@10",
+      "step": 60
+    },
+    {
+      "name": "55P",
+      "file": "55p.json",
+      "center": "500@10",
+      "step": 10
+    },
+    {
+      "name": "21P",
+      "file": "21p.json",
+      "center": "500@10",
+      "step": 4
+    }
+  ],
+  "moons": "moons.json",
+  "timeScaleFile": "time-scale.json",
+  "provenance": "PROVENANCE.md",
+  "origins": [
+    {
+      "origin": 0,
+      "name": "Sun from SSB",
+      "file": "sun-ssb.json",
+      "center": "500@0",
+      "step": 10,
+      "use": "Shifts trajectory samples given relative to the Solar System barycenter (ORIGIN: 0) to the Sun-centered scene: scene position = sample - (Sun from SSB). Not a scene body."
+    }
+  ],
+  "poles": "poles.json",
+  "moonValidation": "moon-validation.json"
+}

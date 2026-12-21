@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS               21900 Orus (1999 VQ10)          2026-Dec-13 22:31:47
+Rec #:   21900 (+COV) Soln.date: 2025-Apr-11_14:04:36   # obs: 5622 (1998-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458791.5 ! 2019-Nov-04.00 (TDB)         Residual RMS= .013151
+   EC= .03658969107145676  QR= 4.937295159753715   TP= 2460027.2115887855
+   OM= 258.5587182277959   W=  179.5712820784224   IN= 8.468402951870347
+   A= 5.12481038867513     MA= 255.0205021753174   ADIST= 5.312325617596544
+   PER= 11.60179           N= .084954692           ANGMOM= .038916111
+   DAN= 5.31232            DDN= 4.9373             L= 78.1346743
+   B= .0631341             MOID= 3.95257998        TP= 2023-Mar-23.7115887855
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 25.405             ROTPER= 13.45
+   H= 10.04                G= .150                 B-V= n.a.
+                           ALBEDO= .075            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#40, OCC=0
+2: source=ORB
+*******************************************************************************

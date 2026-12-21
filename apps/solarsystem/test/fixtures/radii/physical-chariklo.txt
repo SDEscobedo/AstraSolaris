@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS             10199 Chariklo (1997 CU26)        2026-Dec-13 22:31:48
+Rec #:   10199 (+COV) Soln.date: 2025-Nov-06_06:24:01   # obs: 2726 (1988-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458191.5 ! 2018-Mar-14.00 (TDB)         Residual RMS= .15675
+   EC= .1717452399712789   QR= 13.11113819905731   TP= 2453046.8847312359
+   OM= 300.422690042663    W=  243.0798342785205   IN= 23.37447228384591
+   A= 15.82983742659403    MA= 80.50860365067059   ADIST= 18.54853665413076
+   PER= 62.98293           N= .015649101           ANGMOM= .067424578
+   DAN= 16.65821           DDN= 14.25452           L= 181.4726651
+   B= -20.7167084          MOID= 12.18319988       TP= 2004-Feb-11.3847312359
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 151.               ROTPER= 7.004
+   H= 6.55                 G= .150                 B-V= n.a.
+                           ALBEDO= .045            STYP= D
+
+ASTEROID comments: 
+1: soln ref.= JPL#61, OCC=0
+2: source=ORB
+*******************************************************************************

@@ -1,0 +1,110 @@
+# Lighting: the Sun as the light source
+
+Issue #28. This page describes how the Solar System model lights its bodies, what is a display approximation, and how the day side, terminator and phases were checked against reference geometry. Requirements: [Illumination and appearance](../../../SOLAR-SYSTEM-MODEL.md#illumination-and-appearance).
+
+## How the scene is lit
+
+- **One light, at the Sun's center.** The scene has a single three.js `PointLight` at the Sun's center ([src/model_constructor.js](../src/model_constructor.js), `CreateSun`). Each frame `UpdateBodyPositions` places the Sun, and with it the light, at the Sun's physical position (`sunScenePosition` in [src/illumination.mjs](../src/illumination.mjs)), using the same frame mapping and scale as the bodies. Every planet table is relative to the Sun's center (Horizons `500@10`) and the Moon is relative to Earth's center, so the Sun's center is the scene origin ([data/horizons/PROVENANCE.md](../data/horizons/PROVENANCE.md)).
+- **Day side, terminator and phase come from geometry.** Lit surfaces use `MeshStandardMaterial`, which shades each surface point from the direction between that point and the light. Body positions are evaluated for the simulation instant from the JPL Horizons tables. The lit hemisphere therefore faces the Sun's model position at that instant. The camera, the zoom and the Normal/Scientific skin play no part in the lighting, so they cannot move the day–night boundary. What the camera changes is the phase you *see*, as it should: the phase is the Sun–body–viewer angle.
+- **No ambient or fill light.** The model creates no ambient, hemisphere, directional, environment or other light, so night sides are black. The only things drawn on a night side are display aids that are not lit at all: orbit lines and arrows, and Saturn's rings (below).
+- **Brightness is visually normalized.** The light has no distance falloff (`PointLight(0xFFFFFF, 1, 0, 0)`: distance 0, decay 0), so a body at Neptune looks as bright as one at Mercury. The physical inverse-square value is computed from physical distances and shown in the Scientific skin, e.g. "Sunlight 1.93 × its value at 1 au" for Venus on 2026-11-28. The bug noted in the [audit](model-audit.md#lighting-daynight-and-phases), where the constructor received one object instead of positional arguments, is fixed.
+- **Display approximations** (listed in the Scientific skin):
+  - Surfaces are shaded as matte (Lambertian) spheres. This is not the measured photometry of the Moon or the planets, so brightness across the disk and near the limb is not physical. The *shape* of the lit part is.
+  - Saturn's rings use an unlit material, at full brightness on both faces and in Saturn's shadow.
+  - The only shadows are eclipse shadows on Earth and the Moon ([below](#eclipse-shadows)). Moon shadows on other planets, ring shadows and transits are not modeled. The light's shadow-map casting is off.
+  - The Sun's glow, corona plane, optional lens flares and the optional post-processor (`post processor on`) are decorative. The post-processor's colour adjustments can change brightness and contrast, so it should stay off when the terminator is being inspected.
+  - Spin axes and rotation phases are still display values ([model audit](model-audit.md#time-and-orientation)). The surface features that face the viewer are therefore not validated, though the terminator is.
+
+## Seeing a phase
+
+`view <object> from <object>` (terminal, either skin) puts the camera just above the observer's surface, on the line between the two centers, aimed at the target. It zooms so the disk fills half of the view height and reports the phase angle and lit fraction. For example: `view Moon from Earth`, `view Venus from Earth`. `view Sun from Earth` turns the camera to the Sun and answers that the light source has no phase. Every reported phase is labeled with the data status of both positions. Values computed from JPL Horizons tables are labeled as such. **APPROXIMATE, not validated** is shown, with the reason, when a link in either position chain is a two-body extrapolation outside the data coverage or a moon's two-body orbit (for example Io, at every date). Objects without ephemeris data are labeled as scene positions only. The Scientific panel's phase lines use the same labels. With a body selected, the Scientific panel shows its phase angle and lit fraction seen from the camera and from Earth's center, along with its relative sunlight.
+
+## Verification
+
+### Numbers: `pnpm test` ([scripts/verify-illumination.mjs](../scripts/verify-illumination.mjs))
+
+Reference data are in [test/fixtures/illumination-reference.json](../test/fixtures/illumination-reference.json), written by [scripts/fetch-illumination.mjs](../scripts/fetch-illumination.mjs) on 2026-12-10. Each source query is stored in the file:
+
+- [JPL Horizons API](https://ssd.jpl.nasa.gov/horizons/manual.html), observer tables, quantities 10 (Illu%) and 24 (S-T-O phase angle), ephemeris DE441. These cover the Moon, Venus and Mercury seen from Earth's center (`500@399`) and Earth seen from Mars's center (`500@499`), at 31 instants over 2000–2030 plus the screenshot instants.
+- [USNO Astronomical Applications API](https://aa.usno.navy.mil/data/api#phase), primary Moon phases for 2001, 2027 and 2030 (149 phase times, UT to the minute).
+
+| Check | Result | Tolerance |
+| --- | --- | --- |
+| Moon from Earth, 61 instants | max Δ phase angle 0.0085°, Δ lit 0.008 % points | 0.1°, 0.1 % points |
+| Venus from Earth, 34 instants | 0.0104°, 0.012 % points | same |
+| Mercury from Earth, 34 instants | 0.0420°, 0.039 % points | same |
+| Earth from Mars, 34 instants | 0.0108°, 0.012 % points | same |
+| USNO phase times: Moon − Sun geocentric ecliptic longitude = 0°, 90°, 180°, 270° | max Δ 0.0106° (2001), 0.0135° (2027), 0.0126° (2030) | 0.05° |
+| Light source | one `PointLight` at the Sun's center; all 21 positioned bodies chain to `500@10`; no other light; lighting code does not read the mode | — |
+
+Horizons observer values are apparent (corrected for light time), while the model is geometric. The largest difference is Mercury's, which moves about 0.05° around the Sun during the light time to Earth. USNO times are rounded to the minute and use apparent longitudes, so the 0.05° tolerance covers rounding (≈0.004°) and solar aberration (≈0.006°). These tolerances cover the shape of the lit disk in the interactive model. They are not eclipse-grade.
+
+### Rendered pixels: [scripts/capture-lighting.mjs](../scripts/capture-lighting.mjs)
+
+For each instant below, the script:
+
+1. opens `app/solarsystem.html` in Scientific mode in headless Chromium (SwiftShader WebGL),
+2. holds the clock at the instant, hides the orbit lines and runs `view <target> from Earth`,
+3. measures the lit fraction of the disk from the canvas pixels (any non-black pixel within the disk),
+4. measures the direction of the lit side (centroid of the lit pixels) and compares it with the Sun's direction projected on the screen,
+5. switches to the Normal skin, zooms out, and views from Mars and from the Sun.
+
+The raw output is in [lighting/lighting-measurements.json](lighting/lighting-measurements.json). The run used a local build of this branch; repeat it on the Deploy Preview with `node scripts/capture-lighting.mjs <preview-url>`.
+
+| Instant (UT) | View | Rendered lit | Model | Horizons | Lit side vs Sun direction on screen |
+| --- | --- | --- | --- | --- | --- |
+| 2027-01-15 20:34, USNO First Quarter | Moon from Earth | 50.1 % | 50.1 % (α 89.86°) | 50.1 % (α 89.86°) | Δ 0.1° |
+| | Moon from Mars | 14.9 % | 14.8 % | — | Δ 0.0° |
+| | Moon from the Sun | 100.1 % | 100.0 % | — | — |
+| 2027-01-11 20:24, four days after USNO New Moon | Moon from Earth | 13.8 % | 13.8 % (α 136.33°) | 13.8 % (α 136.33°) | Δ 0.2° |
+| | Moon from Mars | 17.4 % | 17.3 % | — | Δ 0.2° |
+| 2026-11-28 00:00, after Venus inferior conjunction | Venus from Earth | 25.3 % | 25.2 % (α 119.69°) | 25.2 % (α 119.70°) | Δ 0.1° |
+| | Venus from Mars | 14.8 % | 14.7 % | — | Δ 0.0° |
+
+- **Skin switch:** with the camera unchanged, the canvas pixels in the Normal skin are identical to Scientific for all three instants (checksum match).
+- **Zoom:** after `-zoom` the disk is half the size and the lit fraction stays within 1 point: 51.1 %, 14.2 % and 25.9 %. The small excess is antialiasing at the limb of the smaller disk.
+- **Camera:** from Mars, and from the Sun, the lit side still faces the Sun and the lit fraction follows the new viewing angle.
+
+#### Screenshots
+
+Moon at the USNO First Quarter, 2027-01-15 20:34 UT, from Earth. Expected 50.1 % lit with the lit half toward the Sun (Horizons):
+
+![Moon at First Quarter seen from Earth](lighting/moon-first-quarter.jpg)
+
+Moon crescent, 2027-01-11 20:24 UT, from Earth. Expected 13.8 % lit (Horizons):
+
+![Moon crescent seen from Earth](lighting/moon-crescent.jpg)
+
+Venus crescent, 2026-11-28 00:00 UT, from Earth. Expected 25.2 % lit, phase angle 119.70° (Horizons):
+
+![Venus crescent seen from Earth](lighting/venus-crescent.jpg)
+
+The same views in the Normal skin ([Moon First Quarter](lighting/moon-first-quarter-normal.jpg), [Moon crescent](lighting/moon-crescent-normal.jpg), [Venus](lighting/venus-crescent-normal.jpg)) and from Mars at the same instants ([Moon](lighting/moon-first-quarter-from-mars.jpg), [Moon](lighting/moon-crescent-from-mars.jpg), [Venus](lighting/venus-crescent-from-mars.jpg)).
+
+The scene's up direction is ecliptic north, not the observer's horizon or celestial north. The crescents are therefore drawn as seen with ecliptic north up, not as a sky observer at a given place would see them.
+
+## Eclipse shadows
+
+Issue #117. Earth and the Moon are darkened where the other body hides part of the Sun.
+
+- **How.** For each pixel of Earth's and the Moon's surfaces, the shader works out the point's physical position (km from the body's center, from the scene's single scale factor), then the angular radii of the Sun and of the other body seen from that point and the angle between their centers. The covered part of the Sun's disk is the overlap of two circles, and the sunlight on that pixel is multiplied by the uncovered part. Umbra, antumbra and penumbra all come from this one formula, because the Sun's finite size is included. The formulas are `sunCover` and `circleOverlapArea` in [src/eclipse.mjs](../src/eclipse.mjs); `UpdateEclipseShadows` in [src/model_constructor.js](../src/model_constructor.js) passes the positions and the shader repeats the same arithmetic.
+- **Inputs.** Geometric positions of the Sun, Earth and the Moon from the Horizons tables at the simulation instant, and the Horizons mean radii in [src/body-radii.mjs](../src/body-radii.mjs).
+- **Approximations** (also in the Scientific skin): spheres; a uniformly bright solar disk (no limb darkening); no light time or aberration; no atmosphere, so Earth's shadow is not enlarged or reddened and a totally eclipsed Moon is black. The texture under a shadow is not validated, because Earth's and the Moon's rotation phases are display values. Eclipse times are not claimed.
+- **Readout.** With Earth or the Moon selected, or whenever a shadow is on either, the Scientific skin says whether the Moon's umbra, antumbra or penumbra is on Earth, or the Moon is in Earth's umbra or penumbra, and the largest covered fraction of the Sun.
+
+### Checks: `pnpm test` ([scripts/verify-eclipse.mjs](../scripts/verify-eclipse.mjs))
+
+- Overlap and shadow geometry on hand-made cases (disjoint, contained and equal circles; total, annular, partial and no cover).
+- Six new and full moons of 2024 to 2027 where the model finds a shadow. At each, the Moon–Sun separation and both angular diameters seen from Earth's center are compared with JPL Horizons observer tables (quantities 13 and 23, DE441), stored with their queries in [test/fixtures/eclipse-reference.json](../test/fixtures/eclipse-reference.json) by [scripts/fetch-eclipse.mjs](../scripts/fetch-eclipse.mjs) on 2026-12-14. The separations differ by at most 2.3″ (tolerance 40″, for Horizons' apparent versus the model's geometric positions) and the diameters by less than 0.5 %. The instants were found with the model, at the smallest geocentric separation: 2024-04-08 18:18, 2025-03-14 06:59, 2026-02-17 12:12, 2026-03-03 11:34, 2026-08-12 17:46 and 2027-08-02 10:07 UT.
+- At those instants the model shows the matching shadow and not the other kind; a week later it shows none.
+
+- Issue #176: every solar (66) and lunar (69) eclipse of 2001 to 2030 in NASA's eclipse catalogues ([SE2001-2100](https://eclipse.gsfc.nasa.gov/SEcat5/SE2001-2100.html), [LE2001-2100](https://eclipse.gsfc.nasa.gov/LEcat5/LE2001-2100.html); "Eclipse Predictions by Fred Espenak (NASA's GSFC)", the lunar ones with Jean Meeus), stored in [test/fixtures/eclipse-catalogue.json](../test/fixtures/eclipse-catalogue.json) by [scripts/fetch-eclipse-catalogue.mjs](../scripts/fetch-eclipse-catalogue.mjs) on 2026-12-14. For each, the model's greatest eclipse is the instant when the shadow axis passes closest to Earth's center (lunar: to the Moon's center), and gamma is that distance in Earth equatorial radii (6378.137 km, Horizons). The catalogue uses apparent positions and the model geometric ones, so the catalogue's instant is earlier by the Sun's aberration (Earth's speed over the speed of light) divided by the Moon's angular speed relative to the Sun's direction; the check computes that lag, 34 to 46 s, from the model's own motion. After it, the times differ by at most 14.6 s (solar) and 14.1 s (lunar), tolerance 20 s, and gamma by at most 0.0008, tolerance 0.0015. The model shows the catalogue's type (solar total: umbra; annular: antumbra; hybrid: either; partial: penumbra; lunar partial or total: umbra; penumbral: penumbra) for every eclipse but three marginal lunar ones, which the test lists: the catalogue enlarges Earth's shadow by Danjon's method and the model uses the geometric shadow, so the partial eclipse of 2013 Apr 25 (umbral magnitude 0.015) shows as penumbral and the penumbral eclipses of 2013 May 25 and 2027 Jul 18 (penumbral magnitudes 0.016 and 0.001) show no shadow.
+
+The path of each eclipse on Earth is not compared; the model draws the shadow but does not compute a ground track.
+
+## Not covered
+
+- Inverse-square dimming in the rendered image. The image is visually normalized and labeled; the physical value is shown as a number.
+- Eclipse contact times and ground tracks (the model is compared with the catalogue's greatest eclipse only), transits, ring shadows, and the shadows of the moons of Mars, Jupiter and Saturn. Earth's atmosphere in lunar eclipses.
+- Photometry: limb darkening, opposition surge, and the brightness of Venus's clouds.
+- Moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn, but their positions are approximate two-body orbits in their parent's displayed equator. Their phases are not validated, and the Scientific panel does not compute them from Earth.

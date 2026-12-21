@@ -1,0 +1,135 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+
+Calling TDBMUT with LBND,LMJD= 0.434614800000000E+09  0.565747638888889E+05
+Calling TDBMUT with LBND,LMJD= 0.434615400000000E+09  0.565747708333333E+05
+Calling TDBMUT with LBND,LMJD= 0.434616000000000E+09  0.565747777777778E+05
+Calling TDBMUT with LBND,LMJD= 0.434616600000000E+09  0.565747847222222E+05
+Calling TDBMUT with LBND,LMJD= 0.434617200000000E+09  0.565747916666667E+05
+Calling TDBMUT with LBND,LMJD= 0.434617800000000E+09  0.565747986111111E+05
+Calling TDBMUT with LBND,LMJD= 0.434618400000000E+09  0.565748055555556E+05
+Calling TDBMUT with LBND,LMJD= 0.434619000000000E+09  0.565748125000000E+05
+Calling TDBMUT with LBND,LMJD= 0.434619600000000E+09  0.565748194444444E+05
+Calling TDBMUT with LBND,LMJD= 0.434620200000000E+09  0.565748263888889E+05
+Calling TDBMUT with LBND,LMJD= 0.434620800000000E+09  0.565748333333333E+05
+Calling TDBMUT with LBND,LMJD= 0.434621400000000E+09  0.565748402777778E+05
+Calling TDBMUT with LBND,LMJD= 0.434622000000000E+09  0.565748472222222E+05
+
+*******************************************************************************
+Ephemeris / API_USER Sat Dec 12 08:20:49 2026 Pasadena, USA      / Horizons
+*******************************************************************************
+Target body name: Juno (spacecraft) (-61)         {source: Juno_merged}
+Center body name: Sun (10)                        {source: Juno_merged}
+Center-site name: BODY CENTER
+*******************************************************************************
+Start time      : A.D. 2013-Oct-09 18:20:00.0000 UT 
+Stop  time      : A.D. 2013-Oct-09 20:20:00.0000 UT 
+Step-size       : 10 minutes
+*******************************************************************************
+Center geodetic : 0.0, 0.0, 0.0                   {E-lon(deg),Lat(deg),Alt(km)}
+Center cylindric: 0.0, 0.0, 0.0                   {E-lon(deg),Dxy(km),Dz(km)}
+Center radii    : 695700.0, 695700.0, 695700.0 km {Equator_a, b, pole_c}
+Output units    : KM-S
+Calendar mode   : Mixed Julian/Gregorian
+Output type     : GEOMETRIC cartesian states
+Output format   : 2 (position and velocity)
+EOP file        : eop.261211.p270309
+EOP coverage    : DATA-BASED 1962-JAN-20 TO 2026-DEC-11. PREDICTS-> 2027-MAR-08
+Reference frame : Ecliptic of J2000.0
+*******************************************************************************
+            JDUT ,            Calendar Date (UT ),                      X,                      Y,                      Z,                     VX,                     VY,                     VZ,
+**************************************************************************************************************************************************************************************************
+$$SOE
+2456575.263888889, A.D. 2013-Oct-09 18:20:00.0000,  1.432773907498110E+08,  4.222725509901331E+07, -6.032787285299972E+03, -9.941924081058474E-02,  3.541193393003459E+01,  5.071441244114716E-02,
+2456575.270833333, A.D. 2013-Oct-09 18:30:00.0000,  1.432773567723255E+08,  4.224853350176762E+07, -5.998045595593750E+03, -9.427756763570654E-03,  3.552265248133017E+01,  6.634232266852358E-02,
+2456575.277777778, A.D. 2013-Oct-09 18:40:00.0000,  1.432773860331134E+08,  4.226989280381233E+07, -5.951034606792033E+03,  1.138110156902481E-01,  3.568676264610946E+01,  9.290807793601630E-02,
+2456575.284722222, A.D. 2013-Oct-09 18:50:00.0000,  1.432775038052940E+08,  4.229137764217106E+07, -5.881839957505465E+03,  2.897634951595462E-01,  3.595321259140466E+01,  1.438012682625889E-01,
+2456575.291666667, A.D. 2013-Oct-09 19:00:00.0000,  1.432777502030354E+08,  4.231308136069734E+07, -5.765839749608189E+03,  5.475231397186808E-01,  3.645094071954541E+01,  2.610721870095549E-01,
+2456575.298611111, A.D. 2013-Oct-09 19:10:00.0000,  1.432781732589324E+08,  4.233524360417499E+07, -5.523021894536912E+03,  8.458519145932732E-01,  3.760394631624371E+01,  6.248991005579416E-01,
+2456575.305555556, A.D. 2013-Oct-09 19:20:00.0000,  1.432785375548495E+08,  4.235855435990963E+07, -4.808598106266931E+03, -2.131887681923867E-01,  4.033990048448435E+01,  2.029888400444603E+00,
+2456575.312500000, A.D. 2013-Oct-09 19:30:00.0000,  1.432772459013261E+08,  4.238312894336481E+07, -3.089104330025613E+03, -3.867973447213123E+00,  4.088339072270550E+01,  3.359040831965087E+00,
+2456575.319444444, A.D. 2013-Oct-09 19:40:00.0000,  1.432744263540635E+08,  4.240738504078315E+07, -1.030261209826916E+03, -5.254624687521896E+00,  4.002238399345195E+01,  3.440366741929761E+00,
+2456575.326388889, A.D. 2013-Oct-09 19:50:00.0000,  1.432711107373050E+08,  4.243122995589456E+07,  1.016774510705844E+03, -5.728032096204410E+00,  3.950864775868184E+01,  3.380921008270370E+00,
+2456575.333333333, A.D. 2013-Oct-09 20:00:00.0000,  1.432676012494014E+08,  4.245483633102269E+07,  3.028233197571710E+03, -5.946693912091813E+00,  3.920304152990082E+01,  3.326157897137108E+00,
+2456575.340277778, A.D. 2013-Oct-09 20:10:00.0000,  1.432639932900866E+08,  4.247829449676095E+07,  5.010758120225742E+03, -6.069616176599689E+00,  3.900360432793811E+01,  3.284186820904145E+00,
+2456575.347222222, A.D. 2013-Oct-09 20:20:00.0000,  1.432603264568350E+08,  4.250165239835109E+07,  6.971232144141570E+03, -6.147942773854435E+00,  3.886359407487215E+01,  3.252110327644186E+00,
+$$EOE
+**************************************************************************************************************************************************************************************************
+ 
+TIME
+
+ Times PRIOR to 1962 are UT1, a mean-solar time closely related to the
+prior but now-deprecated GMT. Times AFTER 1962 are in UTC, the current
+civil or "wall-clock" atomic time-scale. UTC is kept within 0.9 seconds
+of UT1 using integer leap-seconds for 1972 and later years.
+
+  Conversion from the internal Barycentric Dynamical Time (TDB) of solar
+system dynamics to the discontinuous civil UT time-scale has not been
+determined for UTC times after the next July or January 1st. Therefore,
+the last known leap-second is used as a constant over future intervals,
+a condition noted here as "UT~".
+
+  Future but as yet undetermined leap-seconds can be expected to change
+time-tags in the "UT~" interval and, in general, the UT scale may not be
+suitable for purposes that assume time-tag continuity in the ephemeris.
+Output in continuous TDB and TT timescales may instead be requested,
+though these are not linked to Earth's rotation.
+
+  Time-tags refer to the UT time-scale conversion from TDB on Earth
+regardless of observer location within the solar system, although clock
+rates may differ due to the local gravity field and no analog to "UT"
+may be defined for that location.
+ 
+CALENDAR SYSTEM
+
+  Mixed calendar mode was active such that calendar dates after AD 1582-Oct-15
+(if any) are in the modern Gregorian system. Dates prior to 1582-Oct-5 (if any)
+are in the Julian calendar system, which is automatically extended for dates
+prior to its adoption on 45-Jan-1 BC.  The Julian calendar is useful for
+matching historical dates. The Gregorian calendar more accurately corresponds
+to the Earth's orbital motion and seasons. A "Gregorian-only" calendar mode is
+available if such physical events are the primary interest.
+
+REFERENCE FRAME AND COORDINATES
+
+  Ecliptic at the standard reference epoch
+
+    Reference epoch: J2000.0
+    X-Y plane: adopted Earth orbital plane at the reference epoch
+               Note: IAU76 obliquity of 84381.448 arcseconds wrt ICRF X-Y plane
+    X-axis   : ICRF
+    Z-axis   : perpendicular to the X-Y plane in the directional (+ or -) sense
+               of Earth's north pole at the reference epoch.
+
+  Symbol meaning:
+
+    JDUT     Julian Day Number, Universal Time
+      X      X-component of position vector (km)
+      Y      Y-component of position vector (km)
+      Z      Z-component of position vector (km)
+      VX     X-component of velocity vector (km/sec)                           
+      VY     Y-component of velocity vector (km/sec)                           
+      VZ     Z-component of velocity vector (km/sec)                           
+
+ABERRATIONS AND CORRECTIONS
+
+ Geometric state vectors have NO corrections or aberrations applied.
+
+Computations by ...
+
+    Solar System Dynamics Group, Horizons On-Line Ephemeris System
+    4800 Oak Grove Drive, Jet Propulsion Laboratory
+    Pasadena, CA  91109   USA
+
+    General site: https://ssd.jpl.nasa.gov/
+    Mailing list: https://ssd.jpl.nasa.gov/email_list.html
+    System news : https://ssd.jpl.nasa.gov/horizons/news.html
+    User Guide  : https://ssd.jpl.nasa.gov/horizons/manual.html
+    Connect     : browser        https://ssd.jpl.nasa.gov/horizons/app.html#/x
+                  API            https://ssd-api.jpl.nasa.gov/doc/horizons.html
+                  command-line   telnet ssd.jpl.nasa.gov 6775
+                  e-mail/batch   https://ssd.jpl.nasa.gov/ftp/ssd/horizons_batch.txt
+                  scripts        https://ssd.jpl.nasa.gov/ftp/ssd/SCRIPTS
+    Inquiries   : Jon.D.Giorgini@jpl.nasa.gov
+*******************************************************************************

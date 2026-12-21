@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS             225088 Gonggong (2007 OR10)       2026-Dec-13 22:12:38
+Rec #:  225088 (+COV) Soln.date: 2026-Aug-27_09:12:03    # obs: 574 (1985-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2458253.5 ! 2018-May-15.00 (TDB)         Residual RMS= .10618
+   EC= .5048457671771944   QR= 33.29936948579611   TP= 2399615.8659513467
+   OM= 336.8328752782064   W=  207.3577655998157   IN= 30.81853950822722
+   A= 67.2504994978252     MA= 104.7941986753413   ADIST= 101.2016295098543
+   PER= 551.50756          N= .001787149           ANGMOM= .12177144
+   DAN= 90.84242999999999  DDN= 34.59754           L= 180.7910267
+   B= -13.6172404          MOID= 32.33110046       TP= 1857-Oct-28.3659513467
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= n.a.               ROTPER= 22.4
+   H= 1.82                 G= .150                 B-V= n.a.
+                           ALBEDO= n.a.            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#25, OCC=3
+2: source=ORB
+*******************************************************************************

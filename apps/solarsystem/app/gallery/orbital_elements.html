@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="en">
+	<head>
+        <!-- Global site tag (gtag.js) - Google Analytics -->
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-P619GVCNJ6"></script>
+        <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+
+        gtag('config', 'G-P619GVCNJ6');
+        </script>
+
+        <!--FACEBOOK-->
+        <meta property="og:image" content="../../img_as/orbital_elements.jpg">
+        <meta property="og:image:type" content="image/jpg">
+        <meta property="og:image:width" content="1052">
+        <meta property="og:image:height" content="806">
+        <meta property="og:type" content="website" />
+        <meta property="og:url" content="https://www.astrasolaris.org/app/gallery/orbital_elements.html"/>
+        <meta property="og:title" content="AstraSolaris - Orbital Elements" />
+        <meta property="og:description" content="Keplerian elements define an elliptical orbit. Change each element and watch the orbit respond in real time." />
+
+		<title>AstraSolaris - Orbital Elements</title>
+        <meta charset="utf-8">
+        <meta name="author" content="Salvador Escobedo">
+		<meta name="viewport" content="width=device-width, user-scalable=no, minimum-scale=1.0, maximum-scale=1.0">
+		<link type="text/css" rel="stylesheet" href="../../css/main.css">
+        <script src="../../build/orbital_elements.js"></script>
+	</head>
+	<body>
+        <div id="info">
+			<!-- Replaced by the information panel in English or Spanish (src/gallery-info.mjs). -->
+			<h1>Orbital Elements</h1>
+			<p>Keplerian elements define an elliptical orbit. Change each element and watch the orbit respond in real time.</p>
+			<p><a href="https://github.com/SDEscobedo/AstraSolaris/blob/develop/apps/solarsystem/src/orbital_elements.js" target="_blank" rel="noopener">Source code</a></p>
+		</div>
+
+		<script>
+		const app = new ORB_ELEM.App();
+		app.init();
+	    </script>
+	</body>
+</html>

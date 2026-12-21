@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS               1036 Ganymed (A924 UB)          2026-Dec-13 22:32:04
+Rec #:    1036 (+COV) Soln.date: 2026-Dec-09_05:20:49  # obs: 13648 (1924-2026)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457297.5 ! 2015-Oct-02.00 (TDB)         Residual RMS= .27226
+   EC= .5339521099282656   QR= 1.241205826800537   TP= 2457392.4762964477
+   OM= 215.5569647436368   W=  132.4802492348712   IN= 26.69228643212093
+   A= 2.663258118408153    MA= 338.4622954525217   ADIST= 4.085310410015769
+   PER= 4.34638            N= .226769261           ANGMOM= .023736094
+   DAN= 2.9777             DDN= 1.39935            L= 351.2620807
+   B= 19.3470088           MOID= .34108701         TP= 2016-Jan-04.9762964477
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 18.8375            ROTPER= 10.297
+   H= 9.17                 G= .300                 B-V= .842
+                           ALBEDO= .238            STYP= S
+
+ASTEROID comments: 
+1: soln ref.= JPL#1544, OCC=0           radar( 0 delay, 1 Dop.)
+2: source=ORB
+*******************************************************************************

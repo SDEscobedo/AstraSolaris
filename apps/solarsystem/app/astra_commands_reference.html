@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Astra 1.1 en la terminal: referencia de comandos</title>
+
+    <link rel="shortcut icon" href="img_as/logo_as.png" type="image/x-icon">
+    <link rel="stylesheet" href="css/estilos_as.css">
+    <link href="https://fonts.googleapis.com/css?family=Open+Sans:300,400,700,800&display=swap" rel="stylesheet"> 
+    <link href="https://fonts.googleapis.com/css2?family=Archivo+Black&family=Taviraj:ital,wght@0,600;1,300&display=swap" rel="stylesheet">
+
+</head>
+<body>
+    <style>
+        body {
+            padding-right: 20px;
+            padding-left: 20px;
+        }
+
+        h1{
+            text-align: center;
+        }
+         p{
+            text-align: justify;
+            padding-top: 10px;
+        }
+        .divdocs{
+            left: 50px;
+            padding-left: 50px;
+            
+        }
+
+    </style>
+    <div>
+        <h1>Astra 1.1 en la terminal</h1>
+<h2>Referencia de comandos</h2>
+<p><a href="astra_commands_reference_en.html" lang="en" hreflang="en">English version</a>. Los comandos se escriben siempre en inglés, también cuando el modelo está en español.</p>
+<p>La terminal del modelo del Sistema Solar es una implementación parcial de Astra 1.1: ejecuta las acciones del observador del lenguaje que tienen sentido en el modelo, más algunas extensiones propias del modelo. El lenguaje se define únicamente en su <a href="https://github.com/SDEscobedo/astra-language-specification" target="_blank" rel="noopener">especificación oficial</a>; la referencia completa de esta implementación está en el <a href="/science/terminal/" target="_blank">sitio científico</a>.</p>
+<h4>Nota: los comandos marcados con asterisco (*) están en proceso de implementación.</h4>
+    </div>
+
+
+
+    <div class="divdocs">
+        <p>
+            <h3>Movimiento de cámara</h3>
+             <ul>
+                
+                <li> <b>goto [objeto]</b> Mueve la cámara de manera suave y continua desde la posición actual hasta una posición cercana a [objeto]. <br>
+
+                Ejemplo: <i>goto Earth</i> mueve la cámara hacia una región próxima a la tierra, y apuntando hacia ella.</li>
+
+                <li><b>jump to [objeto]</b>    Coloca la cámara en una posición cercana a [objeto] de manera tal que pueda ser visto en primer plano. </li>
+                <li><b>target [objeto]</b>    Define al [objeto] como objetivo de la cámara y apunta hacia él. </li>
+                <li><b>view [objeto] from [observador]</b>    Coloca la cámara justo sobre la superficie del [observador], en la línea hacia el [objeto], y la acerca para mostrar su fase vista desde el centro del observador. Responde con el ángulo de fase y la fracción iluminada del disco calculados con las posiciones del modelo, e indica si esas posiciones vienen de las tablas de JPL Horizons o son APROXIMADAS (fuera de la cobertura de datos, o lunas con órbita de dos cuerpos fuera de su ventana validada; dentro de ella se indican como validadas). <br>
+                Ejemplo: <i>view Moon from Earth</i> muestra la fase de la Luna vista desde la Tierra; <i>view Venus from Earth</i>, la de Venus.</li>
+
+                <li> <b>around</b>  Mueve la cámara alrededor del objeto 90 grados en una órbita circular (hacia la derecha o en sentido anti-horario).</li>
+                <li> <b>-around</b>  Mueve la cámara alrededor del objeto -90 grados en una órbita circular (hacia la izquierda o en sentido horario).</li>
+
+                <li><b>approach</b>  mueve la cámara hacia el objetivo. El avance es proporcional a la distancia desde la cámara hasta el objetivo.</li> 
+
+                <li><b>away</b>  aleja la cámara del objetivo. El avance es proporcional a la distancia desde la cámara hasta el objetivo.</li>
+                <li><b>zoom</b>  hace un acercamiento al objetivo sin modificar la posición del observador (zoom in).</li>
+                <li><b>-zoom</b>  hace un alejamiento al objetivo sin modificar la posición del observador (zoom out).</li>
+             </ul>
+        </p> 
+
+        <p>
+            <h3>Tiempo de simulación</h3>
+             <ul>
+                <li><b>date</b> Muestra la fecha y hora de la simulación (UTC), su equivalencia en TDB y si las posiciones provienen de los datos de JPL Horizons, de órbitas de lunas validadas contra Horizons en esa fecha, o de un modelo aproximado.</li>
+                <li><b>date [AAAA-MM-DD]</b> o <b>date [AAAA-MM-DDTHH:MM]</b> Fija la fecha de la simulación (UTC). El tiempo sigue avanzando a ritmo real. <br>
+                Ejemplo: <i>date 2035-01-01</i> muestra los cuerpos en esa fecha. Fuera del intervalo cubierto por los datos (2000-01-01 a 2031-01-01 TDB) el panel indica que las posiciones son aproximadas.</li>
+                <li><b>date now</b> Regresa la simulación a la fecha y hora actuales.</li>
+                <li>La fecha inicial también puede indicarse en el enlace: <i>solarsystem.html?date=2030-06-01</i>.</li>
+             </ul>
+        </p>
+
+        <p>
+            <h3>Modo de interfaz</h3>
+             <ul>
+                <li><b>mode</b> Muestra el modo de interfaz actual (normal o scientific).</li>
+                <li><b>mode normal</b> o <b>mode scientific</b> Cambia el modo de interfaz, igual que el selector <i>Mode</i>. El objeto seleccionado, la cámara y el tiempo de simulación no cambian. <br>
+                El modo Normal muestra controles simples; el modo Scientific muestra además la escala de tiempo (TDB), el sistema de referencia, las unidades y el estado detallado de los datos.</li>
+                <li>El modo inicial puede indicarse en el enlace: <i>solarsystem.html?mode=scientific</i>. Sin este parámetro se abre en modo Normal.</li>
+                <li><b>link</b> Muestra un enlace que reabre la escena actual: modo de interfaz, tiempo de simulación (UTC) y objeto seleccionado (<i>?mode=…&amp;date=…&amp;body=…</i>). El botón <i>Copy scene link</i> del panel de simulación copia el mismo enlace. La posición de la cámara no se incluye.</li>
+             </ul>
+        </p>
+
+        <p>
+            <h3>Información y visualización</h3>
+            <ul>
+                <li><b>hide [object]</b>    Oculta el objeto [object] <br> Ejemplo: <i>hide Mars</i> oculta Marte.</li>
+                <li><b>show [object]</b>    Muestra el objeto [object] <br>Ejemplo: <i>show Mars</i> muestra Marte, si estaba oculto.</li>
+                <li><b>hide orbits</b>, <b>show orbits</b>  Ocultan o muestran todas las órbitas. Al abrir el modelo sólo se ven las órbitas de los planetas y las lunas.</li>
+                <li><b>hide [category] orbits</b>, <b>show [category] orbits</b>  Ocultan o muestran las órbitas de una sola categoría: <i>planet</i> (planetas), <i>moon</i> (lunas), <i>dwarf planet</i> (planetas enanos), <i>asteroid</i> (asteroides, incluidos los objetos transneptunianos) o <i>comet</i> (cometas). También se acepta el plural. <br>Ejemplo: <i>show comet orbits</i> muestra las órbitas de los cometas.</li>
+
+                <li><b>solar filter on</b>  Activa el filtro solar. Nota: este filtro sólo afecta al sol</li>
+                <li><b>solar filter off</b>  Desactiva el filtro solar.</li>
+
+                <li><b>filters</b> Muestra la lista de filtros disponibles para un objeto dado</li>
+                <li><b>post processor on</b> Activa el post-procesador de nodos para corrección de color, contraste, saturación, etc. (NOTA: el uso de esta propiedad puede impactar de manera negativa en el desempeño de la animación.)</li>
+                <li><b>post processor off</b> Desactiva el post-procesador de nodos.</li>
+                <li><b>*info</b> Muestra la información relacionada con el objeto seleccionado (target)</li>
+                <li><b>*help</b></li>
+                <li><b>*near</b> Muestra la lista de objetos cercanos.</li>
+                <li><b>*find [object]</b> Busca a [object] y si lo encuentra orienta la cámara hacia él.</li>
+                
+                <li><b>*bib</b> Muestra la bibliografía referente al objeto seleccionado.</li>
+                <li><b>*links</b> Muestra la lista de vínculos relacionados con el objeto seleccionado.</li>
+                <li><b>*visual_modes</b> Muestra los modos de visualización disponibles</li>
+
+                <li><b>show lens flares</b>  Activa la visualización del reflejo de lente (lens flare) en la escena.</li>
+                <li><b>hide lens flares</b>  Desactiva la visualización del reflejo de lente (lens flares) en la escena.</li>
+
+            </ul>
+        </p>
+
+        <p>
+            <h3>Trayectorias importadas</h3>
+            <ul>
+                <li><b>load xyz</b> Abre un selector de archivos y carga una trayectoria en formato <i>astra-trajectory/1</i> (CSV con encabezado de metadatos; ver <a href="../docs/trajectory-import.md">docs/trajectory-import.md</a>). Se dibujan la trayectoria, sus muestras (la primera en verde, la última en rojo) y un marcador en la posición del tiempo de simulación, etiquetados como <i>imported</i>. Fuera del intervalo de muestras el marcador se oculta y el panel indica que no hay datos. Un archivo con errores no se dibuja y se listan sus errores con el número de línea. El botón <i>Load file…</i> del panel de simulación hace lo mismo; <i>Load example</i> carga el sobrevuelo de la Tierra de Juno (JPL Horizons). <br>
+                Ejemplo: <i>load xyz</i>, luego <i>date 2013-10-09T19:20</i> y <i>goto Juno</i>.</li>
+                <li><b>unload</b> Quita la trayectoria importada (también el botón <i>Remove</i>). Cargar otro archivo la reemplaza.</li>
+                <li><b>closest &lt;objeto&gt;</b> Máximo acercamiento de la trayectoria importada al centro de un cuerpo dentro de sus muestras: instante (TDB y UTC), distancia al centro, altitud sobre el radio medio (JPL Horizons) y velocidad relativa si el archivo tiene velocidades, con la interpolación usada. No cambia la escena; la respuesta sugiere el comando <i>date</i> del evento. En el modo científico, el panel de simulación da los mismos valores (<i>Compute</i>) y <i>Go to event</i> pone el reloj en el evento. Cuerpos: Sun, Mercury, Venus, Earth, Moon, Mars, Ceres, Vesta (los planetas gigantes se colocan en su baricentro y no se admiten). Validado con el sobrevuelo de la Tierra de Juno (<a href="../docs/trajectory-import.md#closest-approach">docs/trajectory-import.md</a>).<br>
+                Ejemplo: abra <i>solarsystem?mode=scientific&amp;trajectory=/data/trajectories/juno-earth-flyby-2013-1min.csv</i> y escriba <i>closest Earth</i>.</li>
+                <li><b>goto</b>, <b>jump to</b>, <b>target</b>, <b>hide</b> y <b>show</b> funcionan con el nombre de la trayectoria importada (por ejemplo <i>Juno</i>).</li>
+                <li>El enlace <i>solarsystem.html?trajectory=/data/trajectories/juno-earth-flyby-2013.csv</i> carga un archivo del mismo sitio al abrir la página.</li>
+                <li><b>Elementos orbitales</b> <i>load xyz</i> y <i>Load file…</i> también aceptan un archivo <i>astra-elements/1</i> (elementos osculadores; ver <a href="../docs/elements-import.md#loading-elements-in-the-model">docs/elements-import.md</a>), reconocido por su línea <i>FORMAT</i>. Se propaga con un modelo de dos cuerpos durante su intervalo de validez (época ± 100 días) y se dibuja etiquetado como <i>propagated (two-body)</i>; fuera de ese intervalo no hay datos. El panel científico muestra la época, GM y su fuente, el modelo y el intervalo de validez. <i>closest</i> también funciona. <i>Example elements</i> carga los elementos de Bennu (JPL Horizons).<br>
+                Ejemplo: abra <i>solarsystem.html?mode=scientific&amp;date=2021-01-01T00:00:00Z&amp;elements=/data/trajectories/bennu-2021-01-01.elements</i> y escriba <i>goto Bennu</i>.</li>
+            </ul>
+        </p>
+        <p>     
+
+             </ul>
+            <h3>Construcción de objetos geométricos</h3>
+            <ul>
+                <li><b>create spline</b> Inicializa el editor de spline para crear una trayectoria en el espacio.</li>
+                <li><b>close spline editor</b> Cierra el editor de splines sin importar al modelo la trayectoria hecha.</li>
+                <li><b>*point</b> [coordenadas] Crea un punto en las coordenadas especificadas.</li>
+                <li><b>*line from [object1] to [object2]</b> Crea una línea desde [Object1] hasta [object2].</li>   
+                <li><b>*spline from [object1] to [object2]</b>Crea una curva desde [Object1] hasta [object2].</li>
+                <li><b>*orbit at [object] ([param1],[param2])</b> Crea una órbita donde [object] está en un foco. [param1] y [param2] son parámetros orbitales.</li>
+                <li><b>*ecuatorial orbit at [planet] ([param1],[param2])</b> Crea una órbita ecuatorial donde [planet] está en un foco. [param1] y [param2] son parámetros orbitales.</li>
+                <li><b>*polar orbit at [planet] ([param1],[param2])</b> Crea una órbita polar donde [planet] está en un foco. [param1] y [param2] son parámetros orbitales.</li>
+                <li><b>*stationary orbit at [planet] ([param1],[param2])</b> Crea una órbita polar donde [planet] está en un foco. [param1] y [param2] son parámetros orbitales.</li>
+                <li><b>*transfer from [orbit1] to [orbit2] ([param1],[param2])</b> Crea una trayectoria de transferencia orbital de [orbit1] a [orbit2]. [param1] y [param2] son parámetros orbitales.</li>
+                <li><b>*descend from [orbit] ([param1],[param2])</b> Crea una trayectoria de descenso desde [orbit]</li>
+                <li><b>*fly by [object] ([param1],[param2])</b> Crea una trayectoria de paso por [object]</li>
+            </ul>
+            </p>
+            <p>
+                <h3>Simulación</h3>
+                <ul>
+                    <li><b>*particle</b> Crea una partícula sometida a un motor físico</li>
+                    <li><b>*rigid_body</b> Crea un cuerpo rígido sometida a un motor físico</li>
+                </ul>
+
+            </p>
+
+            <p>
+                <h3>Instrumentación</h3>
+                <ul>
+                    <li><b>*show navigation_panel</b> Muestra el control de navegación (estilo nave espacial)</li>
+                </ul>
+            </p>
+            
+            
+        
+    </div>
+    
+</body>
+</html>

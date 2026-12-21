@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!-- Global site tag (gtag.js) - Google Analytics -->
+    <script async src="https://www.googletagmanager.com/gtag/js?id=G-P619GVCNJ6"></script>
+    <script>
+    window.dataLayer = window.dataLayer || [];
+    function gtag(){dataLayer.push(arguments);}
+    gtag('js', new Date());
+
+    gtag('config', 'G-P619GVCNJ6');
+    </script>
+    
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+
+    <!--FACEBOOK-->
+    <meta property="og:image" content="img_as/AstraSolarisPost.png">
+    <meta property="og:image:type" content="image/png">
+    <meta property="og:image:width" content="940">
+    <meta property="og:image:height" content="788">
+    <meta property="og:type" content="website" />
+    <meta property="og:url" content="https://www.astrasolaris.org/solarsystem"/>
+    <meta property="og:title" content="Astra Solaris" />
+    <meta property="og:description" content="Open-source model of the Solar System." />
+
+  <title>Astra Solaris - Solar system model</title>
+  <link type="text/css" rel="stylesheet" href="../css/main.css">
+	<link rel="stylesheet" href="../css/xterm.css"/>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/xterm/3.14.5/xterm.min.js"></script> 
+	<script src="../build/astra.js"></script>
+
+  <style>
+  button {
+    color: rgba(127,255,255,0.75);
+    background: transparent;
+    outline: 1px solid rgba(127,255,255,0.75);
+    border: 0px;
+    padding: 5px 10px;
+    cursor: pointer;
+  }
+
+  button:hover {
+    background-color: rgba(0,255,255,0.5);
+  }
+
+  button:active {
+    color: #000000;
+    background-color: rgba(0,255,255,0.75);
+  }
+
+  #sim_panel {
+    position: absolute;
+    right: 10px;
+    bottom: 10px;
+    width: 360px;
+    max-width: calc(100vw - 20px);
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(20, 24, 28, 0.82);
+    border-left: 4px solid rgba(127,255,255,0.75);
+    color: #e6e6e6;
+    font-size: 12px;
+    line-height: 17px;
+    z-index: 3;
+  }
+  #sim_panel .sim-label { color: #9aa4ab; }
+  #sim_panel #sim_time { font-size: 14px; color: #fff; }
+  #sim_panel #sim_scale { color: #9aa4ab; }
+  #sim_panel #sim_status { margin: 6px 0; }
+  #sim_panel[data-state="covered"] { border-left-color: #4fd18b; }
+  #sim_panel[data-state="mixed"] { border-left-color: #ffb020; }
+  #sim_panel[data-state="approximate"] { border-left-color: #ffb020; }
+  #sim_panel[data-state="approximate"] #sim_status { color: #ffcf70; font-weight: bold; }
+  #sim_panel[data-state="unavailable"] { border-left-color: #ff5c5c; }
+  #sim_panel[data-state="unavailable"] #sim_status { color: #ff9c9c; font-weight: bold; }
+  #sim_panel .sim-controls { display: flex; gap: 6px; align-items: center; flex-wrap: wrap; }
+  #sim_panel input {
+    background: rgba(0,0,0,0.4);
+    color: #fff;
+    border: 1px solid rgba(127,255,255,0.5);
+    font-family: Monospace;
+    font-size: 12px;
+    padding: 2px 4px;
+  }
+  #sim_panel button { text-transform: none; padding: 2px 8px; }
+  #sim_panel details { margin-top: 6px; color: #b9c2c8; }
+  #sim_panel summary { cursor: pointer; color: rgba(127,255,255,0.85); }
+  #sim_panel ul { margin: 4px 0; padding-left: 16px; }
+  #sim_panel a { color: rgba(127,255,255,0.85); }
+  @media screen and (max-width: 900px) {
+    #sim_panel { bottom: auto; top: 120px; width: 300px; }
+  }
+  #sim_panel { max-height: calc(100vh - 70px); overflow-y: auto; }
+
+  /* Imported trajectory (issue #71), in both skins. */
+  #traj_section { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(127,255,255,0.25); }
+  #traj_section .traj-tag { color: #000; background: #ffb020; border-radius: 3px; padding: 0 4px; font-size: 11px; }
+  #traj_section[data-kind="propagated"] .traj-tag { background: #6cc4ff; }
+  #traj_section #traj_brief { color: #ffd27a; }
+  #traj_section[data-state="no-data"] #traj_brief { color: #ffcf70; font-weight: bold; }
+  #traj_section #traj_sci { color: #b9c2c8; }
+  #traj_section #traj_sci div:nth-last-child(-n+3) { color: #e6e6e6; }
+  #traj_section #traj_msg { color: #ffcf70; }
+  #traj_section #traj_closest_out { color: #e6e6e6; }
+  #traj_section #traj_closest_out div:first-child { color: #ffd27a; }
+  #traj_section ul { margin: 4px 0; padding-left: 16px; }
+  #traj_section #traj_errors { color: #ff9c9c; }
+  #traj_section #traj_warnings { color: #ffcf70; }
+  #traj_section li.traj-head { list-style: none; margin-left: -16px; }
+  /* Astra script run from ?script= (issue #90). */
+  #script_section { margin-top: 6px; padding-top: 6px; border-top: 1px solid rgba(127,255,255,0.25); }
+  #script_section ol, #script_section ul { margin: 4px 0; padding-left: 18px; color: #b9c2c8; max-height: 9em; overflow-y: auto; }
+  #script_section[data-status="done"] #script_status { color: #e6e6e6; }
+  #script_section[data-status="invalid"] #script_status, #script_section[data-status="failed"] #script_status,
+  #script_section[data-status="refused"] #script_status { color: #ffcf70; }
+  #script_section #script_errors { color: #ff9c9c; }
+
+  /* Interface skins (?mode=normal|scientific). Both share one scene; only these elements differ. */
+  #mode_switch {
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    z-index: 4;
+    display: flex;
+    align-items: center;
+    gap: 0;
+    padding: 4px 6px;
+    border-radius: 8px;
+    background: rgba(20, 24, 28, 0.82);
+    font-size: 12px;
+    line-height: 17px;
+  }
+  #mode_switch .mode-label { color: #9aa4ab; margin-right: 6px; }
+  #mode_switch button { text-transform: none; padding: 2px 10px; }
+  #mode_switch button[aria-pressed="true"] { color: #000; background-color: rgba(0,255,255,0.75); }
+  #mode_switch .lang-switch { margin-left: 8px; display: inline-flex; }
+  #mode_switch .lang-switch button { padding: 2px 6px; }
+  #sim_panel .sim-selected { color: #9aa4ab; }
+  #sim_panel #sel_body { color: #fff; }
+  #sim_panel .sim-frame { color: #9aa4ab; }
+  html[data-mode="normal"] .sci-only { display: none; }
+  html[data-mode="scientific"] .normal-only { display: none; }
+  html:not([data-mode]) .sci-only { display: none; }
+  /* #sim_panel .sim-controls (above) has an id and outranks the rules above, so the date rows need their own hiding rules. */
+  html[data-mode="normal"] #sim_panel .sim-controls.sci-only,
+  html[data-mode="scientific"] #sim_panel .sim-controls.normal-only,
+  html:not([data-mode]) #sim_panel .sim-controls.sci-only { display: none; }
+  @media screen and (max-width: 900px) {
+    #mode_switch { top: auto; bottom: 10px; right: 10px; }
+  }
+
+  /* Object-linked bibliography (Scientific skin, issue #30). */
+  #biblio_panel {
+    position: absolute;
+    left: 10px;
+    top: 80px;
+    width: 400px;
+    max-width: calc(100vw - 20px);
+    max-height: calc(100vh - 330px);
+    overflow-y: auto;
+    box-sizing: border-box;
+    padding: 8px 10px;
+    border-radius: 10px;
+    background: rgba(20, 24, 28, 0.86);
+    border-left: 4px solid rgba(127,255,255,0.75);
+    color: #e6e6e6;
+    font-size: 12px;
+    line-height: 17px;
+    z-index: 3;
+  }
+  #biblio_panel summary { cursor: pointer; color: rgba(127,255,255,0.9); font-size: 13px; }
+  #biblio_panel #biblio_body { color: #fff; }
+  #biblio_panel .biblio-bodies { margin: 6px 0; color: #9aa4ab; }
+  #biblio_panel .biblio-bodies button { text-transform: none; padding: 1px 8px; margin-left: 4px; }
+  #biblio_panel .biblio-bodies button[aria-pressed="true"] { color: #000; background-color: rgba(0,255,255,0.75); }
+  #biblio_panel #biblio_status { color: #b9c2c8; margin: 4px 0; }
+  #biblio_panel ol { margin: 6px 0; padding-left: 20px; }
+  #biblio_panel li { margin-bottom: 8px; }
+  #biblio_panel .b-title { color: #fff; }
+  #biblio_panel .b-meta { color: #9aa4ab; }
+  #biblio_panel .b-why { color: #d4dadf; }
+  #biblio_panel .b-why::before { content: "Why here: "; color: #9aa4ab; }
+  #biblio_panel a { color: rgba(127,255,255,0.85); word-break: break-all; }
+  #biblio_panel .biblio-foot { margin-top: 6px; color: #9aa4ab; }
+  #biblio_panel .biblio-foot button { text-transform: none; padding: 1px 8px; }
+  @media screen and (max-width: 900px) {
+    #biblio_panel { top: auto; bottom: 50px; width: calc(100vw - 20px); max-height: 40vh; }
+  }
+</style>
+
+</head>
+
+<body>
+<div id="control_panel" >
+  <div id="info">
+    <br/>
+    <a id="site_link" href="/" target="_blank" rel="noopener" title="Astra Solaris site" translate="no">Astra Solaris BETA</a> - <span id="model_title">Solar System [true scale]</span><br/>
+    <button id="Sol">Sun</button>
+    <button id="Mercurio">Mercury</button>
+    <button id="Venus">Venus</button>
+    <button id="Tierra">Earth</button>
+    <button id="Luna">-Moon-</button>
+    <button id="Marte">Mars</button>
+    <button id="Jupiter">Jupiter</button>
+    <button id="Saturno">Saturn</button>
+    <button id="Urano">Uranus</button>
+    <button id="Neptuno">Neptune</button>
+  </div>
+</div>
+
+<div id="mode_switch" role="group" aria-label="Interface mode">
+  <span class="mode-label">Mode</span>
+  <button id="mode_normal" type="button" aria-pressed="true" title="Simple exploration controls">Normal</button>
+  <button id="mode_scientific" type="button" aria-pressed="false" title="Time scale, frame, units, data provenance and approximations">Scientific</button>
+  <span class="lang-switch" role="group" aria-label="Language">
+    <button id="lang_en" type="button" lang="en" translate="no" aria-pressed="true" title="English">EN</button><button id="lang_es" type="button" lang="es" translate="no" aria-pressed="false" title="Español">ES</button>
+  </span>
+</div>
+
+<div id="sim_panel" data-state="loading" aria-live="polite">
+  <div><span class="sim-label">Simulation time</span> <span id="sim_time">…</span></div>
+  <div class="sim-selected">Selected <span id="sel_body">none</span></div>
+  <div id="sim_scale" class="sci-only"></div>
+  <div id="sim_frame" class="sim-frame sci-only">Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB</div>
+  <div class="sci-only sim-frame">Clock: <span id="sim_clock">running at 1 s per s</span> · scene: 1 au = 117,274 scene units (Earth mean radius = 4.99); sizes and distances share this scale</div>
+  <div id="sim_body_data" class="sci-only">Select a body to see its data source and coverage.</div>
+  <div id="sim_light" class="sci-only sim-frame">Lighting: one point light at the Sun's center; no ambient or fill light.</div>
+  <div id="sim_approx" class="sci-only sim-frame">Display approximations: none applied to size or distance (one scale factor for both; the model code has no enlargement or compression). Display only: orientation of bodies without an IAU rotation model (drawn unrotated), orbit lines (osculating ellipses), surface relief, Earth cloud layer, Sun glow. Lighting: brightness visually normalized (no inverse-square dimming), Lambertian shading, Saturn's rings unlit; shadows only for eclipses of Earth and the Moon (spheres, no atmosphere).</div>
+  <div id="sim_maps" class="sci-only sim-frame">Surface maps: the Moon, Ceres, Io, Europa, Ganymede, Callisto, Tethys, Pluto and the surface of Venus are spacecraft mosaics from USGS Astrogeology (black areas: no data; Venus: radar). Mercury, Mars and the cloud bands of Venus and the giant planets are from Solar System Scope (CC BY 4.0, based on NASA data). No source is recorded yet for Earth's day map, Saturn's ring image, the Sun under the solar filter, the Sun glow or the Phobos and Deimos models. Display aids, not data: Earth's clouds (one fixed pattern), Saturn's ring image, the Sun glow, lens flares and post-processing. <a href="../docs/assets.md" target="_blank" rel="noopener">Sources and licences</a></div>
+  <div class="sim-controls">
+    <button id="sim_copy_link" type="button" title="Copies a link that opens this mode, the simulation time (UTC), the selected body and the language. The camera position is not included.">Copy scene link</button>
+  </div>
+  <div id="sim_status" class="sci-only">Loading JPL Horizons ephemeris…</div>
+  <div id="sim_status_brief" class="normal-only">Loading position data…</div>
+  <div class="sim-controls normal-only">
+    <label class="sim-label" for="sim_date">Set (UTC)</label>
+    <input type="datetime-local" id="sim_date">
+    <button id="sim_set">Set</button>
+    <button id="sim_now">Now</button>
+  </div>
+  <div class="sim-controls sci-only">
+    <label class="sim-label" for="sim_exact">Set</label>
+    <input type="text" id="sim_exact" size="23" spellcheck="false" aria-label="Date and time, YYYY-MM-DD hh:mm:ss.sss">
+    <select id="sim_exact_scale" aria-label="Time scale of the entered date"><option>UTC</option><option>TDB</option></select>
+    <button id="sim_exact_set" type="button">Set</button>
+    <button id="sim_exact_now" type="button">Now</button>
+    <div>
+      <label class="sim-label" for="sim_step">Step</label>
+      <button id="sim_step_back" type="button" aria-label="Step back">&minus;</button>
+      <select id="sim_step">
+        <option value="0.001">1 ms</option>
+        <option value="1">1 s</option>
+        <option value="60">1 min</option>
+        <option value="3600">1 h</option>
+        <option value="86400" selected>1 d</option>
+        <option value="2592000">30 d</option>
+        <option value="31557600">1 yr (365.25 d)</option>
+      </select>
+      <button id="sim_step_fwd" type="button" aria-label="Step forward">+</button>
+      <button id="sim_hold" type="button" aria-pressed="false">Hold</button>
+    </div>
+    <div id="sim_exact_msg" role="alert"></div>
+  </div>
+  <div id="traj_section" data-state="none" aria-live="polite">
+    <div class="sim-controls">
+      <span class="traj-tag" id="traj_tag" title="Trajectories loaded from a file are labeled imported; paths computed from orbital elements are labeled propagated (two-body)">imported</span>
+      <span class="sim-label">Trajectory</span>
+      <button id="traj_load" type="button" title="Load an astra-trajectory/1 file (CSV with metadata header) or an astra-elements/1 file of orbital elements, propagated with a two-body model. Same as the terminal command: load xyz">Load file…</button>
+      <button id="traj_example" type="button">Load example</button>
+      <button id="traj_example_elements" type="button">Example elements</button>
+      <button id="traj_unload" type="button" hidden title="Remove the imported trajectory. Same as the terminal command: unload">Remove</button>
+      <input type="file" id="traj_file" accept=".csv,.txt,.elements,text/csv,text/plain" hidden>
+    </div>
+    <div id="traj_brief" class="normal-only">No imported trajectory.</div>
+    <div id="traj_sci" class="sci-only">No imported trajectory.</div>
+    <a id="traj_source_link" class="sci-only" href="#" target="_blank" rel="noopener" hidden>Source query</a>
+    <div id="traj_closest" class="sci-only" hidden>
+      <div class="sim-controls">
+        <label class="sim-label" for="traj_closest_body">Closest approach to</label>
+        <select id="traj_closest_body" aria-label="Body for the closest approach"><option>Earth</option></select>
+        <button id="traj_closest_run" type="button" title="Closest approach of the imported trajectory to the body's center over its samples. Same as the terminal command: closest &lt;body&gt;">Compute</button>
+        <button id="traj_closest_go" type="button" hidden title="Set the simulation time to the closest approach">Go to event</button>
+      </div>
+      <div id="traj_closest_out"></div>
+    </div>
+    <div id="traj_msg" hidden></div>
+    <ul id="traj_errors" hidden></ul>
+    <ul id="traj_warnings" hidden></ul>
+  </div>
+  <div id="script_section" class="sci-only" data-status="none" aria-live="polite" hidden>
+    <div><span class="sim-label">Script</span> <span id="script_name"></span></div>
+    <div id="script_status" class="sim-frame" title="Opened with ?script=&lt;path on this site&gt;: a terminal script (.astra) or a module compiled by the terminal script compiler (.js). Each line runs through the terminal's commands, in order."></div>
+    <ol id="script_results"></ol>
+    <ul id="script_errors" hidden></ul>
+  </div>
+  <details>
+    <summary>Data, frame and approximations</summary>
+    <ul>
+      <li>Planets, dwarf planets, asteroids and comets: JPL Horizons geometric states relative to the Sun's center; the Moon relative to Earth's center. Ecliptic of J2000.0 frame, au and au/day, TDB. Cubic Hermite interpolation between samples.</li>
+      <li>Jupiter, Saturn, Uranus and Neptune are placed at their system barycenters. Their body centers differ by up to about 1,700 km (Uranus). The moons of Jupiter, Saturn, Uranus and Neptune are placed about these barycenters, although their elements are relative to the planet&rsquo;s center. Pluto and Charon are drawn about their common barycenter, which lies about 2,130 km from the center of Pluto, outside Pluto: the orbit line around the Sun is the barycenter&rsquo;s, and Pluto and Charon each have their own orbit line about it.</li>
+      <li>Eris is placed at the barycenter of Eris and Dysnomia and drawn as a plain gray sphere, since no map of its surface exists; Varuna is drawn the same way. Makemake and Haumea are drawn the same way, at sizes from published stellar occultations: Makemake at a radius of 715 km, and the elongated Haumea at 798 km, the radius of a sphere of the same volume. Quaoar, Orcus, Sedna, Gonggong and Arrokoth are drawn as gray wireframe markers: Horizons gives no radius for them, so a marker is not their size.</li>
+      <li>Vesta, Pallas, Hygiea, Juno, Psyche, Lutetia, Ida, Eros, Itokawa, Ryugu, Didymos and Bennu are drawn as plain gray spheres with the radius Horizons gives; most of them are far from round (the Gallery shows Bennu&rsquo;s shape). Bodies this small are too small to see from the default goto distance.</li>
+      <li>More asteroids: Gaspra, Mathilde, Steins, Annefrank, Dinkinesh, Eunomia, Interamnia, Davida, Sylvia and Cybele. They are drawn as plain gray spheres with the radius Horizons gives; most of them are far from round.</li>
+      <li>Jupiter trojans, which share the orbit of Jupiter, 60 degrees ahead of it or behind it: Patroclus, Hektor, Eurybates, Polymele, Leucus and Orus. Centaurs, which cross the orbits of the giant planets: Chiron, Pholus and Chariklo. They are drawn the same way; Patroclus is a pair of bodies drawn at the orbit of the pair.</li>
+      <li>Near-Earth asteroids, whose orbits come close to the orbit of Earth: Toutatis, Geographos, Ganymed and Apollo, with Eros, Itokawa, Ryugu, Didymos and Bennu above. They are drawn the same way; Apollo has a small moon and is drawn at the orbit of the pair.</li>
+      <li>Apophis, a near-Earth asteroid about 340 m across, passes 38,011 km from the center of Earth, about 31,600 km above its surface, on 13 April 2029 at 21:46 TDB. Its table has a point every 4 days, and a point every hour from 10 to 22 April 2029, so the model follows its path past Earth closely.</li>
+      <li>Comets Halley, Encke, 67P/Churyumov-Gerasimenko, 9P/Tempel 1, 81P/Wild 2, 19P/Borrelly, 103P/Hartley 2, 46P/Wirtanen, Hale-Bopp (C/1995 O1), and the parents of three meteor showers in the JPL list of meteor streams, 109P/Swift-Tuttle (Perseids), 55P/Tempel-Tuttle (Leonids) and 21P/Giacobini-Zinner (October Draconids): only the nucleus is drawn, as a plain gray sphere with the radius Horizons gives; comas and tails are not drawn. Horizons places each comet with one orbit solution at all dates, so its position is less certain far from the apparitions that solution was fitted to.</li>
+      <li>Outside the covered dates, positions are an approximate two-body extrapolation and are labeled above.</li>
+      <li>Moons of Mars, Jupiter, Saturn, Uranus, Neptune and Pluto: two-body orbits from Horizons elements at 2027-01-01 TDB, rotated to the ecliptic with the parent's pole as Horizons uses it. Each is validated (within 1&nbsp;% of Horizons positions) only in a window around that date, from about 8 days for Pandora to at least 800 days for Deimos, Ganymede, Callisto, Dione, Rhea, Titan, Iapetus, Proteus, Nereid, Despina, Galatea, Larissa and Charon, and approximate at other dates; the status above says which applies now. The windows are listed in data/horizons/PROVENANCE.md.</li>
+      <li>Amalthea, Thebe, Himalia, Janus, Epimetheus, Pandora, Dione, Rhea, Titan, Hyperion, Iapetus, Phoebe, Miranda, Ariel, Umbriel, Titania, Oberon, Triton, Proteus, Nereid and Charon are drawn as plain spheres with the radius Horizons gives (for Janus, Epimetheus, Pandora, Miranda and Ariel, the sphere of the same volume). Amalthea, Hyperion and Proteus are irregular, and Hyperion&rsquo;s rotation is chaotic; its two-body orbit is validated for about 67 days.</li>
+      <li>Jupiter&rsquo;s outer moons Elara, Lysithea, Leda, Pasiphae, Sinope, Carme and Ananke are drawn the same way. The Sun bends these distant orbits, so their two-body orbits are validated only for about 18 days (Pasiphae) to 165 days (Carme). Pasiphae, Sinope, Carme and Ananke orbit Jupiter backwards: Horizons gives them inclinations of 147 to 163 degrees.</li>
+      <li>Saturn&rsquo;s small moons Helene, Telesto and Calypso travel in the orbits of larger moons: Helene in the orbit of Dione, Telesto and Calypso in the orbit of Tethys (Horizons gives them the same distance from Saturn). Neptune&rsquo;s inner moons Despina, Galatea and Larissa are drawn the same way. Telesto and Calypso are drawn as the sphere of the same volume.</li>
+      <li>Orbit lines are osculating two-body ellipses drawn through each body (display aid).</li>
+      <li>Imported trajectories are the user's data, labeled imported. They are placed with the documented transform into this frame and interpolated only between their samples; outside them the marker is hidden. The path is drawn in the Sun-centered frame, so a flyby does not curve around a planet as drawn at one instant. Path, sample dots and marker are unlit display aids of fixed screen size. The closest approach is that of the interpolated trajectory to the body's model center (1 ms search tolerance); its accuracy depends on the file's sampling. It is validated only for the Juno Earth flyby of 2013-10-09 with 1-minute samples. <a href="../docs/trajectory-import.md" target="_blank" rel="noopener">Format and method</a></li>
+      <li>Lighting: the Sun is the only light, a point light at its center. Day sides, terminators and phases follow the model positions at the simulation time and do not depend on the camera, zoom or mode. There is no ambient or fill light, so night sides are black. Brightness is the same at every distance from the Sun (visually normalized); the inverse-square value is listed above. Surfaces are shaded as matte (Lambertian), which is not the real photometry of the Moon or planets. Saturn's rings are drawn unlit, at full brightness on both sides. Eclipse shadows on Earth and the Moon are drawn from the bodies' positions and mean radii, with the Sun's finite size (umbra and penumbra), as spheres with no atmosphere, so a totally eclipsed Moon is black, not red; eclipse times are not claimed. Other shadows (moons on planets, rings) and transits are not modeled. The Sun's glow, corona and optional lens flares and post-processing are decorative.</li>
+      <li>Spin axes and rotation come from the IAU rotation models (Archinal et al. 2018, compiled by NAIF in pck00011.tpc) for the Sun, the planets, the Moon, Pluto, Charon and 45 other moons, asteroids and comets: pole and prime meridian at the simulation time. For the 16 checked against JPL Horizons they agree within 0.01° (Earth within 0.1°, a low-accuracy model). Surface maps are placed with longitude 0 at their centre; that each map follows this is not yet checked. Bodies without an IAU model, such as most small moons and the objects beyond Neptune, are drawn unrotated. Time runs at the real-time rate; Hold stops every time-dependent part of the scene.</li>
+    </ul>
+    <a href="../data/horizons/PROVENANCE.md" target="_blank" rel="noopener">Data provenance (queries, origins, retrieval date)</a>
+  </details>
+</div>
+
+<details id="biblio_panel" class="sci-only" open aria-label="Bibliography of the selected body">
+  <summary>Bibliography · <span id="biblio_body">no body selected</span></summary>
+  <div class="biblio-bodies">Curated so far:<button type="button" data-biblio-body="Mars" aria-pressed="false">Mars</button><button type="button" data-biblio-body="Phobos" aria-pressed="false">Phobos</button><button type="button" data-biblio-body="Jupiter" aria-pressed="false">Jupiter</button><button type="button" data-biblio-body="Europa" aria-pressed="false">Europa</button></div>
+  <div id="biblio_status" aria-live="polite">Select Mars, Phobos, Jupiter or Europa to see papers linked to it.</div>
+  <ol id="biblio_list"></ol>
+  <div class="biblio-foot" id="biblio_foot" hidden>
+    <a id="biblio_link" href="#">Shareable link to this bibliography</a>
+    <button id="biblio_copy" type="button">Copy link</button>
+    · <a id="biblio_json" href="#" target="_blank" rel="noopener">JSON</a>
+    <div>Titles, authors, years and venues from <a href="https://www.crossref.org/" target="_blank" rel="noopener">Crossref</a>; relevance notes by the Astra Solaris curators.</div>
+  </div>
+</details>
+
+<div id="disp" class="display" role="region" aria-label="Command terminal">
+  <div style="display:flex; flex-direction: row;">
+    <div style="width: 50%; text-align: left;">Command terminal</div> <div style=" width : 50%;"><a id="terminal_help" href="astra_commands_reference_en.html" target="_blank" style="color: lightgray;text-align: right;" >Help</a></div> 
+  </div>
+  
+</div>
+
+<script>
+	const app = new ASTRA.App();
+	app.init();
+
+	// Command terminal. Commands run in the page, on the same scene state as the buttons above
+	// (app.CommandExecute); there is no server connection. It is present in both skins.
+	var term = new Terminal({
+    cursorBlink: "block",
+    rows: 8, 
+    cols: 45
+  });
+  term.open( document.getElementById('disp'));
+  const session = ASTRA.createTerminalSession(term, function (command) { return app.CommandExecute(command); });
+  session.start();
+
+  term.on("key", function(key, ev) { session.key(key, ev.keyCode); });
+  term.on("paste", function(data) { session.paste(data); });
+
+</script>
+
+</body>
+</html>

@@ -1,0 +1,86 @@
+{
+  "retrieved": "2026-12-14",
+  "note": "JPL Horizons observer tables from Earth center (500@399). sunAngDiamArcsec and moonAngDiamArcsec: quantity 13; sotDeg: quantity 23 (S-O-T). Apparent values; the model is geometric.",
+  "sun": {
+    "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%2710%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500%40399%27&QUANTITIES=%2713%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272460409.2626%27+%272460748.7914%27+%272461089.0087%27+%272461102.9823%27+%272461265.2408%27+%272461619.9216%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&CSV_FORMAT=%27YES%27",
+    "header": [
+      "Ephemeris / API_USER Sun Dec 13 21:29:52 2026 Pasadena, USA      / Horizons",
+      "Target body name: Sun (10)                        {source: DE441}",
+      "Center body name: Earth (399)                     {source: DE441}",
+      "Time format     : CAL",
+      "Date__(UT)__HR:MN:SC.fff, , , Ang-diam,"
+    ]
+  },
+  "moon": {
+    "query": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27301%27&OBJ_DATA=%27NO%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&CENTER=%27500%40399%27&QUANTITIES=%2713%2C23%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27UT%27&TLIST=%272460409.2626%27+%272460748.7914%27+%272461089.0087%27+%272461102.9823%27+%272461265.2408%27+%272461619.9216%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27&CSV_FORMAT=%27YES%27",
+    "header": [
+      "Ephemeris / API_USER Sun Dec 13 21:29:52 2026 Pasadena, USA      / Horizons",
+      "Target body name: Moon (301)                      {source: DE441}",
+      "Center body name: Earth (399)                     {source: DE441}",
+      "Time format     : CAL",
+      "Date__(UT)__HR:MN:SC.fff, , , Ang-diam,     S-O-T,/r,"
+    ]
+  },
+  "events": [
+    {
+      "kind": "solar",
+      "jdUt": 2460409.2626,
+      "utRow": "2024-Apr-08 18:18:08.640",
+      "sunAngDiamArcsec": 1915.575,
+      "moonAngDiamArcsec": 1992.005,
+      "sotDeg": 0.3478,
+      "sunRow": "2024-Apr-08 18:18:08.640, , , 1915.575,",
+      "moonRow": "2024-Apr-08 18:18:08.640, , , 1992.005,    0.3478,/L,"
+    },
+    {
+      "kind": "lunar",
+      "jdUt": 2460748.7914,
+      "utRow": "2025-Mar-14 06:59:36.960",
+      "sunAngDiamArcsec": 1929.664,
+      "moonAngDiamArcsec": 1785.103,
+      "sotDeg": 179.6828,
+      "sunRow": "2025-Mar-14 06:59:36.960, , , 1929.664,",
+      "moonRow": "2025-Mar-14 06:59:36.960, , , 1785.103,  179.6828,/L,"
+    },
+    {
+      "kind": "solar",
+      "jdUt": 2461089.0087,
+      "utRow": "2026-Feb-17 12:12:31.680",
+      "sunAngDiamArcsec": 1941.363,
+      "moonAngDiamArcsec": 1864.247,
+      "sotDeg": 0.9237,
+      "sunRow": "2026-Feb-17 12:12:31.680, , , 1941.363,",
+      "moonRow": "2026-Feb-17 12:12:31.680, , , 1864.247,    0.9237,/T,"
+    },
+    {
+      "kind": "lunar",
+      "jdUt": 2461102.9823,
+      "utRow": "2026-Mar-03 11:34:30.720",
+      "sunAngDiamArcsec": 1935.27,
+      "moonAngDiamArcsec": 1873.304,
+      "sotDeg": 179.6403,
+      "sunRow": "2026-Mar-03 11:34:30.720, , , 1935.270,",
+      "moonRow": "2026-Mar-03 11:34:30.720, , , 1873.304,  179.6403,/T,"
+    },
+    {
+      "kind": "solar",
+      "jdUt": 2461265.2408,
+      "utRow": "2026-Aug-12 17:46:45.120",
+      "sunAngDiamArcsec": 1893.298,
+      "moonAngDiamArcsec": 1953.074,
+      "sotDeg": 0.8919,
+      "sunRow": "2026-Aug-12 17:46:45.120, , , 1893.298,",
+      "moonRow": "2026-Aug-12 17:46:45.120, , , 1953.074,    0.8919,/T,"
+    },
+    {
+      "kind": "solar",
+      "jdUt": 2461619.9216,
+      "utRow": "2027-Aug-02 10:07:06.240",
+      "sunAngDiamArcsec": 1890.276,
+      "moonAngDiamArcsec": 2005.494,
+      "sotDeg": 0.145,
+      "sunRow": "2027-Aug-02 10:07:06.240, , , 1890.276,",
+      "moonRow": "2027-Aug-02 10:07:06.240, , , 2005.494,    0.1450,/T,"
+    }
+  ]
+}

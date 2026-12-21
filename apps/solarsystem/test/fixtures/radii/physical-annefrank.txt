@@ -1,0 +1,26 @@
+API VERSION: 1.2
+API SOURCE: NASA/JPL Horizons API
+
+*******************************************************************************
+JPL/HORIZONS              5535 Annefrank (1942 EM)         2026-Dec-13 22:31:28
+Rec #:    5535 (+COV) Soln.date: 2026-Aug-08_17:30:45   # obs: 4730 (1942-2025)
+ 
+IAU76/J2000 helio. ecliptic osc. elements (au, days, deg., period=Julian yrs):
+ 
+  EPOCH=  2457104.5 ! 2015-Mar-23.00 (TDB)         Residual RMS= .21926
+   EC= .06365000016697593  QR= 2.07157154920196    TP= 2456720.4137985511
+   OM= 120.6496175959181   W=  8.795299993873751   IN= 4.247523945650365
+   A= 2.2123901848362      MA= 115.0377011473813   ADIST= 2.35320882047044
+   PER= 3.29079            N= .299510112           ANGMOM= .025534701
+   DAN= 2.07303            DDN= 2.35133            L= 129.4211365
+   B= .6488858             MOID= 1.08611           TP= 2014-Mar-03.9137985511
+ 
+Asteroid physical parameters (km, seconds, rotational period in hours):
+   GM= n.a.                RAD= 2.4                ROTPER= 15.12
+   H= 13.86                G= .150                 B-V= n.a.
+                           ALBEDO= .311            STYP= n.a.
+
+ASTEROID comments: 
+1: soln ref.= JPL#150, OCC=0
+2: source=ORB
+*******************************************************************************

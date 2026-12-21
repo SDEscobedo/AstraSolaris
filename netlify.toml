@@ -1,0 +1,12 @@
+# Netlify build settings for the pnpm workspace (issue #21). These override the project's UI settings.
+#
+# Netlify installs with pnpm because pnpm-lock.yaml is present; the version comes from
+# "packageManager" in package.json and Node.js from .nvmrc.
+# `pnpm build` builds every workspace package (packages/shared, apps/website, apps/solarsystem),
+# runs the Horizons accuracy check, and assembles dist/ with the same URL tree as before.
+[build]
+  command = "pnpm build"
+  publish = "dist"
+
+[functions]
+  directory = "netlify/functions"

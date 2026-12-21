@@ -1,0 +1,567 @@
+{
+  "kind": "Horizons sub-observer points for the orientation check (issue #116)",
+  "generator": "node scripts/fetch-orientation.mjs --horizons",
+  "retrieved": "2026-12-14T15:32:03.171Z",
+  "bodies": {
+    "Sun": {
+      "command": "10",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%2710%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%2710%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_SUN                         {East-longitude positive}",
+      "targetRadii": "Target radii    : 695700.0, 695700.0, 695700.0 km {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 13.860766,
+          "subLatDeg": -3.040136,
+          "r": [
+            27067883.53220726,
+            -132657426.9520014,
+            -57511887.80080216
+          ],
+          "lightTimeS": 490.6713155682512
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 25.494649,
+          "subLatDeg": -0.868792,
+          "r": [
+            -18873400.43532025,
+            -133994266.1327887,
+            -58083508.42555733
+          ],
+          "lightTimeS": 491.1935179579363
+        }
+      ]
+    },
+    "Mercury": {
+      "command": "199",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27199%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27199%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_MERCURY                     {West-longitude positive}",
+      "targetRadii": "Target radii    : 2440.53, 2440.53, 2438.26 km    {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 313.496753,
+          "subLatDeg": -5.174783,
+          "r": [
+            -32010905.28941413,
+            -144113014.3744409,
+            -57504625.1814572
+          ],
+          "lightTimeS": 528.4653432311449
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 217.326167,
+          "subLatDeg": -2.817897,
+          "r": [
+            -61423718.60859478,
+            -182494334.4576602,
+            -79582707.27526918
+          ],
+          "lightTimeS": 694.986716858004
+        }
+      ]
+    },
+    "Venus": {
+      "command": "299",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27299%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27299%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_VENUS                       {East-longitude positive}",
+      "targetRadii": "Target radii    : 6051.8, 6051.8, 6051.8 km       {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 102.000277,
+          "subLatDeg": 0.07582,
+          "r": [
+            -43852403.33048899,
+            -208881478.3983212,
+            -87317035.38843481
+          ],
+          "lightTimeS": 769.2162334619918
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 58.055559,
+          "subLatDeg": -1.590014,
+          "r": [
+            -62339971.63954113,
+            -45377233.67598306,
+            -15457918.99022126
+          ],
+          "lightTimeS": 262.3161418473934
+        }
+      ]
+    },
+    "Mars": {
+      "command": "499",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27499%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_MARS                        {West-longitude positive}",
+      "targetRadii": "Target radii    : 3396.19, 3396.19, 3376.2 km     {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 252.236107,
+          "subLatDeg": 8.201574,
+          "r": [
+            -146003055.3620017,
+            -278534636.4027443,
+            -119745151.7759619
+          ],
+          "lightTimeS": 1122.468394257246
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 37.974608,
+          "subLatDeg": 23.056761,
+          "r": [
+            -144205531.1225199,
+            55634127.60140231,
+            32274824.96621531
+          ],
+          "lightTimeS": 526.6939638685628
+        }
+      ]
+    },
+    "Jupiter": {
+      "command": "599",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27599%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_JUPITER                     {West-longitude positive}",
+      "targetRadii": "Target radii    : 71492.0, 71492.0, 66854.0 km    {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 152.478802,
+          "subLatDeg": -3.088537,
+          "r": [
+            -782703191.4249344,
+            -229946788.6926826,
+            -79498390.38022602
+          ],
+          "lightTimeS": 2734.045252597846
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 123.963972,
+          "subLatDeg": -0.49031,
+          "r": [
+            -602813376.3815494,
+            359874780.2507582,
+            167816509.5439093
+          ],
+          "lightTimeS": 2407.806503417512
+        }
+      ]
+    },
+    "Saturn": {
+      "command": "699",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27699%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_SATURN                      {West-longitude positive}",
+      "targetRadii": "Target radii    : 60268.0, 60268.0, 54364.0 km    {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 67.293268,
+          "subLatDeg": -27.033078,
+          "r": [
+            -509468483.778297,
+            1009084025.443372,
+            437158701.956494
+          ],
+          "lightTimeS": 4042.758904557699
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 239.653986,
+          "subLatDeg": -7.503389,
+          "r": [
+            1349715893.865541,
+            188379537.1957676,
+            16129711.21692806
+          ],
+          "lightTimeS": 4546.124986420634
+        }
+      ]
+    },
+    "Uranus": {
+      "command": "799",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27799%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_URANUS                      {East-longitude positive}",
+      "targetRadii": "Target radii    : 25559.0, 25559.0, 24973.0 km    {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 157.677722,
+          "subLatDeg": -14.186642,
+          "r": [
+            2770167066.901907,
+            -1232077824.870457,
+            -577821285.6568108
+          ],
+          "lightTimeS": 10295.04324329282
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 174.080869,
+          "subLatDeg": 73.841782,
+          "r": [
+            1277464360.39771,
+            2255405859.421501,
+            970057694.1041765
+          ],
+          "lightTimeS": 9231.824123450866
+        }
+      ]
+    },
+    "Neptune": {
+      "command": "899",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27899%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_NEPTUNE                     {West-longitude positive}",
+      "targetRadii": "Target radii    : 24764.0, 24764.0, 24341.0 km    {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 236.812464,
+          "subLatDeg": -29.114446,
+          "r": [
+            3196904393.085351,
+            -3057439186.784625,
+            -1333557433.09458
+          ],
+          "lightTimeS": 15411.42198953873
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 327.888218,
+          "subLatDeg": -20.02805,
+          "r": [
+            4442709647.621346,
+            130676548.0447658,
+            -60824484.60679517
+          ],
+          "lightTimeS": 14827.0816167565
+        }
+      ]
+    },
+    "Pluto": {
+      "command": "999",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27999%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27999%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_PLUTO                       {East-longitude positive}",
+      "targetRadii": "Target radii    : 1188.3, 1188.3, 1188.3 km       {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 237.844866,
+          "subLatDeg": 35.579772,
+          "r": [
+            -601941972.851015,
+            -4553521873.015577,
+            -1247779567.08082
+          ],
+          "lightTimeS": 15876.33674478739
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 69.453624,
+          "subLatDeg": 59.743702,
+          "r": [
+            2997664809.423125,
+            -3993634941.837561,
+            -2171329324.008837
+          ],
+          "lightTimeS": 18163.10418897721
+        }
+      ]
+    },
+    "Moon": {
+      "command": "301",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27301%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27301%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : MOON_ME                         {East-longitude positive}",
+      "targetRadii": "Target radii    : 1737.4, 1737.4, 1737.4 km       {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 354.351324,
+          "subLatDeg": -5.04661,
+          "r": [
+            -372739.1105384529,
+            119156.8959560841,
+            80847.13859649003
+          ],
+          "lightTimeS": 1.332875837825767
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 354.315474,
+          "subLatDeg": -0.565281,
+          "r": [
+            336856.830110129,
+            -199736.830196932,
+            -82869.00473297387
+          ],
+          "lightTimeS": 1.335234187845284
+        }
+      ]
+    },
+    "Io": {
+      "command": "501",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27501%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27501%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_IO                          {West-longitude positive}",
+      "targetRadii": "Target radii    : 1829.4, 1819.4, 1815.7 km       {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 327.602899,
+          "subLatDeg": -2.736071,
+          "r": [
+            -783108171.18519,
+            -229843200.2229662,
+            -79455325.48835221
+          ],
+          "lightTimeS": 2735.22446850201
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 73.302838,
+          "subLatDeg": -0.416067,
+          "r": [
+            -603140986.976202,
+            359636335.1917353,
+            167697485.2904159
+          ],
+          "lightTimeS": 2408.230640806531
+        }
+      ]
+    },
+    "Titan": {
+      "command": "606",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27606%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27606%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_TITAN                       {West-longitude positive}",
+      "targetRadii": "Target radii    : 2575.15, 2574.78, 2574.47 km    {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 212.527686,
+          "subLatDeg": -22.47245,
+          "r": [
+            -508406654.7550771,
+            1008557087.340794,
+            437100624.9060622
+          ],
+          "lightTimeS": 4039.737566888942
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 266.243806,
+          "subLatDeg": -6.278359,
+          "r": [
+            1349778658.794068,
+            187171182.1784703,
+            16205187.45861936
+          ],
+          "lightTimeS": 4545.779972577558
+        }
+      ]
+    },
+    "Triton": {
+      "command": "801",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27801%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27801%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_TRITON                      {East-longitude positive}",
+      "targetRadii": "Target radii    : 1352.6, 1352.6, 1352.6 km       {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 94.109385,
+          "subLatDeg": -49.461176,
+          "r": [
+            3196646280.659455,
+            -3057642482.026987,
+            -1333691266.329428
+          ],
+          "lightTimeS": 15411.40389661134
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 269.212195,
+          "subLatDeg": -30.035299,
+          "r": [
+            4442691076.473781,
+            130813183.3010851,
+            -60497669.07711206
+          ],
+          "lightTimeS": 14827.01823136084
+        }
+      ]
+    },
+    "Phobos": {
+      "command": "401",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27401%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27401%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_PHOBOS                      {West-longitude positive}",
+      "targetRadii": "Target radii    : 13.0, 11.4, 9.1 km              {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 112.055812,
+          "subLatDeg": 20.254488,
+          "r": [
+            -145994637.263262,
+            -278533302.0022789,
+            -119749327.4078777
+          ],
+          "lightTimeS": 1122.457483600796
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 169.897911,
+          "subLatDeg": 39.207606,
+          "r": [
+            -144198969.2036589,
+            55630298.04246029,
+            32269418.27038395
+          ],
+          "lightTimeS": 526.6657868706906
+        }
+      ]
+    },
+    "Charon": {
+      "command": "901",
+      "center": "500@399",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27901%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27901%27&CENTER=%27500%40399%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : IAU_CHARON                      {East-longitude positive}",
+      "targetRadii": "Target radii    : 606.0, 606.0, 606.0 km          {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 57.844645,
+          "subLatDeg": 35.579697,
+          "r": [
+            -601943014.9813572,
+            -4553525716.480065,
+            -1247798755.713247
+          ],
+          "lightTimeS": 15876.36622976555
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 249.453996,
+          "subLatDeg": 59.743768,
+          "r": [
+            2997652021.047799,
+            -3993645275.456683,
+            -2171318659.506735
+          ],
+          "lightTimeS": 18163.09180090234
+        }
+      ]
+    },
+    "Earth": {
+      "command": "399",
+      "center": "500@10",
+      "observerQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27399%27&CENTER=%27500%4010%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27OBSERVER%27&QUANTITIES=%2714%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TT%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&ANG_FORMAT=%27DEG%27&EXTRA_PREC=%27YES%27",
+      "vectorQuery": "https://ssd.jpl.nasa.gov/api/horizons.api?format=text&COMMAND=%27399%27&CENTER=%27500%4010%27&MAKE_EPHEM=%27YES%27&EPHEM_TYPE=%27VECTORS%27&VEC_TABLE=%273%27&VEC_CORR=%27LT%27&REF_PLANE=%27FRAME%27&REF_SYSTEM=%27ICRF%27&OUT_UNITS=%27KM-S%27&TLIST_TYPE=%27JD%27&TIME_TYPE=%27TDB%27&TLIST=%272453371.5+2461389.5%27&OBJ_DATA=%27NO%27&CSV_FORMAT=%27YES%27&VEC_LABELS=%27NO%27",
+      "targetFrame": "Target pole/equ : ITRF93 (high precision)         {East-longitude positive}",
+      "targetRadii": "Target radii    : 6378.137, 6378.137, 6356.752 km {Equator_a, b, pole_c}",
+      "columns": "jdTdb, subLonDeg, subLatDeg (planetodetic, longitude sign as targetFrame says), r (km, ICRF, body from the center, light-time corrected), lightTimeS",
+      "samples": [
+        {
+          "date": "2005-Jan-01 00:00:00.000",
+          "jdTdb": 2453371.5,
+          "subLonDeg": 183.176457,
+          "subLatDeg": -23.150937,
+          "r": [
+            -27053281.57647702,
+            132659927.897771,
+            57512971.81461544
+          ],
+          "lightTimeS": 490.6712924159299
+        },
+        {
+          "date": "2026-Dec-15 00:00:00.000",
+          "jdTdb": 2461389.5,
+          "subLonDeg": 181.061263,
+          "subLatDeg": -23.393021,
+          "r": [
+            18888142.80347508,
+            133992594.6365263,
+            58082784.57599588
+          ],
+          "lightTimeS": 491.1937973542262
+        }
+      ]
+    }
+  }
+}

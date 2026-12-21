@@ -1,15 +1,27 @@
 {
-  "name": "astrasolaris",
+  "name": "astra-solaris",
   "version": "1.0.0",
-  "description": "",
-  "main": "index.js",
+  "private": true,
+  "description": "Astra Solaris: open-source scientific visualization, with the interactive Solar System as its flagship app",
   "repository": {
     "type": "git",
     "url": "https://github.com/SDEscobedo/AstraSolaris"
   },
   "scripts": {
-    "build": "rollup -c \"rollup_config.js\"",
-    "start": "serve"
+    "build": "pnpm -r build && node scripts/assemble-site.mjs",
+    "build:website": "pnpm --filter @astra-solaris/website build",
+    "build:solarsystem": "pnpm --filter @astra-solaris/solarsystem build",
+    "start": "serve dist",
+    "dev:website": "pnpm --filter @astra-solaris/website dev",
+    "preview:website": "pnpm --filter @astra-solaris/website preview",
+    "test": "pnpm --filter @astra-solaris/compiler test && pnpm --filter @astra-solaris/solarsystem test && pnpm --filter @astra-solaris/website test:run && node scripts/verify-i18n.mjs && node scripts/verify-sites.mjs && node scripts/verify-astra-terminal.mjs",
+    "test:sites": "node scripts/verify-sites.mjs",
+    "build:science": "pnpm --filter @astra-solaris/science build",
+    "astra": "node packages/compiler/bin/astra.mjs",
+    "typecheck": "pnpm -r --if-present typecheck",
+    "fetch:bibliography": "pnpm --filter @astra-solaris/solarsystem fetch:bibliography",
+    "fetch:ephemeris": "pnpm --filter @astra-solaris/solarsystem fetch:ephemeris",
+    "clean": "pnpm -r --if-present clean && rm -rf dist"
   },
   "author": "Salvador D. Escobedo",
   "license": "MIT",
@@ -28,15 +40,17 @@
   ],
   "homepage": "https://www.astrasolaris.org/",
   "dependencies": {
-    "camera-controls": "^1.26.0",
-    "three": "^0.125.2",
-    "xterm": "^4.10.0"
+    "@netlify/database": "^2.0.4",
+    "drizzle-orm": "^1.0.0-beta.22"
   },
   "devDependencies": {
-    "@rollup/plugin-node-resolve": "^7.1.1",
     "dotenv": "^8.2.0",
-    "rollup": "^2.3.2",
-    "rollup-plugin-terser": "^5.3.0",
+    "drizzle-kit": "^1.0.0-beta.22",
     "serve": "^11.3.2"
-  }
+  },
+  "engines": {
+    "node": ">=20.0.0",
+    "pnpm": ">=10.0.0"
+  },
+  "packageManager": "pnpm@10.30.3"
 }
