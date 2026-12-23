@@ -1,5 +1,5 @@
 // Terminal script (partial implementation of Astra 1.1) compiled to JavaScript by the terminal script compiler 0.3.0.
-// Source: every-form.astra (47 commands). Generated file: edit the source and compile it again.
+// Source: every-form.astra (49 commands). Generated file: edit the source and compile it again.
 //
 // run(model, options) executes the commands in order through model.execute(line), the
 // Solar System model's command controller (the same path as typing them in its terminal),
@@ -32,31 +32,33 @@ export const commands = [
     { line: 20, form: "filters", text: "filters", interactive: false },
     { line: 21, form: "solar filter on", text: "solar filter on", interactive: false },
     { line: 22, form: "solar filter off", text: "solar filter off", interactive: false },
-    { line: 23, form: "create spline", text: "create spline", interactive: false },
-    { line: 24, form: "close spline editor", text: "close spline editor", interactive: false },
-    { line: 25, form: "create reference sphere", text: "create reference sphere", interactive: false },
-    { line: 26, form: "hide venus atmosphere", text: "hide venus atmosphere", interactive: false },
-    { line: 27, form: "show venus atmosphere", text: "show venus atmosphere", interactive: false },
-    { line: 28, form: "hide lens flares", text: "hide lens flares", interactive: false },
-    { line: 29, form: "show lens flares", text: "show lens flares", interactive: false },
-    { line: 30, form: "hide orbits", text: "hide orbits", interactive: false },
-    { line: 31, form: "show orbits", text: "show orbits", interactive: false },
-    { line: 32, form: "hide planet orbits", text: "hide planet orbits", interactive: false },
-    { line: 33, form: "show planet orbits", text: "show planet orbits", interactive: false },
-    { line: 34, form: "hide moon orbits", text: "hide moon orbits", interactive: false },
-    { line: 35, form: "show moon orbits", text: "show moon orbits", interactive: false },
-    { line: 36, form: "hide dwarf planet orbits", text: "hide dwarf planet orbits", interactive: false },
-    { line: 37, form: "show dwarf planet orbits", text: "show dwarf planet orbits", interactive: false },
-    { line: 38, form: "hide asteroid orbits", text: "hide asteroid orbits", interactive: false },
-    { line: 39, form: "show asteroid orbits", text: "show asteroid orbits", interactive: false },
-    { line: 40, form: "hide comet orbits", text: "hide comet orbits", interactive: false },
-    { line: 41, form: "show comet orbits", text: "show comet orbits", interactive: false },
-    { line: 42, form: "hide <object>", text: "hide reference sphere", interactive: false },
-    { line: 43, form: "show <object>", text: "show reference sphere", interactive: false },
-    { line: 44, form: "load xyz", text: "load xyz", interactive: true },
-    { line: 45, form: "unload", text: "unload", interactive: false },
-    { line: 46, form: "closest <object>", text: "closest Earth", interactive: false },
-    { line: 47, form: "clear", text: "clear", interactive: false }
+    { line: 23, form: "sunspot filter on", text: "sunspot filter on", interactive: false },
+    { line: 24, form: "sunspot filter off", text: "sunspot filter off", interactive: false },
+    { line: 25, form: "create spline", text: "create spline", interactive: false },
+    { line: 26, form: "close spline editor", text: "close spline editor", interactive: false },
+    { line: 27, form: "create reference sphere", text: "create reference sphere", interactive: false },
+    { line: 28, form: "hide venus atmosphere", text: "hide venus atmosphere", interactive: false },
+    { line: 29, form: "show venus atmosphere", text: "show venus atmosphere", interactive: false },
+    { line: 30, form: "hide lens flares", text: "hide lens flares", interactive: false },
+    { line: 31, form: "show lens flares", text: "show lens flares", interactive: false },
+    { line: 32, form: "hide orbits", text: "hide orbits", interactive: false },
+    { line: 33, form: "show orbits", text: "show orbits", interactive: false },
+    { line: 34, form: "hide planet orbits", text: "hide planet orbits", interactive: false },
+    { line: 35, form: "show planet orbits", text: "show planet orbits", interactive: false },
+    { line: 36, form: "hide moon orbits", text: "hide moon orbits", interactive: false },
+    { line: 37, form: "show moon orbits", text: "show moon orbits", interactive: false },
+    { line: 38, form: "hide dwarf planet orbits", text: "hide dwarf planet orbits", interactive: false },
+    { line: 39, form: "show dwarf planet orbits", text: "show dwarf planet orbits", interactive: false },
+    { line: 40, form: "hide asteroid orbits", text: "hide asteroid orbits", interactive: false },
+    { line: 41, form: "show asteroid orbits", text: "show asteroid orbits", interactive: false },
+    { line: 42, form: "hide comet orbits", text: "hide comet orbits", interactive: false },
+    { line: 43, form: "show comet orbits", text: "show comet orbits", interactive: false },
+    { line: 44, form: "hide <object>", text: "hide reference sphere", interactive: false },
+    { line: 45, form: "show <object>", text: "show reference sphere", interactive: false },
+    { line: 46, form: "load xyz", text: "load xyz", interactive: true },
+    { line: 47, form: "unload", text: "unload", interactive: false },
+    { line: 48, form: "closest <object>", text: "closest Earth", interactive: false },
+    { line: 49, form: "clear", text: "clear", interactive: false }
 ];
 
 export async function run(model, options) {
@@ -114,55 +116,59 @@ export async function run(model, options) {
     await step(20);
     // line 22: solar filter off
     await step(21);
-    // line 23: create spline
+    // line 23: sunspot filter on
     await step(22);
-    // line 24: close spline editor
+    // line 24: sunspot filter off
     await step(23);
-    // line 25: create reference sphere
+    // line 25: create spline
     await step(24);
-    // line 26: hide venus atmosphere
+    // line 26: close spline editor
     await step(25);
-    // line 27: show venus atmosphere
+    // line 27: create reference sphere
     await step(26);
-    // line 28: hide lens flares
+    // line 28: hide venus atmosphere
     await step(27);
-    // line 29: show lens flares
+    // line 29: show venus atmosphere
     await step(28);
-    // line 30: hide orbits
+    // line 30: hide lens flares
     await step(29);
-    // line 31: show orbits
+    // line 31: show lens flares
     await step(30);
-    // line 32: hide planet orbits
+    // line 32: hide orbits
     await step(31);
-    // line 33: show planet orbits
+    // line 33: show orbits
     await step(32);
-    // line 34: hide moon orbits
+    // line 34: hide planet orbits
     await step(33);
-    // line 35: show moon orbits
+    // line 35: show planet orbits
     await step(34);
-    // line 36: hide dwarf planet orbits
+    // line 36: hide moon orbits
     await step(35);
-    // line 37: show dwarf planet orbits
+    // line 37: show moon orbits
     await step(36);
-    // line 38: hide asteroid orbits
+    // line 38: hide dwarf planet orbits
     await step(37);
-    // line 39: show asteroid orbits
+    // line 39: show dwarf planet orbits
     await step(38);
-    // line 40: hide comet orbits
+    // line 40: hide asteroid orbits
     await step(39);
-    // line 41: show comet orbits
+    // line 41: show asteroid orbits
     await step(40);
-    // line 42: hide reference sphere
+    // line 42: hide comet orbits
     await step(41);
-    // line 43: show reference sphere
+    // line 43: show comet orbits
     await step(42);
-    // line 44: load xyz (interactive: opens a file picker and waits for the chosen file)
+    // line 44: hide reference sphere
     await step(43);
-    // line 45: unload
+    // line 45: show reference sphere
     await step(44);
-    // line 46: closest Earth
+    // line 46: load xyz (interactive: opens a file picker and waits for the chosen file)
     await step(45);
-    // line 47: clear
+    // line 47: unload
     await step(46);
+    // line 48: closest Earth
+    await step(47);
+    // line 49: clear
+    await step(48);
     return answers;
 }

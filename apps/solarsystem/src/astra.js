@@ -17,6 +17,7 @@ import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
 import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
 import { localizeStatic, message as modelMessage, briefText, bodyName, joinNames } from './model-i18n.mjs';
+import { SUNSPOT_DATA_BASE, listFor, yearsFor, drawSunspotMap, describeSunspots } from './sunspots.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -326,6 +327,7 @@ class App {
                 },
                 solarFilter: function (on) {
                     const sun = scene.getObjectByName('Sun'), crown = scene.getObjectByName('crown');
+                    SUNSPOTS.on = false;
                     if (on) {
                         const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
                         sun.material = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
@@ -333,6 +335,19 @@ class App {
                         sun.material = new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
                     }
                     crown.material.opacity = on ? 0.3 : 1;
+                },
+                // Sunspot groups of the daily Solar Region Summary for the simulation date (src/sunspots.mjs).
+                sunspotFilter: function (on) {
+                    const sun = scene.getObjectByName('Sun'), crown = scene.getObjectByName('crown');
+                    SUNSPOTS.on = on;
+                    crown.material.opacity = on ? 0.3 : 1;
+                    if (!on) {
+                        sun.material = new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
+                        return undefined;
+                    }
+                    sun.material = new THREE.MeshStandardMaterial({emissiveMap: SunspotTexture(), emissive: 0xFFFFFF, emissiveIntensity: 1});
+                    SUNSPOTS.shown = undefined;
+                    return UpdateSunspots(simNowMs());
                 },
                 venusAtmosphere: function (shown) {
                     const file = shown ? 'textures/4k_venus_atmosphere.jpg' : 'textures/venus_magellan_usgs.jpg';
@@ -394,10 +409,74 @@ function animate() {
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
+        if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
         renderer.render(scene, camera);
         if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
         
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sunspot filter: the sunspot groups of NOAA/USAF's daily Solar Region Summary (data/sunspots/,
+// scripts/fetch-sunspots.mjs), drawn on a map in the Sun's Carrington frame. The Sun mesh turns
+// with the IAU rotation model, whose longitudes are Carrington longitudes, so the spots stay on the
+// right meridians as the Sun rotates. The map is redrawn when the simulation reaches another list.
+const SUNSPOT_MAP_WIDTH = 4096;
+const SUNSPOTS = { on: false, index: null, indexRequest: null, years: {}, canvas: null, texture: null,
+    shown: undefined, checked: undefined, pending: false };
+
+/** Which list an instant uses: lists are valid at 24:00 UTC, so the nearest one changes at 12:00 UTC. */
+function SunspotKey(ms){ return Math.round(ms / 86400000); }
+
+function SunspotTexture(){
+    if (!SUNSPOTS.texture){
+        SUNSPOTS.canvas = document.createElement('canvas');
+        SUNSPOTS.canvas.width = SUNSPOT_MAP_WIDTH;
+        SUNSPOTS.canvas.height = SUNSPOT_MAP_WIDTH / 2;
+        drawSunspotMap(SUNSPOTS.canvas.getContext('2d'), SUNSPOTS.canvas.width, SUNSPOTS.canvas.height, []);
+        SUNSPOTS.texture = new THREE.CanvasTexture(SUNSPOTS.canvas);
+    }
+    return SUNSPOTS.texture;
+}
+
+function SunspotJson(file){
+    return fetch(SUNSPOT_DATA_BASE + file, { credentials: "same-origin" }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status + " for " + file);
+        return res.json();
+    });
+}
+
+/** The stored lists (days) that an instant may use: its year and, near New Year, the next or previous one. */
+function SunspotDays(ms){
+    if (!SUNSPOTS.indexRequest) SUNSPOTS.indexRequest = SunspotJson("index.json").then(function (index) { SUNSPOTS.index = index; return index; });
+    return SUNSPOTS.indexRequest.then(function (index) {
+        const years = yearsFor(ms).filter(function (y) { return index.years[String(y)]; });
+        return Promise.all(years.map(function (y) {
+            if (!SUNSPOTS.years[y]) SUNSPOTS.years[y] = SunspotJson(index.years[String(y)].file).then(function (d) { return d.days; });
+            return SUNSPOTS.years[y];
+        }));
+    }).then(function (parts) { return Object.assign.apply(null, [{}].concat(parts)); });
+}
+
+/** Draw the list for `ms` if it is not the one shown; resolves to the terminal text that describes it. */
+function UpdateSunspots(ms){
+    SUNSPOTS.pending = true;
+    SUNSPOTS.checked = SunspotKey(ms);
+    return SunspotDays(ms).then(function (days) {
+        const list = listFor(days, ms);
+        const key = list ? list.day : "none";
+        if (SUNSPOTS.on && key !== SUNSPOTS.shown){
+            SunspotTexture();
+            drawSunspotMap(SUNSPOTS.canvas.getContext('2d'), SUNSPOTS.canvas.width, SUNSPOTS.canvas.height, list ? list.regions : []);
+            SUNSPOTS.texture.needsUpdate = true;
+            SUNSPOTS.shown = key;
+        }
+        return describeSunspots(SUNSPOTS.index, list, ms);
+    }, function (error) {
+        console.warn("Sunspot lists could not be loaded: " + error.message);
+        SUNSPOTS.indexRequest = null;
+        return "The sunspot lists could not be loaded (" + error.message + ").";
+    }).then(function (text) { SUNSPOTS.pending = false; return text; });
 }
 
 // ---------------------------------------------------------------------------------------------

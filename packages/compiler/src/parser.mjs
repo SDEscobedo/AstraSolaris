@@ -43,6 +43,8 @@ export const FORMS = [
     ['filters', 'display-command'],
     ['solar filter on', 'display-command'],
     ['solar filter off', 'display-command'],
+    ['sunspot filter on', 'display-command'],
+    ['sunspot filter off', 'display-command'],
     ['create spline', 'display-command'],
     ['close spline editor', 'display-command'],
     ['create reference sphere', 'display-command'],
@@ -76,7 +78,7 @@ FORMS.forEach(function (f) { PRODUCTION[f.form] = f.production; });
 /** Forms written as a fixed text, matched exactly (no surrounding spaces). */
 const FIXED = [
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
-    'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off',
+    'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere', 'hide lens flares', 'show lens flares',
     'hide orbits', 'show orbits',
