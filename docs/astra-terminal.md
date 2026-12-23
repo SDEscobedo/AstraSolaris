@@ -29,7 +29,7 @@ This document is the reference of exactly what the terminal accepts, so that the
 
 Not supported: the `space`, `observer` and `output` blocks, declarations, universe actions other than the date, observer positions and other settings, steps, sets, systems, functions, comments and products. The terminal reports such a line as an unknown command.
 
-Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
+Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `sunspot filter`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
 
 The rest of this document gives the exact form of each terminal line, which is stricter than Astra 1.1 in places: keywords are lower case and exact, and words are separated by exactly one space.
 
@@ -78,6 +78,7 @@ camera-command    = "approach" | "away" | "zoom" | "-zoom" | "around" | "-around
 
 display-command   = "post processor on" | "post processor off"
                   | "filters" | "solar filter on" | "solar filter off"
+                  | "sunspot filter on" | "sunspot filter off"
                   | "create spline" | "close spline editor" | "create reference sphere" ;
 visibility-command = ( "hide" | "show" ) , sp ,
                      ( "venus atmosphere" | "lens flares" | "orbits"
@@ -122,6 +123,8 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `filters` | display-command | none |
 | `solar filter on` | display-command | none |
 | `solar filter off` | display-command | none |
+| `sunspot filter on` | display-command | none |
+| `sunspot filter off` | display-command | none |
 | `create spline` | display-command | none |
 | `close spline editor` | display-command | none |
 | `create reference sphere` | display-command | none |
@@ -173,8 +176,9 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `around` | camera rotates 90° around the target (azimuth) | `Camera rotation around target enabled.` |
 | `-around` | camera rotates −90° around the target | `Camera rotation around target enabled.` |
 | `post processor on`, `post processor off` | color and contrast post-processing on or off (may slow the animation) | `post processor on`, `post processor off` |
-| `filters` | nothing | `(1) solar filter` |
+| `filters` | nothing | `(1) solar filter`, `(2) sunspot filter` on two lines |
 | `solar filter on`, `solar filter off` | the Sun's texture: STEREO heliographic image, or plain | `solar filter applied. STEREO Heliographic data.`, `solar filter removed.` |
+| `sunspot filter on`, `sunspot filter off` | the Sun's texture: the sunspot groups of NOAA/USAF's daily Solar Region Summary nearest the simulation time (lists valid at 24:00 UTC, from 1996), drawn at their Carrington positions with their areas and redrawn when the simulation reaches another day; or plain. Either Sun filter replaces the other | `sunspot filter applied. ` and the list shown, `NOAA/USAF Solar Region Summary for <day> 24:00 UTC: <groups>.` (the number of sunspot groups, or none), or that no list is stored for the date; the answer arrives when the lists have loaded. `sunspot filter removed.` |
 | `create spline` | opens the spline editor | `spline editor opened` |
 | `close spline editor` | closes the spline editor without adding its curve to the scene | `spline editor opened` (sic) |
 | `create reference sphere` | adds a reference sphere, or shows it if it exists | `reference sphere created`, or `reference sphere already existed: shown.` |
@@ -191,7 +195,7 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 Notes:
 
 - `goto`, `jump to`, `target`, `hide` and `show` also accept the name of a loaded trajectory; `view … from …` does not, because a trajectory point has no disk, phase or surface.
-- The display effects (`post processor`, `solar filter`, `venus atmosphere`, `spline editor`, `reference sphere`) need the browser. Where the page does not provide one, the command answers `<effect> is not available here.` and changes nothing.
+- The display effects (`post processor`, `solar filter`, `sunspot filter`, `venus atmosphere`, `spline editor`, `reference sphere`) need the browser. Where the page does not provide one, the command answers `<effect> is not available here.` and changes nothing.
 - Only `load xyz` reads input from the user. No command sends anything over the network; `link` only prints an address.
 
 ## 4. Errors and messages

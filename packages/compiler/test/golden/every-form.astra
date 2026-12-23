@@ -20,6 +20,8 @@ post processor off
 filters
 solar filter on
 solar filter off
+sunspot filter on
+sunspot filter off
 create spline
 close spline editor
 create reference sphere

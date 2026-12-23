@@ -31,8 +31,9 @@
 // }
 //
 // HOOKS (all optional; a missing hook answers that the command is unavailable here):
-//   postProcessing(on), solarFilter(on), venusAtmosphere(shown), referenceSphere(),
-//   splineEditor(open)
+//   postProcessing(on), solarFilter(on), sunspotFilter(on), venusAtmosphere(shown), referenceSphere(),
+//   splineEditor(open). sunspotFilter(true) returns the text that describes the drawn list, or a
+//   Promise of it (the sunspot lists are loaded on demand, src/sunspots.mjs).
 import { ORBIT_BODIES, ORBIT_CATEGORIES, categoryFromWord } from './orbit-categories.mjs';
 import * as THREE from 'three';
 import { sceneLink } from './mode.mjs';
@@ -67,7 +68,7 @@ export const COMMANDS = [
     'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
-    'filters', 'solar filter on', 'solar filter off',
+    'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere',
     'hide lens flares', 'show lens flares',
@@ -532,7 +533,7 @@ export function createController(ctx) {
             response = "\r\n post processor off";
 
         } else if (COMMAND == "filters") {
-            response = "\r\n (1) solar filter";
+            response = "\r\n (1) solar filter\r\n (2) sunspot filter";
 
         } else if (COMMAND == "solar filter on") {
             if (!hooks.solarFilter) return unavailable("solar filter");
@@ -543,6 +544,19 @@ export function createController(ctx) {
             if (!hooks.solarFilter) return unavailable("solar filter");
             hooks.solarFilter(false);
             response = "\r\n solar filter removed.";
+
+        } else if (COMMAND == "sunspot filter on") {
+            // Sunspot groups of NOAA/USAF's daily Solar Region Summary for the simulation date.
+            if (!hooks.sunspotFilter) return unavailable("sunspot filter");
+            const text = hooks.sunspotFilter(true);
+            const reply = function (t) { return "\r\n sunspot filter applied. " + (typeof t === "string" && t ? t : "NOAA/USAF Solar Region Summary data."); };
+            if (text && typeof text.then === "function") return text.then(reply, function () { return reply(""); });
+            response = reply(text);
+
+        } else if (COMMAND == "sunspot filter off") {
+            if (!hooks.sunspotFilter) return unavailable("sunspot filter");
+            hooks.sunspotFilter(false);
+            response = "\r\n sunspot filter removed.";
 
         } else if (COMMAND == "create spline") {
             if (!hooks.splineEditor) return unavailable("spline editor");

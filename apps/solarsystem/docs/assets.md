@@ -173,6 +173,32 @@ the wrong side. The earlier Io (r = 0.84), Tethys (0.45) and Moon (0.89) maps we
 earlier Pluto map matched no better at 0° than mirrored (0.40 and 0.48), and the fictional Ceres map
 matched the Dawn mosaic at no shift (r ≤ 0.03), as expected of invented terrain.
 
+## Drawn maps
+
+- **Sunspot filter (`sunspot filter on`).** Not an image file: the model draws the map in the page
+  (a 4096x2048 canvas, `src/sunspots.mjs`) from `data/sunspots/`, the sunspot groups of Section I
+  ("Regions with Sunspots") of the joint USAF/NOAA Solar Region Summary (SRS), one report a day,
+  downloaded from NOAA NCEI's archive of SWPC products by `scripts/fetch-sunspots.mjs`
+  (`data/sunspots/index.json` gives the address, the date of download, the coverage, the days with no
+  report and the SHA-256 of each year file). Each group is drawn as one round spot, a penumbra with a
+  darker centre, whose area is the group's total area (millionths of the solar hemisphere, as a cap
+  of that area) at the group's heliographic latitude and Carrington longitude. The spot sizes and
+  positions are data; the colours and the umbra fraction are a display choice, and the groups'
+  individual spots, shapes and the far side of the Sun are not shown (the SRS lists only groups seen
+  from Earth). Carrington longitude is the longitude of the IAU rotation model that turns the Sun
+  (`scripts/verify-sunspots.mjs` checks the central meridian of stored reports against it), so the
+  map has the layout of the other body maps: Carrington longitude 0 at the centre, east to the right.
+  The list shown is the one valid nearest the simulation time (lists are valid at 24:00 UTC; within
+  a day the groups keep their Carrington longitude, so their own rotation relative to it is not
+  shown). Licence: the SRS is a work of the U.S. Government (NOAA and the U.S. Air Force), not subject
+  to copyright in the United States (17 U.S.C. 105). Credit: "Solar Region Summary: NOAA Space Weather
+  Prediction Center and U.S. Air Force, archived by NOAA NCEI."
+  Coverage as downloaded on 2026-12-23: 11,266 daily lists from 1996-01-01 to 2026-12-21. 44 issue
+  days have no report in the archive and 4 reports are damaged or empty (named in `index.json`); a
+  missing day falls back to the list of the day before or after, and beyond that the Sun is shown
+  without spots. Three rows printed beyond 60 degrees of latitude are misprints (for example region
+  0805 at S89 on 2005-08-31) and are left out; `index.json` lists them.
+
 ## Open gaps
 
 The model loads these files without a recorded source or licence. Issue #179 tracks finding the

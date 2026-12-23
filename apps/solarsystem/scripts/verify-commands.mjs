@@ -103,7 +103,7 @@ function createHarness(initialMode = 'normal', positionStatus = undefined, optio
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
         clock: { now: () => simMs, set: (ms) => { simMs = ms; }, parse: parseUtc,
             describe: (ms) => new Date(ms).toISOString() },
-        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
+        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'sunspotFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
             .map((h) => [h, (...a) => hooksCalled.push([h, ...a])]))
     });
 
@@ -173,9 +173,11 @@ check('every existing command answers as before', () => {
         ['-around', '\r\n Camera rotation around target enabled.'],
         ['post processor on', '\r\n post processor on'],
         ['post processor off', '\r\n post processor off'],
-        ['filters', '\r\n (1) solar filter'],
+        ['filters', '\r\n (1) solar filter\r\n (2) sunspot filter'],
         ['solar filter on', '\r\n solar filter applied. STEREO Heliographic data.'],
         ['solar filter off', '\r\n solar filter removed.'],
+        ['sunspot filter on', '\r\n sunspot filter applied. NOAA/USAF Solar Region Summary data.'],
+        ['sunspot filter off', '\r\n sunspot filter removed.'],
         ['create spline', '\r\n spline editor opened'],
         ['close spline editor', '\r\n spline editor opened'],
         ['create reference sphere', '\r\n reference sphere created'],
@@ -236,6 +238,20 @@ check('commands have their effect on the scene', () => {
     assert.deepEqual(h.hooksCalled, [['postProcessing', true], ['solarFilter', false], ['splineEditor', true]]);
     h.run('create reference sphere');
     assert.equal(h.hooksCalled.at(-1)[0], 'referenceSphere');
+    h.run('sunspot filter on'); h.run('sunspot filter off');
+    assert.deepEqual(h.hooksCalled.slice(-2), [['sunspotFilter', true], ['sunspotFilter', false]]);
+});
+
+check("'sunspot filter on' answers with the drawn list once the lists have loaded", async () => {
+    const h = createHarness();
+    const base = { scene: h.scene, camera: h.camera, cameraControls: h.cameraControls, escala: 5,
+        follow: () => {}, followed: () => null, mode: { get: () => 'normal', set: () => 'normal' },
+        clock: { now: () => 0, set: () => {}, parse: parseUtc, describe: String } };
+    const text = 'NOAA/USAF Solar Region Summary for 2014-10-24 24:00 UTC: 9 sunspot groups.';
+    const out = createController({ ...base, hooks: { sunspotFilter: (on) => on ? Promise.resolve(text) : undefined } }).execute('sunspot filter on');
+    assert.equal(typeof out.then, 'function');
+    assert.equal(await out, '\r\n sunspot filter applied. ' + text);
+    assert.equal(createController({ ...base, hooks: {} }).execute('sunspot filter on'), '\r\n sunspot filter is not available here.');
 });
 
 for (const [buttonId, body] of TRAVEL_BUTTONS) {

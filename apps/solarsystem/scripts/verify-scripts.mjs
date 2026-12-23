@@ -91,7 +91,7 @@ function createModel() {
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
         clock: { now: () => simMs, set: (ms) => { simMs = ms; }, parse: parseUtc, describe: (ms) => new Date(ms).toISOString() },
         positionStatus: () => ({ status: 'tabulated', notes: [] }),
-        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
+        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'sunspotFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
             .map((h) => [h, (...a) => {
                 hooks.push([h, ...a]);
                 if (h === 'referenceSphere') { const o = new THREE.Object3D(); o.name = 'reference sphere'; scene.add(o); }
@@ -195,9 +195,9 @@ check('round trip states differ from a fresh model (the scripts change the scene
     const all = await typed(await readFile(GOLDEN, 'utf8'));
     assert.equal(all.state.mode, 'scientific');
     assert.equal(all.state.simMs, Date.UTC(2030, 5, 1));
-    assert.deepEqual(all.state.hooks.map((h) => h[0]), ['postProcessing', 'postProcessing', 'solarFilter', 'solarFilter', 'splineEditor', 'splineEditor', 'referenceSphere', 'venusAtmosphere', 'venusAtmosphere']);
-    assert.match(all.answers[43], /^\r\n Loaded /);
-    assert.match(all.answers[44], /Unloaded/);
+    assert.deepEqual(all.state.hooks.map((h) => h[0]), ['postProcessing', 'postProcessing', 'solarFilter', 'solarFilter', 'sunspotFilter', 'sunspotFilter', 'splineEditor', 'splineEditor', 'referenceSphere', 'venusAtmosphere', 'venusAtmosphere']);
+    assert.match(all.answers[45], /^\r\n Loaded /);
+    assert.match(all.answers[46], /Unloaded/);
 });
 
 check('data/scripts/jupiter-system.js is the compiler\'s output for jupiter-system.astra', async () => {
