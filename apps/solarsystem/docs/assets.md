@@ -36,6 +36,17 @@ and abstract, which name the mission and the credit, into `test/fixtures/texture
 - **NASA Scientific Visualization Studio.** The CGI Moon Kit page (https://svs.gsfc.nasa.gov/4720)
   credits "NASA's Scientific Visualization Studio" (Ernie Wright, Noah Petro) and states no licence;
   it links to NASA's reproduction guidelines.
+- **NAIF server (SPICE kernels).** The Phobos and Deimos shapes come from the Mars Express shape
+  kernels (DSK) that the ESA SPICE Service distributes, each with a vertex-facet `.OBJ` export, at
+  https://naif.jpl.nasa.gov/pub/naif/MEX/kernels/dsk/. NAIF's rules: "SPICE kernels placed on the
+  NAIF server may be downloaded and used by anyone"; acknowledging "the teams that provided the data
+  used to make SPICE kernels" is encouraged (https://naif.jpl.nasa.gov/naif/rules.html, read
+  2026-12-23). The models are built from the kernels, not redistributed copies of them. Credits are in
+  the rows below and in each `.glb` file's `asset.copyright`.
+- **NASA imagery.** NASA's guidelines say that NASA images "generally are not subject to copyright in
+  the United States" and that "NASA should be acknowledged as the source of the material"; material of
+  third parties that NASA shows is excluded (https://www.nasa.gov/nasa-brand-center/images-and-media/,
+  read 2026-12-23). This applies to a file only once its NASA source is confirmed.
 - **Lens flares.** `textures/lensflare/LICENSE.txt`: lensflare0–3 are from ROME "3 Dreams of Black"
   under CC BY-NC-SA 3.0 (non-commercial); hexangle.png is CC0 (hackcraft.de, OpenGameArt).
 
@@ -58,7 +69,7 @@ under Open gaps.
 | `textures/pluto_new_horizons_usgs.jpg` | Model: Pluto | Measured mosaic, 2048x1024 | USGS WMS layer NEWHORIZONS_PLUTO_MOSAIC: New Horizons global mosaic, 300 m per pixel, July 2017; credit NASA, JHUAPL, SwRI, LPI | USGS: NASA mission data, cite the authors | WMS georeference. Black south of about 38° S: not seen by New Horizons |
 | `textures/8k_mercury.jpg` | Model: Mercury; Gallery: planet sizes | Map based on spacecraft data (SSS), 8192x4096 | SSS `8k_mercury.jpg` | CC BY 4.0 | Checked against USGS MESSENGER: see Alignment results |
 | `textures/4k_venus_atmosphere.jpg` | Model: Venus; Gallery: planet sizes | Cloud layer (SSS), 4096x2048 | SSS `4k_venus_atmosphere.jpg` | CC BY 4.0 | Not applicable: clouds move relative to the surface |
-| `textures/earth_blue_NASA_2.jpg` | Model: Earth; Gallery: planet sizes | Satellite composite, 5400x2700 | Not recorded. The name and size suggest NASA Blue Marble Next Generation | Not recorded | Checked with land and sea points: see Alignment results |
+| `textures/earth_blue_NASA_2.jpg` | Model: Earth; Gallery: planet sizes | Satellite composite, 5400x2700 | Not recorded: month not confirmed. Size, shaded land relief and sea-floor relief match NASA Blue Marble Next Generation with Topography and Bathymetry (`world.topo.bathy.2004MM.3x5400x2700.jpg`, one file per month of 2004; produced by Reto Stöckli, NASA Earth Observatory; https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry). Snow covers Canada, Scandinavia and Siberia, so it is a northern-winter month. The file was re-saved in Adobe Photoshop Express on 2020-05-31 (EXIF), so it is compared by pixels, not by SHA-256; the twelve NASA files could not be downloaded from the build environment (#179) | Not recorded. Once confirmed: NASA imagery (see Licences), credit NASA Earth Observatory | Checked with land and sea points: see Alignment results |
 | `textures/earth_normal_2048.jpg` | Model: Earth; Gallery: planet sizes | Normal map (relief), 2048x1024 | Derived from SSS `8k_earth_normal_map.tif` (command in `test/fixtures/textures/sources.json`) | CC BY 4.0 | Same layout as the SSS Earth maps |
 | `textures/earth_specular_2048_g.jpg` | Model: Earth (roughness); Gallery: planet sizes | Land and water mask, 2048x1024 | Derived from SSS `8k_earth_specular_map.tif`, inverted and resized (command in `sources.json`) | CC BY 4.0 | Same layout as the SSS Earth maps |
 | `textures/8k_earth_clouds.jpg` | Model: Earth cloud layer; Gallery: planet sizes | Cloud layer, display aid (SSS), 8192x4096 | SSS `8k_earth_clouds.jpg` | CC BY 4.0 | Not applicable: one fixed cloud pattern, not the clouds of the date shown |
@@ -68,12 +79,12 @@ under Open gaps.
 | `textures/2k_uranus.jpg` | Model: Uranus; Gallery: planet sizes | Cloud colour (SSS), 2048x1024 | SSS `2k_uranus.jpg` | CC BY 4.0 | Not applicable: no fixed surface |
 | `textures/2k_neptune.jpg` | Model: Neptune; Gallery: planet sizes | Cloud bands (SSS), 2048x1024 | SSS `2k_neptune.jpg` | CC BY 4.0 | Not applicable: no fixed surface |
 | `textures/ldem_16_uint.jpg` | Model: Moon (bump map); Gallery: texture view | Elevation (LOLA), 8-bit copy, 5760x2880 | NASA SVS CGI Moon Kit `ldem_16_uint` (5760x2880, centred on longitude 0, per https://svs.gsfc.nasa.gov/4720); identified by name and size | NASA SVS, no licence stated; NASA reproduction guidelines | Checked against USGS LROC WAC: see Alignment results |
-| `textures/saturn_rings_black2.png` | Model: Saturn's ring | Ring image on a flat disk, display aid, 1024x1024 | Not recorded | Not recorded | Not applicable |
-| `textures/heliographic_negative_bw2.jpg` | Model: Sun (`solar filter on`) | Negative heliographic map, display aid, 3000x1500 | Not recorded | Not recorded | Not checked: date and rotation unknown |
-| `textures/lensflare/star_flare.png` | Model: Sun glow | Glow sprite, display aid | Not recorded (not in `lensflare/LICENSE.txt`) | Not recorded | Not applicable |
+| `textures/saturn_rings_black2.png` | Model: Saturn's ring | Ring image on a flat disk, display aid, 1024x1024 | Not recorded. No NASA page offering this image was found: NASA 3D Resources has only a Saturn globe map, which it marks "Fictional" (https://science.nasa.gov/3d-resources/saturn/, read 2026-12-23) | Not recorded | Not applicable |
+| `textures/heliographic_negative_bw2.jpg` | Model: Sun (`solar filter on`) | Negative heliographic map, display aid, 3000x1500 | Not recorded. Dark active-region belts on a light disk, like an inverted extreme-ultraviolet Carrington map; re-saved in Adobe Photoshop Express on 2020-05-30 (EXIF). The STEREO and SDO heliographic maps of the STEREO Science Center are a candidate, not confirmed (#179) | Not recorded | Not checked: date and rotation unknown |
+| `textures/lensflare/star_flare.png` | Model: Sun glow | Glow sprite, display aid, 2048x2048 grey with alpha | Not recorded (not in `lensflare/LICENSE.txt`; no NASA source found) | Not recorded | Not applicable |
 | `textures/lensflare/lensflare3.png` | Model: lens flare | Lens flare sprite, display aid | ROME "3 Dreams of Black" (`lensflare/LICENSE.txt`) | CC BY-NC-SA 3.0 | Not applicable |
-| `models/glTF/Phobos_1_1000.glb` | Model: Phobos | Shape model with texture | Not recorded | Not recorded | Not checked |
-| `models/glTF/Deimos_1_1000.glb` | Model: Deimos | Shape model with texture | Not recorded | Not recorded | Not checked |
+| `models/glTF/phobos_dlr_hrsc_usgs.glb` | Model: Phobos | Measured shape with a USGS map, 1° grid (65,341 vertices) | Shape: DSK `PHOBOS_K275_DLR_V02` by K. Willner (DLR) from Mars Express HRSC images (Willner, Shi and Oberst 2014, Planet. Space Sci. 102, 51–59, doi:10.1016/j.pss.2013.12.006), ESA SPICE Service, NAIF server. Map: USGS WMS layer VIKING, Phobos Global Shaded Relief, "Viking-base Phobos shaded relief created by USGS" (drawn relief, not albedo). Built by `scripts/build-moon-models.mjs` | Shape: NAIF rules, free to use, credit DLR. Map: USGS, NASA mission data, cite the authors | IAU_PHOBOS frame, long axis toward Mars. Map against the shape's hillshade: see Alignment results |
+| `models/glTF/deimos_thomas_viking_usgs.glb` | Model: Deimos | Measured shape with a USGS map, 2° grid (16,471 vertices) | Shape: DSK `DEIMOS_K005_THO_V02` by P. Thomas (Cornell) from Viking Orbiter images (PDS EAR-A-5-DDR-SHAPE-MODELS-V2.1; 5° grid), ESA SPICE Service, NAIF server. Map: USGS WMS layer VIKING, Deimos Global Mosaic by P. Stooke, controlled to Thomas's shape model, 2001. Built by `scripts/build-moon-models.mjs` | Shape: NAIF rules, free to use, credit P. Thomas. Map: USGS, NASA mission data, cite the authors | IAU_DEIMOS frame. Map against the shape's hillshade: see Alignment results |
 | `textures/lensflare/lensflare0.png` | Not loaded (commented out) | Lens flare sprite | ROME "3 Dreams of Black" (`lensflare/LICENSE.txt`) | CC BY-NC-SA 3.0 | Not applicable |
 | `textures/lensflare/lensflare1.png` | Not loaded | Lens flare sprite | ROME "3 Dreams of Black" (`lensflare/LICENSE.txt`) | CC BY-NC-SA 3.0 | Not applicable |
 | `textures/lensflare/lensflare2.png` | Not loaded | Lens flare sprite | ROME "3 Dreams of Black" (`lensflare/LICENSE.txt`) | CC BY-NC-SA 3.0 | Not applicable |
@@ -126,6 +137,27 @@ because the dark maria lie low. Its margin over the mirrored map is the smallest
 Earth's day map has no USGS reference; it passes when six desert points are all brighter than six
 open-ocean points, a test that fails when the map is mirrored, shifted by 180° or turned upside down.
 
+**Phobos and Deimos (issue #179).** `scripts/build-moon-models.mjs` samples each published shape on
+a latitude-longitude grid by casting rays from the centre (both moons are star-shaped), lays the USGS
+map on it by planetocentric latitude and east longitude, and writes the model in the frame the model
+turns with the IAU rotation (glTF +y north pole, +x prime meridian, so IAU (x, y, z) is glTF
+(x, z, −y)). It then compares a hillshade of the sampled shape (sun 45° up, the azimuth that matches
+best) with the USGS map, as above. `test/fixtures/models/sources.json` records the downloads, their
+SHA-256 and these results:
+
+| Model | Shape | Map | Best shift | r at best shift | r mirrored |
+| --- | --- | --- | --- | --- | --- |
+| Phobos | PHOBOS_K275_DLR_V02 | VIKING shaded relief | −1° | 0.303 | 0.125 |
+| Deimos | DEIMOS_K005_THO_V02 | VIKING mosaic (Stooke) | −1° | 0.319 | 0.284 |
+
+The Deimos mosaic shows little relief, so its margin over the mirrored map is small; Stooke drew it on
+Thomas's shape model, the same model as here. The models replaced (`Phobos_1_1000.glb`,
+`Deimos_1_1000.glb`, source never recorded) were turned in the IAU body frame: fitted to these shapes,
+Phobos matched best when turned 90° about its pole (RMS distance 0.67 km against 1.26 km as loaded),
+so its long axis did not point at Mars, and Deimos matched best with its pole laid in the equator
+(0.35 km against 0.88 km). The new models are within 0.09 km (Phobos) and 0.05 km (Deimos) RMS of
+the published shapes.
+
 **Maps replaced by issue #115.** Measured the same way against the same USGS layers on 2026-12-14:
 the earlier Europa, Ganymede and Callisto maps matched best when shifted by 180° (r = 0.67, 0.82 and
 0.73, against 0.04, 0.01 and −0.18 as drawn), so the model showed those moons with every feature on
@@ -142,5 +174,3 @@ source of each or replacing it.
 - `textures/saturn_rings_black2.png` (#179)
 - `textures/heliographic_negative_bw2.jpg` (#179)
 - `textures/lensflare/star_flare.png` (#179)
-- `models/glTF/Phobos_1_1000.glb` (#179)
-- `models/glTF/Deimos_1_1000.glb` (#179)

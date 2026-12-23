@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Issue #115. Texture and mesh provenance, and alignment of the surface maps.
+// Issue #115. Texture and mesh provenance, and alignment of the surface maps. Issue #179: Phobos and Deimos models.
 //
 //  1. Every texture and mesh that the Solar System model loads has a row in docs/assets.md with a
 //     source and a licence. A row whose licence is "Not recorded" must be listed under
@@ -189,5 +189,40 @@ const separates = (mode) => Math.min(...LAND.map(([lo, la]) => at(earth, lo, la,
 assert.ok(separates(), 'earth_blue_NASA_2.jpg: every land point is brighter than every sea point');
 for (const mode of ['mirror', 'shift', 'flip']) assert.ok(!separates(mode), 'the land and sea test fails when the map is ' + mode + 'ed, so it checks alignment');
 ok('earth_blue_NASA_2.jpg has longitude 0 at the centre, east to the right and north up (6 land and 6 sea points)');
+
+// ---------------------------------------------------------------- Phobos and Deimos (issue #179)
+// scripts/build-moon-models.mjs builds them from published shape models and USGS maps.
+const moonSources = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'models', 'sources.json'), 'utf8'));
+function readGlb(p) {
+  const buf = readFileSync(p);
+  assert.equal(buf.toString('latin1', 0, 4), 'glTF', p + ' is a binary glTF file');
+  const jsonLength = buf.readUInt32LE(12);
+  const json = JSON.parse(buf.toString('utf8', 20, 20 + jsonLength));
+  const bin = buf.subarray(20 + jsonLength + 8);
+  return { json, bin };
+}
+for (const m of moonSources.models) {
+  const f = 'models/glTF/' + m.file;
+  assert.equal(sha256(join(APP, f)), m.sha256, f + ' is the file written by scripts/build-moon-models.mjs');
+  assert.ok(loaded.includes(f), 'the model loads ' + f);
+  assert.ok(!loaded.includes('models/glTF/' + m.replaces), 'the model no longer loads ' + m.replaces);
+  const row = rows.get(f);
+  assert.ok(row && row.source.includes(m.shape.name) && row.source.includes('USGS') && row.source.includes(m.map.layer),
+    'docs/assets.md names the shape model and the USGS layer of ' + f);
+  assert.match(m.shape.url, /^https:\/\/naif\.jpl\.nasa\.gov\/pub\/naif\//, f + ': shape model from the NAIF server');
+  assert.match(m.map.query, /^https:\/\/planetarymaps\.usgs\.gov\/cgi-bin\/mapserv\?map=.*&bbox=-180,-90,180,90&/, f + ': whole-globe USGS map');
+  const { json, bin } = readGlb(join(APP, f));
+  assert.ok(/^Shape: /.test(json.asset.copyright) && json.asset.copyright.includes('USGS'), f + ' carries its credits (asset.copyright)');
+  const view = json.bufferViews[json.images[0].bufferView];
+  assert.equal(createHash('sha256').update(bin.subarray(view.byteOffset, view.byteOffset + view.byteLength)).digest('hex'), m.map.sha256,
+    f + ': the embedded map is the USGS download');
+  // Frame: glTF +x is the prime meridian (the long axis, toward Mars), +y the pole (the short axis).
+  const { min, max } = json.accessors[json.meshes[0].primitives[0].attributes.POSITION];
+  const ext = [0, 1, 2].map((q) => max[q] - min[q]);
+  assert.ok(ext[0] > ext[2] && ext[2] > ext[1], `${f}: longest along the prime meridian, shortest along the pole (${ext.map((e) => e.toFixed(1)).join(', ')} km)`);
+  assert.ok(Math.abs(m.alignment.shiftDeg) <= 2 && m.alignment.r > m.alignment.mirroredR,
+    `${f}: map aligned with the shape (shift ${m.alignment.shiftDeg} deg, r ${m.alignment.r}, mirrored ${m.alignment.mirroredR})`);
+  ok(`${f}: built from ${m.shape.name} and USGS ${m.map.layer}, axes ${ext.map((e) => e.toFixed(1)).join(' x ')} km, map shift ${m.alignment.shiftDeg} deg (r ${m.alignment.r}, mirrored ${m.alignment.mirroredR})`);
+}
 
 console.log(`\nverify-assets: ${checks} checks passed`);
