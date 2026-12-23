@@ -177,5 +177,23 @@
   ],
   "generator": "scripts/fetch-textures.mjs",
   "server": "https://planetarymaps.usgs.gov/cgi-bin/mapserv",
-  "retrieved": "2026-12-14T15:45:46.460Z"
+  "retrieved": "2026-12-14T15:45:46.460Z",
+  "nasa": [
+    {
+      "file": "earth_blue_NASA.jpg",
+      "url": "https://assets.science.nasa.gov/content/dam/science/esd/eo/images/bmng/bmng-topography-bathymetry/december/world.topo.bathy.200412.3x5400x2700.jpg",
+      "page": "https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry",
+      "title": "Blue Marble Next Generation with Topography and Bathymetry, December 2004",
+      "credit": "NASA Earth Observatory (Reto Stöckli)",
+      "sha256": "a9f0088972dee0254610af851c4d6838ca3f2cf79176987e0a5713e2c15ec042",
+      "retrieved": "2026-12-23",
+      "derived": [
+        {
+          "file": "earth_blue_NASA_2.jpg",
+          "note": "The December 2004 file with a colour adjustment (re-saved in Adobe Photoshop Express on 2020-05-31). Compared with all twelve 2004 months at 1350x675: December differs least (RMS 11.6 grey levels; next January 15.0, July 46.5); after a per-channel quadratic colour fit to December the residual is 1.3 RMS (99th percentile 4.7), against 10.7 for January, so the pixels are December's.",
+          "sha256": "6bb28d7a2b00d21f311e990c998be50083892943aff845d1c95b2cdcbb56ba50"
+        }
+      ]
+    }
+  ]
 }
