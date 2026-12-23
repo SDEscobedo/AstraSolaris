@@ -204,6 +204,15 @@ for (const n of sources.nasa || []) {
   ok(`${n.file} is NASA's ${n.title}` + (n.derived?.length ? `; ${n.derived.map((d) => d.file).join(', ')} derived from it` : ''));
 }
 
+// The Sun map under the solar filter: an edited STEREO/SDO synchronic map, identified by structure.
+for (const s of sources.synchronic || []) {
+  assert.equal(sha256(join(APP, 'textures', s.file)), s.sha256, s.file + ' is the file compared with ' + s.url);
+  assert.match(s.url, /^https:\/\/solar\.jhuapl\.edu\/secchi\//, s.file + ': JHU/APL synchronic map');
+  const row = rows.get('textures/' + s.file);
+  assert.ok(row && row.source.includes('STEREO') && row.licence.includes('CC BY 3.0'), 'docs/assets.md records the source and licence of ' + s.file);
+  ok(`${s.file} is the ${s.source}`);
+}
+
 // ---------------------------------------------------------------- Phobos and Deimos (issue #179)
 // scripts/build-moon-models.mjs builds them from published shape models and USGS maps.
 const moonSources = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'models', 'sources.json'), 'utf8'));
