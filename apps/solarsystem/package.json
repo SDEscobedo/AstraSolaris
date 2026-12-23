@@ -8,6 +8,7 @@
     "test": "node scripts/verify-ephemeris.mjs && node scripts/verify-accuracy.mjs && node scripts/verify-mode.mjs && node scripts/verify-commands.mjs && node scripts/verify-illumination.mjs && node scripts/verify-position-sources.mjs && node scripts/verify-bibliography.mjs && node scripts/verify-trajectory.mjs && node scripts/verify-trajectory-transform.mjs && node scripts/verify-closest-approach.mjs && node scripts/verify-elements.mjs && node scripts/verify-propagation.mjs && node scripts/verify-moons.mjs && node scripts/verify-scripts.mjs && node scripts/verify-planet-sizes.mjs && node scripts/verify-orbit-geometry.mjs && node scripts/verify-bennu.mjs && node scripts/verify-eclipse.mjs && node scripts/verify-orientation.mjs && node scripts/verify-assets.mjs && node scripts/verify-sky.mjs && node scripts/verify-sizes.mjs && node scripts/verify-barycentric.mjs && node scripts/verify-orbit-precision.mjs && node scripts/verify-orbit-categories.mjs && node scripts/verify-bundles.mjs",
     "fetch:bibliography": "node scripts/fetch-bibliography.mjs",
     "fetch:textures": "node scripts/fetch-textures.mjs && node scripts/fetch-textures.mjs --derive && node scripts/fetch-textures.mjs --alignment",
+    "fetch:moon-models": "node scripts/build-moon-models.mjs",
     "fetch:orbit-categories": "node scripts/fetch-orbit-categories.mjs",
     "fetch:sky": "node scripts/fetch-sky.mjs && node scripts/fetch-sky.mjs --horizons",
     "fetch:orientation": "node scripts/fetch-orientation.mjs && node scripts/fetch-orientation.mjs --horizons",
