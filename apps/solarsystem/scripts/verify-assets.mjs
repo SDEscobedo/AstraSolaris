@@ -190,6 +190,20 @@ assert.ok(separates(), 'earth_blue_NASA_2.jpg: every land point is brighter than
 for (const mode of ['mirror', 'shift', 'flip']) assert.ok(!separates(mode), 'the land and sea test fails when the map is ' + mode + 'ed, so it checks alignment');
 ok('earth_blue_NASA_2.jpg has longitude 0 at the centre, east to the right and north up (6 land and 6 sea points)');
 
+// ---------------------------------------------------------------- NASA files (issue #179)
+// Files identified as NASA downloads: the same SHA-256 as the download, or (derived) a recorded
+// pixel comparison with it.
+for (const n of sources.nasa || []) {
+  assert.match(n.url, /^https:\/\/assets\.science\.nasa\.gov\//, n.file + ': NASA download address');
+  assert.equal(sha256(join(APP, 'textures', n.file)), n.sha256, n.file + ' is the file at ' + n.url);
+  for (const f of [n.file, ...(n.derived || []).map((d) => d.file)]) {
+    const row = rows.get('textures/' + f);
+    assert.ok(row && /NASA/.test(row.source) && /NASA/.test(row.licence) && !/not recorded/i.test(row.source), 'docs/assets.md records the NASA source of ' + f);
+  }
+  for (const d of n.derived || []) assert.equal(sha256(join(APP, 'textures', d.file)), d.sha256, d.file + ' is the file compared with ' + n.file);
+  ok(`${n.file} is NASA's ${n.title}` + (n.derived?.length ? `; ${n.derived.map((d) => d.file).join(', ')} derived from it` : ''));
+}
+
 // ---------------------------------------------------------------- Phobos and Deimos (issue #179)
 // scripts/build-moon-models.mjs builds them from published shape models and USGS maps.
 const moonSources = JSON.parse(readFileSync(join(ROOT, 'test', 'fixtures', 'models', 'sources.json'), 'utf8'));

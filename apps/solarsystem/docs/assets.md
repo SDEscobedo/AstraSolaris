@@ -69,7 +69,7 @@ under Open gaps.
 | `textures/pluto_new_horizons_usgs.jpg` | Model: Pluto | Measured mosaic, 2048x1024 | USGS WMS layer NEWHORIZONS_PLUTO_MOSAIC: New Horizons global mosaic, 300 m per pixel, July 2017; credit NASA, JHUAPL, SwRI, LPI | USGS: NASA mission data, cite the authors | WMS georeference. Black south of about 38° S: not seen by New Horizons |
 | `textures/8k_mercury.jpg` | Model: Mercury; Gallery: planet sizes | Map based on spacecraft data (SSS), 8192x4096 | SSS `8k_mercury.jpg` | CC BY 4.0 | Checked against USGS MESSENGER: see Alignment results |
 | `textures/4k_venus_atmosphere.jpg` | Model: Venus; Gallery: planet sizes | Cloud layer (SSS), 4096x2048 | SSS `4k_venus_atmosphere.jpg` | CC BY 4.0 | Not applicable: clouds move relative to the surface |
-| `textures/earth_blue_NASA_2.jpg` | Model: Earth; Gallery: planet sizes | Satellite composite, 5400x2700 | Not recorded: month not confirmed. Size, shaded land relief and sea-floor relief match NASA Blue Marble Next Generation with Topography and Bathymetry (`world.topo.bathy.2004MM.3x5400x2700.jpg`, one file per month of 2004; produced by Reto Stöckli, NASA Earth Observatory; https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry). Snow covers Canada, Scandinavia and Siberia, so it is a northern-winter month. The file was re-saved in Adobe Photoshop Express on 2020-05-31 (EXIF), so it is compared by pixels, not by SHA-256; the twelve NASA files could not be downloaded from the build environment (#179) | Not recorded. Once confirmed: NASA imagery (see Licences), credit NASA Earth Observatory | Checked with land and sea points: see Alignment results |
+| `textures/earth_blue_NASA_2.jpg` | Model: Earth; Gallery: planet sizes | Satellite composite, 5400x2700 | NASA Blue Marble Next Generation with Topography and Bathymetry, December 2004 (`world.topo.bathy.200412.3x5400x2700.jpg`, produced by Reto Stöckli, NASA Earth Observatory; https://science.nasa.gov/earth/earth-observatory/blue-marble-next-generation/base-topography-bathymetry), with a colour adjustment (re-saved in Adobe Photoshop Express on 2020-05-31, EXIF). Identified by pixels against all twelve 2004 months (`test/fixtures/textures/sources.json`, `nasa`): after a colour fit to December the residual is 1.3 grey levels RMS, against 10.7 for January | NASA imagery (see Licences); credit NASA Earth Observatory | Checked with land and sea points: see Alignment results |
 | `textures/earth_normal_2048.jpg` | Model: Earth; Gallery: planet sizes | Normal map (relief), 2048x1024 | Derived from SSS `8k_earth_normal_map.tif` (command in `test/fixtures/textures/sources.json`) | CC BY 4.0 | Same layout as the SSS Earth maps |
 | `textures/earth_specular_2048_g.jpg` | Model: Earth (roughness); Gallery: planet sizes | Land and water mask, 2048x1024 | Derived from SSS `8k_earth_specular_map.tif`, inverted and resized (command in `sources.json`) | CC BY 4.0 | Same layout as the SSS Earth maps |
 | `textures/8k_earth_clouds.jpg` | Model: Earth cloud layer; Gallery: planet sizes | Cloud layer, display aid (SSS), 8192x4096 | SSS `8k_earth_clouds.jpg` | CC BY 4.0 | Not applicable: one fixed cloud pattern, not the clouds of the date shown |
@@ -99,7 +99,7 @@ under Open gaps.
 | `textures/lroc_color_poles_4k.jpg` | Not loaded | Colour Moon map, 4096x2048 | Not recorded. The name and size match the 2019 colour map of the NASA SVS CGI Moon Kit (https://svs.gsfc.nasa.gov/4720), not verified | Not recorded | Not checked |
 | `textures/earth.jpg` | Not loaded | Earth map, 1800x900 | Not recorded | Not recorded | Not checked |
 | `textures/earth2.jpg` | Not loaded | Earth map, 8192x4096 | Not recorded | Not recorded | Not checked |
-| `textures/earth_blue_NASA.jpg` | Not loaded | Earth map, 5400x2700 | Not recorded | Not recorded | Not checked |
+| `textures/earth_blue_NASA.jpg` | Not loaded | Earth map, 5400x2700 | NASA Blue Marble Next Generation with Topography and Bathymetry, December 2004: same SHA-256 as `world.topo.bathy.200412.3x5400x2700.jpg` (checked 2026-12-23) | NASA imagery (see Licences); credit NASA Earth Observatory | As `earth_blue_NASA_2.jpg` |
 | `textures/io.jpg` | Not loaded | Io map, 2880x1440 | Not recorded | Not recorded | Not checked |
 | `textures/Io-bump.png` | Not loaded | Io relief, 1000x500 | Not recorded | Not recorded | Not checked |
 | `textures/ceres_normal.png` | Not loaded | Ceres normal map, 2048x1024 | Not recorded | Not recorded | Not checked |
@@ -173,7 +173,6 @@ matched the Dawn mosaic at no shift (r ≤ 0.03), as expected of invented terrai
 The model loads these files without a recorded source or licence. Issue #179 tracks finding the
 source of each or replacing it.
 
-- `textures/earth_blue_NASA_2.jpg` (#179)
 - `textures/saturn_rings_black2.png` (#179)
 - `textures/heliographic_negative_bw2.jpg` (#179)
 - `textures/lensflare/star_flare.png` (#179)
