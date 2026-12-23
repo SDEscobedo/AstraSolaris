@@ -93,15 +93,23 @@ export function centralMeridian(regions) {
 export function packRegion(r) { return [r.n, r.lat, r.lo, r.area]; }
 export function unpackRegion(a) { return { n: a[0], lat: a[1], lo: a[2], area: a[3] }; }
 
+/** How many days before the simulation time a list may be used when no nearer one is stored. */
+export const MAX_LIST_AGE_DAYS = 7;
+
 /**
  * The SRS whose locations are valid nearest to `ms` (UTC milliseconds): lists are valid at 24:00
- * UTC of their day. `days` maps YYYY-MM-DD (the valid day) to packed rows. A missing day falls back
- * to the neighbouring lists, at most one day away. Returns { day, offsetHours, regions } or null.
+ * UTC of their day. `days` maps YYYY-MM-DD (the valid day) to packed rows. When the nearest day
+ * has no list, the day before or after is used, then the latest list up to MAX_LIST_AGE_DAYS
+ * before: the archive has gaps, and the newest reports reach it a day or two late, so the model's
+ * present would otherwise show no spots. Returns { day, offsetHours (simulation time minus the
+ * list's valid time), regions } or null.
  */
-export function listFor(days, ms) {
+export function listFor(days, ms, maxAgeDays) {
+  const maxAge = maxAgeDays === undefined ? MAX_LIST_AGE_DAYS : maxAgeDays;
   // The list of day D is valid at the start of D + 1: the nearest one is D = round(ms / day) - 1.
   const nearest = Math.round(ms / DAY_MS) * DAY_MS - DAY_MS;
   const tries = [0, -DAY_MS, DAY_MS];
+  for (let k = 2; k <= maxAge; k++) tries.push(-k * DAY_MS);
   for (const t of tries) {
     const key = isoDay(nearest + t);
     if (days[key]) {
@@ -111,10 +119,10 @@ export function listFor(days, ms) {
   return null;
 }
 
-/** Years whose files are needed to pick the list for `ms` (the neighbouring day can be in another year). */
+/** Years whose files are needed to pick the list for `ms` (a neighbouring or older list can be in another year). */
 export function yearsFor(ms) {
   const y = [];
-  for (const t of [-2 * DAY_MS, 0, DAY_MS]) {
+  for (const t of [-(MAX_LIST_AGE_DAYS + 1) * DAY_MS, 0, DAY_MS]) {
     const year = new Date(ms + t).getUTCFullYear();
     if (y.indexOf(year) < 0) y.push(year);
   }
@@ -150,7 +158,7 @@ export const UMBRA_RADIUS_FRACTION = 0.45;
  * smallest groups visible. Returns the number of spots drawn.
  */
 export function drawSunspotMap(g, width, height, regions, minRadiusPx) {
-  const minR = minRadiusPx === undefined ? 1.5 : minRadiusPx;
+  const minR = minRadiusPx === undefined ? 3 : minRadiusPx;
   g.fillStyle = PHOTOSPHERE_COLOR;
   g.fillRect(0, 0, width, height);
   let drawn = 0;
@@ -180,7 +188,8 @@ export function drawSunspotMap(g, width, height, regions, minRadiusPx) {
 export function describeSunspots(index, list, ms) {
   if (list) {
     const n = list.regions.length;
-    return 'NOAA/USAF Solar Region Summary for ' + list.day + ' 24:00 UTC: ' +
+    const age = list.offsetHours >= 36 ? ' (' + (list.offsetHours / 24).toFixed(1) + ' days before the simulation time: no newer list is stored)' : '';
+    return 'NOAA/USAF Solar Region Summary for ' + list.day + ' 24:00 UTC' + age + ': ' +
       (n === 0 ? 'no numbered sunspot groups.' : n + ' sunspot group' + (n === 1 ? '' : 's') + '.');
   }
   const day = isoDay(ms);

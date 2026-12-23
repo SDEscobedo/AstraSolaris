@@ -195,8 +195,11 @@ matched the Dawn mosaic at no shift (r ≤ 0.03), as expected of invented terrai
   Prediction Center and U.S. Air Force, archived by NOAA NCEI."
   Coverage as downloaded on 2026-12-23: 11,266 daily lists from 1996-01-01 to 2026-12-21. 44 issue
   days have no report in the archive and 4 reports are damaged or empty (named in `index.json`); a
-  missing day falls back to the list of the day before or after, and beyond that the Sun is shown
-  without spots. Three rows printed beyond 60 degrees of latitude are misprints (for example region
+  missing day falls back to the list of the day before or after, then to the latest list up to 7
+  days before (the newest reports reach the archive a day or two late, so the present uses the
+  newest stored list, and the terminal says how old it is); beyond that the Sun is shown without
+  spots. The data stop at the last download: run `pnpm --filter @astra-solaris/solarsystem
+  fetch:sunspots` to add newer days. Three rows printed beyond 60 degrees of latitude are misprints (for example region
   0805 at S89 on 2005-08-31) and are left out; `index.json` lists them.
 
 ## Open gaps

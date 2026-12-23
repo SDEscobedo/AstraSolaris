@@ -114,11 +114,18 @@ await check('picking the list for an instant', () => {
   assert.equal(at('2014-10-25T12:01:00Z').day, '2014-10-24');            // nearest (Oct 25) missing, falls back
   assert.equal(at('2014-10-27T00:00:00Z').day, '2014-10-26');
   assert.deepEqual(at('2014-10-27T00:00:00Z').regions, []);
-  assert.equal(at('2014-10-29T00:00:00Z'), null);
+  // No list for the nearest day or the next: the latest one up to 7 days before.
+  assert.equal(at('2014-10-29T00:00:00Z').day, '2014-10-26');
+  assert.equal(at('2014-10-29T00:00:00Z').offsetHours, 48);
+  assert.equal(at('2014-11-02T11:00:00Z').day, '2014-10-26');
+  assert.equal(at('2014-11-03T13:00:00Z'), null);
+  assert.equal(at('2014-10-23T00:00:00Z'), null);                       // nothing older stored
+  assert.equal(describeSunspots(index, at('2014-10-29T00:00:00Z'), 0),
+    'NOAA/USAF Solar Region Summary for 2014-10-26 24:00 UTC (2.0 days before the simulation time: no newer list is stored): no numbered sunspot groups.');
   assert.deepEqual(at('2014-10-25T03:00:00Z').regions, [{ n: 2192, lat: -14, lo: 247, area: 2410 }]);
   assert.equal(at('2014-10-25T03:00:00Z').offsetHours, 3);
   assert.deepEqual(yearsFor(Date.parse('2014-12-31T20:00:00Z')), [2014, 2015]);
-  assert.deepEqual(yearsFor(Date.parse('2015-01-01T06:00:00Z')), [2014, 2015]);
+  assert.deepEqual(yearsFor(Date.parse('2015-01-07T06:00:00Z')), [2014, 2015]);
   assert.deepEqual(yearsFor(Date.parse('2015-06-01T06:00:00Z')), [2015]);
   assert.equal(describeSunspots(index, at('2014-10-25T00:00:00Z'), 0), 'NOAA/USAF Solar Region Summary for 2014-10-24 24:00 UTC: 1 sunspot group.');
   assert.equal(describeSunspots(index, at('2014-10-27T00:00:00Z'), 0), 'NOAA/USAF Solar Region Summary for 2014-10-26 24:00 UTC: no numbered sunspot groups.');
