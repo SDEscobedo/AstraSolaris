@@ -144,7 +144,7 @@ export function carringtonToUv(lo, lat) {
   return { u: u, v: 0.5 + lat / 180 };
 }
 
-export const PHOTOSPHERE_COLOR = '#fff4dc';
+export const PHOTOSPHERE_COLOR = '#ffffff';
 export const PENUMBRA_COLOR = '#a8743c';
 export const UMBRA_COLOR = '#3b210c';
 /** Fraction of a drawn spot's radius that is umbra (a display choice, not a measured ratio). */
