@@ -57,6 +57,8 @@ for (let t = Date.UTC(FROM, 0, 1); t <= Date.UTC(TO, 11, 31); t += 86400000) {
 const lists = {};          // valid day -> { issued, rows }
 const missing = [];        // issue days with no file in the archive
 const unreadable = [];     // issue days whose file could not be parsed
+const excluded = [];       // rows left out as misprints
+const MAX_LATITUDE = 60;
 mkdirSync(FIXTURES, { recursive: true });
 let next = 0, done = 0;
 async function worker() {
@@ -69,9 +71,16 @@ async function worker() {
     if (FIXTURE_DAYS.includes(day)) writeFileSync(join(FIXTURES, `${y}${m}${d}SRS.txt`), text);
     let srs;
     try { srs = parseSrs(text); } catch (e) { unreadable.push(`${day}: ${e.message}`); continue; }
+    // Sunspot groups lie within about 50 degrees of the equator. A row printed beyond 60 degrees
+    // is a misprint in the report (for example "S89E21" on 2005 Aug 31): it is left out and listed.
+    const kept = srs.regions.filter((r) => {
+      if (Math.abs(r.lat) <= MAX_LATITUDE) return true;
+      excluded.push(`${srs.valid}: region ${r.n} printed at latitude ${r.lat}`);
+      return false;
+    });
     const prev = lists[srs.valid];
     // Two reports for one valid day (a re-issue): keep the later issue.
-    if (!prev || prev.issued < srs.issued) lists[srs.valid] = { issued: srs.issued, rows: srs.regions.map(packRegion) };
+    if (!prev || prev.issued < srs.issued) lists[srs.valid] = { issued: srs.issued, rows: kept.map(packRegion) };
   }
 }
 console.log(`Fetching ${issueDays.length} reports, ${FROM} to ${TO}, from ${SOURCE}`);
@@ -105,9 +114,11 @@ const index = {
   first: validDays[0],
   last: validDays[validDays.length - 1],
   years: files,
-  counts: { lists: validDays.length, regions: regionCount, missingIssueDays: missing.length, unreadable: unreadable.length },
+  counts: { lists: validDays.length, regions: regionCount, missingIssueDays: missing.length, unreadable: unreadable.length, excludedRows: excluded.length },
   missingIssueDays: missing.sort(),
   unreadable: unreadable.sort(),
+  excludedRows: excluded.sort(),
+  excludedRule: `rows printed beyond ${MAX_LATITUDE} degrees of latitude (misprints; sunspot groups lie within about 50 degrees)`,
 };
 writeFileSync(join(OUT, 'index.json'), JSON.stringify(index, null, 2) + '\n');
-console.log(`Wrote ${validDays.length} lists (${index.first} to ${index.last}), ${regionCount} groups; ${missing.length} issue days missing, ${unreadable.length} unreadable.`);
+console.log(`Wrote ${validDays.length} lists (${index.first} to ${index.last}), ${regionCount} groups; ${missing.length} issue days missing, ${unreadable.length} unreadable, ${excluded.length} rows left out.`);

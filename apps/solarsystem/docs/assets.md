@@ -193,6 +193,11 @@ matched the Dawn mosaic at no shift (r ≤ 0.03), as expected of invented terrai
   shown). Licence: the SRS is a work of the U.S. Government (NOAA and the U.S. Air Force), not subject
   to copyright in the United States (17 U.S.C. 105). Credit: "Solar Region Summary: NOAA Space Weather
   Prediction Center and U.S. Air Force, archived by NOAA NCEI."
+  Coverage as downloaded on 2026-12-23: 11,266 daily lists from 1996-01-01 to 2026-12-21. 44 issue
+  days have no report in the archive and 4 reports are damaged or empty (named in `index.json`); a
+  missing day falls back to the list of the day before or after, and beyond that the Sun is shown
+  without spots. Three rows printed beyond 60 degrees of latitude are misprints (for example region
+  0805 at S89 on 2005-08-31) and are left out; `index.json` lists them.
 
 ## Open gaps
 

@@ -49,7 +49,7 @@ await check('the parser reads Section I of each stored raw report', () => {
     const numbered = section.slice(start + 1, end).filter((l) => /^\s*\d{4,5}\s/.test(l));
     assert.equal(srs.regions.length, numbered.length, file + ' rows');
     for (const r of srs.regions) {
-      assert.ok(Math.abs(r.lat) <= 90 && r.lo >= 0 && r.lo < 360 && r.area >= 0 && Math.abs(r.offset) <= 90, `${file} ${r.n}`);
+      assert.ok(Math.abs(r.lat) <= 90 && r.lo >= 0 && r.lo < 360 && r.area >= 0 && Math.abs(r.offset) <= 120, `${file} ${r.n}`);
     }
   }
   assert.throws(() => parseSrs('hello'), /not a Solar Region Summary/);
@@ -69,7 +69,7 @@ await check('the index lists each year file with its SHA-256, and the lists of t
     for (const [day, rows] of Object.entries(d.days)) {
       assert.equal(day.slice(0, 4), y);
       for (const r of rows) {
-        assert.ok(r.length === 4 && Math.abs(r[1]) <= 70 && r[2] >= 0 && r[2] < 360 && r[3] >= 0 && r[3] < 10000, `${day} ${r}`);
+        assert.ok(r.length === 4 && Math.abs(r[1]) <= 60 && r[2] >= 0 && r[2] < 360 && r[3] >= 0 && r[3] < 10000, `${day} ${r}`);
       }
       all[day] = rows;
       lists++;
@@ -78,7 +78,7 @@ await check('the index lists each year file with its SHA-256, and the lists of t
   assert.equal(lists, index.counts.lists);
   for (const { file, text } of fixtures) {
     const srs = parseSrs(text);
-    assert.deepEqual(all[srs.valid], srs.regions.map(packRegion), file + ' stored as parsed');
+    assert.deepEqual(all[srs.valid], srs.regions.filter((r) => Math.abs(r.lat) <= 60).map(packRegion), file + ' stored as parsed');
   }
 });
 

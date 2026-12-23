@@ -65,7 +65,8 @@ export function parseSrs(text) {
     if (!m) continue;
     const lat = (m[2] === 'N' ? 1 : -1) * Number(m[3]);
     const offset = (m[4] === 'W' ? 1 : -1) * Number(m[5]);
-    regions.push({ n: Number(m[1]), lat: lat, lo: Number(m[6]), area: Number(m[7]), offset: offset });
+    // Lo is printed 000 to 360; 360 is longitude 0.
+    regions.push({ n: Number(m[1]), lat: lat, lo: Number(m[6]) % 360, area: Number(m[7]), offset: offset });
   }
   return {
     issued: new Date(issuedMs).toISOString(),
