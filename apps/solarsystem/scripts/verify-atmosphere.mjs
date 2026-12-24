@@ -169,6 +169,15 @@ await check('the Sun on the sea: waves of Cox and Munk (1954), as wide as in EPI
   assert.ok(A.AIR_GLSL.includes(A.SEA_SLOPE2.toPrecision(9)), 'the shader has the same spread');
 });
 
+await check('city lights: none while the Sun is up, full 6 degrees below the horizon, only on the ground', async () => {
+  const at = (deg) => A.lampsOn(Math.sin(deg * Math.PI / 180));
+  for (const deg of [90, 20, 1, 0]) assert.equal(at(deg), 0);
+  close(at(-3), 0.5, 0.01, 'half at 3 degrees'); for (const deg of [-6, -7, -40, -90]) close(at(deg), 1, 1e-12, 'night');
+  assert.ok(A.AIR_GLSL.includes(A.LAMPS_ON.toPrecision(9)), 'the shader has the same limit');
+  const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
+  assert.ok(src.includes('if (material.roughnessMap) uniforms.airLamps.value = CityLights();'), 'ground only');
+});
+
 await check('the shader uses the same values, on the surface, the clouds and the shell', async () => {
   const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
   for (const v of [...A.RAYLEIGH_PER_KM, ...A.OZONE_PER_KM, A.MIE_EXT_PER_KM, A.MIE_SCA_PER_KM, R, TOP]) assert.ok(A.AIR_GLSL.includes(v.toPrecision(9)), 'missing ' + v);

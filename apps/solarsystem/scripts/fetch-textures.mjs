@@ -6,10 +6,11 @@
 //                                                app/textures/ and record their source
 //   node scripts/fetch-textures.mjs --derive     rebuild the Earth normal and roughness maps from
 //                                                the Solar System Scope files kept in app/textures/
+//   node scripts/fetch-textures.mjs --night      rebuild Earth's city lights (64 MB download, or a local copy: --night FILE)
 //   node scripts/fetch-textures.mjs --alignment  write the small grey previews that the alignment
 //                                                check compares (test/fixtures/textures/)
 //
-// --derive and --alignment need ImageMagick (`convert`); the plain download needs only Node.
+// --derive, --night and --alignment need ImageMagick (`convert`); the plain download needs only Node.
 //
 // Every map comes from the USGS Astrogeology Planetary Map Server (WMS 1.1.1, EPSG:4326). A GetMap
 // request with bbox=-180,-90,180,90 returns an equirectangular map whose left edge is longitude
@@ -18,6 +19,7 @@
 // The layer's title and abstract, which name the mission, the mosaic's authors and the credit,
 // are copied from the server's GetCapabilities answer into test/fixtures/textures/sources.json.
 import { createHash } from 'node:crypto';
+import { inflateSync } from 'node:zlib';
 import { execFileSync } from 'node:child_process';
 import { mkdir, readFile, writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -52,10 +54,42 @@ export const DERIVED = [
     note: 'Solar System Scope Earth specular map, inverted (bright = rough land, dark = smooth water) because the model uses it as a roughness map, and resized to 2048x1024.' },
 ];
 
+// Earth's city lights (issue #209): measured brightness, not a picture stretched for display (NASA's
+// Black Marble pictures show villages as white as cities). Reduced from 15 arc seconds to 8192x4096 by
+// averaging, then stored on the sRGB curve with NIGHT.white as 255.
+export const NIGHT = { file: 'earth_night_lights_2024.jpg', width: 8192, white: 400,
+  url: 'https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif/content',
+  md5: '0b976892d40c2d0d99177c727289eaf2', page: 'https://doi.org/10.5281/zenodo.17294744',
+  title: 'Annual time series of global VIIRS nighttime lights, 2024 (Annual VNL V2, average masked)', licence: 'CC BY 4.0',
+  credit: 'Earth Observation Group, Payne Institute for Public Policy (Elvidge et al. 2021, doi:10.3390/rs13050922); GeoTIFF by T. Hengl' };
+
+/** Averages a tiled, deflated, signed 16-bit GeoTIFF onto a width x width / 2 map of the whole Earth. */
+function averageTiff(b, width) {
+  const size = { 1: 1, 2: 1, 3: 2, 4: 4, 5: 8, 12: 8, 16: 8 }, tags = {}, ifd = b.readUInt32LE(4), height = width / 2;
+  if (b.toString('latin1', 0, 2) !== 'II' || b.readUInt16LE(2) !== 42) throw new Error('not a little-endian TIFF');
+  for (let e = 0; e < b.readUInt16LE(ifd); e++) {
+    const at = ifd + 2 + 12 * e, type = b.readUInt16LE(at + 2), n = b.readUInt32LE(at + 4), from = n * size[type] > 4 ? b.readUInt32LE(at + 8) : at + 8;
+    if (type === 3 || type === 4 || type === 12) tags[b.readUInt16LE(at)] = Array.from({ length: n }, (_, k) => (type === 3 ? b.readUInt16LE(from + 2 * k) : type === 4 ? b.readUInt32LE(from + 4 * k) : b.readDoubleLE(from + 8 * k)));
+  }
+  const [W] = tags[256], [H] = tags[257], [T] = tags[322], [dx, dy] = tags[33550], lon0 = tags[33922][3], lat0 = tags[33922][4], across = Math.ceil(W / T);
+  if (tags[258][0] !== 16 || tags[339][0] !== 2 || (tags[317] || [1])[0] !== 1 || tags[323][0] !== T) throw new Error('unexpected TIFF layout');
+  const sum = new Float64Array(width * height), count = new Uint32Array(width * height);
+  tags[324].forEach((offset, t) => {
+    if (!tags[325][t]) return;
+    const d = inflateSync(b.subarray(offset, offset + tags[325][t])), x0 = (t % across) * T, y0 = Math.floor(t / across) * T;
+    for (let y = 0; y < T && y0 + y < H; y++) for (let x = 0; x < T && x0 + x < W; x++) {
+      const v = Math.floor((90 - lat0 + (y0 + y + 0.5) * dy) / 180 * height), u = Math.floor((lon0 + 180 + (x0 + x + 0.5) * dx) / 360 * width);
+      sum[v * width + u] += Math.max(0, d.readInt16LE(2 * (y * T + x))); count[v * width + u]++;
+    }
+  });
+  return sum.map((s, k) => (count[k] ? s / count[k] : 0));
+}
+
 // Alignment previews: a model texture and a USGS reference map of the same body, both reduced to
 // 360x180 grey pixels (1 degree each). verify-assets.mjs finds the longitude shift that best
-// matches them. `reference: null` keeps only the texture (Earth, checked with land and sea points).
+// matches them. `reference: null` keeps only the texture (Earth, checked with land and sea points, and its city lights, checked with cities).
 export const ALIGNMENT = [
+  { name: 'earth-night', texture: 'earth_night_lights_2024.jpg', reference: null },
   { name: 'mercury', texture: '8k_mercury.jpg', reference: { map: '/maps/mercury/mercury_simp_cyl.map', layer: 'MESSENGER' } },
   { name: 'mars', texture: 'mars.jpg', reference: { map: '/maps/mars/mars_simp_cyl.map', layer: 'MDIM21_color' } },
   { name: 'moon-relief', texture: 'ldem_16_uint.jpg', reference: { map: '/maps/earth/moon_simp_cyl.map', layer: 'LROC_WAC' } },
@@ -119,6 +153,17 @@ if (process.argv.includes('--derive')) {
       note: d.note, sha256: sha256(await readFile(join(TEXTURES, d.file))) });
     console.log('derived', d.file);
   }
+} else if (process.argv.includes('--night')) {
+  const local = process.argv[process.argv.indexOf('--night') + 1], tif = local ? await readFile(local) : await get(NIGHT.url), pgm = join(FIXTURES, 'night.pgm');
+  if (createHash('md5').update(tif).digest('hex') !== NIGHT.md5) throw new Error('not the recorded GeoTIFF');
+  const light = averageTiff(tif, NIGHT.width), gray = Buffer.alloc(light.length);
+  light.forEach((v, k) => { const x = Math.min(1, v / NIGHT.white); gray[k] = Math.round(255 * (x <= 0.0031308 ? 12.92 * x : 1.055 * x ** (1 / 2.4) - 0.055)); });
+  await writeFile(pgm, Buffer.concat([Buffer.from(`P5\n${NIGHT.width} ${NIGHT.width / 2}\n255\n`), gray]));
+  convert([pgm, '-strip', '-interlace', 'Plane', '-quality', '85', join(TEXTURES, NIGHT.file)]);
+  execFileSync('rm', ['-f', pgm]);
+  sources.night = { file: NIGHT.file, url: NIGHT.url, page: NIGHT.page, title: NIGHT.title, credit: NIGHT.credit, licence: NIGHT.licence, retrieved: new Date().toISOString().slice(0, 10),
+    fromMd5: NIGHT.md5, white: NIGHT.white, command: 'node scripts/fetch-textures.mjs --night', sha256: sha256(await readFile(join(TEXTURES, NIGHT.file))) };
+  console.log('city lights', NIGHT.file);
 } else if (process.argv.includes('--alignment')) {
   sources.alignment = [];
   for (const a of ALIGNMENT) {
