@@ -95,19 +95,52 @@ export function ringOpticalDepthAt(rKm) {
 }
 
 /**
+ * Radial half-width, km, of the Sun's disk projected through `point` onto the ring plane: the
+ * penumbra of the rings' shadow. Seen from the point, the Sun's disk (angular radius
+ * aSun = sunRadiusKm / distance) projects onto the plane, at distance t along the ray, as an ellipse
+ * of semi-axes t aSun / mu0 toward the Sun's azimuth and t aSun across it; the result is that
+ * ellipse's extent along the radial direction at the crossing point. 0 when the ray misses the plane.
+ */
+export function ringShadowPenumbraKm(point, sun, pole, sunRadiusKm = SUN_RADIUS_KM) {
+  const dir = [sun[0] - point[0], sun[1] - point[1], sun[2] - point[2]];
+  const d = norm(dir), np = norm(pole);
+  const u = dir.map((v) => v / d), n = pole.map((v) => v / np);
+  const den = dot(u, n);
+  if (Math.abs(den) < 1e-12) return 0;
+  const t = -dot(point, n) / den;
+  if (t <= 0) return 0;
+  const c = [point[0] + t * u[0], point[1] + t * u[1], point[2] + t * u[2]];
+  const s = [u[0] - den * n[0], u[1] - den * n[1], u[2] - den * n[2]];
+  const r = norm(c), sl = norm(s);
+  const cs = r > 0 && sl > 0 ? dot(c, s) / (r * sl) : 1;
+  const mu = Math.abs(den);
+  return t * (sunRadiusKm / d) * Math.sqrt(cs * cs / (mu * mu) + 1 - cs * cs);
+}
+
+/** Offsets, in filter half-widths, of the five equally weighted samples of the shadow-edge filter. */
+export const RING_SHADOW_TAPS = Object.freeze([-0.8, -0.4, 0, 0.4, 0.8]);
+
+/**
  * Fraction of the direct sunlight that reaches a point of Saturn through the rings. `tauAt(rKm)`
  * returns the rings' normal optical depth at radius rKm (by default the measured profile,
  * ringOpticalDepthAt). The sunlight crosses the ring at incidence mu0 = |cos(angle to the ring
- * normal)|, so it passes exp(-tau / mu0), with tau capped at RING_TAU_MAX.
+ * normal)| and passes exp(-tau / mu0), with tau capped at RING_TAU_MAX. That transmission is
+ * averaged over five radii across the Sun's disk projected onto the rings (ringShadowPenumbraKm),
+ * or across `pixelKm` (the ring radius one screen pixel spans, in the shader) when that is wider,
+ * so the shadow's edges are soft instead of stepped.
  */
-export function sunlightThroughRings(point, sun, pole, tauAt = ringOpticalDepthAt) {
+export function sunlightThroughRings(point, sun, pole, tauAt = ringOpticalDepthAt, { pixelKm = 0, sunRadiusKm = SUN_RADIUS_KM } = {}) {
   const r = ringCrossingRadius(point, sun, pole);
   if (r === null) return 1;
-  const tau = Math.min(RING_TAU_MAX, Math.max(0, tauAt(r)));
-  if (tau === 0) return 1;
   const dir = [sun[0] - point[0], sun[1] - point[1], sun[2] - point[2]];
   const mu0 = Math.abs(dot(dir, pole)) / (norm(dir) * norm(pole));
-  return Math.exp(-tau / mu0);
+  const w = Math.max(ringShadowPenumbraKm(point, sun, pole, sunRadiusKm), 0.5 * pixelKm);
+  let sum = 0;
+  for (const x of RING_SHADOW_TAPS) {
+    const tau = Math.min(RING_TAU_MAX, Math.max(0, tauAt(r + x * w)));
+    sum += Math.exp(-tau / mu0);
+  }
+  return sum / RING_SHADOW_TAPS.length;
 }
 
 /**
