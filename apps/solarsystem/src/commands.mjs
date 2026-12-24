@@ -446,10 +446,20 @@ export function createController(ctx) {
             Object3D = named(SplitArray[3]);
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
-            if (isImported(Target) || isImported(Object3D))
-                return "\r\n " + (isImported(Target) ? Target : Object3D).name + " is " + (imported.result.kind === PROPAGATED ? "a " + PROPAGATED : "an " + IMPORTED) + " trajectory point: it has no disk, phase or surface to view from.";
+            if (isImported(Target))
+                return "\r\n " + Target.name + " is " + (imported.result.kind === PROPAGATED ? "a " + PROPAGATED : "an " + IMPORTED) + " trajectory point: it has no disk or phase to view.";
+            // Issue #192: an imported trajectory can be the observer, so the camera can stand where
+            // a spacecraft was (for example Cassini) and the view compared with its images.
+            const fromTrajectory = isImported(Object3D);
+            if (fromTrajectory) updateTrajectory();
             const alpha = viewFrom(Target, Object3D);
-            if (alpha === null) {
+            if (fromTrajectory) {
+                const note = importedNote(Object3D);
+                const status = ctx.positionStatus ? combinedPositionStatus([ctx.positionStatus(Target.name)]) : { status: 'unknown', notes: [] };
+                response = "\r\n Viewing " + Target.name + " from " + Object3D.name + note + ", the camera at the trajectory's position. "
+                    + (alpha === null ? "The target is at the Sun's center, the light source: no phase."
+                        : "Phase angle " + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1) + " % of the disk lit; " + Target.name + ": " + phaseQualifier(status));
+            } else if (alpha === null) {
                 response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". It is at the Sun's center, the light source: no phase.";
             } else {
                 // Label the value with the data status of both positions (tabulated, approximate

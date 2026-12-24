@@ -168,7 +168,7 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `goto <object>` | selected body; the camera target moves to the object and the camera moves close to it, with a smooth transition | `Traveling to <object>` |
 | `jump to <object>` | as `goto`, without the transition | `Jumping to <object>` |
 | `target <object>` | selected body; the camera turns to the object without moving closer | `Target set to <object>` |
-| `view <target> from <observer>` | selected body (the target); the camera is placed just above the observer's surface on the line to the target, aimed at it and zoomed so the target fills about half of the view height | `Viewing <target> from <observer>. Phase angle <a> deg, <f> % of the disk lit, ` followed by the data status of the two positions (Horizons tables, validated or approximate). A target at the Sun's center has no phase: `… It is at the Sun's center, the light source: no phase.` |
+| `view <target> from <observer>` | selected body (the target); the camera is placed just above the observer's surface on the line to the target, aimed at it and zoomed so the target fills about half of the view height | `Viewing <target> from <observer>. Phase angle <a> deg, <f> % of the disk lit, ` followed by the data status of the two positions (Horizons tables, validated or approximate). A target at the Sun's center has no phase: `… It is at the Sun's center, the light source: no phase.` With a loaded trajectory as the observer the camera is at the trajectory's position (no lift): `Viewing <target> from <name> <kind note>, the camera at the trajectory's position.` then `Phase angle <a> deg, <f> % of the disk lit; <target>: ` and the target's data status. |
 | `approach` | camera moves toward the target by one sixth of its distance | `Apporaching target.` (sic) |
 | `away` | camera moves away from the target by one sixth of its distance | `Away from target.` |
 | `zoom` | camera zoom multiplied by 1.5 (the position does not change) | `zoom in.` |
@@ -194,7 +194,7 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 
 Notes:
 
-- `goto`, `jump to`, `target`, `hide` and `show` also accept the name of a loaded trajectory; `view … from …` does not, because a trajectory point has no disk, phase or surface.
+- `goto`, `jump to`, `target`, `hide` and `show` also accept the name of a loaded trajectory. In `view … from …` it can be the observer (the second name), which puts the camera at the trajectory's position at the simulation time, for example to compare the model with a spacecraft's image; it cannot be the target, because a trajectory point has no disk or phase.
 - The display effects (`post processor`, `solar filter`, `sunspot filter`, `venus atmosphere`, `spline editor`, `reference sphere`) need the browser. Where the page does not provide one, the command answers `<effect> is not available here.` and changes nothing.
 - Only `load xyz` reads input from the user. No command sends anything over the network; `link` only prints an address.
 
@@ -210,7 +210,7 @@ Every line is answered. These are the error answers of the terminal, verbatim:
 | `goto`, `jump to`, `hide`, `show` or `view` with a name that is not in the scene | `Object not found.` |
 | `target` with a name that is not in the scene | `Target not found.` |
 | `view X from X` | `Choose two different objects.` |
-| `view` with a loaded trajectory | `<name> is <a or an> <kind> trajectory point: it has no disk, phase or surface to view from.` (kind: imported, or propagated for orbital elements) |
+| `view` with a loaded trajectory as the target | `<name> is <a or an> <kind> trajectory point: it has no disk or phase to view.` (kind: imported, or propagated for orbital elements) |
 | Display effect not provided by the page | `<effect> is not available here.` |
 | `load xyz` while the ephemeris is loading | `Ephemeris data still loading; load the trajectory again in a moment.` |
 | `load xyz` and no file chosen | `No file chosen; nothing loaded.` |
