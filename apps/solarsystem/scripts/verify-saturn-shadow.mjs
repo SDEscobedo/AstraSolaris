@@ -1,0 +1,175 @@
+// Checks Saturn's ring shadows (issue #192): the shadow geometry on hand-made cases, the model's Sun
+// elevation above Saturn's ring plane against JPL Horizons (sub-solar latitude on Saturn,
+// test/fixtures/saturn-rings-reference.json, written by scripts/fetch-saturn-rings.mjs), the two
+// ring-plane crossings of 2009 and 2025, and that the shaders use the same formulas.
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
+import { heliocentricState } from '../src/illumination.mjs';
+import { meshRotation } from '../src/orientation.mjs';
+import { GIANT_RADII } from '../src/body-radii.mjs';
+import {
+  SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
+  sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, planetocentricLatitudeDeg, describeSaturnRings,
+} from '../src/saturn-shadow.mjs';
+
+const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
+const readJson = async (p) => JSON.parse(await readFile(join(ROOT, p), 'utf8'));
+let failures = 0;
+async function check(name, fn) {
+  try { await fn(); console.log(`  ok   ${name}`); }
+  catch (error) { failures++; console.error(`  FAIL ${name}\n       ${error.message}`); }
+}
+const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: ${a} vs ${b} (tolerance ${tol})`);
+const AU_KM = 149597870.7;
+
+console.log("Saturn's ring shadows (issue #192)");
+
+await check('radii: drawn Saturn is the Horizons mean radius; the ring edge is 2.326 of it, as drawn', async () => {
+  assert.equal(SATURN_RADIUS_KM, GIANT_RADII.Saturn.km);
+  assert.equal(SATURN_RADIUS_KM, 58232);
+  assert.equal(SUN_RADIUS_KM, 695700);
+  close(RING_OUTER_KM, 2.326 * 58232, 1e-6, 'ring outer km');
+  const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
+  assert.ok(src.includes('CylinderBufferGeometry((RING_OUTER_SATURN_RADII * SaturnScale),(RING_OUTER_SATURN_RADII * SaturnScale)'), 'ring geometry uses RING_OUTER_SATURN_RADII');
+  assert.equal(RING_OUTER_SATURN_RADII, 2.326);
+});
+
+// Sun 9.5 au away along +x, tilted 20 degrees above the ring plane (normal +z).
+const D = 9.5 * AU_KM, B = 20 * Math.PI / 180;
+const sun = [D * Math.cos(B), 0, D * Math.sin(B)];
+const pole = [0, 0, 1];
+
+await check("Saturn's shadow on the rings: none on the day side, full behind Saturn, a penumbra of the Sun's width at its edge", () => {
+  const r = 100000;
+  assert.equal(sunlightOnRing([r, 0, 0], sun), 1, 'sunward ring point');
+  assert.equal(sunlightOnRing([0, r, 0], sun), 1, 'side point outside the shadow');
+  assert.equal(sunlightOnRing([-r, 0, 0], sun), 0, 'ring point behind Saturn');
+  // Across the shadow, its edge is where the line to the Sun grazes Saturn's limb, smeared by the
+  // penumbra: the Sun's angular radius times the distance behind Saturn. With the Sun in the ring
+  // plane and the line from the point to the Sun's center tangent to Saturn, the point is on that edge.
+  const sun0 = [D, SATURN_RADIUS_KM, 0];
+  const penumbraHalf = r * SUN_RADIUS_KM / D;
+  close(sunlightOnRing([-r, SATURN_RADIUS_KM, 0], sun0), 0.5, 0.02, 'light at the geometric edge');
+  assert.ok(sunlightOnRing([-r, SATURN_RADIUS_KM - 2 * penumbraHalf, 0], sun0) < 0.01, 'inside: umbra');
+  assert.ok(sunlightOnRing([-r, SATURN_RADIUS_KM + 2 * penumbraHalf, 0], sun0) > 0.99, 'outside: full light');
+});
+
+await check('shadow length on the rings grows as the Sun nears the ring plane', () => {
+  // Along the anti-solar line in the ring plane, the shadow ends where the line to the Sun passes
+  // Saturn's limb: r sin(B) = R.
+  for (const deg of [5, 15, 26.7]) {
+    const b = deg * Math.PI / 180, s = [D * Math.cos(b), 0, D * Math.sin(b)];
+    const end = SATURN_RADIUS_KM / Math.sin(b);
+    assert.ok(sunlightOnRing([-(end * 0.98), 0, 0], s) < 0.01, `${deg} deg: shadowed before the end`);
+    assert.ok(sunlightOnRing([-(end * 1.02), 0, 0], s) > 0.99, `${deg} deg: lit after the end`);
+  }
+});
+
+await check("rings' shadow on Saturn: crossing radius, lit face, and transparency of the ring image", () => {
+  // A point on Saturn's southern (unlit-face) hemisphere: the line to the Sun crosses the ring plane.
+  const lat = -10 * Math.PI / 180;
+  const p = [SATURN_RADIUS_KM * Math.cos(lat), 0, SATURN_RADIUS_KM * Math.sin(lat)];
+  const r = ringCrossingRadius(p, sun, pole);
+  const dir = [sun[0] - p[0], sun[1] - p[1], sun[2] - p[2]];
+  const t = -p[2] / dir[2];
+  close(r, Math.hypot(p[0] + t * dir[0], p[1] + t * dir[1]), 1e-6, 'radius');
+  close(r, SATURN_RADIUS_KM * Math.cos(lat) - p[2] / Math.tan(B), 5, 'radius with the Sun at infinity');
+  // Northern points lie on the lit side of the plane: no crossing toward the Sun.
+  assert.equal(ringCrossingRadius([0, 0, SATURN_RADIUS_KM], sun, pole), null);
+  assert.equal(ringCrossingRadius([1, 0, 0], [D, 0, 0], pole), null, 'Sun in the plane');
+  const opaqueBand = (img) => (img > 0.3 && img < 0.4 ? 0.8 : 0);
+  const img = 0.5 * r / RING_OUTER_KM;
+  close(sunlightThroughRings(p, sun, pole, opaqueBand), img > 0.3 && img < 0.4 ? 0.2 : 1, 1e-12, 'transparency');
+  assert.equal(sunlightThroughRings([0, 0, SATURN_RADIUS_KM], sun, pole, () => 1), 1, 'lit face');
+  // A crossing beyond the drawn ring edge passes no ring, whatever the image says.
+  const grazing = [SATURN_RADIUS_KM, 0, -1];
+  const sunLow = [D, 0, D * Math.tan(1e-6)];
+  assert.ok(ringCrossingRadius(grazing, sunLow, pole) > RING_OUTER_KM);
+  assert.equal(sunlightThroughRings(grazing, sunLow, pole, () => 1), 1, 'beyond the ring edge');
+});
+
+await check('planetodetic to planetocentric latitude (Saturn radii from the Horizons header)', () => {
+  close(planetocentricLatitudeDeg(0, 60268, 54364), 0, 1e-12, 'equator');
+  close(planetocentricLatitudeDeg(90, 60268, 54364), 90, 1e-9, 'pole');
+  const k = (54364 / 60268) ** 2;
+  close(Math.tan(planetocentricLatitudeDeg(30, 60268, 54364) * Math.PI / 180), k * Math.tan(Math.PI / 6), 1e-12, '30 deg');
+});
+
+const eph = await loadEphemerides((f) => readJson(join('data', 'horizons', f)));
+const rot = await readJson('data/orientation/iau-rotation.json');
+const ref = await readJson('test/fixtures/saturn-rings-reference.json');
+const radii = ref.tables.grid.header.find((l) => l.startsWith('Target radii')).match(/([\d.]+), ([\d.]+), ([\d.]+) km/);
+const A = Number(radii[1]), C = Number(radii[3]);
+const obliquity = eph.poles ? eph.poles.ecliptic.obliquityArcsec : undefined;
+
+/** Sun elevation above the ring plane as the model draws it: scene positions and the body frame's +y. */
+function modelElevation(jdTdb) {
+  const h = heliocentricState(eph, 'Saturn', jdTdb);
+  const sunFromSaturn = toScene(h.r.map((v) => -v));
+  const R = meshRotation(rot.bodies.Saturn, rot.systems, jdTdb, obliquity);
+  const ringNormal = [R[0][1], R[1][1], R[2][1]]; // image of the ring mesh's local +y
+  return sunElevationDeg(sunFromSaturn, ringNormal);
+}
+const horizonsElevation = (row) => planetocentricLatitudeDeg(row.subLatDeg, A, C);
+
+await check('Sun elevation above the ring plane matches Horizons within 0.05° from 2000 to 2031', () => {
+  assert.equal(A, 60268); assert.equal(C, 54364);
+  const rows = ref.tables.grid.rows;
+  assert.ok(rows.length >= 90, rows.length + ' rows');
+  let worst = 0;
+  for (const row of rows) {
+    const d = Math.abs(modelElevation(row.jdTt) - horizonsElevation(row));
+    worst = Math.max(worst, d);
+  }
+  console.log(`       ${rows.length} dates, max difference ${worst.toFixed(4)}°`);
+  assert.ok(worst <= 0.05, `max difference ${worst}°`);
+});
+
+/** First instant (JD, linear interpolation) where f changes sign in rows. */
+function crossing(rows, f) {
+  for (let i = 1; i < rows.length; i++) {
+    const a = f(rows[i - 1]), b = f(rows[i]);
+    if (a === 0) return rows[i - 1].jdTt;
+    if (a * b < 0) return rows[i - 1].jdTt + (rows[i].jdTt - rows[i - 1].jdTt) * a / (a - b);
+  }
+  return null;
+}
+
+await check('the Sun crosses the ring plane (shadow on the rings shrinks to a line) within a day of Horizons, 2009 and 2025', () => {
+  for (const name of ['equinox2009', 'equinox2025']) {
+    const rows = ref.tables[name].rows;
+    const h = crossing(rows, horizonsElevation);
+    const m = crossing(rows, (row) => modelElevation(row.jdTt));
+    assert.ok(h !== null && m !== null, name + ': no crossing');
+    const date = new Date((h - 2440587.5) * 86400000).toISOString().slice(0, 16);
+    console.log(`       ${name}: Horizons ${date} TT, model ${Math.abs((m - h) * 24).toFixed(1)} h ${m >= h ? 'later' : 'earlier'}`);
+    close(m, h, 1, name + ' crossing (JD)');
+  }
+});
+
+await check('readout: hemisphere and value, and unavailable data', () => {
+  assert.match(describeSaturnRings(12.345), /12\.35° north of the ring plane \(north face lit\)/);
+  assert.match(describeSaturnRings(-3.2), /3\.20° south of the ring plane \(south face lit\)/);
+  assert.match(describeSaturnRings(null), /not computed/);
+});
+
+await check('the shaders use the same formulas and work in local frames', async () => {
+  const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
+  for (const line of [
+    'float aOcc = asin( min( 1.0, ssPlanetRadius / dOcc ) );',
+    'float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
+    'return 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    'float t = - dot( p, ssPole ) / den;',
+    'return 1.0 - texture2D( ssRingMap, vec2( 0.5 + 0.5 * r / ssRingOuter, 0.5 ) ).a;',
+    'vSsLocal = transformed;',
+    'diffuseColor.rgb *= ssSunlightOnRing();',
+    'reflectedLight.directDiffuse *= ssRingLight;',
+    'UpdateSaturnRingShadows(scene);',
+  ]) assert.ok(src.includes(line), 'missing in model_constructor.js: ' + line);
+});
+
+if (failures) { console.error(`${failures} Saturn ring shadow check(s) failed`); process.exit(1); }
+console.log("All Saturn ring shadow checks passed");
