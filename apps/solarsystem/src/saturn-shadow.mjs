@@ -4,10 +4,11 @@
 // - Saturn's shadow on the rings: seen from each point of the ring, the fraction of the Sun's disk
 //   that Saturn hides, with the overlap formula of the eclipse shadows (sunCover in
 //   src/eclipse.mjs). Umbra and penumbra come from the Sun's finite size.
-// - Saturn is the sphere the model draws, with the volumetric mean radius from Horizons
-//   (src/body-radii.mjs), not the flattened planet. Its shadow is therefore the shadow of that
-//   sphere: at the rings it is narrower than the real shadow by up to about the difference between
-//   the equatorial and mean radii (60,268 - 58,232 = 2,036 km).
+// - Saturn is the flattened planet the model draws (issue #204): a spheroid with the equatorial and
+//   polar radii from Horizons (SATURN_AXES in src/body-radii.mjs). Stretching space along the pole by
+//   their ratio turns it into a sphere of the equatorial radius, and straight lines stay straight, so
+//   the sphere's formula applies there. The Sun's disk is taken as round in the stretched space too,
+//   which changes only the width of the penumbra, by at most that ratio (11 %).
 // - The rings' shadow on Saturn: from each point of Saturn's surface, the line toward the Sun's
 //   center meets the ring plane (Saturn's equator, IAU rotation model, src/orientation.mjs) at some
 //   distance from Saturn's center; the direct sunlight is multiplied by the transparency of the drawn
@@ -23,15 +24,19 @@
 //
 // Pure data and arithmetic: no DOM, shared by the app and the Node checks.
 import { sunCover } from './eclipse.mjs';
-import { MEAN_RADII, GIANT_RADII } from './body-radii.mjs';
+import { MEAN_RADII, GIANT_RADII, SATURN_AXES } from './body-radii.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 
-/** Radius of the drawn Saturn sphere, km (Horizons volumetric mean radius). */
+/** Saturn's volumetric mean radius, km (Horizons): the unit of the ring image's size, and Saturnshine's disk. */
 export const SATURN_RADIUS_KM = GIANT_RADII.Saturn.km;
+/** Equatorial and polar radius of the drawn Saturn, km, and their ratio. */
+export const SATURN_EQUATOR_KM = SATURN_AXES.equatorialKm;
+export const SATURN_POLE_KM = SATURN_AXES.polarKm;
+export const SATURN_STRETCH = SATURN_EQUATOR_KM / SATURN_POLE_KM;
 /** Radius of the Sun, km (Horizons). */
 export const SUN_RADIUS_KM = MEAN_RADII.Sun.km;
 /**
- * Outer radius of the drawn ring disk, in drawn Saturn radii (CreateRing in
+ * Outer radius of the drawn ring disk, in mean Saturn radii (CreateRing in
  * src/model_constructor.js). The ring image fills that disk: image radius 0.5 (from the centre to the
  * edge of the square) is this radius.
  */
@@ -42,12 +47,20 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const norm = (a) => Math.sqrt(dot(a, a));
 const ORIGIN = Object.freeze([0, 0, 0]);
 
+/** Vector v stretched by k along the unit vector `pole`. */
+export function stretchAlong(v, pole, k = SATURN_STRETCH) {
+  const h = (k - 1) * dot(v, pole);
+  return [v[0] + h * pole[0], v[1] + h * pole[1], v[2] + h * pole[2]];
+}
+
 /**
  * Fraction of the direct sunlight that reaches a point of the rings (0 in the umbra, 1 outside the
- * shadow). `point` and `sun` are in km, relative to Saturn's center, in any one frame.
+ * shadow). `point` and `sun` are in km, relative to Saturn's center, and `pole` is Saturn's unit pole,
+ * in any one frame. Saturn is a spheroid: a sphere in the space stretched along the pole.
  */
-export function sunlightOnRing(point, sun, sunRadius = SUN_RADIUS_KM, saturnRadius = SATURN_RADIUS_KM) {
-  return 1 - sunCover(point, sun, sunRadius, ORIGIN, saturnRadius).fraction;
+export function sunlightOnRing(point, sun, pole, { sunRadius = SUN_RADIUS_KM, equator = SATURN_EQUATOR_KM, polar = SATURN_POLE_KM } = {}) {
+  const k = equator / polar;
+  return 1 - sunCover(stretchAlong(point, pole, k), stretchAlong(sun, pole, k), sunRadius, ORIGIN, equator).fraction;
 }
 
 /**
@@ -250,5 +263,5 @@ export function describeSaturnRings(elevationDeg) {
   }
   const face = Math.abs(elevationDeg) < 0.005 ? 'edge-on to the Sun' : (elevationDeg > 0 ? 'north face lit' : 'south face lit');
   return "Saturn's rings: the Sun is " + Math.abs(elevationDeg).toFixed(2) + '° ' + (elevationDeg >= 0 ? 'north' : 'south')
-    + ' of the ring plane (' + face + "). Saturn's shadow on the rings and the rings' shadow on Saturn are drawn, and the rings' brightness follows the Sun's angle and the face seen (single scattering): Saturn as a sphere with its mean radius, the rings' optical depth from the drawn ring image's opacity (not measured), geometric positions.";
+    + ' of the ring plane (' + face + "). Saturn's shadow on the rings and the rings' shadow on Saturn are drawn, and the rings' brightness follows the Sun's angle and the face seen (single scattering): Saturn as a spheroid with its equatorial and polar radii, the rings' optical depth from the drawn ring image's opacity (not measured), geometric positions.";
 }

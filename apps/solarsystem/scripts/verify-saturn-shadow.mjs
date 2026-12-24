@@ -11,9 +11,10 @@ import { fileURLToPath } from 'node:url';
 import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
 import { heliocentricState } from '../src/illumination.mjs';
 import { meshRotation } from '../src/orientation.mjs';
-import { GIANT_RADII } from '../src/body-radii.mjs';
+import { sunCover } from '../src/eclipse.mjs';
+import { GIANT_RADII, SATURN_AXES } from '../src/body-radii.mjs';
 import {
-  SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
+  SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
   sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, ringOpticalDepth, ringBrightness, edgeLight, RING_TAU_MAX,
   ringOpticalDepthAt, RING_TAU_INNER_KM, RING_TAU_OUTER_KM, ringShadowPenumbraKm, RING_SHADOW_TAPS,
   SATURN_GEOMETRIC_ALBEDO, lambertPhase, saturnshineFlux, saturnshineIncidence, saturnshineBrightness, planetocentricLatitudeDeg, describeSaturnRings,
@@ -33,7 +34,65 @@ const AU_KM = 149597870.7;
 
 console.log("Saturn's ring shadows (issue #192)");
 
-await check('radii: drawn Saturn is the Horizons mean radius; the ring edge is 2.326 of it, as drawn', async () => {
+await check('drawn Saturn: Horizons equatorial and polar radii, the volume of the mean radius, short axis on the pole', async () => {
+  const phys = await readFile(join(ROOT, SATURN_AXES.fixture), 'utf8');
+  for (const line of SATURN_AXES.printed) assert.ok(phys.includes(line), 'not in the Horizons response: ' + line);
+  assert.equal(SATURN_EQUATOR_KM, 60268); assert.equal(SATURN_POLE_KM, 54364);
+  close(SATURN_STRETCH, 60268 / 54364, 1e-15, 'stretch');
+  close(Math.cbrt(SATURN_EQUATOR_KM ** 2 * SATURN_POLE_KM), SATURN_RADIUS_KM, 1, 'equal-volume radius');
+  const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
+  assert.ok(src.includes('geometryPlanet.scale(SATURN_EQUATOR_KM / SATURN_RADIUS_KM, SATURN_POLE_KM / SATURN_RADIUS_KM, SATURN_EQUATOR_KM / SATURN_RADIUS_KM);'), 'mesh');
+});
+
+/** Fraction of the Sun's disk seen from p, by tracing rays to points of the disk past a spheroid of pole +z. */
+function tracedSunlight(p, sun, a, c) {
+  const d = Math.hypot(sun[0] - p[0], sun[1] - p[1], sun[2] - p[2]);
+  const u = sun.map((v, i) => (v - p[i]) / d);
+  const e = Math.hypot(u[0], u[1]), e1 = [-u[1] / e, u[0] / e, 0];
+  const e2 = [u[1] * e1[2] - u[2] * e1[1], u[2] * e1[0] - u[0] * e1[2], u[0] * e1[1] - u[1] * e1[0]];
+  let seen = 0, n = 0;
+  for (let i = -40; i <= 40; i++) for (let j = -40; j <= 40; j++) {
+    if (i * i + j * j > 1600) continue;
+    n++;
+    const v = [0, 1, 2].map((k) => sun[k] + SUN_RADIUS_KM * (i * e1[k] + j * e2[k]) / 40 - p[k]);
+    const A = (v[0] ** 2 + v[1] ** 2) / a ** 2 + v[2] ** 2 / c ** 2;
+    const B = (p[0] * v[0] + p[1] * v[1]) / a ** 2 + p[2] * v[2] / c ** 2;
+    const C = (p[0] ** 2 + p[1] ** 2) / a ** 2 + p[2] ** 2 / c ** 2 - 1;
+    if (B * B - A * C <= 0 || B >= 0) seen++;
+  }
+  return seen / n;
+}
+
+await check('the flattened Saturn\'s shadow on the rings agrees with rays traced past the spheroid', () => {
+  const pole = [0, 0, 1], D = 9.5 * AU_KM;
+  let partial = 0, worst = 0;
+  for (const deg of [2, 10, 26.7]) {
+    const b = deg * Math.PI / 180, s = [D * Math.cos(b), 0, D * Math.sin(b)];
+    for (const r of [80000, 110000, 136000]) {
+      // Find the shadow's edge going round the ring, then sample across it.
+      let lo = Math.PI / 2, hi = Math.PI;
+      const at = (t) => [r * Math.cos(t), r * Math.sin(t), 0];
+      if (sunlightOnRing(at(hi), s, pole) > 0) continue;   // the shadow ends inside this radius
+      for (let i = 0; i < 50; i++) { const m = (lo + hi) / 2; if (sunlightOnRing(at(m), s, pole) > 0.5) lo = m; else hi = m; }
+      for (let k = -4; k <= 4; k++) {
+        const p = at(lo + k * 30 / r), f = sunlightOnRing(p, s, pole), t = tracedSunlight(p, s, SATURN_EQUATOR_KM, SATURN_POLE_KM);
+        worst = Math.max(worst, Math.abs(f - t));
+        if (t > 0 && t < 1) partial++;
+      }
+    }
+  }
+  console.log(`       ${partial} points in the penumbra, largest difference ${(100 * worst).toFixed(1)} % of the sunlight`);
+  assert.ok(partial >= 15, partial + ' points in the penumbra');
+  assert.ok(worst < 0.05, 'difference ' + worst);
+  // With equal radii it is the sphere's formula.
+  const R = SATURN_RADIUS_KM, s = [D * Math.cos(0.2), 0, D * Math.sin(0.2)];
+  for (let y = R - 300; y <= R + 300; y += 50) {
+    const p = [-90000, y, 0];
+    close(sunlightOnRing(p, s, pole, { equator: R, polar: R }), 1 - sunCover(p, s, SUN_RADIUS_KM, [0, 0, 0], R).fraction, 1e-12, 'sphere');
+  }
+});
+
+await check('the ring edge is 2.326 mean radii, as drawn, and keeps its size in km', async () => {
   assert.equal(SATURN_RADIUS_KM, GIANT_RADII.Saturn.km);
   assert.equal(SATURN_RADIUS_KM, 58232);
   assert.equal(SUN_RADIUS_KM, 695700);
@@ -50,27 +109,27 @@ const pole = [0, 0, 1];
 
 await check("Saturn's shadow on the rings: none on the day side, full behind Saturn, a penumbra of the Sun's width at its edge", () => {
   const r = 100000;
-  assert.equal(sunlightOnRing([r, 0, 0], sun), 1, 'sunward ring point');
-  assert.equal(sunlightOnRing([0, r, 0], sun), 1, 'side point outside the shadow');
-  assert.equal(sunlightOnRing([-r, 0, 0], sun), 0, 'ring point behind Saturn');
+  assert.equal(sunlightOnRing([r, 0, 0], sun, pole), 1, 'sunward ring point');
+  assert.equal(sunlightOnRing([0, r, 0], sun, pole), 1, 'side point outside the shadow');
+  assert.equal(sunlightOnRing([-r, 0, 0], sun, pole), 0, 'ring point behind Saturn');
   // Across the shadow, its edge is where the line to the Sun grazes Saturn's limb, smeared by the
   // penumbra: the Sun's angular radius times the distance behind Saturn. With the Sun in the ring
   // plane and the line from the point to the Sun's center tangent to Saturn, the point is on that edge.
-  const sun0 = [D, SATURN_RADIUS_KM, 0];
+  const sun0 = [D, SATURN_EQUATOR_KM, 0];
   const penumbraHalf = r * SUN_RADIUS_KM / D;
-  close(sunlightOnRing([-r, SATURN_RADIUS_KM, 0], sun0), 0.5, 0.02, 'light at the geometric edge');
-  assert.ok(sunlightOnRing([-r, SATURN_RADIUS_KM - 2 * penumbraHalf, 0], sun0) < 0.01, 'inside: umbra');
-  assert.ok(sunlightOnRing([-r, SATURN_RADIUS_KM + 2 * penumbraHalf, 0], sun0) > 0.99, 'outside: full light');
+  close(sunlightOnRing([-r, SATURN_EQUATOR_KM, 0], sun0, pole), 0.5, 0.02, 'light at the geometric edge');
+  assert.ok(sunlightOnRing([-r, SATURN_EQUATOR_KM - 2 * penumbraHalf, 0], sun0, pole) < 0.01, 'inside: umbra');
+  assert.ok(sunlightOnRing([-r, SATURN_EQUATOR_KM + 2 * penumbraHalf, 0], sun0, pole) > 0.99, 'outside: full light');
 });
 
 await check('shadow length on the rings grows as the Sun nears the ring plane', () => {
   // Along the anti-solar line in the ring plane, the shadow ends where the line to the Sun passes
-  // Saturn's limb: r sin(B) = R.
+  // Saturn's limb: r sin(B) = the half-height of Saturn's disk seen from the Sun.
   for (const deg of [5, 15, 26.7]) {
     const b = deg * Math.PI / 180, s = [D * Math.cos(b), 0, D * Math.sin(b)];
-    const end = SATURN_RADIUS_KM / Math.sin(b);
-    assert.ok(sunlightOnRing([-(end * 0.98), 0, 0], s) < 0.01, `${deg} deg: shadowed before the end`);
-    assert.ok(sunlightOnRing([-(end * 1.02), 0, 0], s) > 0.99, `${deg} deg: lit after the end`);
+    const end = Math.hypot(SATURN_POLE_KM * Math.cos(b), SATURN_EQUATOR_KM * Math.sin(b)) / Math.sin(b);
+    assert.ok(sunlightOnRing([-(end * 0.98), 0, 0], s, pole) < 0.01, `${deg} deg: shadowed before the end`);
+    assert.ok(sunlightOnRing([-(end * 1.02), 0, 0], s, pole) > 0.99, `${deg} deg: lit after the end`);
   }
 });
 
@@ -286,7 +345,8 @@ await check('readout: hemisphere and value, and unavailable data', () => {
 await check('the shaders use the same formulas and work in local frames', async () => {
   const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
   for (const line of [
-    'float aOcc = asin( min( 1.0, ssPlanetRadius / dOcc ) );',
+    'toSun.y *= ssStretch; toOcc.y *= ssStretch;',
+    'float aOcc = asin( min( 1.0, ssEquator / dOcc ) );',
     'float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
     'float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
     'float t = - dot( p, ssPole ) / ( den < 0.0 ? - mu : mu );',

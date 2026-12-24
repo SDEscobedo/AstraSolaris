@@ -4,7 +4,8 @@
 // - From each point of Saturn's surface, the fraction of the Sun's disk that each moon hides, with the
 //   overlap formula of the eclipse shadows (sunCover in src/eclipse.mjs). Umbra and penumbra come from
 //   the Sun's finite size. Only the direct sunlight is scaled.
-// - Saturn and the moons are spheres with the mean radii of src/body-radii.mjs. Titan's radius is
+// - Saturn is the flattened planet the model draws (issue #204, SATURN_AXES in src/body-radii.mjs); the
+//   moons are spheres with the mean radii of src/body-radii.mjs. Titan's radius is
 //   increased by the effective height of its haze in visible light (TITAN_HAZE below).
 // - Geometric positions at the simulation instant (no light time or aberration), uniform solar disk.
 //   The moons follow the model's two-body orbits, so a shadow is only as well placed as its moon:
@@ -18,7 +19,8 @@
 import { AU_KM, circleOverlapArea } from './eclipse.mjs';
 import { drawnRadiusKm } from './body-radii.mjs';
 import { heliocentricState } from './illumination.mjs';
-import { SATURN_RADIUS_KM, SUN_RADIUS_KM } from './saturn-shadow.mjs';
+import { toScene, poleSceneAxis } from './ephemeris.mjs';
+import { SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, stretchAlong } from './saturn-shadow.mjs';
 
 /** Moons whose shadow on Saturn is drawn. The shader's array has this length. */
 export const SATURN_SHADOW_MOONS = Object.freeze(['Titan', 'Rhea', 'Dione', 'Tethys']);
@@ -89,24 +91,73 @@ export function sunlightPastMoons(point, sun, moons, options) {
   return 1 - Math.min(1, covered);
 }
 
-/** Does any part of the moon's shadow, penumbra included, fall on Saturn's sphere? */
-export function moonShadowReaches(sun, moon, moonRadius, saturnRadius = SATURN_RADIUS_KM, sunRadius = SUN_RADIUS_KM) {
+/** Distance of the point (x, y) from the ellipse with semi-axes a and b; 0 inside it. */
+export function distanceFromEllipse(x, y, a, b) {
+  const px = Math.abs(x), py = Math.abs(y);
+  if ((px / a) ** 2 + (py / b) ** 2 <= 1) return 0;
+  // Nearest point (a c, b s), by steps along the ellipse's local circle of curvature.
+  let c = Math.SQRT1_2, s = Math.SQRT1_2;
+  for (let i = 0; i < 6; i++) {
+    const ex = (a * a - b * b) * c ** 3 / a, ey = (b * b - a * a) * s ** 3 / b; // center of curvature
+    const r = Math.hypot(a * c - ex, b * s - ey), q = Math.hypot(px - ex, py - ey);
+    c = Math.max(0, Math.min(1, ((px - ex) * r / q + ex) / a));
+    s = Math.max(0, Math.min(1, ((py - ey) * r / q + ey) / b));
+    const n = Math.hypot(c, s);
+    c /= n; s /= n;
+  }
+  return Math.hypot(px - a * c, py - b * s);
+}
+
+/**
+ * Does any part of the moon's shadow, penumbra included, fall on Saturn? Seen along the sunlight, Saturn
+ * is an ellipse: the equatorial radius across its pole and, along the projected pole, the half-height
+ * sqrt(polar^2 cos^2 B + equatorial^2 sin^2 B), with B the Sun's elevation above the equator.
+ */
+export function moonShadowReaches(sun, moon, moonRadius, pole, { equator = SATURN_EQUATOR_KM, polar = SATURN_POLE_KM, sunRadius = SUN_RADIUS_KM } = {}) {
   const ds = norm(sun);
   const dir = sun.map((v) => v / ds);
   const along = dot(moon, dir);
   if (along <= 0) return false;
-  const penumbra = moonRadius + (along + saturnRadius) * (sunRadius + moonRadius) / (ds - along);
-  return norm(cross(moon, dir)) < saturnRadius + penumbra;
+  const penumbra = moonRadius + (along + equator) * (sunRadius + moonRadius) / (ds - along);
+  const sinB = dot(pole, dir), cosB = Math.sqrt(Math.max(0, 1 - sinB * sinB));
+  const across = norm(cross(moon, dir));
+  // Offset of the shadow's axis along the projected pole; the rest is across it.
+  const up = cosB > 1e-9 ? (dot(moon, pole) - along * sinB) / cosB : 0;
+  const side = Math.sqrt(Math.max(0, across * across - up * up));
+  return distanceFromEllipse(side, up, equator, Math.hypot(polar * cosB, equator * sinB)) < penumbra;
+}
+
+/**
+ * Where the axis of a moon's shadow meets the drawn Saturn (km, on the Sun's side), or null when it
+ * misses, and how far out it passes: 0 at the center of Saturn's disk seen from the Sun, 1 at its limb.
+ */
+export function shadowAxisOnSaturn(sun, moon, pole) {
+  const s = stretchAlong(sun, pole), m = stretchAlong(moon, pole);
+  const u = sub(s, m), d = norm(u), dir = u.map((v) => v / d);
+  const along = dot(m, dir);
+  const near = m.map((v, i) => v - along * dir[i]);
+  const offset = norm(near) / SATURN_EQUATOR_KM;
+  if (along <= 0 || offset > 1) return { point: null, offset: offset };
+  const h = SATURN_EQUATOR_KM * Math.sqrt(1 - offset * offset);
+  return { point: stretchAlong(near.map((v, i) => v + h * dir[i]), pole, 1 / SATURN_STRETCH), offset: offset };
+}
+
+/** Saturn's unit north pole at jdTdb, ecliptic J2000, from data/horizons/poles.json; null without it. */
+export function saturnPole(eph, jdTdb) {
+  const entry = eph.poles && eph.poles.parents.find((p) => p.parent === 'Saturn');
+  // toScene is its own inverse, so it also takes the scene axis back to the ecliptic.
+  return entry ? toScene(poleSceneAxis(entry, eph.poles.ecliptic.obliquityArcsec, jdTdb)) : null;
 }
 
 /**
  * The Sun and the shadow-casting moons relative to Saturn's center at jdTdb (km, ecliptic J2000,
- * geometric): { sun, moons: [{ name, r, radius, mode, reaches }] }. Null without Saturn's position;
+ * geometric): { sun, pole, moons: [{ name, r, radius, mode, reaches }] }. Null without Saturn's position or pole;
  * a moon with no position is left out.
  */
 export function saturnMoonShadows(eph, jdTdb) {
   const saturn = heliocentricState(eph, 'Saturn', jdTdb);
-  if (!saturn || saturn.parentOnly) return null;
+  const pole = saturnPole(eph, jdTdb);
+  if (!saturn || saturn.parentOnly || !pole) return null;
   const sun = saturn.r.map((v) => -v * AU_KM);
   const moons = [];
   for (const name of SATURN_SHADOW_MOONS) {
@@ -114,9 +165,9 @@ export function saturnMoonShadows(eph, jdTdb) {
     if (!body) continue;
     const st = body.stateAt(jdTdb); // relative to Saturn's center (500@699)
     const r = st.r.map((v) => v * AU_KM), radius = shadowRadiusKm(name);
-    moons.push({ name: name, r: r, radius: radius, mode: st.mode, reaches: moonShadowReaches(sun, r, radius) });
+    moons.push({ name: name, r: r, radius: radius, mode: st.mode, reaches: moonShadowReaches(sun, r, radius, pole) });
   }
-  return { sun: sun, moons: moons };
+  return { sun: sun, pole: pole, moons: moons };
 }
 
 /** English line for the Scientific skin (scientific readouts stay in English). */
@@ -124,5 +175,5 @@ export function describeMoonShadows(state) {
   if (!state) return "Moon shadows on Saturn: not computed (Saturn's position unavailable).";
   const on = state.moons.filter((m) => m.reaches).map((m) => m.name + ' (' + m.mode + ' position)');
   return 'Moon shadows on Saturn (' + SATURN_SHADOW_MOONS.join(', ') + ' only): ' + (on.length ? on.join(', ') : 'none now')
-    + '. Spheres with mean radii (Titan with its haze), geometric positions, uniform solar disk; shadow times are not claimed.';
+    + '. Saturn as a spheroid, moons as spheres with mean radii (Titan with its haze), geometric positions, uniform solar disk; shadow times are not claimed.';
 }
