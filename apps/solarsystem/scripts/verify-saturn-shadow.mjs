@@ -12,7 +12,7 @@ import { meshRotation } from '../src/orientation.mjs';
 import { GIANT_RADII } from '../src/body-radii.mjs';
 import {
   SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
-  sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, planetocentricLatitudeDeg, describeSaturnRings,
+  sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, ringOpticalDepth, ringBrightness, edgeLight, RING_TAU_MAX, planetocentricLatitudeDeg, describeSaturnRings,
 } from '../src/saturn-shadow.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -82,13 +82,51 @@ await check("rings' shadow on Saturn: crossing radius, lit face, and transparenc
   assert.equal(ringCrossingRadius([1, 0, 0], [D, 0, 0], pole), null, 'Sun in the plane');
   const opaqueBand = (img) => (img > 0.3 && img < 0.4 ? 0.8 : 0);
   const img = 0.5 * r / RING_OUTER_KM;
-  close(sunlightThroughRings(p, sun, pole, opaqueBand), img > 0.3 && img < 0.4 ? 0.2 : 1, 1e-12, 'transparency');
+  assert.ok(img > 0.3 && img < 0.4, 'test point crosses the opaque band: ' + img);
+  // Normal transparency 0.2 = exp(-tau); at incidence mu0 the sunlight passes exp(-tau/mu0) = 0.2^(1/mu0).
+  const mu0 = Math.abs(dir[2]) / Math.hypot(dir[0], dir[1], dir[2]);
+  close(sunlightThroughRings(p, sun, pole, opaqueBand), Math.pow(0.2, 1 / mu0), 1e-9, 'slant transparency');
+  assert.equal(sunlightThroughRings(p, sun, pole, () => 0), 1, 'no ring material');
   assert.equal(sunlightThroughRings([0, 0, SATURN_RADIUS_KM], sun, pole, () => 1), 1, 'lit face');
   // A crossing beyond the drawn ring edge passes no ring, whatever the image says.
   const grazing = [SATURN_RADIUS_KM, 0, -1];
   const sunLow = [D, 0, D * Math.tan(1e-6)];
   assert.ok(ringCrossingRadius(grazing, sunLow, pole) > RING_OUTER_KM);
   assert.equal(sunlightThroughRings(grazing, sunLow, pole, () => 1), 1, 'beyond the ring edge');
+});
+
+await check('ring optical depth from the image opacity, capped for opaque pixels', () => {
+  close(ringOpticalDepth(0), 0, 1e-15, 'transparent');
+  close(ringOpticalDepth(1 - Math.exp(-1.3)), 1.3, 1e-12, 'tau');
+  assert.equal(ringOpticalDepth(1), RING_TAU_MAX);
+  assert.equal(RING_TAU_MAX, 5);
+});
+
+await check('ring brightness: image as drawn at mu = mu0 = 0.5, dark at equinox, thick parts dark and thin parts lit from the unlit side', () => {
+  for (const tau of [0.05, 0.5, 2]) close(ringBrightness(0.5, 0.5, true, tau), 1, 1e-12, 'reference geometry, tau ' + tau);
+  assert.equal(ringBrightness(0.5, 0, true, 1), 0, 'Sun in the ring plane');
+  assert.ok(ringBrightness(0.5, 0.01, true, 1) < 0.05, 'Sun 0.6 deg above the plane');
+  // Lit face dims as the Sun gets lower.
+  assert.ok(ringBrightness(0.5, 0.17, true, 1) < ringBrightness(0.5, 0.45, true, 1));
+  // Unlit face: an opaque B-ring-like part is much darker than a thin C-ring-like part.
+  const thick = ringBrightness(0.5, 0.45, false, 3), thin = ringBrightness(0.5, 0.45, false, 0.1);
+  assert.ok(thick < 0.15, 'thick unlit ' + thick);
+  assert.ok(thin > 3 * thick, 'thin unlit ' + thin);
+  assert.ok(ringBrightness(0.5, 0.45, false, 1) < ringBrightness(0.5, 0.45, true, 1), 'unlit dimmer than lit');
+  // Equal angles on opposite sides: the limit tau/mu exp(-tau/mu).
+  close(ringBrightness(0.4, 0.4, false, 0.3), 0.3 / 0.4 * Math.exp(-0.3 / 0.4) / (0.5 * (1 - Math.exp(-1.2))), 1e-12, 'limit');
+  close(ringBrightness(0.4, 0.40001, false, 0.3), ringBrightness(0.4, 0.4, false, 0.3), 1e-4, 'continuous at mu = mu0');
+  assert.ok(ringBrightness(0.0001, 0.5, true, 0.01) <= 1.5, 'capped at grazing views');
+});
+
+await check('shadow edge: exact penumbra when wider than a pixel, smooth step over one pixel when narrower', () => {
+  const aSun = 5e-4;
+  assert.equal(edgeLight(0.37, 1e-4, aSun, 1e-4), 0.37, 'penumbra resolved: exact value');
+  const px = 4e-3;
+  assert.equal(edgeLight(0, -px, aSun, px), 0);
+  close(edgeLight(0.5, 0, aSun, px), 0.5, 1e-12, 'half light at the edge');
+  assert.equal(edgeLight(1, px, aSun, px), 1);
+  assert.ok(edgeLight(0, -px / 2, aSun, px) > 0 && edgeLight(1, px / 2, aSun, px) < 1, 'graded over the pixel');
 });
 
 await check('planetodetic to planetocentric latitude (Saturn radii from the Horizons header)', () => {
@@ -161,13 +199,18 @@ await check('the shaders use the same formulas and work in local frames', async 
   for (const line of [
     'float aOcc = asin( min( 1.0, ssPlanetRadius / dOcc ) );',
     'float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
-    'return 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    'float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
     'float t = - dot( p, ssPole ) / den;',
-    'return 1.0 - texture2D( ssRingMap, vec2( 0.5 + 0.5 * r / ssRingOuter, 0.5 ) ).a;',
+    "return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );",
     'vSsLocal = transformed;',
-    'diffuseColor.rgb *= ssSunlightOnRing();',
+    'diffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing();',
+    'if ( w > aSun ) light = smoothstep( - w, w, g );',
+    "if ( same ) return mu0 / ( mu + mu0 ) * ( 1.0 - exp( - tau * ( 1.0 / mu + 1.0 / mu0 ) ) );",
+    'return mu0 / ( mu - mu0 ) * ( exp( - tau / mu ) - exp( - tau / mu0 ) );',
+    'float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
+    'material.extensions = { derivatives: true };',
     'reflectedLight.directDiffuse *= ssRingLight;',
-    'UpdateSaturnRingShadows(scene);',
+    'UpdateSaturnRingShadows(scene, camera);',
   ]) assert.ok(src.includes(line), 'missing in model_constructor.js: ' + line);
 });
 

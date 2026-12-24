@@ -1010,7 +1010,8 @@ export function UpdateEclipseShadows(jdTdb, scene){
 }
 
 // ---------------------------------------------------------------------------------------------
-// Saturn's ring shadows (issue #192, src/saturn-shadow.mjs, docs/lighting.md "Saturn's ring shadows").
+// Saturn's ring shadows and ring brightness (issue #192, src/saturn-shadow.mjs, docs/lighting.md
+// "Saturn's ring shadows").
 // The ring is darkened by the fraction of the Sun's disk that Saturn hides seen from each ring point
 // (the eclipse overlap formula, with Saturn's center as the occluder), and Saturn's direct sunlight
 // is dimmed by the drawn ring's opacity where the line to the Sun crosses the ring plane. Both
@@ -1039,11 +1040,34 @@ const RING_SHADOW_GLSL = [
     '    vec3 p = vSsLocal * ssKmPerUnit;',
     '    vec3 toSun = ssSun - p; vec3 toOcc = - p;',
     '    float ds = length( toSun ); float dOcc = length( toOcc );',
-    '    if ( dOcc >= ds ) return 1.0;',
     '    float aSun = asin( min( 1.0, ssSunRadius / ds ) );',
     '    float aOcc = asin( min( 1.0, ssPlanetRadius / dOcc ) );',
     '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
-    '    return 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    '    float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    // Edge smoothing (edgeLight in src/saturn-shadow.mjs): where the penumbra is narrower than a
+    // pixel, a smooth step one pixel either side of the edge instead of an aliased line.
+    '    float g = sep - aOcc;',
+    '    float w = fwidth( g );',
+    '    if ( w > aSun ) light = smoothstep( - w, w, g );',
+    '    return light;',
+    '}',
+    // Ring brightness (ringBrightness in src/saturn-shadow.mjs): single scattering, lit or unlit face.
+    'uniform vec3 ssCam;',
+    'float ssScatter( float mu, float mu0, float tau, bool same ) {',
+    '    if ( same ) return mu0 / ( mu + mu0 ) * ( 1.0 - exp( - tau * ( 1.0 / mu + 1.0 / mu0 ) ) );',
+    '    if ( abs( mu - mu0 ) < 1e-4 ) return tau / mu * exp( - tau / mu );',
+    '    return mu0 / ( mu - mu0 ) * ( exp( - tau / mu ) - exp( - tau / mu0 ) );',
+    '}',
+    'float ssRingBrightness( float alpha ) {',
+    '    if ( ssOn < 0.5 ) return 1.0;',
+    '    vec3 s = normalize( ssSun - vSsLocal * ssKmPerUnit );',
+    '    vec3 v = normalize( ssCam - vSsLocal );',
+    '    float mu0 = abs( s.y );',
+    '    if ( mu0 < 1e-6 ) return 0.0;',
+    '    float mu = max( abs( v.y ), 0.01 );',
+    '    float tau = max( min( 5.0, - log( 1.0 - clamp( alpha, 0.0, 0.999 ) ) ), 1e-4 );',
+    '    float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
+    '    return min( 1.5, ssScatter( mu, mu0, tau, s.y * v.y > 0.0 ) / ref );',
     '}'
 ].join('\n');
 
@@ -1065,7 +1089,8 @@ const RINGS_ON_PLANET_GLSL = [
     '    if ( t <= 0.0 ) return 1.0;',
     '    float r = length( p + t * dir );',
     '    if ( r >= ssRingOuter ) return 1.0;',
-    '    return 1.0 - texture2D( ssRingMap, vec2( 0.5 + 0.5 * r / ssRingOuter, 0.5 ) ).a;',
+    '    float a = texture2D( ssRingMap, vec2( 0.5 + 0.5 * r / ssRingOuter, 0.5 ) ).a;',
+    '    return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );',
     '}'
 ].join('\n');
 
@@ -1074,6 +1099,7 @@ const ringShadowUniforms = {
     ssKmPerUnit: { value: 1 },
     ssSunRadius: { value: SUN_RADIUS_KM },
     ssPlanetRadius: { value: SATURN_RADIUS_KM },
+    ssCam: { value: new THREE.Vector3() },
     ssOn: { value: 0 }
 };
 const ringsOnPlanetUniforms = {
@@ -1091,14 +1117,18 @@ function SsVertex(vertexShader){
         .replace('#include <project_vertex>', '#include <project_vertex>\nvSsLocal = transformed;');
 }
 
-/** Saturn's shadow on the (unlit) ring material: the ring's colour is scaled by the sunlight left. */
+/**
+ * The ring material (unlit by three.js): its colour is scaled by the single-scattering brightness of
+ * the face seen (ssRingBrightness) and by the sunlight Saturn leaves (ssSunlightOnRing).
+ */
 function InstallRingShadowShader(material){
+    material.extensions = { derivatives: true };   // fwidth for the edge smoothing (WebGL1)
     material.onBeforeCompile = function (shader){
         Object.keys(ringShadowUniforms).forEach(function (k){ shader.uniforms[k] = ringShadowUniforms[k]; });
         shader.vertexShader = SsVertex(shader.vertexShader);
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + RING_SHADOW_GLSL)
-            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= ssSunlightOnRing();');
+            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing();');
     };
     material.needsUpdate = true;
 }
@@ -1124,7 +1154,7 @@ const _ssSun = new THREE.Vector3(), _ssQ = new THREE.Quaternion(), _ssQb = new T
  * Saturn's local frames (km) and the ring plane's normal in Saturn's frame. The scene positions are
  * the model's at the simulation instant (UpdateBodyPositions, UpdateBodyOrientations run first).
  */
-export function UpdateSaturnRingShadows(scene){
+export function UpdateSaturnRingShadows(scene, camera){
     const sun = scene ? scene.getObjectByName("Sun") : undefined;
     const ring = scene ? scene.getObjectByName("Saturn ring") : undefined;
     const planet = scene ? scene.getObjectByName("Saturn") : undefined;
@@ -1138,7 +1168,9 @@ export function UpdateSaturnRingShadows(scene){
     sun.getWorldPosition(_ssSun);
     ring.worldToLocal(ringShadowUniforms.ssSun.value.copy(_ssSun)).multiplyScalar(kmPerUnit);
     ringShadowUniforms.ssKmPerUnit.value = kmPerUnit;
-    ringShadowUniforms.ssOn.value = 1;
+    // Camera in the ring's frame (scene units), for which face is seen and at what angle.
+    if (camera) ring.worldToLocal(camera.getWorldPosition(ringShadowUniforms.ssCam.value));
+    ringShadowUniforms.ssOn.value = camera ? 1 : 0;
 
     InstallRingsOnPlanetShader(planet.material);
     planet.worldToLocal(ringsOnPlanetUniforms.ssSun.value.copy(_ssSun)).multiplyScalar(kmPerUnit);
@@ -1188,7 +1220,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene);
         UpdateBodyOrientations(sim.jdTdb, scene);
-        UpdateSaturnRingShadows(scene);
+        UpdateSaturnRingShadows(scene, camera);
     }
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
 
