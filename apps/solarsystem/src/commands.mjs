@@ -44,7 +44,7 @@ import { closestApproach, describeClosestApproach, closestDateArgument, closestA
 /** On-screen travel buttons (element id -> body name in the scene). */
 export const TRAVEL_BUTTONS = [
     ['Sol', 'Sun'], ['Mercurio', 'Mercury'], ['Venus', 'Venus'], ['Tierra', 'Earth'],
-    ['Luna', 'Moon'], ['Marte', 'Mars'], ['Jupiter', 'Jupiter'], ['Saturno', 'Saturn'],
+    ['Luna', 'Moon'], ['Estacion', 'ISS'], ['Marte', 'Mars'], ['Jupiter', 'Jupiter'], ['Saturno', 'Saturn'],
     ['Urano', 'Uranus'], ['Neptuno', 'Neptune']
 ];
 
@@ -97,6 +97,14 @@ export function createController(ctx) {
     /** Select an object, aim the camera at it and move close to it (travel buttons, goto, jump to). */
     function goPlanet(object, transition = true) {
         if (isImported(object)) updateTrajectory();
+        // The space station moves at 30 km/s with Earth and is 99 m across, so the camera goes there
+        // at once instead of traveling (issue #211). Without a position it stays where it is.
+        if (isStation(object)) {
+            const view = object.UserData.closeView();
+            ctx.follow(object);
+            if (view) ctx.cameraControls.setLookAt(view.position.x, view.position.y, view.position.z, view.target.x, view.target.y, view.target.z, false);
+            return;
+        }
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
         ctx.follow(object);
@@ -110,9 +118,10 @@ export function createController(ctx) {
     /** Aim the camera at an object and select it, without moving closer (target). */
     function setTarget(object) {
         if (isImported(object)) updateTrajectory();
+        if (isStation(object) && object.UserData.status() !== 'shown') return ctx.follow(object);
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
-        ctx.cameraControls.setTarget(pos.x, pos.y, pos.z, true);
+        ctx.cameraControls.setTarget(pos.x, pos.y, pos.z, !isStation(object));
         ctx.follow(object);
     }
 
@@ -177,7 +186,7 @@ export function createController(ctx) {
     }
 
     function setOrbits(visible, bodies) {
-        (bodies || ORBIT_BODIES).forEach(function (body) {
+        (bodies || ORBIT_BODIES.concat('ISS')).forEach(function (body) {
             const orbit = named('OrbitOf' + body);
             if (orbit) orbit.visible = visible;
         });
@@ -202,6 +211,9 @@ export function createController(ctx) {
     function eph() { return ctx.ephemerides ? ctx.ephemerides() : null; }
 
     function isImported(object) { return !!(imported && object && object === imported.layer.object); }
+
+    /** The International Space Station (issue #211, src/station.js). */
+    function isStation(object) { return !!(object && object.UserData && object.UserData.station); }
 
     function simJdTdb() {
         const e = eph();
@@ -402,6 +414,12 @@ export function createController(ctx) {
 
     /** Added to goto/jump/target answers for an imported trajectory; empty for every other object. */
     function importedNote(object) {
+        if (isStation(object)) {
+            const status = object.UserData.status();
+            return status === 'shown' ? "" : status === 'loading' ? " (its orbit data are still loading)"
+                : status === 'offline' ? " (no position: its orbit data could not be downloaded)"
+                : " (no position at this date: its orbit is known only within a few days of today. Try: date now)";
+        }
         if (!isImported(object)) return "";
         const state = imported.layer.state;
         if (imported.result.kind === PROPAGATED)
@@ -446,6 +464,8 @@ export function createController(ctx) {
             Object3D = named(SplitArray[3]);
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
+            const absent = [Target, Object3D].filter(function (o) { return isStation(o) && o.UserData.status() !== 'shown'; })[0];
+            if (absent) return "\r\n " + absent.name + " cannot be used" + importedNote(absent) + ".";
             if (isImported(Target))
                 return "\r\n " + Target.name + " is " + (imported.result.kind === PROPAGATED ? "a " + PROPAGATED : "an " + IMPORTED) + " trajectory point: it has no disk or phase to view.";
             // Issue #192: an imported trajectory can be the observer, so the camera can stand where

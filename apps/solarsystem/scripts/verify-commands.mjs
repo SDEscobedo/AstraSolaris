@@ -46,7 +46,7 @@ globalThis.WebSocket = class { constructor() { throw new Error('terminal opened 
 
 const BODIES = { Sun: [0, 0, 0, 696], Mercury: [900, 0, 100, 2], Venus: [1500, 0, -300, 5], Earth: [2300, 0, 400, 5],
     Moon: [2330, 10, 400, 1.4], Mars: [3500, 0, 800, 3], Jupiter: [12000, 0, -900, 55], Saturn: [21000, 0, 1500, 47],
-    Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19] };
+    Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19], ISS: [2301, 4, 402, 0.00004] };
 
 const EPH = await loadEphemerides(async (f) => JSON.parse(await readFile(join(ROOT, 'data', 'horizons', f), 'utf8')));
 const JUNO = await readFile(join(ROOT, 'test', 'fixtures', 'trajectory', 'juno-earth-flyby-2013.csv'), 'utf8');

@@ -15,6 +15,8 @@ import { sunElevationDeg, describeSaturnRings } from './saturn-shadow.mjs';
 import { saturnMoonShadows, describeMoonShadows } from './moon-shadows.mjs';
 import { describeAtmosphere, describeCityLights } from './atmosphere.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
+import { createStation } from './station.js';
+import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
@@ -95,6 +97,11 @@ function clearFollow(){
 /** The selected body in the interface language; an imported trajectory keeps its own label. */
 function SelectedLabel(){
     if (followed == null) return T("none");
+    if (followed.UserData && followed.UserData.station){
+        const status = followed.UserData.status();
+        const note = { loading: "stationLoading", offline: "stationOffline", date: "stationDate" }[status];
+        return T("stationName") + (note ? ". " + T(note) : "");
+    }
     return followed.UserData && followed.UserData.imported ? followed.UserData.label : bodyName(followed.name, LANG);
 }
 
@@ -104,11 +111,19 @@ function updateFollow(){
     const dx = _fv.x - followLast.x, dy = _fv.y - followLast.y, dz = _fv.z - followLast.z;
     if (dx === 0 && dy === 0 && dz === 0) return;
     cameraControls.getTarget(_ft);
+    // The camera flies along with the space station: any lag would leave it far behind (issue #211).
+    if (followed === station.object){
+        cameraControls.moveTo(_ft.x + dx, _ft.y + dy, _ft.z + dz, false);
+        cameraControls.update(0);
+        followLast.copy(_fv);
+        return;
+    }
     const jump = Math.hypot(dx, dy, dz) > 0.1 * Math.max(_ft.distanceTo(camera.position), 1);
     cameraControls.moveTo(_ft.x + dx, _ft.y + dy, _ft.z + dz, !jump);
     followLast.copy(_fv);
 }
 
+let station = null;   // the International Space Station (src/station.js)
 let camera, scene, renderer, cameraControls, controller,
 escala, UA;
 
@@ -293,6 +308,7 @@ class App {
         MC.CreatePlanets(escala,UA,scene);
         //Add dwarf planets with natural satellites
         MC.CreatePlanets(escala,UA,scene,"./../data/dwarf_planets_run.csv", 0x5E4E4E);
+        station = createStation(scene, UA, CreateLabel);
         
         
 
@@ -413,14 +429,17 @@ function animate() {
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
+        station.update(ms);
         updateFollow();
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
         if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
+        station.prepare(camera, renderer.domElement.height);
         renderer.render(scene, camera);
         if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
+        station.render(renderer, camera);
         
 }
 
@@ -761,6 +780,8 @@ function DescribeBodyFrame(name){
 /** Data status of a body's position at the current simulation time (labels for phases). */
 function PositionStatusNow(name){
     const jd = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(simNowMs()).jdTdb : 0;
+    // ISS: checked against Horizons in scripts/verify-station.mjs.
+    if (name === "ISS" && station.state) return { status: "validated", notes: ["ISS: SGP4 orbit from CelesTrak elements, within 7 days of their epoch"] };
     return positionStatus(EPHEMERIS, name, jd);
 }
 
@@ -829,6 +850,12 @@ function UpdateSimPanel(ms, t){
         if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an " + (tr.propagated ? "orbit propagated from elements" : "imported trajectory") + " point (no disk or phase).";
         el("sim_body_data").textContent = tr.label + ": " + kind + " trajectory, not a model body. " + tr.now + " Details under Trajectory below.";
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Sun center (file origin " + tr.originText + ", converted with the model's ephemeris) · units: au · time scale: TDB";
+    } else if (followed != null && followed === station.object){
+        const label = el("sel_body"), text = SelectedLabel();
+        if (label && label.textContent !== text) label.textContent = text;
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: sunlight through Earth's air at the edge of its shadow, daylight reflected by Earth, and a faint fill light so that the station can be seen in the dark (display aid).";
+        el("sim_body_data").textContent = describeStation(station.elements, station.state, ms, station.sunlight());
+        el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Earth center (from TEME, IAU 1976 precession and main nutation terms) · units: km, km/s · time scale: UTC";
     } else {
         if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
         el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
@@ -1133,7 +1160,9 @@ function SelectInitialBody(name){
     const started = performance.now();
     const attempt = function () {
         if (followed != null) return;                  // the user already chose a body
-        const ready = (EPHEMERIS || ephemerisError) && scene.getObjectByName(name);
+        const object = scene.getObjectByName(name);
+        const waiting = object && object.UserData && object.UserData.station && object.UserData.status() === "loading";
+        const ready = (EPHEMERIS || ephemerisError) && object && !waiting;
         if (ready){
             // Two frames so the body has been placed at the current simulation time.
             requestAnimationFrame(function () { requestAnimationFrame(function () {
