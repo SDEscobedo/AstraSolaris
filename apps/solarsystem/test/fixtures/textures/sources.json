@@ -139,6 +139,12 @@
   ],
   "alignment": [
     {
+      "name": "earth-night",
+      "texture": "earth_night_lights_2024.jpg",
+      "textureSha256": "9f393836f36c932a3f08363022e24b0726be950215bfb204e6570956bcea6623",
+      "retrieved": "2026-12-24T21:35:46.000Z"
+    },
+    {
       "name": "mercury",
       "texture": "8k_mercury.jpg",
       "textureSha256": "5c8bd885ae3571c6ba2cd34b3446b9c6d767e314bf0ee8c1d5c147cadd388fc3",
@@ -209,5 +215,18 @@
       "retrieved": "2026-12-23",
       "comparison": "Converted to grey, inverted, retouched and re-saved in Adobe Photoshop Express on 2020-05-30 (EXIF), so compared by structure, not by SHA-256. All JPL Carrington maps from 2010-08 to 2019-02 in 304, 195, 284 and 171 Å were swept every 3 days (360x180, latitudes within 60 degrees), then every 12 hours around the peak. Best: 304 Å 2011-12-30 00:06:15, r = -0.89 against the inverted map. At 3000x1500 with a 4-pixel Gaussian blur (the file has added grain), green channel r = -0.901; 12 hours earlier or later -0.826 and -0.828; the same time in 195, 284 and 171 Å at most -0.737. Same layout: no longitude shift, Carrington longitude 0 at the left edge."
     }
-  ]
+  ],
+  "night": {
+    "file": "earth_night_lights_2024.jpg",
+    "url": "https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif/content",
+    "page": "https://doi.org/10.5281/zenodo.17294744",
+    "title": "Annual time series of global VIIRS nighttime lights, 2024 (Annual VNL V2, average masked)",
+    "credit": "Earth Observation Group, Payne Institute for Public Policy (Elvidge et al. 2021, doi:10.3390/rs13050922); GeoTIFF by T. Hengl",
+    "licence": "CC BY 4.0",
+    "retrieved": "2026-12-24",
+    "fromMd5": "0b976892d40c2d0d99177c727289eaf2",
+    "white": 400,
+    "command": "node scripts/fetch-textures.mjs --night",
+    "sha256": "9f393836f36c932a3f08363022e24b0726be950215bfb204e6570956bcea6623"
+  }
 }

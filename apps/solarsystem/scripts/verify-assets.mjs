@@ -187,6 +187,19 @@ const at = (img, lon, lat, mode) => {
 };
 const separates = (mode) => Math.min(...LAND.map(([lo, la]) => at(earth, lo, la, mode))) > Math.max(...SEA.map(([lo, la]) => at(earth, lo, la, mode)));
 assert.ok(separates(), 'earth_blue_NASA_2.jpg: every land point is brighter than every sea point');
+// Earth's city lights: the recorded file, with lights at cities and none at sea or in empty lands.
+{
+  const n = sources.night, row = rows.get('textures/' + n.file);
+  assert.equal(sha256(join(APP, 'textures', n.file)), n.sha256, n.file + ' is the file made by: ' + n.command);
+  assert.ok(row && row.source.includes(n.url), 'docs/assets.md gives the address of ' + n.file);
+  const night = readPgm(join(FIXTURES, 'earth-night-texture.pgm'));
+  const CITIES = [[2.4, 48.9], [31.2, 30.1], [-46.6, -23.6], [-99.1, 19.4], [139.7, 35.7], [-87.7, 41.8], [37.6, 55.8], [28.0, -26.2]];
+  const DARK = [...SEA, [10, 23], [-64, -5], [-40, 72], [133, -25], [90, 33]];
+  const cities = (mode) => Math.min(...CITIES.map(([lo, la]) => at(night, lo, la, mode))) > 5 * (1 + Math.max(...DARK.map(([lo, la]) => at(night, lo, la, mode))));
+  assert.ok(cities(), n.file + ': every city is brighter than every dark place');
+  for (const mode of ['mirror', 'shift', 'flip']) assert.ok(!cities(mode), 'the city test fails when the map is ' + mode + 'ed');
+  ok(n.file + ' is the recorded map, with the lights at the cities');
+}
 for (const mode of ['mirror', 'shift', 'flip']) assert.ok(!separates(mode), 'the land and sea test fails when the map is ' + mode + 'ed, so it checks alignment');
 ok('earth_blue_NASA_2.jpg has longitude 0 at the centre, east to the right and north up (6 land and 6 sea points)');
 

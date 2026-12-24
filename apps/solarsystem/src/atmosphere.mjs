@@ -281,6 +281,20 @@ export function sunSeenThroughAir(table, cam, sun) {
   }
   return sum;
 }
+// City lights on the night side (issue #209, docs/lighting.md "City lights").
+/** Sine of the Sun's height where the lights are fully on (end of civil twilight, 6 degrees below the horizon). */
+export const LAMPS_ON = -Math.sin(6 * Math.PI / 180);
+/** Color of the lamps, linear light: a blackbody of 3000 K, between sodium and LED street lamps, red = 1. */
+export const LAMP_COLOR = [1, 0.476, 0.154];
+/**
+ * Display gain: the brightest value of the map (400) over the value that shows about two thirds of full
+ * light (20, a town in the Nile delta). Lit cities are many thousand times fainter than sunlit ground: with
+ * the exposure of the day side they would be black. The light saturates as in a photograph, 1 - exp(-x).
+ */
+export const LAMP_GAIN = 400 / 20;
+/** Part of the lamps shown for a sine of the Sun's height: 0 by day, 1 at night. */
+export function lampsOn(muS) { const t = Math.min(1, Math.max(0, muS / LAMPS_ON)); return t * t * (3 - 2 * t); }
+
 // The Sun's reflection on the sea. Waves tilt the surface, so the Sun's image is spread into a wide glow.
 // Cox & Munk, "Measurement of the roughness of the sea surface from photographs of the Sun's glitter",
 // J. Opt. Soc. Am. 44, 838 (1954): the slopes are nearly Gaussian, with mean square 0.003 + 0.00512 W for
@@ -323,6 +337,7 @@ uniform sampler2D airMulti;
 uniform vec3 airCam;
 uniform vec3 airSun;
 uniform vec4 airSunSeen;
+uniform sampler2D airLamps;
 uniform float airKmPerUnit;
 uniform float airOn;
 uniform float airSurface;
@@ -436,7 +451,8 @@ float seaGlint( vec3 up, vec3 view ) {
     return fresnel * exp( - ( 1.0 - c2 ) / c2 / ${f(SEA_SLOPE2)} ) / ( ${f(4 * SEA_SLOPE2)} * c2 * c2 * mv ) / ( 1.0 / seaSeen( mv ) + 1.0 / seaSeen( ms ) - 1.0 );
 }
 // sea: 1 on water, 0 on land and clouds.
-vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea ) {
+// lamps: city lights, a screen value (up to 0.02 is noise of the compressed picture); only the air between them and the camera dims them.
+vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea, vec3 lamps ) {
     vec3 light, through, p;
     float r; float muS;
     if ( dot( airCam, airCam ) < AIR_TOP * AIR_TOP ) {
@@ -454,7 +470,8 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
     vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
     vec3 ground = airToLinear( clamp( picture, 0.0, 1.0 ) ) * lit + airToLinear( clamp( gloss, 0.0, 1.0 ) ) * ( 1.0 - sea );
     vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ) ) ) : vec3( 0.0 );
-    return airToScreen( ( ground * under + glint ) * through + light * sunlit );
+    vec3 cities = ( 1.0 - exp( - airToLinear( max( lamps - 0.02, 0.0 ) / 0.98 ) * vec3( ${LAMP_COLOR.map((c) => f(c * LAMP_GAIN)).join(', ')} ) ) ) * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
+    return airToScreen( ( ground * under + glint + cities ) * through + light * sunlit );
 }
 `;
 
@@ -462,4 +479,9 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
 export function describeAtmosphere() {
   return 'Atmosphere: sunlight scattered by clear air and aerosols, with ozone, computed at true scale (' +
     AIR_TOP_KM + ' km of air); no weather, no refraction.';
+}
+
+/** Text of the scientific panel (issue #209). */
+export function describeCityLights() {
+  return 'City lights: measured by the Suomi NPP satellite in 2024 (Earth Observation Group), the same for every date; brightness raised for display, shown where the Sun is below the horizon.';
 }

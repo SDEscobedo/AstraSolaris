@@ -1066,6 +1066,7 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         airCam: { value: new THREE.Vector3() },
         airSun: { value: new THREE.Vector3(1, 0, 0) },
         airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
+        airLamps: { value: null },
         airKmPerUnit: { value: kmPerUnit },
         airOn: { value: 0 },
         airSurface: { value: surfaceKm }   // radius of the surface seen through the air
@@ -1129,12 +1130,24 @@ function CreateAir(name, radius){
     return shells;
 }
 
+/** City lights (issue #209): one gray channel, loaded once. Black until it arrives. */
+let cityLights = null;
+function CityLights(){
+    if (cityLights === null){
+        cityLights = new THREE.TextureLoader().load('./../app/textures/earth_night_lights_2024.jpg');
+        cityLights.format = THREE.LuminanceFormat;
+        cityLights.anisotropy = 4;
+    }
+    return cityLights;
+}
+
 /** The air in front of a lit surface (once), after the eclipse shader is installed. */
 function InstallAirShader(mesh, kmPerUnit){
     const material = mesh.material;
     if (!material || !material.isMeshStandardMaterial || !material.userData.eclipse || material.userData.air) return;
     material.userData.air = true;
     const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
+    if (material.roughnessMap) uniforms.airLamps.value = CityLights();   // the ground, not the clouds
     material.onBeforeCompile = function (shader){
         eclipse(shader);
         Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });
@@ -1144,8 +1157,8 @@ function InstallAirShader(mesh, kmPerUnit){
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + AIR_GLSL)
             // The roughness map is 0 on water, which alone would be a perfect mirror.
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0;\n#ifdef USE_ROUGHNESSMAP\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#endif')
-            .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-4 ) ), reflectedLight.directSpecular, eclLight, airSea );\n#include <tonemapping_fragment>');
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = texture2D( airLamps, vUv ).rgb;\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#endif')
+            .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-4 ) ), reflectedLight.directSpecular, eclLight, airSea, airCity );\n#include <tonemapping_fragment>');
     };
     material.needsUpdate = true;
 }
