@@ -32,7 +32,7 @@ import { createController, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src
 import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
 import { normalizeMode } from '../src/mode.mjs';
-import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
+import { loadEphemerides, toScene, unixMsToJd } from '../src/ephemeris.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS, importTrajectory, isElementsText, propagationTimes, PROPAGATED } from '../src/trajectory-layer.mjs';
 import { parseElements } from '../src/elements.mjs';
 import { stateAt, VALIDITY } from '../src/propagate.mjs';
@@ -479,6 +479,35 @@ check('the imported marker is at the transformed position, and hidden outside th
     }
 });
 
+// Issue #192: the Cassini camera. Each bundled file holds Cassini (NAIF -82) around the time of one
+// Cassini image; 'view Saturn from Cassini' must reproduce the distance and phase angle that the
+// image's caption gives (science.nasa.gov/photojournal; the values are rounded there).
+const CASSINI_IMAGES = [
+    { file: 'cassini-pia08301.csv', date: '2006-09-27T08:00', km: 1.0e6, phase: 137 },
+    { file: 'cassini-pia11640.csv', date: '2009-10-16T17:00', km: 1.5e6, phase: 83 },
+    { file: 'cassini-pia12763.csv', date: '2011-03-08T17:00', km: 3.2e6, phase: 87 },
+    { file: 'cassini-pia20486.csv', date: '2016-03-19T23:00', km: 2.7e6, phase: 92 },
+];
+for (const image of CASSINI_IMAGES) {
+    check(`'view Saturn from Cassini' matches the caption of ${image.file.slice(8, 16).toUpperCase()}`, async () => {
+        const text = await readFile(join(ROOT, 'data', 'trajectories', image.file), 'utf8');
+        const h = createHarness('scientific', undefined, { eph: EPH, source: stubSource({ name: image.file, text }) });
+        await h.run('load xyz');
+        h.run('date ' + image.date);
+        // The harness's planets stand at fixed points: put Saturn at the model's ephemeris position.
+        const jd = unixMsToJd(parseUtc(image.date + 'Z'));
+        h.scene.getObjectByName('Saturn').position.set(...toScene(EPH.bodies.Saturn.stateAt(jd).r).map((v) => v * UNITS_PER_AU));
+        h.scene.updateMatrixWorld(true);
+        const out = h.run('view Saturn from Cassini');
+        const m = /^\r\n Viewing Saturn from Cassini \(imported trajectory\), the camera at the trajectory's position\. Phase angle (\d+\.\d) deg/.exec(out);
+        assert.ok(m, out);
+        assert.ok(Math.abs(Number(m[1]) - image.phase) <= 1, `phase ${m[1]} deg, caption ${image.phase} deg`);
+        const camera = new THREE.Vector3(...h.state().camera);
+        const km = camera.distanceTo(h.scene.getObjectByName('Saturn').getWorldPosition(new THREE.Vector3())) * 149597870.7 / UNITS_PER_AU;
+        assert.ok(Math.abs(km / image.km - 1) <= 0.05, `distance ${km.toFixed(0)} km, caption ${image.km} km`);
+    });
+}
+
 check("'goto', 'jump to' and 'target' work with the imported object", async () => {
     const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
     await h.run('load xyz');
@@ -492,7 +521,13 @@ check("'goto', 'jump to' and 'target' work with the imported object", async () =
     assert.equal(h.run('jump to Juno'), '\r\n Jumping to Juno (imported trajectory)');
     h.run('date 2030-01-01');
     assert.equal(h.run('goto Juno'), '\r\n Traveling to Juno (imported trajectory; no data at this time, shown at the nearer end of its samples)');
-    assert.match(h.run('view Juno from Earth'), /Juno is an imported trajectory point: it has no disk, phase or surface/);
+    assert.match(h.run('view Juno from Earth'), /Juno is an imported trajectory point: it has no disk or phase to view\./);
+    // Issue #192: the imported trajectory can be the observer; the camera stands at its position.
+    h.run('date 2013-10-09T19:20');
+    const fromJuno = h.run('view Earth from Juno');
+    assert.match(fromJuno, /^\r\n Viewing Earth from Juno \(imported trajectory\), the camera at the trajectory's position\. Phase angle \d+\.\d deg, \d+\.\d % of the disk lit; Earth: /);
+    assert.deepEqual(h.state().camera, h.scene.getObjectByName('Juno').position.toArray(), 'camera at the trajectory point');
+    assert.equal(h.state().selected, 'Earth');
     // hide/show act on the marker and the path together.
     assert.equal(h.run('hide Juno'), '\r\nJuno hiden');
     assert.equal(h.scene.getObjectByName('Juno path').visible, false);

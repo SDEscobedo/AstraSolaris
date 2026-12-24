@@ -350,7 +350,8 @@ One trajectory is loaded at a time. Loading another file replaces it, and if it 
 | `unload` | Removes the imported trajectory and deselects it if it was selected. |
 | `goto <name>`, `jump to <name>`, `target <name>` | Work as for a body. The answer says "(imported trajectory)", and adds "no data at this time" when the simulation time is outside the samples; the object then stays at the nearer end of its samples. |
 | `hide <name>`, `show <name>` | Hide or show the path and the marker together. |
-| `view <name> from <object>` | Refused: a trajectory point has no disk, phase or surface. |
+| `view <name> from <object>` | Refused: a trajectory point has no disk or phase. |
+| `view <object> from <name>` | Puts the camera at the trajectory's position at the simulation time, aimed at the object, and reports the object's phase angle seen from there (issue #192). |
 | `link`, **Copy scene link** | Include `trajectory=` and select it with `body=` when it was loaded from a path on this site. A file from the picker cannot be reopened from a link, so the link leaves it out. |
 
 `<name>` is one word made from `OBJECT_NAME` without its parenthesized part (`Juno (spacecraft)` → `Juno`), with words joined by hyphens. If `OBJECT_NAME` and `OBJECT_ID` are both missing, the file name is used. If the name is already taken by a scene object, `-imported` is added. The load answer gives the name.
