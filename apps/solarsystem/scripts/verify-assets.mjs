@@ -33,7 +33,7 @@ function modelFiles() {
   for (const csv of ['data/planets_run.csv', 'data/moons_run.csv', 'data/dwarf_planets_run.csv']) {
     for (const m of read(csv).matchAll(/(?:^|,)"?((?:textures|models)\/[^",\r\n]+)"?/gm)) files.add(m[1]);
   }
-  for (const src of ['src/model_constructor.js', 'src/astra.js']) {
+  for (const src of ['src/model_constructor.js', 'src/astra.js', 'src/station.js']) {
     for (const line of read(src).split('\n')) {
       if (/^\s*\/\//.test(line)) continue;
       for (const m of line.matchAll(/['"](?:\.\/\.\.\/app\/)?((?:textures|models)\/[^'"]+\.(?:jpg|jpeg|png|tif|glb|gltf|stl))['"]/gi)) files.add(m[1]);

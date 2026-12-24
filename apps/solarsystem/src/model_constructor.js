@@ -1184,6 +1184,11 @@ function UpdateSunGlare(scene, camera, earth, kmPerUnit){
     crown.renderOrder = light[2] < 0.999 ? 1 : 0;
 }
 
+/** Part of the Sun's light (red, green, blue) at a point near Earth, past it and through its air; km from its center. */
+export function EarthSunlight(at, sun){
+    return sunSeenThroughAir(AirTables().values, at, sun);
+}
+
 /** Updates the Sun's position for Earth's air, and the Sun's glare. Runs after UpdateEclipseShadows. */
 export function UpdateAtmosphere(scene, camera){
     const sun = scene ? scene.getObjectByName("Sun") : undefined;

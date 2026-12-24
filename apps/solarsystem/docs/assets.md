@@ -111,6 +111,7 @@ under Open gaps.
 | `textures/ceres_normal.png` | Not loaded | Ceres normal map, 2048x1024 | Not recorded | Not recorded | Not checked |
 | `textures/mars2.jpg` | Not loaded | Mars image, 1332x850 | Not recorded | Not recorded | Not applicable: not a global map |
 | `textures/mars3.jpg` | Not loaded | Mars map, 4096x2048 | Not recorded | Not recorded | Not checked |
+| `models/glTF/iss_igoal_nasa.glb` | Model: ISS | Spacecraft model at true size, 194,793 triangles | NASA, Integrated Graphics, Operations and Analysis Laboratory (IGOAL), Johnson Space Center; from https://github.com/nasa/NASA-3D-Resources, retrieved 2026-12-24. Reduced by `scripts/build-station-model.mjs` (`docs/station.md`) | "free and without copyright" (repository README); NASA imagery (see Licences), credit NASA | Not applicable |
 | `models/glTF/Osiris_Rex.glb` | Gallery: glTF viewer | Spacecraft model | Not recorded | Not recorded | Not applicable |
 | `models/glTF/ISS_stationary.glb` | Not loaded | Spacecraft model | Not recorded | Not recorded | Not applicable |
 | `models/glTF/Itokawa.glb` | Not loaded | Shape model with texture | Not recorded | Not recorded | Not checked |
