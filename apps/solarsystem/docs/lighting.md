@@ -156,9 +156,38 @@ Before opposition (2018, 2019) the shadow is on the west side and after it (2023
 
 `scripts/verify-commands.mjs` checks the four phase angles (within 1°) and distances (within 5 %) against the captions. Side-by-side images: `compare-cassini-pia*.png` (not stored in the repository). Seen but not changed: at these phase angles the drawn rings are brighter than Saturn, while in the images they are darker; the ring brightness has no particle phase function (Not covered).
 
+## Shadows of Saturn's moons
+
+Issue #202. Titan, Rhea, Dione and Tethys cast their shadows on Saturn, from the positions of the Sun, Saturn and the moons at the simulation time.
+
+- **Method.** For each pixel of Saturn's surface, the shader works out the part of the Sun's disk that each moon hides, with the overlap formula of the eclipse shadows (`sunCover` in [src/eclipse.mjs](../src/eclipse.mjs)), so each shadow has an umbra and a penumbra. Only the direct sunlight is scaled, together with the rings' shadow. If two moons hid the Sun from one point, their parts would be added, up to the whole disk.
+- **Small shadows.** Where a screen pixel is wider than the penumbra, the Sun's angular radius is widened to half a pixel. A shadow smaller than a pixel then fades, with the same total light removed, instead of flickering.
+- **Cost.** No shadow map, render pass, texture or draw call is added. The shader rejects pixels outside a moon's penumbra with a distance test before the full formula, and it receives only the moons whose shadow reaches Saturn, so the loop ends at once when there are none.
+- **When.** The moons orbit near the ring plane, so their shadows reach Saturn only around the equinoxes, for a shorter time the farther the moon is. In the Horizons samples used by the check, the axis of Titan's shadow met Saturn from 2024-11-04 to 2025-10-06, Rhea's until 2026-07-09, Dione's until 2026-12-22 and Tethys's until 2027-06-21.
+- **Inputs.** The formulas are in [src/moon-shadows.mjs](../src/moon-shadows.mjs). `UpdateSaturnMoonShadows` in [src/model_constructor.js](../src/model_constructor.js) passes the moons' positions to the shader in Saturn's own frame, in km.
+- **Approximations** (also in the Scientific skin). Saturn and the moons are spheres with mean radii; geometric positions (no light time); uniform solar disk. The moons follow two-body orbits, so a shadow is only as well placed as its moon (table below). Shadow times are not claimed.
+- **Readout.** With Saturn selected, the Scientific skin names the moons whose shadow is on Saturn and says whether each position is validated or approximate.
+
+### Checks: `pnpm test` ([scripts/verify-moon-shadows.mjs](../scripts/verify-moon-shadows.mjs))
+
+The place of each shadow on Saturn is compared with the one computed from JPL Horizons vectors of the moon and the Sun relative to Saturn's center (`500@699`, geometric, ecliptic of J2000.0, TDB), retrieved on 2026-12-24 by [scripts/fetch-moon-shadows.mjs](../scripts/fetch-moon-shadows.mjs) and stored with their queries in [test/fixtures/moon-shadows-reference.json](../test/fixtures/moon-shadows-reference.json). Each moon has 10 passages with a shadow and 4 without; the model agrees on which is which.
+
+| Moon | Passages | Largest difference on Saturn | Moon's position at the limb | Tolerance |
+| --- | --- | --- | --- | --- |
+| Titan | 2024-11-04 to 2025-10-06 | 1280 km | 1348 km | 1750 km |
+| Rhea | 2025-04-08 to 2026-07-09 | 719 km | 278 km | 950 km |
+| Dione | 2025-12-04 to 2026-12-22 | 333 km | 420 km | 550 km |
+| Tethys | 2026-08-02 to 2027-06-21 | 3153 km | 3037 km | 4100 km |
+
+When the shadow's axis passes beyond 0.9 of Saturn's radius, the shadow falls on the limb and a small offset moves it far over the surface. For those passages the table gives the difference in the moon's position instead. All of Titan's passages are before its validation window (from 2025-11-27), so the model labels them approximate.
+
+The check also covers hand-made cases (umbra, half light at the edge, full light outside), the agreement with `sunCover`, the light removed by shadows smaller than a pixel, and the shader's formulas.
+
+Rendered checks on 2026-12-24, local build in Chrome (GeForce RTX 3060): Titan's shadow is on Saturn at 2025-05-15 11:00 UTC and Dione's at 2026-08-15 20:30 UTC, with no shader errors. With Titan's shadow on Saturn, a 3840x2160 view took 1.50 ms per frame with the moon shadows and 1.46 ms without (two runs each). Not measured on a phone or integrated graphics.
+
 ## Not covered
 
 - Inverse-square dimming in the rendered image. The image is visually normalized and labeled; the physical value is shown as a number.
-- Eclipse contact times and ground tracks (the model is compared with the catalogue's greatest eclipse only), transits, and the shadows of the moons of Mars, Jupiter and Saturn, including on Saturn's rings. The drawn rings' brightness uses the ring image's opacity, not measured optical depths, and no phase function of the ring particles, so the rings look too bright next to Saturn at Cassini's high phase angles. Earth's atmosphere in lunar eclipses.
+- Eclipse contact times and ground tracks (the model is compared with the catalogue's greatest eclipse only), transits, and the shadows of the moons of Mars and Jupiter, of Saturn's moons other than Titan, Rhea, Dione and Tethys, and of any moon on Saturn's rings. The drawn rings' brightness uses the ring image's opacity, not measured optical depths, and no phase function of the ring particles, so the rings look too bright next to Saturn at Cassini's high phase angles. Earth's atmosphere in lunar eclipses.
 - Photometry: limb darkening, opposition surge, and the brightness of Venus's clouds.
 - Moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn, but their positions are approximate two-body orbits in their parent's displayed equator. Their phases are not validated, and the Scientific panel does not compute them from Earth.

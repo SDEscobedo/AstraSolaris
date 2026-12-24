@@ -12,6 +12,7 @@ import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, 
 import { describePositionSources, sceneOrigin, describeElementMoon } from './position-sources.mjs';
 import { eclipseState, describeEclipse } from './eclipse.mjs';
 import { sunElevationDeg, describeSaturnRings } from './saturn-shadow.mjs';
+import { saturnMoonShadows, describeMoonShadows } from './moon-shadows.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
@@ -809,6 +810,8 @@ function DescribeIllumination(name, t){
             elevation = sunElevationDeg(_ls.clone().sub(_lr).toArray(), _lp.set(0, 1, 0).applyQuaternion(_lq).toArray());
         }
         parts.push(describeSaturnRings(elevation));
+        // Shadows of its moons on Saturn (issue #202).
+        if (EPHEMERIS && t) parts.push(describeMoonShadows(saturnMoonShadows(EPHEMERIS, t.jdTdb)));
     }
     return parts.join(" ");
 }
