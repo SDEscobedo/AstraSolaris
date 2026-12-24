@@ -7,6 +7,7 @@ import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
 import { SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
+import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
@@ -1020,13 +1021,8 @@ export function UpdateEclipseShadows(jdTdb, scene){
 // distance (about 10^6 scene units) do not move the shadow edges; the Sun's position and the ring
 // plane are passed in that frame, in km, from float64 on the CPU.
 
-const RING_SHADOW_GLSL = [
-    'uniform vec3 ssSun;',
-    'uniform float ssKmPerUnit;',
-    'uniform float ssSunRadius;',
-    'uniform float ssPlanetRadius;',
-    'uniform float ssOn;',
-    'varying vec3 vSsLocal;',
+// Overlap of two circles, circleOverlapArea in src/eclipse.mjs.
+const SS_OVERLAP_GLSL = [
     'float ssOverlap( float r1, float r2, float d ) {',
     '    if ( d >= r1 + r2 ) return 0.0;',
     '    float rMin = min( r1, r2 ); float rMax = max( r1, r2 );',
@@ -1035,7 +1031,17 @@ const RING_SHADOW_GLSL = [
     '    float c2 = clamp( ( d * d + r2 * r2 - r1 * r1 ) / ( 2.0 * d * r2 ), -1.0, 1.0 );',
     '    float k = ( - d + r1 + r2 ) * ( d + r1 - r2 ) * ( d - r1 + r2 ) * ( d + r1 + r2 );',
     '    return r1 * r1 * acos( c1 ) + r2 * r2 * acos( c2 ) - 0.5 * sqrt( max( 0.0, k ) );',
-    '}',
+    '}'
+].join('\n');
+
+const RING_SHADOW_GLSL = [
+    'uniform vec3 ssSun;',
+    'uniform float ssKmPerUnit;',
+    'uniform float ssSunRadius;',
+    'uniform float ssPlanetRadius;',
+    'uniform float ssOn;',
+    'varying vec3 vSsLocal;',
+    SS_OVERLAP_GLSL,
     'float ssSunlightOnRing() {',
     '    if ( ssOn < 0.5 ) return 1.0;',
     '    vec3 p = vSsLocal * ssKmPerUnit;',
@@ -1086,6 +1092,38 @@ const RING_SHADOW_GLSL = [
     '    float tau = max( min( 5.0, - log( 1.0 - clamp( alpha, 0.0, 0.999 ) ) ), 1e-4 );',
     '    float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
     '    return flux * min( 1.5, ssScatter( mu, muS, tau, true ) / ref );',
+    '}'
+].join('\n');
+
+// Shadows of the moons on Saturn (issue #202, src/moon-shadows.mjs, docs/lighting.md "Shadows of
+// Saturn's moons"): moonCover and sunlightPastMoons, in the frame of the rings' shadow on Saturn. The
+// moons whose shadow reaches Saturn come first in msMoon (center and radius, km); msCount is their
+// number, so the loop ends at once when there are none. No extra pass, texture or draw call.
+const MOONS_ON_PLANET_GLSL = [
+    SS_OVERLAP_GLSL,
+    'uniform vec4 msMoon[ ' + SATURN_SHADOW_MOONS.length + ' ];',
+    'uniform float msCount;',
+    'float msSunlightPastMoons() {',
+    '    vec3 p = vSsLocal * ssKmPerUnit;',
+    '    vec3 toSun = ssSun - p;',
+    '    float ds = length( toSun );',
+    '    vec3 dir = toSun / ds;',
+    // Width of a screen pixel across the sunlight (the derivatives stay outside the loop's branches).
+    '    vec3 q = p - dot( p, dir ) * dir;',
+    '    float pixel = max( length( dFdx( q ) ), length( dFdy( q ) ) );',
+    '    float covered = 0.0;',
+    '    for ( int i = 0; i < ' + SATURN_SHADOW_MOONS.length + '; i ++ ) {',
+    '        if ( float( i ) >= msCount ) break;',
+    '        vec3 toMoon = msMoon[ i ].xyz - p;',
+    '        float along = dot( toMoon, dir );',
+    '        if ( along <= 0.0 ) continue;',
+    '        float aSun = max( ssSunRadius / ds, 0.5 * pixel / along );',
+    '        float miss = length( cross( toMoon, dir ) );',
+    '        if ( miss >= ( msMoon[ i ].w + along * aSun ) * 1.001 ) continue;',
+    '        float aMoon = asin( min( 1.0, msMoon[ i ].w / length( toMoon ) ) );',
+    '        covered += min( 1.0, ssOverlap( aSun, aMoon, atan( miss, along ) ) / ( PI * aSun * aSun ) );',
+    '    }',
+    '    return 1.0 - min( 1.0, covered );',
     '}'
 ].join('\n');
 
@@ -1157,6 +1195,8 @@ const ringsOnPlanetUniforms = {
     ssRingTau: { value: null },
     ssRingTauStart: { value: RING_TAU_START_KM },
     ssRingTauSpan: { value: RING_TAU.length * RING_TAU_STEP_KM },
+    msMoon: { value: SATURN_SHADOW_MOONS.map(function (){ return new THREE.Vector4(); }) },
+    msCount: { value: 0 },
     ssOn: { value: 0 }
 };
 
@@ -1183,7 +1223,7 @@ function InstallRingShadowShader(material){
     material.needsUpdate = true;
 }
 
-/** The rings' shadow on Saturn's lit material (once): only the direct sunlight is scaled. */
+/** The shadows of the rings and the moons on Saturn's lit material (once): only the direct sunlight is scaled. */
 function InstallRingsOnPlanetShader(material){
     if (!material || !material.isMeshStandardMaterial || material.userData.ringShadow) return;
     material.userData.ringShadow = true;
@@ -1192,13 +1232,35 @@ function InstallRingsOnPlanetShader(material){
         Object.keys(ringsOnPlanetUniforms).forEach(function (k){ shader.uniforms[k] = ringsOnPlanetUniforms[k]; });
         shader.vertexShader = SsVertex(shader.vertexShader);
         shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\n' + RINGS_ON_PLANET_GLSL)
-            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat ssRingLight = ssSunlightThroughRings();\nreflectedLight.directDiffuse *= ssRingLight;\nreflectedLight.directSpecular *= ssRingLight;');
+            .replace('#include <common>', '#include <common>\n' + RINGS_ON_PLANET_GLSL + '\n' + MOONS_ON_PLANET_GLSL)
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat ssRingLight = ssSunlightThroughRings() * msSunlightPastMoons();\nreflectedLight.directDiffuse *= ssRingLight;\nreflectedLight.directSpecular *= ssRingLight;');
     };
     material.needsUpdate = true;
 }
 
 const _ssSun = new THREE.Vector3(), _ssQ = new THREE.Quaternion(), _ssQb = new THREE.Quaternion();
+
+const _msMoon = new THREE.Vector3();
+
+/**
+ * Updates the moons whose shadow reaches Saturn, in Saturn's local frame (km). Runs after
+ * UpdateBodyOrientations. The positions are the ephemeris', the same that place the moons in the scene.
+ */
+export function UpdateSaturnMoonShadows(jdTdb, scene){
+    const planet = scene ? scene.getObjectByName("Saturn") : undefined;
+    const state = EPH && planet ? saturnMoonShadows(EPH, jdTdb) : null;
+    let n = 0;
+    if (state){
+        planet.updateWorldMatrix(true, false);
+        planet.getWorldQuaternion(_ssQb).invert();
+        state.moons.forEach(function (m){
+            if (!m.reaches) return;
+            _msMoon.fromArray(toScene(m.r)).applyQuaternion(_ssQb);
+            ringsOnPlanetUniforms.msMoon.value[n++].set(_msMoon.x, _msMoon.y, _msMoon.z, m.radius);
+        });
+    }
+    ringsOnPlanetUniforms.msCount.value = n;
+}
 
 /**
  * Updates the inputs of Saturn's ring shadows from the scene: the Sun's center in the ring's and in
@@ -1272,6 +1334,7 @@ export function SolarSystemUpdate(scene, camera, sim){
         UpdateEclipseShadows(sim.jdTdb, scene);
         UpdateBodyOrientations(sim.jdTdb, scene);
         UpdateSaturnRingShadows(scene, camera);
+        UpdateSaturnMoonShadows(sim.jdTdb, scene);
     }
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
 
