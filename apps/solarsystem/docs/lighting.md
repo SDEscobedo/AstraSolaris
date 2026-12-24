@@ -124,6 +124,8 @@ Issue #192. Saturn casts its shadow on the rings, and the rings cast theirs on S
 - Ring optical depth from the image's opacity, the slant transmission exp(−τ/μ₀) of the rings' shadow, the ring brightness (image as drawn at μ = μ₀ = 0.5, dark with the Sun in the ring plane, a thick part much darker than a thin one from the unlit face, continuity at μ = μ₀) and the edge smoothing.
 - The shaders contain the same formulas.
 
+Depth: the renderer uses a logarithmic depth buffer. With the near and far planes the model needs (0.01 scene units and 60,000 au), a linear depth buffer could not tell Saturn's globe from the rings about 100 scene units behind it once the camera was about 10⁶ units away (`view Saturn from Earth`), so the far rings were drawn over the planet.
+
 Rendered checks: the build environment has no WebGL, so the views were checked on the develop deploy in Chrome on the maintainer's computer on 2026-12-24 at 2017-06-15 and 2025-05-06: the shadow lies on the anti-solar side, the rings' shadow falls on the southern hemisphere in 2017, and at the 2025 equinox the shadow is a straight band through the rings. No console errors.
 
 ## Not covered
