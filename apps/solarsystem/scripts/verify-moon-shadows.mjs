@@ -10,7 +10,7 @@ import { loadEphemerides } from '../src/ephemeris.mjs';
 import { AU_KM, sunCover, deepestShadowPoint } from '../src/eclipse.mjs';
 import { drawnRadiusKm } from '../src/body-radii.mjs';
 import { SATURN_RADIUS_KM, SUN_RADIUS_KM } from '../src/saturn-shadow.mjs';
-import { SATURN_SHADOW_MOONS, moonCover, sunlightPastMoons, moonShadowReaches, saturnMoonShadows, describeMoonShadows } from '../src/moon-shadows.mjs';
+import { TITAN_HAZE, hazeOpticalDepth, hazeEffectiveHeightKm, shadowRadiusKm, SATURN_SHADOW_MOONS, moonCover, sunlightPastMoons, moonShadowReaches, saturnMoonShadows, describeMoonShadows } from '../src/moon-shadows.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(join(ROOT, p), 'utf8'));
@@ -74,6 +74,21 @@ await check('moonShadowReaches agrees with the shadow on the sphere at the limb'
   assert.equal(moonShadowReaches(sun, [aTitan, R + penumbra - 60, 0], titan), true);
   assert.equal(moonShadowReaches(sun, [aTitan, R + penumbra + 60, 0], titan), false);
   assert.equal(moonShadowReaches(sun, [-aTitan, 0, 0], titan), false);
+});
+
+await check("Titan's shadow includes its haze (Robinson et al. 2014); the other moons cast their mean radius", () => {
+  // Equation 3 of the paper with the exact Bessel function K1, as K1(x) e^x = integral of
+  // e^(-x (cosh y - 1)) cosh y dy, against the large-argument form the module uses.
+  const h = TITAN_HAZE, b = h.surfaceRadiusKm + 370, x = b / h.scaleHeightKm;
+  let k = 0;
+  for (let y = 0.0005; y < 3; y += 0.001) k += Math.exp(-x * (Math.cosh(y) - 1)) * Math.cosh(y) * 0.001;
+  const exact = 2 * h.tau0 * Math.pow(h.wavelengthUm / h.referenceUm, h.exponent) * x * k * Math.exp(-(b - h.surfaceRadiusKm - h.z0Km) / h.scaleHeightKm);
+  close(hazeOpticalDepth(b) / exact, 1, 0.01, 'optical depth');
+  close(hazeEffectiveHeightKm(), 371, 2, 'effective height at 0.55 um');
+  close(hazeEffectiveHeightKm({ ...h, tau0: 0 }), 0, 1e-9, 'no haze');
+  assert.ok(hazeEffectiveHeightKm({ ...h, wavelengthUm: 0.9 }) < hazeEffectiveHeightKm() - 30, 'lower in the infrared');
+  close(shadowRadiusKm('Titan') / drawnRadiusKm('Titan'), 1.144, 0.002, 'width');
+  for (const name of ['Rhea', 'Dione', 'Tethys']) assert.equal(shadowRadiusKm(name), drawnRadiusKm(name));
 });
 
 const eph = await loadEphemerides((f) => readJson(join('data', 'horizons', f)));
