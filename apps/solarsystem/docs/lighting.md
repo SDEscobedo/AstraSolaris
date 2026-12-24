@@ -128,6 +128,18 @@ Depth: the renderer uses a logarithmic depth buffer. With the near and far plane
 
 Rendered checks: the build environment has no WebGL, so the views were checked on the develop deploy in Chrome on the maintainer's computer on 2026-12-24 at 2017-06-15 and 2025-05-06: the shadow lies on the anti-solar side, the rings' shadow falls on the southern hemisphere in 2017, and at the 2025 equinox the shadow is a straight band through the rings. No console errors.
 
+### Comparison with Hubble images
+
+On 2026-12-24 the develop deploy was set to the dates of three Hubble images and `view Saturn from Earth` (Chrome on the maintainer's computer), and each view was compared with the published image:
+
+| Image | Phase angle (model / Horizons S-T-O) | Saturn's shadow on the rings | Ring tilt |
+| --- | --- | --- | --- |
+| [Hubble WFC3, 2018-06-06](https://science.nasa.gov/asset/hubble/saturn-opposition-2018) | 2.13° / 2.1354° | thin sliver at the upper-right limb, behind the planet, in both | matches |
+| [Hubble WFC3, 2019-06-20](https://science.nasa.gov/asset/hubble/saturn-2019) | 2.0° / 1.9591° | upper-right limb, in both | the published image is rotated about 8° from celestial north |
+| [Hubble, 2023-10-22](https://science.nasa.gov/image-detail/hubble-saturn-oct2023-stsci-01hgxc6bfxwq6kfgxbptrn6mcq/) | 4.97° / 4.9683° | notch at the left limb, behind the planet, in both; the page's caption puts it "toward the back and left of the planet" | matches |
+
+Before opposition (2018, 2019) the shadow is on the west side and after it (2023) on the east, as in the images. The model's screen up is ecliptic north; the position angle of Saturn's pole from ecliptic north in the model (9.1°, 14.4°, 26.8° toward east) agrees with Horizons quantity 17 (NP.ang 5.92°, 6.51°, 6.01° from celestial north, plus 3.04°, 7.74°, 20.77° between celestial and ecliptic north) within 0.15°. From Earth the phase angle is never more than about 6°, so these views show the shadow only as a sliver; the model cannot yet place the camera at a spacecraft's position, so Cassini images were not compared. This comparison found that the far rings were drawn over the planet in such distant views, which the logarithmic depth buffer above fixed.
+
 ## Not covered
 
 - Inverse-square dimming in the rendered image. The image is visually normalized and labeled; the physical value is shown as a number.
