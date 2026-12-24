@@ -7,10 +7,10 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides } from '../src/ephemeris.mjs';
-import { AU_KM, sunCover, deepestShadowPoint } from '../src/eclipse.mjs';
+import { AU_KM, sunCover } from '../src/eclipse.mjs';
 import { drawnRadiusKm } from '../src/body-radii.mjs';
-import { SATURN_RADIUS_KM, SUN_RADIUS_KM } from '../src/saturn-shadow.mjs';
-import { TITAN_HAZE, hazeOpticalDepth, hazeEffectiveHeightKm, shadowRadiusKm, SATURN_SHADOW_MOONS, moonCover, sunlightPastMoons, moonShadowReaches, saturnMoonShadows, describeMoonShadows } from '../src/moon-shadows.mjs';
+import { SATURN_EQUATOR_KM, SATURN_POLE_KM, SUN_RADIUS_KM } from '../src/saturn-shadow.mjs';
+import { TITAN_HAZE, hazeOpticalDepth, hazeEffectiveHeightKm, shadowRadiusKm, SATURN_SHADOW_MOONS, moonCover, sunlightPastMoons, moonShadowReaches, distanceFromEllipse, shadowAxisOnSaturn, saturnMoonShadows, describeMoonShadows } from '../src/moon-shadows.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(join(ROOT, p), 'utf8'));
@@ -23,7 +23,7 @@ const close = (a, b, tol, what) => assert.ok(Math.abs(a - b) <= tol, `${what}: $
 const distance = (a, b) => Math.hypot(a[0] - b[0], a[1] - b[1], a[2] - b[2]);
 console.log("Shadows of Saturn's moons on Saturn (issue #202)");
 
-const R = SATURN_RADIUS_KM, D = 9.5 * AU_KM;
+const R = SATURN_EQUATOR_KM, D = 9.5 * AU_KM;
 const sun = [D, 0, 0];
 const titan = drawnRadiusKm('Titan'), aTitan = 1.2e6;
 
@@ -69,11 +69,31 @@ await check('two moons add up to at most the whole disk', () => {
   assert.equal(sunlightPastMoons([R, 0, 0], sun, []), 1, 'no moons');
 });
 
-await check('moonShadowReaches agrees with the shadow on the sphere at the limb', () => {
+await check('a shadow axis meets the flattened surface, on the Sun\'s side', () => {
+  const pole = [0.1, 0.2, Math.sqrt(0.95)], moon = [aTitan, 9000, 30000];
+  const { point } = shadowAxisOnSaturn(sun, moon, pole);
+  const h = point[0] * pole[0] + point[1] * pole[1] + point[2] * pole[2];
+  close((point[0] ** 2 + point[1] ** 2 + point[2] ** 2 - h * h) / R ** 2 + h * h / SATURN_POLE_KM ** 2, 1, 1e-9, 'on the spheroid');
+  assert.ok(point[0] > 0, 'day side');
+  assert.equal(moonCover(point, sun, moon, titan), 1, 'center of the shadow');
+  assert.equal(shadowAxisOnSaturn(sun, [aTitan, 0, 60000], [0, 0, 1]).point, null, 'passes over the pole of the flattened planet');
+});
+
+await check('moonShadowReaches agrees with the shadow at the limb, at the equator and at the pole', () => {
   const penumbra = titan + aTitan * (SUN_RADIUS_KM + titan) / D;
-  assert.equal(moonShadowReaches(sun, [aTitan, R + penumbra - 60, 0], titan), true);
-  assert.equal(moonShadowReaches(sun, [aTitan, R + penumbra + 60, 0], titan), false);
-  assert.equal(moonShadowReaches(sun, [-aTitan, 0, 0], titan), false);
+  const pole = [0, 0, 1];
+  assert.equal(moonShadowReaches(sun, [aTitan, R + penumbra - 60, 0], titan, pole), true, 'equator');
+  assert.equal(moonShadowReaches(sun, [aTitan, R + penumbra + 60, 0], titan, pole), false, 'equator');
+  assert.equal(moonShadowReaches(sun, [aTitan, 0, SATURN_POLE_KM + penumbra - 60], titan, pole), true, 'pole');
+  assert.equal(moonShadowReaches(sun, [aTitan, 0, SATURN_POLE_KM + penumbra + 60], titan, pole), false, 'pole');
+  assert.equal(moonShadowReaches(sun, [-aTitan, 0, 0], titan, pole), false);
+  // Distance from an ellipse against a search over its points.
+  for (const [x, y] of [[70000, 0], [0, 60000], [50000, 50000], [61000, 9000], [20000, 58000]]) {
+    let best = Infinity;
+    for (let t = 0; t <= Math.PI / 2; t += 1e-5) best = Math.min(best, Math.hypot(x - R * Math.cos(t), y - SATURN_POLE_KM * Math.sin(t)));
+    close(distanceFromEllipse(x, y, R, SATURN_POLE_KM), best, 1, `ellipse ${x}, ${y}`);
+  }
+  assert.equal(distanceFromEllipse(1000, 1000, R, SATURN_POLE_KM), 0, 'inside');
 });
 
 await check("Titan's shadow includes its haze (Robinson et al. 2014); the other moons cast their mean radius", () => {
@@ -94,9 +114,9 @@ await check("Titan's shadow includes its haze (Robinson et al. 2014); the other 
 const eph = await loadEphemerides((f) => readJson(join('data', 'horizons', f)));
 const ref = await readJson('test/fixtures/moon-shadows-reference.json');
 // Tolerance of a shadow's place on Saturn, km: about 1.3 times the largest difference measured with the
-// data retrieved on 2026-12-24. Passages with the axis beyond 0.9 of Saturn's radius fall on the limb,
+// data retrieved on 2026-12-24. Passages with the axis beyond 0.9 of the way to the limb,
 // where a small offset moves the shadow far over the surface; for those the moon's position is checked.
-const TOLERANCE_KM = { Titan: 1750, Rhea: 950, Dione: 550, Tethys: 4100 };
+const TOLERANCE_KM = { Titan: 1750, Rhea: 950, Dione: 550, Tethys: 3100 };
 
 for (const name of SATURN_SHADOW_MOONS) {
   await check(`${name}: the shadow falls where Horizons puts it, and misses Saturn when Horizons does`, () => {
@@ -106,13 +126,13 @@ for (const name of SATURN_SHADOW_MOONS) {
     for (const p of set.hits) {
       const s = saturnMoonShadows(eph, p.jdTdb), m = s.moons.find((x) => x.name === name);
       assert.ok(m.reaches, p.date + ': no shadow in the model');
-      if (p.axisMissKm > 0.9 * R) {
+      if (p.axisOffset > 0.9) {
         const d = distance(p.moon, m.r);
         limb = Math.max(limb, d);
         assert.ok(d <= TOLERANCE_KM[name], `${p.date}: moon ${d.toFixed(0)} km away`);
         continue;
       }
-      const h = deepestShadowPoint([0, 0, 0], R, p.sun, p.moon), q = deepestShadowPoint([0, 0, 0], R, s.sun, m.r);
+      const h = shadowAxisOnSaturn(p.sun, p.moon, s.pole).point, q = shadowAxisOnSaturn(s.sun, m.r, s.pole).point;
       const d = distance(h, q);
       worst = Math.max(worst, d);
       assert.ok(d <= TOLERANCE_KM[name], `${p.date}: shadow ${d.toFixed(0)} km away`);

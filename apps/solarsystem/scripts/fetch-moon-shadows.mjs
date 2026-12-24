@@ -9,13 +9,15 @@
 // https://ssd-api.jpl.nasa.gov/doc/horizons.html, https://ssd.jpl.nasa.gov/horizons/manual.html
 //
 // Each window is sampled at a fixed step. On every orbit the moon passes once between the Sun and
-// Saturn; the sample where the shadow's axis is nearest Saturn's center is kept. The axis meets Saturn
-// ('hit') or misses it ('miss'). Up to HITS and MISSES passages of each kind, evenly spread over the
+// Saturn; the sample where the shadow's axis passes nearest the center of Saturn's disk is kept. The
+// axis meets the flattened Saturn ('hit') or misses it ('miss'). Up to HITS and MISSES passages of each kind, evenly spread over the
 // window, are stored with the numbers Horizons printed. Nothing is typed from a reference.
 import { writeFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { SATURN_RADIUS_KM } from '../src/saturn-shadow.mjs';
+import { readFile } from 'node:fs/promises';
+import { loadEphemerides } from '../src/ephemeris.mjs';
+import { saturnPole, shadowAxisOnSaturn } from '../src/moon-shadows.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const API = 'https://ssd.jpl.nasa.gov/api/horizons.api';
@@ -56,9 +58,10 @@ async function table(command, w) {
 const spread = (list, n) => (list.length <= n ? list
   : Array.from({ length: n }, (_, k) => list[Math.round(k * (list.length - 1) / (n - 1))]));
 
+const eph = await loadEphemerides(async (f) => JSON.parse(await readFile(join(ROOT, 'data', 'horizons', f), 'utf8')));
 const out = {
   retrieved: new Date().toISOString().slice(0, 10),
-  note: "JPL Horizons vectors of the moon and the Sun relative to Saturn's center (500@699): geometric, ecliptic of J2000.0, km, TDB. axisMissKm: distance of the shadow's axis from Saturn's center, computed from these vectors.",
+  note: "JPL Horizons vectors of the moon and the Sun relative to Saturn's center (500@699): geometric, ecliptic of J2000.0, km, TDB. axisOffset: how far out the shadow's axis passes on Saturn's disk seen from the Sun (0 center, 1 limb), computed from these vectors with the drawn spheroid (src/saturn-shadow.mjs).",
   moons: {},
 };
 for (const [name, w] of Object.entries(WINDOWS)) {
@@ -70,13 +73,13 @@ for (const [name, w] of Object.entries(WINDOWS)) {
     const s = sun.rows[i].r, m = row.r, d = Math.hypot(...s);
     const along = (m[0] * s[0] + m[1] * s[1] + m[2] * s[2]) / d;
     if (along <= 0) { if (best) passes.push(best); best = null; return; }
-    const miss = Math.sqrt(Math.max(0, m[0] ** 2 + m[1] ** 2 + m[2] ** 2 - along ** 2));
-    if (!best || miss < best.axisMissKm) best = { jdTdb: row.jdTdb, date: row.date, moon: m, sun: s, axisMissKm: Math.round(miss) };
+    const offset = shadowAxisOnSaturn(s, m, saturnPole(eph, row.jdTdb)).offset;
+    if (!best || offset < best.axisOffset) best = { jdTdb: row.jdTdb, date: row.date, moon: m, sun: s, axisOffset: Number(offset.toFixed(4)) };
   });
   // The first and last half orbits may be cut by the window: only complete passages are kept.
   const complete = passes.slice(1);
-  const hits = complete.filter((p) => p.axisMissKm < SATURN_RADIUS_KM);
-  const misses = complete.filter((p) => p.axisMissKm > 1.1 * SATURN_RADIUS_KM);
+  const hits = complete.filter((p) => p.axisOffset < 1);
+  const misses = complete.filter((p) => p.axisOffset > 1.1);
   out.moons[name] = { queries: { moon: moon.url, sun: sun.url }, header: moon.header, passages: complete.length, hitsInWindow: hits.length, hits: spread(hits, HITS), misses: spread(misses, MISSES) };
   console.log(`${name}: ${complete.length} passages, ${hits.length} with the axis on Saturn (${hits[0]?.date} to ${hits.at(-1)?.date}), ${misses.length} clear misses`);
 }

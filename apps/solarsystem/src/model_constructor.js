@@ -6,7 +6,7 @@ import { loadEphemerides, toScene } from './ephemeris.mjs';
 import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
-import { SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
+import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
@@ -300,7 +300,7 @@ export function AddStars(UA, scene){
  function CreateRing(SaturnScale){
     const textureRing = new THREE.TextureLoader().load('textures/saturn_rings_black2.png');
     const materialRing = new THREE.MeshBasicMaterial({map : textureRing,transparent:true});
-    // The ring image fills the disk: its edge is RING_OUTER_SATURN_RADII drawn Saturn radii
+    // The ring image fills the disk: its edge is RING_OUTER_SATURN_RADII mean Saturn radii
     // (src/saturn-shadow.mjs, which the ring shadows use).
     const geometryRing = new THREE.CylinderBufferGeometry((RING_OUTER_SATURN_RADII * SaturnScale),(RING_OUTER_SATURN_RADII * SaturnScale),0.001,95);
     const ring = new THREE.Mesh(geometryRing, materialRing);
@@ -720,6 +720,9 @@ if (Modelurl != ""){
 else{
 
     const geometryPlanet = new THREE.SphereBufferGeometry(Radius, 100, 100);
+    // Saturn is drawn flattened along its pole (local y; issue #204). The vertices are moved, not the
+    // mesh scaled, so its local frame stays in km and the shadow shaders read true surface positions.
+    if (Name == "Saturn") geometryPlanet.scale(SATURN_EQUATOR_KM / SATURN_RADIUS_KM, SATURN_POLE_KM / SATURN_RADIUS_KM, SATURN_EQUATOR_KM / SATURN_RADIUS_KM);
     const body = new THREE.Mesh(geometryPlanet, PlanetMaterial)
     body.name = Name;
     body.UserData = parameters;
@@ -1039,6 +1042,8 @@ const RING_SHADOW_GLSL = [
     'uniform float ssKmPerUnit;',
     'uniform float ssSunRadius;',
     'uniform float ssPlanetRadius;',
+    'uniform float ssEquator;',
+    'uniform float ssStretch;',
     'uniform float ssOn;',
     'varying vec3 vSsLocal;',
     SS_OVERLAP_GLSL,
@@ -1046,9 +1051,11 @@ const RING_SHADOW_GLSL = [
     '    if ( ssOn < 0.5 ) return 1.0;',
     '    vec3 p = vSsLocal * ssKmPerUnit;',
     '    vec3 toSun = ssSun - p; vec3 toOcc = - p;',
+    // Stretched along the pole (local y), the flattened Saturn is a sphere of its equatorial radius.
+    '    toSun.y *= ssStretch; toOcc.y *= ssStretch;',
     '    float ds = length( toSun ); float dOcc = length( toOcc );',
     '    float aSun = asin( min( 1.0, ssSunRadius / ds ) );',
-    '    float aOcc = asin( min( 1.0, ssPlanetRadius / dOcc ) );',
+    '    float aOcc = asin( min( 1.0, ssEquator / dOcc ) );',
     '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
     '    float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
     // Edge smoothing (edgeLight in src/saturn-shadow.mjs): where the penumbra is narrower than a
@@ -1183,6 +1190,8 @@ const ringShadowUniforms = {
     ssKmPerUnit: { value: 1 },
     ssSunRadius: { value: SUN_RADIUS_KM },
     ssPlanetRadius: { value: SATURN_RADIUS_KM },
+    ssEquator: { value: SATURN_EQUATOR_KM },
+    ssStretch: { value: SATURN_STRETCH },
     ssCam: { value: new THREE.Vector3() },
     ssAlbedo: { value: SATURN_GEOMETRIC_ALBEDO },
     ssOn: { value: 0 }

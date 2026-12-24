@@ -48,6 +48,16 @@ export const GIANT_RADII = {
   Neptune: { naifId: 899, km: 24624, uncertaintyKm: 21, printed: 'Vol. mean radius (km) = 24624+-21' },
 };
 
+/**
+ * Equatorial (1 bar) and polar radius of Saturn, from the same Horizons response (issue #204). The model
+ * draws Saturn as this spheroid; its volume is that of the sphere of the mean radius above.
+ */
+export const SATURN_AXES = {
+  equatorialKm: 60268, polarKm: 54364,
+  printed: ['Equat. radius (1 bar) = 60268+-4 km', 'Polar radius (km)      = 54364+-10'],
+  fixture: 'test/fixtures/trajectory/closest-approach/physical-699.txt',
+};
+
 /** Mean radius in km of a body in either table, or null. */
 export function meanRadiusKm(name) {
   const r = MEAN_RADII[name] || GIANT_RADII[name];
