@@ -240,9 +240,14 @@ class App {
         document.getElementById("saveLink").addEventListener('click', saveAsImage);
 
         //render
+        // Logarithmic depth (issue #192 follow-up): with near = 0.01 and far = 60,000 au, a linear
+        // depth buffer cannot separate surfaces about 100 scene units apart (Saturn's far rings and
+        // its globe) when the camera is about 10^6 units away, as in `view Saturn from Earth`, so
+        // the rings behind Saturn were drawn over it.
         renderer = new THREE.WebGLRenderer({
             preserveDrawingBuffer: true,
-            antialias: true
+            antialias: true,
+            logarithmicDepthBuffer: true
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio( window.devicePixelRatio );
