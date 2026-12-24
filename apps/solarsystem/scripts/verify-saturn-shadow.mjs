@@ -15,7 +15,7 @@ import { GIANT_RADII } from '../src/body-radii.mjs';
 import {
   SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
   sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, ringOpticalDepth, ringBrightness, edgeLight, RING_TAU_MAX,
-  ringOpticalDepthAt, RING_TAU_INNER_KM, RING_TAU_OUTER_KM,
+  ringOpticalDepthAt, RING_TAU_INNER_KM, RING_TAU_OUTER_KM, ringShadowPenumbraKm, RING_SHADOW_TAPS,
   SATURN_GEOMETRIC_ALBEDO, lambertPhase, saturnshineFlux, saturnshineIncidence, saturnshineBrightness, planetocentricLatitudeDeg, describeSaturnRings,
 } from '../src/saturn-shadow.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from '../src/saturn-ring-opacity.mjs';
@@ -99,6 +99,39 @@ await check("rings' shadow on Saturn: crossing radius, lit face, and slant trans
   const sunLow = [D, 0, D * Math.tan(1e-6)];
   assert.ok(ringCrossingRadius(grazing, sunLow, pole) > RING_TAU_OUTER_KM);
   assert.equal(sunlightThroughRings(grazing, sunLow, pole), 1, 'beyond the ring edge');
+});
+
+await check("rings' shadow edge on Saturn: soft over the Sun's disk projected on the rings, or one pixel when wider", () => {
+  const pole = [0, 0, 1];
+  const D = 1.4e9;
+  const B = 10 * Math.PI / 180;            // Sun 10 deg above the ring plane, toward +x
+  const sun = [D * Math.cos(B), 0, D * Math.sin(B)];
+  const lat = -20 * Math.PI / 180;
+  // On the sub-solar meridian the radial direction points toward the Sun's azimuth: half-width
+  // t aSun / mu0. Across it (a point rotated 90 deg about the pole) the half-width is t aSun.
+  const p = [SATURN_RADIUS_KM * Math.cos(lat), 0, SATURN_RADIUS_KM * Math.sin(lat)];
+  const dir = [sun[0] - p[0], sun[1] - p[1], sun[2] - p[2]];
+  const d = Math.hypot(...dir), mu0 = dir[2] / d, t = -p[2] / mu0;
+  close(ringShadowPenumbraKm(p, sun, pole), t * (SUN_RADIUS_KM / d) / mu0, 1e-6, 'along the Sun azimuth');
+  assert.ok(ringShadowPenumbraKm(p, sun, pole) > 20 && ringShadowPenumbraKm(p, sun, pole) < 2000, 'tens to hundreds of km');
+  assert.equal(ringShadowPenumbraKm([0, 0, SATURN_RADIUS_KM], sun, pole), 0, 'lit face');
+  assert.deepEqual([...RING_SHADOW_TAPS], [-0.8, -0.4, 0, 0.4, 0.8]);
+  // A sharp edge of optical depth at the crossing radius: the transmission is the mean of the five
+  // samples, so it goes from full shadow to full light over the filter width instead of stepping.
+  const r = ringCrossingRadius(p, sun, pole);
+  const w = ringShadowPenumbraKm(p, sun, pole);
+  const edgeAt = (e) => (rKm) => (rKm < e ? 2 : 0);
+  const dark = Math.exp(-2 / mu0);
+  close(sunlightThroughRings(p, sun, pole, edgeAt(r)), (2 * dark + 3) / 5, 1e-9, 'at the edge');
+  close(sunlightThroughRings(p, sun, pole, edgeAt(r - w)), 1, 1e-12, 'beyond the penumbra: lit');
+  close(sunlightThroughRings(p, sun, pole, edgeAt(r + w)), dark, 1e-12, 'inside: full shadow');
+  // Uniform rings are unchanged by the filter.
+  close(sunlightThroughRings(p, sun, pole, () => 0.7), Math.exp(-0.7 / mu0), 1e-12, 'uniform');
+  // A pixel wider than the penumbra widens the filter to half a pixel each side.
+  const wide = (x) => sunlightThroughRings(p, sun, pole, edgeAt(r + x), { pixelKm: 4000 });
+  close(wide(0), (2 * dark + 3) / 5, 1e-9, 'pixel filter at the edge');
+  close(wide(-1000), (1 * dark + 4) / 5 , 1e-9, 'pixel filter: one sample of five in shadow at -1000 km');
+  close(wide(2100), dark, 1e-12, 'pixel filter: beyond half a pixel, full shadow');
 });
 
 await check('measured optical depth (Voyager 2 PPS): the table is built from the fixture, and its rings match the NASA fact sheet', async () => {
@@ -256,8 +289,12 @@ await check('the shaders use the same formulas and work in local frames', async 
     'float aOcc = asin( min( 1.0, ssPlanetRadius / dOcc ) );',
     'float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
     'float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
-    'float t = - dot( p, ssPole ) / den;',
-    "return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );",
+    'float t = - dot( p, ssPole ) / ( den < 0.0 ? - mu : mu );',
+    'float pixel = fwidth( r );',
+    'float w = max( t * aSun * sqrt( cs * cs / ( mu * mu ) + 1.0 - cs * cs ), 0.5 * pixel );',
+    'return 0.2 * ( ssRingTransmission( r - 0.8 * w, mu ) + ssRingTransmission( r - 0.4 * w, mu ) + ssRingTransmission( r, mu )',
+    'material.extensions = { derivatives: true };   // fwidth for the shadow-edge filter (WebGL1)',
+    "return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / mu );",
     'float a = texture2D( ssRingTau, vec2( u, 0.5 ) ).r;',
     'bytes[k] = Math.round(255 * (1 - Math.exp(-Math.min(RING_TAU_MAX, tau))));',
     'vSsLocal = transformed;',

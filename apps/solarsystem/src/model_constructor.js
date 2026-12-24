@@ -1093,24 +1093,34 @@ const RINGS_ON_PLANET_GLSL = [
     'uniform vec3 ssSun;',
     'uniform vec3 ssPole;',
     'uniform float ssKmPerUnit;',
+    'uniform float ssSunRadius;',
     'uniform sampler2D ssRingTau;',
     'uniform float ssRingTauStart;',
     'uniform float ssRingTauSpan;',
     'uniform float ssOn;',
     'varying vec3 vSsLocal;',
-    'float ssSunlightThroughRings() {',
-    '    if ( ssOn < 0.5 ) return 1.0;',
-    '    vec3 p = vSsLocal * ssKmPerUnit;',
-    '    vec3 dir = normalize( ssSun - p );',
-    '    float den = dot( dir, ssPole );',
-    '    if ( abs( den ) < 1e-6 ) return 1.0;',
-    '    float t = - dot( p, ssPole ) / den;',
-    '    if ( t <= 0.0 ) return 1.0;',
-    '    float r = length( p + t * dir );',
+    'float ssRingTransmission( float r, float mu ) {',
     '    float u = ( r - ssRingTauStart ) / ssRingTauSpan;',
     '    if ( u < 0.0 || u >= 1.0 ) return 1.0;',
     '    float a = texture2D( ssRingTau, vec2( u, 0.5 ) ).r;',
-    '    return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );',
+    '    return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / mu );',
+    '}',
+    'float ssSunlightThroughRings() {',
+    '    vec3 p = vSsLocal * ssKmPerUnit;',
+    '    vec3 dir = normalize( ssSun - p );',
+    '    float den = dot( dir, ssPole );',
+    '    float mu = max( abs( den ), 1e-6 );',
+    '    float t = - dot( p, ssPole ) / ( den < 0.0 ? - mu : mu );',
+    '    vec3 c = p + t * dir;',
+    '    float r = length( c );',
+    '    float pixel = fwidth( r );',
+    '    if ( ssOn < 0.5 || abs( den ) < 1e-6 || t <= 0.0 ) return 1.0;',
+    '    vec3 s = dir - den * ssPole;',
+    '    float cs = dot( c, s ) / max( r * length( s ), 1e-6 );',
+    '    float aSun = ssSunRadius / length( ssSun - p );',
+    '    float w = max( t * aSun * sqrt( cs * cs / ( mu * mu ) + 1.0 - cs * cs ), 0.5 * pixel );',
+    '    return 0.2 * ( ssRingTransmission( r - 0.8 * w, mu ) + ssRingTransmission( r - 0.4 * w, mu ) + ssRingTransmission( r, mu )',
+    '        + ssRingTransmission( r + 0.4 * w, mu ) + ssRingTransmission( r + 0.8 * w, mu ) );',
     '}'
 ].join('\n');
 
@@ -1143,6 +1153,7 @@ const ringsOnPlanetUniforms = {
     ssSun: { value: new THREE.Vector3() },
     ssPole: { value: new THREE.Vector3(0, 1, 0) },
     ssKmPerUnit: { value: 1 },
+    ssSunRadius: { value: SUN_RADIUS_KM },
     ssRingTau: { value: null },
     ssRingTauStart: { value: RING_TAU_START_KM },
     ssRingTauSpan: { value: RING_TAU.length * RING_TAU_STEP_KM },
@@ -1176,6 +1187,7 @@ function InstallRingShadowShader(material){
 function InstallRingsOnPlanetShader(material){
     if (!material || !material.isMeshStandardMaterial || material.userData.ringShadow) return;
     material.userData.ringShadow = true;
+    material.extensions = { derivatives: true };   // fwidth for the shadow-edge filter (WebGL1)
     material.onBeforeCompile = function (shader){
         Object.keys(ringsOnPlanetUniforms).forEach(function (k){ shader.uniforms[k] = ringsOnPlanetUniforms[k]; });
         shader.vertexShader = SsVertex(shader.vertexShader);
