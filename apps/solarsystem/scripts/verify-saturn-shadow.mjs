@@ -12,7 +12,8 @@ import { meshRotation } from '../src/orientation.mjs';
 import { GIANT_RADII } from '../src/body-radii.mjs';
 import {
   SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
-  sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, ringOpticalDepth, ringBrightness, edgeLight, RING_TAU_MAX, planetocentricLatitudeDeg, describeSaturnRings,
+  sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, ringOpticalDepth, ringBrightness, edgeLight, RING_TAU_MAX,
+  SATURN_GEOMETRIC_ALBEDO, lambertPhase, saturnshineFlux, saturnshineIncidence, saturnshineBrightness, planetocentricLatitudeDeg, describeSaturnRings,
 } from '../src/saturn-shadow.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -119,6 +120,23 @@ await check('ring brightness: image as drawn at mu = mu0 = 0.5, dark at equinox,
   assert.ok(ringBrightness(0.0001, 0.5, true, 0.01) <= 1.5, 'capped at grazing views');
 });
 
+await check("Saturnshine: albedo from Horizons, Lambert phase, inverse square, dark from the night side, visible at equinox", async () => {
+  const phys = await readFile(join(ROOT, 'test', 'fixtures', 'trajectory', 'closest-approach', 'physical-699.txt'), 'utf8');
+  assert.equal(Number(phys.match(/Geometric Albedo\s*=\s*([\d.]+)/)[1]), SATURN_GEOMETRIC_ALBEDO, 'albedo in the Horizons response');
+  close(lambertPhase(0), 1, 1e-15, 'full'); close(lambertPhase(Math.PI), 0, 1e-15, 'new');
+  close(lambertPhase(Math.PI / 2), 1 / Math.PI, 1e-15, 'quarter');
+  const R = SATURN_RADIUS_KM, sunX = [9.5 * AU_KM, 0, 0];
+  // Point between the Sun and Saturn sees the full lit disk; behind Saturn, the night side.
+  close(saturnshineFlux([2 * R, 0, 0], sunX), 0.47 / 4, 1e-6, 'day side, d = 2R');
+  close(saturnshineFlux([-2 * R, 0, 0], sunX), 0, 1e-12, 'night side');
+  close(saturnshineFlux([0, 2 * R, 0], sunX), 0.47 / Math.PI / 4, 1e-6, 'quadrature');
+  close(saturnshineIncidence([2 * R, 0, 0]), 4 * Math.asin(0.5) / (3 * Math.PI), 1e-15, 'incidence');
+  // At equinox the direct term is zero, but Saturnshine keeps the day-side rings faintly lit.
+  const b = saturnshineBrightness([1.5 * R, 0, 0], sunX, 0.5, 1);
+  assert.ok(b > 0.05 && b < 0.3, 'equinox ring brightness from Saturnshine ' + b);
+  assert.equal(ringBrightness(0.5, 0, true, 1), 0, 'direct term at equinox');
+});
+
 await check('shadow edge: exact penumbra when wider than a pixel, smooth step over one pixel when narrower', () => {
   const aSun = 5e-4;
   assert.equal(edgeLight(0.37, 1e-4, aSun, 1e-4), 0.37, 'penumbra resolved: exact value');
@@ -203,12 +221,15 @@ await check('the shaders use the same formulas and work in local frames', async 
     'float t = - dot( p, ssPole ) / den;',
     "return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );",
     'vSsLocal = transformed;',
-    'diffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing();',
     'if ( w > aSun ) light = smoothstep( - w, w, g );',
     "if ( same ) return mu0 / ( mu + mu0 ) * ( 1.0 - exp( - tau * ( 1.0 / mu + 1.0 / mu0 ) ) );",
     'return mu0 / ( mu - mu0 ) * ( exp( - tau / mu ) - exp( - tau / mu0 ) );',
     'float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
     'material.extensions = { derivatives: true };',
+    'diffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing() + ssSaturnshine( diffuseColor.a );',
+    'float phi = ( sin( ph ) + ( PI - ph ) * cos( ph ) ) / PI;',
+    'float muS = 4.0 * asin( min( 1.0, q ) ) / ( 3.0 * PI );',
+    'return flux * min( 1.5, ssScatter( mu, muS, tau, true ) / ref );',
     'reflectedLight.directDiffuse *= ssRingLight;',
     'UpdateSaturnRingShadows(scene, camera);',
   ]) assert.ok(src.includes(line), 'missing in model_constructor.js: ' + line);

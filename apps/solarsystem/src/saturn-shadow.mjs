@@ -15,7 +15,8 @@
 //   image's opacity (alpha = 1 - exp(-tau)). The image is radially symmetric. It is a display aid
 //   with no recorded source (issue #179), so this shadow follows the drawn ring, not measured
 //   optical depths.
-// - Ring brightness: single-scattering lit and unlit faces (ringBrightness); edge smoothing where the
+// - Ring brightness: single-scattering lit and unlit faces (ringBrightness), plus sunlight reflected by
+//   Saturn's lit disk (saturnshineBrightness); edge smoothing where the
 //   penumbra is narrower than a screen pixel (edgeLight).
 // - Geometric positions at the simulation instant (no light time or aberration), uniform solar disk.
 // The same formulas run in the shaders of the ring and of Saturn (src/model_constructor.js).
@@ -111,6 +112,49 @@ export function ringBrightness(mu, mu0, sameSide, tau) {
   const m = Math.max(RING_MU_MIN, mu), t = Math.max(1e-4, tau);
   const ref = 0.5 * (1 - Math.exp(-4 * t));
   return Math.min(RING_BRIGHTNESS_MAX, scatter(m, mu0, t, sameSide) / ref);
+}
+
+/**
+ * Saturn's geometric albedo, from the JPL Horizons physical-data block of Saturn (699), the same
+ * response as SATURN_RADIUS_KM (test/fixtures/trajectory/closest-approach/physical-699.txt):
+ * "Geometric Albedo      = 0.47".
+ */
+export const SATURN_GEOMETRIC_ALBEDO = 0.47;
+
+/** Lambert-sphere phase law, 1 at full phase (alpha = 0) and 0 at alpha = pi. */
+export function lambertPhase(alpha) {
+  const a = Math.max(0, Math.min(Math.PI, alpha));
+  return (Math.sin(a) + (Math.PI - a) * Math.cos(a)) / Math.PI;
+}
+
+/**
+ * Saturnshine on a ring point, as a fraction of the direct sunlight at that point: Saturn's lit
+ * disk seen from the point reflects sunlight with flux p * Phi(alpha) * (R / d)^2 times the Sun's
+ * (p geometric albedo, Phi the Lambert phase law, alpha the Sun-Saturn-point angle, d the point's
+ * distance from Saturn's center). `point` and `sun` in km relative to Saturn's center.
+ */
+export function saturnshineFlux(point, sun, albedo = SATURN_GEOMETRIC_ALBEDO, saturnRadius = SATURN_RADIUS_KM) {
+  const d = norm(point);
+  const alpha = Math.acos(Math.max(-1, Math.min(1, dot(point, sun) / (d * norm(sun)))));
+  return albedo * lambertPhase(alpha) * (saturnRadius / d) * (saturnRadius / d);
+}
+
+/**
+ * Effective incidence of Saturnshine on the ring: Saturn's center lies in the ring plane, so its
+ * light reaches each face from the half of its disk on that side. The mean of |sin(elevation)| over
+ * a half disk of angular radius a is 4 a / (3 pi); with a = asin(R / d), that is the cosine used.
+ */
+export function saturnshineIncidence(point, saturnRadius = SATURN_RADIUS_KM) {
+  return 4 * Math.asin(Math.min(1, saturnRadius / norm(point))) / (3 * Math.PI);
+}
+
+/**
+ * Ring brightness from Saturnshine, in the units of ringBrightness: the flux above times the
+ * lit-face single-scattering law at incidence saturnshineIncidence (each face gets light from its
+ * half of Saturn, so the face seen is always the lit one).
+ */
+export function saturnshineBrightness(point, sun, mu, tau) {
+  return saturnshineFlux(point, sun) * ringBrightness(mu, saturnshineIncidence(point), true, tau);
 }
 
 /**

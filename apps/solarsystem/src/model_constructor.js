@@ -6,7 +6,7 @@ import { loadEphemerides, toScene } from './ephemeris.mjs';
 import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
-import { SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM } from './saturn-shadow.mjs';
+import { SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM, SATURN_GEOMETRIC_ALBEDO } from './saturn-shadow.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
@@ -1068,6 +1068,23 @@ const RING_SHADOW_GLSL = [
     '    float tau = max( min( 5.0, - log( 1.0 - clamp( alpha, 0.0, 0.999 ) ) ), 1e-4 );',
     '    float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
     '    return min( 1.5, ssScatter( mu, mu0, tau, s.y * v.y > 0.0 ) / ref );',
+    '}',
+    // Saturnshine (saturnshineBrightness in src/saturn-shadow.mjs): a few terms, no extra pass or texture.
+    'uniform float ssAlbedo;',
+    'float ssSaturnshine( float alpha ) {',
+    '    if ( ssOn < 0.5 ) return 0.0;',
+    '    vec3 p = vSsLocal * ssKmPerUnit;',
+    '    float d = length( p );',
+    '    float ph = acos( clamp( dot( p, ssSun ) / ( d * length( ssSun ) ), -1.0, 1.0 ) );',
+    '    float phi = ( sin( ph ) + ( PI - ph ) * cos( ph ) ) / PI;',
+    '    float q = ssPlanetRadius / d;',
+    '    float flux = ssAlbedo * phi * q * q;',
+    '    float muS = 4.0 * asin( min( 1.0, q ) ) / ( 3.0 * PI );',
+    '    vec3 v = normalize( ssCam - vSsLocal );',
+    '    float mu = max( abs( v.y ), 0.01 );',
+    '    float tau = max( min( 5.0, - log( 1.0 - clamp( alpha, 0.0, 0.999 ) ) ), 1e-4 );',
+    '    float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
+    '    return flux * min( 1.5, ssScatter( mu, muS, tau, true ) / ref );',
     '}'
 ].join('\n');
 
@@ -1100,6 +1117,7 @@ const ringShadowUniforms = {
     ssSunRadius: { value: SUN_RADIUS_KM },
     ssPlanetRadius: { value: SATURN_RADIUS_KM },
     ssCam: { value: new THREE.Vector3() },
+    ssAlbedo: { value: SATURN_GEOMETRIC_ALBEDO },
     ssOn: { value: 0 }
 };
 const ringsOnPlanetUniforms = {
@@ -1119,7 +1137,8 @@ function SsVertex(vertexShader){
 
 /**
  * The ring material (unlit by three.js): its colour is scaled by the single-scattering brightness of
- * the face seen (ssRingBrightness) and by the sunlight Saturn leaves (ssSunlightOnRing).
+ * the face seen (ssRingBrightness) times the sunlight Saturn leaves (ssSunlightOnRing), plus the light
+ * of Saturn's lit disk (ssSaturnshine).
  */
 function InstallRingShadowShader(material){
     material.extensions = { derivatives: true };   // fwidth for the edge smoothing (WebGL1)
@@ -1128,7 +1147,7 @@ function InstallRingShadowShader(material){
         shader.vertexShader = SsVertex(shader.vertexShader);
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + RING_SHADOW_GLSL)
-            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing();');
+            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing() + ssSaturnshine( diffuseColor.a );');
     };
     material.needsUpdate = true;
 }
