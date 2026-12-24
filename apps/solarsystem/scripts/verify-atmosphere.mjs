@@ -146,6 +146,29 @@ await check('the Sun seen past Earth: white above the air, bluish in the ozone, 
   A.sunSeenThroughAir(table, [0, R, 0], [0, R + D, 0]).forEach((t, k) => close(t, A.transmittanceToTop(R, 1)[k], 0.005, 'overhead'));
 });
 
+await check('the Sun on the sea: waves of Cox and Munk (1954), as wide as in EPIC images, never more light than arrives', () => {
+  // Slope variance fitted to the red channel of 46 EPIC images of the Pacific, 2024 (docs/lighting.md).
+  close(A.SEA_SLOPE2, 0.0344, 0.004, 'spread');
+  // Share of hidden waves against Smith's exact expression for Gaussian slopes.
+  const erfc = (x) => { let s = 0; const n = 4000, d = 8 / n; for (let i = 0; i < n; i++) s += Math.exp(-((x + (i + 0.5) * d) ** 2)) * d; return 2 / Math.sqrt(Math.PI) * s; };
+  for (const mu of [0.03, 0.08, 0.15, 0.25, 0.4, 1]) {
+    const a = mu / Math.sqrt(Math.max(1e-12, (1 - mu * mu) * A.SEA_SLOPE2));
+    close(A.seaSeen(mu), 1 / (1 + (Math.exp(-a * a) / (a * Math.sqrt(Math.PI)) - erfc(a)) / 2), 0.005, 'hidden waves at ' + mu);
+  }
+  // All reflected light added up over the sky, against the light that arrives (mu of the Sun).
+  for (const deg of [0, 40, 70]) {
+    const t = deg * Math.PI / 180, sun = [Math.sin(t), 0, Math.cos(t)]; let sum = 0; const N = 300;
+    for (let i = 0; i < N; i++) for (let j = 0; j < N; j++) {
+      const mv = (i + 0.5) / N, q = 2 * Math.PI * (j + 0.5) / N, s = Math.sqrt(1 - mv * mv);
+      sum += A.seaGlint([0, 0, 1], [s * Math.cos(q), s * Math.sin(q), mv], sun) * mv * 2 / N / N;
+    }
+    const part = sum / Math.cos(t), flat = [0.0204, 0.0245, 0.133][[0, 40, 70].indexOf(deg)];
+    console.log(`       Sun ${deg} deg from overhead: the sea reflects ${(100 * part).toFixed(1)} % (still water ${(100 * flat).toFixed(1)} %)`);
+    assert.ok(part > 0.75 * flat && part < 1.25 * flat, 'reflected part at ' + deg);
+  }
+  assert.ok(A.AIR_GLSL.includes(A.SEA_SLOPE2.toPrecision(9)), 'the shader has the same spread');
+});
+
 await check('the shader uses the same values, on the surface, the clouds and the shell', async () => {
   const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
   for (const v of [...A.RAYLEIGH_PER_KM, ...A.OZONE_PER_KM, A.MIE_EXT_PER_KM, A.MIE_SCA_PER_KM, R, TOP]) assert.ok(A.AIR_GLSL.includes(v.toPrecision(9)), 'missing ' + v);

@@ -281,6 +281,32 @@ export function sunSeenThroughAir(table, cam, sun) {
   }
   return sum;
 }
+// The Sun's reflection on the sea. Waves tilt the surface, so the Sun's image is spread into a wide glow.
+// Cox & Munk, "Measurement of the roughness of the sea surface from photographs of the Sun's glitter",
+// J. Opt. Soc. Am. 44, 838 (1954): the slopes are nearly Gaussian, with mean square 0.003 + 0.00512 W for
+// a wind of W m/s, and the reflected light is their eq. (9).
+// https://userpages.umbc.edu/~martins/phys650/Cox%20and%20Munk%20Glint%20paper.pdf (read 2026-12-24)
+/** Wind over the whole sea, m/s: the spread of the glint in 46 DSCOVR EPIC images of 2024 (docs/lighting.md). */
+export const SEA_WIND = 6;
+export const SEA_SLOPE2 = 0.003 + 0.00512 * SEA_WIND;
+// Reflection at normal incidence, refractive index 1.333 at 550 nm (Hale & Querry 1973, refractiveindex.info).
+const SEA_F0 = ((1.333 - 1) / (1.333 + 1)) ** 2;
+/** Roughness of the standard material with the same spread, for when the air is not drawn (alpha^2 = slope variance). */
+export const SEA_ROUGHNESS = SEA_SLOPE2 ** 0.25;
+/** Part of the waves seen from an angle with cosine mu, not hidden by others (Walter et al. 2007, Beckmann). */
+export function seaSeen(mu) {
+  const a = mu / Math.sqrt(Math.max(1e-9, (1 - mu * mu) * SEA_SLOPE2));
+  return a >= 1.6 ? 1 : (3.535 * a + 2.181 * a * a) / (1 + 2.276 * a + 2.577 * a * a);
+}
+/** The Sun's light reflected by the sea, 1 = a white surface facing the Sun. Unit vectors away from the sea. */
+export function seaGlint(up, view, sun) {
+  const mv = dot(up, view), ms = dot(up, sun);
+  if (mv <= 0 || ms <= 0) return 0;
+  const h = view.map((x, i) => x + sun[i]), l = Math.hypot(...h), c = dot(up, h) / l, c2 = c * c, half = dot(view, h) / l;
+  const fresnel = SEA_F0 + (1 - SEA_F0) * (1 - half) ** 5;
+  const seen = 1 / (1 / seaSeen(mv) + 1 / seaSeen(ms) - 1);
+  return fresnel * Math.exp(-(1 - c2) / c2 / SEA_SLOPE2) / (4 * SEA_SLOPE2 * c2 * c2 * mv) * seen;
+}
 /** A light's color on the screen, 0 to 1. */
 export const toScreen = (c) => c.map((x) => { const y = Math.min(1, Math.max(0, x)); return y < 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055; });
 
@@ -397,7 +423,20 @@ vec3 airLightHere( vec3 light, vec3 through, vec3 d ) {
 // A lit surface under the air. picture: its color in the picture, a screen value; lit: the sunlight on
 // it, 1 when it faces the Sun; gloss: its reflection of the Sun, a screen value. three.js would multiply
 // the screen value by lit, which darkens low sunlight too much; here the light itself is multiplied.
-vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit ) {
+// The Sun on the sea: seaGlint.
+float seaSeen( float mu ) {
+    float a = mu / sqrt( max( 1e-9, ( 1.0 - mu * mu ) * ${f(SEA_SLOPE2)} ) );
+    return a >= 1.6 ? 1.0 : ( 3.535 * a + 2.181 * a * a ) / ( 1.0 + 2.276 * a + 2.577 * a * a );
+}
+float seaGlint( vec3 up, vec3 view ) {
+    float mv = dot( up, view ); float ms = dot( up, airSun );
+    if ( mv <= 0.001 || ms <= 0.001 ) return 0.0;
+    vec3 h = normalize( view + airSun ); float c = dot( up, h ); float c2 = c * c;
+    float fresnel = ${f(SEA_F0)} + ${f(1 - SEA_F0)} * pow( 1.0 - dot( view, h ), 5.0 );
+    return fresnel * exp( - ( 1.0 - c2 ) / c2 / ${f(SEA_SLOPE2)} ) / ( ${f(4 * SEA_SLOPE2)} * c2 * c2 * mv ) / ( 1.0 / seaSeen( mv ) + 1.0 / seaSeen( ms ) - 1.0 );
+}
+// sea: 1 on water, 0 on land and clouds.
+vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea ) {
     vec3 light, through, p;
     float r; float muS;
     if ( dot( airCam, airCam ) < AIR_TOP * AIR_TOP ) {
@@ -412,9 +451,10 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit ) {
         float azimuth = ab > 1e-6 ? acos( clamp( dot( a, b ) / ab, -1.0, 1.0 ) ) / PI : 0.5;
         light = airFrontLight( muV, muS, azimuth ); through = airToTop( r, muV );
     }
-    vec3 under = airToTop( r, max( 0.0, muS ) ); under += 0.5 * ( 1.0 - under );
-    vec3 ground = airToLinear( clamp( picture, 0.0, 1.0 ) ) * lit + airToLinear( clamp( gloss, 0.0, 1.0 ) );
-    return airToScreen( ground * under * through + light * sunlit );
+    vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
+    vec3 ground = airToLinear( clamp( picture, 0.0, 1.0 ) ) * lit + airToLinear( clamp( gloss, 0.0, 1.0 ) ) * ( 1.0 - sea );
+    vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ) ) ) : vec3( 0.0 );
+    return airToScreen( ( ground * under + glint ) * through + light * sunlit );
 }
 `;
 
