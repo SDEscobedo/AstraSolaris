@@ -48,8 +48,9 @@ export const MIE_SCA_PER_KM = MIE_EXT_PER_KM * SOURCE.mieAlbedo;
 /** Absorption by ozone at its densest height (25 km), per km. */
 export const OZONE_PER_KM = SOURCE.ozoneCrossSectionM2
   .map((s) => 1000 * s * SOURCE.ozoneDobson * SOURCE.dobsonUnit / SOURCE.ozoneWidthM);
-/** The Sun's angular radius seen from Earth (695,700 km at 1 au), radians. */
-export const SUN_ANGLE = Math.asin(695700 / 149597870.7);
+const SUN_RADIUS_KM = 695700;
+/** The Sun's angular radius seen from Earth (at 1 au), radians. */
+export const SUN_ANGLE = Math.asin(SUN_RADIUS_KM / 149597870.7);
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const smoothstep = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
@@ -256,6 +257,33 @@ export function sunlightUnderAir(r, mu, steps) {
   return L.map((t) => t + 0.5 * (1 - t));
 }
 
+/**
+ * Part of the Sun's light that reaches the camera past Earth and through its air, for red, green and
+ * blue: the mean over the Sun's disk, 1 where nothing is in the way. cam and sun: km from Earth's
+ * center. No refraction.
+ */
+export function sunSeenThroughAir(table, cam, sun) {
+  const to = sun.map((v, i) => v - cam[i]), D = Math.hypot(...to), w = to.map((v) => v / D), r = Math.hypot(...cam);
+  const h = Math.abs(w[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0];
+  let u = [h[1] * w[2] - h[2] * w[1], h[2] * w[0] - h[0] * w[2], h[0] * w[1] - h[1] * w[0]];
+  const l = Math.hypot(...u); u = u.map((x) => x / l);
+  const v = [w[1] * u[2] - w[2] * u[1], w[2] * u[0] - w[0] * u[2], w[0] * u[1] - w[1] * u[0]];
+  const sum = [0, 0, 0], RINGS = 8, SPOKES = 16;
+  for (let i = 0; i < RINGS; i++) for (let j = 0; j < SPOKES; j++) {
+    const a = SUN_RADIUS_KM / D * Math.sqrt((i + 0.5) / RINGS), q = 2 * Math.PI * (j + 0.5 * (i % 2)) / SPOKES;
+    const x = w.map((c, k) => c + a * (Math.cos(q) * u[k] + Math.sin(q) * v[k])), n = Math.hypot(...x), b = dot(cam, x) / n;
+    const low = Math.sqrt(Math.max(0, r * r - b * b)), ahead = b < 0 && -b < D;
+    let t = [1, 1, 1];
+    if (ahead && low < EARTH_RADIUS_KM) t = [0, 0, 0];
+    else if (r < AIR_TOP_RADIUS_KM) t = lookupTransmittance(table, Math.max(r, EARTH_RADIUS_KM), b / r);
+    else if (ahead && low < AIR_TOP_RADIUS_KM) t = lookupTransmittance(table, low, 0).map((y) => y * y);
+    t.forEach((y, k) => { sum[k] += y / (RINGS * SPOKES); });
+  }
+  return sum;
+}
+/** A light's color on the screen, 0 to 1. */
+export const toScreen = (c) => c.map((x) => { const y = Math.min(1, Math.max(0, x)); return y < 0.0031308 ? 12.92 * y : 1.055 * y ** (1 / 2.4) - 0.055; });
+
 const f = (x) => { const s = Number(x).toPrecision(9); return /[.e]/.test(s) ? s : s + '.0'; };
 const vec3 = (a) => `vec3( ${a.map(f).join(', ')} )`;
 /** Steps of the shader on each side of the lowest point of the line of sight. */
@@ -268,6 +296,7 @@ uniform sampler2D airTable;
 uniform sampler2D airMulti;
 uniform vec3 airCam;
 uniform vec3 airSun;
+uniform vec4 airSunSeen;
 uniform float airKmPerUnit;
 uniform float airOn;
 uniform float airSurface;
@@ -348,13 +377,22 @@ void airAlong( vec3 p, bool toSurface, out vec3 light, out vec3 through, out vec
 }
 vec3 airToLinear( vec3 c ) { return mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c ) ); }
 vec3 airToScreen( vec3 c ) { c = clamp( c, 0.0, 1.0 ); return mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) ); }
-// What the air leaves of an unlit thing behind it. The screen shows the Sun as white, but it is
-// 1 / sin^2(angular radius) = 46,000 times brighter than a white surface in sunlight, so through the air it
-// stays white until almost nothing is left, and then turns red.
+// What the air leaves of an unlit thing behind it. The Sun is 1 / sin^2(angular radius) = 46,000 times
+// brighter than a white surface in sunlight, more than the screen can show. Its color is kept and only
+// its brightness is cut, so it turns yellow, orange and red as the air reddens it, and fades at the end.
+// airSunSeen: direction from the camera to the Sun, and the sine of the Sun's angular radius.
+bool airOnSun( vec3 d ) { return dot( d, airSunSeen.xyz ) > 0.0 && length( cross( d, airSunSeen.xyz ) ) < airSunSeen.w; }
+float airSunBrightness( vec3 through ) { return max( through.r, max( through.g, through.b ) ) / ( airSunSeen.w * airSunSeen.w ); }
 vec3 airOverSky( vec3 through, vec3 d ) {
-    float c = dot( d, airSun );
-    if ( c > ${f(Math.cos(SUN_ANGLE * 1.01))} ) through *= ${f(1 / Math.sin(SUN_ANGLE) ** 2)};
+    if ( airOnSun( d ) ) {
+        float brightness = airSunBrightness( through );
+        through /= airSunSeen.w * airSunSeen.w * max( 1.0, brightness );
+    }
     return airToScreen( through );
+}
+// The scattered light beside the Sun's own, which outshines it.
+vec3 airLightHere( vec3 light, vec3 through, vec3 d ) {
+    return airToScreen( airOnSun( d ) ? light * max( 0.0, 1.0 - airSunBrightness( through ) ) : light );
 }
 // A lit surface under the air. picture: its color in the picture, a screen value; lit: the sunlight on
 // it, 1 when it faces the Sun; gloss: its reflection of the Sun, a screen value. three.js would multiply

@@ -9,7 +9,7 @@ import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
-import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable } from './atmosphere.mjs';
+import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
@@ -168,12 +168,13 @@ export function AddStars(UA, scene){
      const textureFlare3 = textureLoader.load( './../app/textures/lensflare/lensflare3.png' );
 
 
+     const glare = materialCrown.emissive;   // the crown's color (UpdateSunGlare)
      const lensflare = new Lensflare();
                  //lensflare.addElement( new LensflareElement( textureFlare0, 700, 0, light.color ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 60, 0.6 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 0.7 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 120, 0.9 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 1 ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 60, 0.6, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 0.7, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 120, 0.9, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 1, glare ) );
                  lensflare.name = 'LensFlare'
                  lensflare.visible = false; //Default mode
                  sunlight.add( lensflare );
@@ -1047,6 +1048,7 @@ function AirTables(){
         airTables = {
             sunlight: HalfFloatTexture(sunlight, TABLE_W, TABLE_H),
             multi: HalfFloatTexture(multi, MULTI_SIZE, MULTI_SIZE),
+            values: sunlight,
             front: function (surfaceKm){
                 return HalfFloatTexture(buildSurfaceTable(sunlight, multi, surfaceKm), SURFACE_SIZE[0], SURFACE_SIZE[1] * SURFACE_SIZE[2]);
             }
@@ -1063,6 +1065,7 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         airFront: { value: front ? AirTables().front(surfaceKm) : null },
         airCam: { value: new THREE.Vector3() },
         airSun: { value: new THREE.Vector3(1, 0, 0) },
+        airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
         airKmPerUnit: { value: kmPerUnit },
         airOn: { value: 0 },
         airSurface: { value: surfaceKm }   // radius of the surface seen through the air
@@ -1072,6 +1075,9 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         u.airCam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_airM).multiplyScalar(kmPerUnit);
         _airV.copy(airSunWorld).applyMatrix4(_airM);
         u.airSun.value.copy(_airV).normalize();
+        _airV.multiplyScalar(kmPerUnit).sub(u.airCam.value);
+        const distance = _airV.length();
+        u.airSunSeen.value.set(_airV.x / distance, _airV.y / distance, _airV.z / distance, SUN_RADIUS_KM / distance);
         u.airOn.value = airReady && renderer.capabilities.isWebGL2 ? 1 : 0;   // the tables need WebGL 2
     };
     return u;
@@ -1091,7 +1097,7 @@ function CreateAir(name, radius){
     shells.name = name + " air";
     [
         { src: THREE.ZeroFactor, dst: THREE.SrcColorFactor, color: 'airOverSky( through, normalize( p - airCam ) )' },
-        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airToScreen( light )' }
+        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airLightHere( light, through, normalize( p - airCam ) )' }
     ].forEach(function (pass){
         const material = new THREE.ShaderMaterial({
             side: THREE.BackSide, transparent: true, depthWrite: false,
@@ -1142,8 +1148,29 @@ function InstallAirShader(mesh, kmPerUnit){
     material.needsUpdate = true;
 }
 
-/** Updates the Sun's position for Earth's air. Runs after UpdateEclipseShadows. */
-export function UpdateAtmosphere(scene){
+const _airCam = new THREE.Vector3(), _airEarth = new THREE.Vector3();
+
+/**
+ * The Sun's glare (crown and lens flares) is made in the camera by the light that reaches it, so it has
+ * that light's color and goes out when Earth hides the Sun. With less light the crown shrinks: light
+ * spread as 1 / angle^2 keeps the same brightness at an angle smaller by the square root. While it is dimmed it is drawn after
+ * the air, which would dim it twice.
+ */
+function UpdateSunGlare(scene, camera, earth, kmPerUnit){
+    const crown = scene.getObjectByName("crown");
+    if (!crown || !crown.material || !camera) return;
+    earth.getWorldPosition(_airEarth);
+    camera.getWorldPosition(_airCam).sub(_airEarth).multiplyScalar(kmPerUnit);
+    _airV.copy(airSunWorld).sub(_airEarth).multiplyScalar(kmPerUnit);
+    const light = sunSeenThroughAir(AirTables().values, _airCam.toArray(), _airV.toArray());
+    const most = Math.max(light[0], light[1], light[2]);
+    crown.material.emissive.setRGB.apply(crown.material.emissive, most > 0 ? toScreen(light.map(function (v){ return v / most; })) : [0, 0, 0]);
+    crown.scale.setScalar(Math.max(1e-3, Math.sqrt(most)));
+    crown.renderOrder = light[2] < 0.999 ? 1 : 0;
+}
+
+/** Updates the Sun's position for Earth's air, and the Sun's glare. Runs after UpdateEclipseShadows. */
+export function UpdateAtmosphere(scene, camera){
     const sun = scene ? scene.getObjectByName("Sun") : undefined;
     const earth = scene ? scene.getObjectByName("Earth") : undefined;
     airReady = !!(sun && earth);
@@ -1154,6 +1181,7 @@ export function UpdateAtmosphere(scene){
     InstallAirShader(earth, kmPerUnit);
     const clouds = earth.getObjectByName("Earth atmosphere");
     if (clouds) InstallAirShader(clouds, kmPerUnit);
+    UpdateSunGlare(scene, camera, earth, kmPerUnit);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1483,7 +1511,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene);
-        UpdateAtmosphere(scene);
+        UpdateAtmosphere(scene, camera);
         UpdateBodyOrientations(sim.jdTdb, scene);
         UpdateSaturnRingShadows(scene, camera);
         UpdateSaturnMoonShadows(sim.jdTdb, scene);

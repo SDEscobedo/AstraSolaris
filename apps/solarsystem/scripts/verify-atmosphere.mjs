@@ -119,10 +119,37 @@ await check('light: blue rim by day, red low and blue high at sunset, none on th
   for (const f of [A.rayleighPhase, A.miePhase]) { let s = 0; for (let i = 0; i < 20000; i++) s += 2 * Math.PI * f(-1 + (i + 0.5) / 10000) / 10000; close(s, 1, 1e-4, 'phase'); }
 });
 
+await check('the Sun seen past Earth: white above the air, bluish in the ozone, yellow, orange and red lower down, gone behind the ground', () => {
+  const D = 149597870.7, z = -20000, hue = [];
+  // A distant camera sees the Sun's center at a tangent height h; the Sun's disk is then about 190 km tall there.
+  const seen = (h) => { const c = [0, R + h, z], s = [0, (R + h), D]; return A.sunSeenThroughAir(table, c, s); };
+  assert.deepEqual(seen(300).map((v) => +v.toFixed(9)), [1, 1, 1]);
+  assert.deepEqual(seen(-300), [0, 0, 0]);
+  // Half set: the ground hides the lower half and the air dims the rest. Slices of the disk by height.
+  const half = -z * Math.tan(A.SUN_ANGLE), slices = 4000, want0 = [0, 0, 0];
+  for (let i = 0; i < slices; i++) {
+    const u = (i + 0.5) / slices, w = 4 / Math.PI * Math.sqrt(1 - u * u) / 2 / slices, h = u * half;
+    (h < A.AIR_TOP_KM ? A.transmittanceToTop(R + h, 0, 100).map((t) => t * t) : [1, 1, 1]).forEach((t, k) => { want0[k] += w * t; });
+  }
+  seen(0).forEach((t, k) => close(t, want0[k], 0.02, 'half set'));
+  // One line of sight: both halves of the way through the air, against the integral.
+  for (const h of [2, 5, 10, 15, 25, 40]) {
+    const one = A.lookupTransmittance(table, R + h, 0).map((t) => t * t), want = A.transmittanceToTop(R + h, 0, 3000).map((t) => t * t);
+    one.forEach((t, k) => close(t, want[k], 0.02, `height ${h} km`));
+    // Below about 15 km the molecules redden it; at 25 km ozone takes more red and green than blue.
+    if (h <= 10) assert.ok(want[0] > want[1] && want[1] > want[2], 'redder at ' + h);
+    if (h === 25) assert.ok(want[2] > want[0], 'ozone at ' + h);
+    const m = Math.max(...want); hue.push(`${h} km ${A.toScreen(want.map((v) => v / m)).map((v) => Math.round(255 * v)).join('/')}`);
+  }
+  console.log('       color of the Sun by height: ' + hue.join(', '));
+  // From the ground: the Sun overhead through the whole air.
+  A.sunSeenThroughAir(table, [0, R, 0], [0, R + D, 0]).forEach((t, k) => close(t, A.transmittanceToTop(R, 1)[k], 0.005, 'overhead'));
+});
+
 await check('the shader uses the same values, on the surface, the clouds and the shell', async () => {
   const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
   for (const v of [...A.RAYLEIGH_PER_KM, ...A.OZONE_PER_KM, A.MIE_EXT_PER_KM, A.MIE_SCA_PER_KM, R, TOP]) assert.ok(A.AIR_GLSL.includes(v.toPrecision(9)), 'missing ' + v);
-  for (const line of ['InstallAirShader(earth, kmPerUnit);', 'InstallAirShader(clouds, kmPerUnit);', 'body.add(CreateAir(Name, Radius));', 'UpdateAtmosphere(scene);']) assert.ok(src.includes(line), line);
+  for (const line of ['InstallAirShader(earth, kmPerUnit);', 'InstallAirShader(clouds, kmPerUnit);', 'body.add(CreateAir(Name, Radius));', 'UpdateAtmosphere(scene, camera);']) assert.ok(src.includes(line), line);
 });
 
 console.log(failures ? `${failures} atmosphere check(s) failed` : 'All atmosphere checks passed');
