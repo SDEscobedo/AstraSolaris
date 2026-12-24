@@ -10,8 +10,8 @@ Issue #28. This page describes how the Solar System model lights its bodies, wha
 - **Brightness is visually normalized.** The light has no distance falloff (`PointLight(0xFFFFFF, 1, 0, 0)`: distance 0, decay 0), so a body at Neptune looks as bright as one at Mercury. The physical inverse-square value is computed from physical distances and shown in the Scientific skin, e.g. "Sunlight 1.93 × its value at 1 au" for Venus on 2026-11-28. The bug noted in the [audit](model-audit.md#lighting-daynight-and-phases), where the constructor received one object instead of positional arguments, is fixed.
 - **Display approximations** (listed in the Scientific skin):
   - Surfaces are shaded as matte (Lambertian) spheres. This is not the measured photometry of the Moon or the planets, so brightness across the disk and near the limb is not physical. The *shape* of the lit part is.
-  - Saturn's rings use an unlit material, at full brightness on both faces and in Saturn's shadow.
-  - The only shadows are eclipse shadows on Earth and the Moon ([below](#eclipse-shadows)). Moon shadows on other planets, ring shadows and transits are not modeled. The light's shadow-map casting is off.
+  - Saturn's rings use an unlit material, at full brightness on both faces, except where Saturn's shadow falls on them ([below](#saturns-ring-shadows)).
+  - The only shadows are eclipse shadows on Earth and the Moon ([below](#eclipse-shadows)), Saturn's shadow on its rings and the rings' shadow on Saturn ([below](#saturns-ring-shadows)). Moon shadows on other planets and transits are not modeled. The light's shadow-map casting is off.
   - The Sun's glow, corona plane, optional lens flares and the optional post-processor (`post processor on`) are decorative. The post-processor's colour adjustments can change brightness and contrast, so it should stay off when the terminator is being inspected.
   - Spin axes and rotation phases are still display values ([model audit](model-audit.md#time-and-orientation)). The surface features that face the viewer are therefore not validated, though the terminator is.
 
@@ -102,9 +102,28 @@ Issue #117. Earth and the Moon are darkened where the other body hides part of t
 
 The path of each eclipse on Earth is not compared; the model draws the shadow but does not compute a ground track.
 
+## Saturn's ring shadows
+
+Issue #192. Saturn casts its shadow on the rings, and the rings cast theirs on Saturn, both from the Sun's direction at the simulation time.
+
+- **Saturn's shadow on the rings.** For each pixel of the ring, the shader works out the point's position in km from Saturn's center, then the angular radii of the Sun and of Saturn seen from that point and the angle between them. The ring's colour is multiplied by the part of the Sun's disk that Saturn leaves uncovered: the same overlap formula as the eclipse shadows (`sunCover` in [src/eclipse.mjs](../src/eclipse.mjs)), so the shadow has an umbra and a narrow penumbra. The shadow reaches farther across the rings as the Sun gets closer to the ring plane, and at the equinox, when the Sun is in the ring plane, it lies along the anti-solar direction.
+- **The rings' shadow on Saturn.** For each pixel of Saturn's surface, the line toward the Sun's center is followed to the ring plane (Saturn's equator from the IAU rotation model, issue #116). Where it crosses the plane within the drawn ring, the direct sunlight on that pixel is multiplied by the transparency of the ring image at that distance from Saturn's center (1 − its alpha). Only the face of Saturn on the far side of the ring plane from the Sun can be shaded.
+- **Inputs.** The Sun's position and Saturn's, and Saturn's orientation, as the model draws them at the simulation instant (Horizons tables and `pck00011`). The formulas are in [src/saturn-shadow.mjs](../src/saturn-shadow.mjs); `UpdateSaturnRingShadows` in [src/model_constructor.js](../src/model_constructor.js) passes the Sun's position to the shaders. Both shaders work in their mesh's own frame, so the float32 world coordinates at Saturn's distance (about 10⁶ scene units) do not move the shadow edges.
+- **Approximations** (also in the Scientific skin): Saturn is the sphere the model draws, with the Horizons volumetric mean radius of 58,232 km, not the flattened planet (equatorial radius 60,268 km, polar radius 54,364 km), so the shadow on the rings is narrower than the real one by up to about 2,000 km. The rings' shadow follows the drawn ring image, whose source is not recorded ([assets.md](assets.md), issue #179); it is not the measured optical depth of the rings. Geometric positions (no light time), uniform solar disk. Light scattered or reflected by the rings and Saturn (ring-shine, planet-shine) is not drawn, so umbra is black.
+- **Readout.** With Saturn selected, the Scientific skin gives the Sun's elevation above the ring plane and which face of the rings is lit.
+
+### Checks: `pnpm test` ([scripts/verify-saturn-shadow.mjs](../scripts/verify-saturn-shadow.mjs))
+
+- Shadow geometry on hand-made cases: no shadow on the sunward rings, umbra behind Saturn, half light at the edge with a penumbra the width of the Sun's angular radius times the distance, the shadow's end on the anti-solar line at R / sin(elevation), the crossing radius of the rings' shadow and the drawn ring's outer edge.
+- The Sun's elevation above the ring plane, as the model draws it, compared with JPL Horizons: quantity 15 (Sun sub-latitude on Saturn, planetodetic, relative to the dynamical equator) for Saturn (699) from the Sun's center, converted to planetocentric latitude with the radii in the Horizons header (60,268 and 54,364 km). Stored with their queries in [test/fixtures/saturn-rings-reference.json](../test/fixtures/saturn-rings-reference.json) by [scripts/fetch-saturn-rings.mjs](../scripts/fetch-saturn-rings.mjs) on 2026-12-24. Every 120 days from 2000 to 2031 (95 dates) the difference is at most 0.0017° (tolerance 0.05°).
+- The Sun's crossings of the ring plane in that span, from daily Horizons rows: 2009-08-11 03:23 TT and 2025-05-06 15:30 TT. The model crosses 2.6 and 2.7 hours earlier (tolerance 1 day); Horizons' values are apparent (light time from the Sun to Saturn is about 80 minutes) and the model's geometric.
+- The shaders contain the same formulas.
+
+Not checked here: the rendered image. The build environment has no WebGL, so the shadows have not been seen in a browser.
+
 ## Not covered
 
 - Inverse-square dimming in the rendered image. The image is visually normalized and labeled; the physical value is shown as a number.
-- Eclipse contact times and ground tracks (the model is compared with the catalogue's greatest eclipse only), transits, ring shadows, and the shadows of the moons of Mars, Jupiter and Saturn. Earth's atmosphere in lunar eclipses.
+- Eclipse contact times and ground tracks (the model is compared with the catalogue's greatest eclipse only), transits, and the shadows of the moons of Mars, Jupiter and Saturn, including on Saturn's rings. Ring shadows use the drawn ring image, not measured ring optical depths. Earth's atmosphere in lunar eclipses.
 - Photometry: limb darkening, opposition surge, and the brightness of Venus's clouds.
 - Moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn, but their positions are approximate two-body orbits in their parent's displayed equator. Their phases are not validated, and the Scientific panel does not compute them from Earth.

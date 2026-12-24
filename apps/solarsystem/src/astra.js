@@ -11,6 +11,7 @@ import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
 import { describePositionSources, sceneOrigin, describeElementMoon } from './position-sources.mjs';
 import { eclipseState, describeEclipse } from './eclipse.mjs';
+import { sunElevationDeg, describeSaturnRings } from './saturn-shadow.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
@@ -756,7 +757,7 @@ function PositionStatusNow(name){
     return positionStatus(EPHEMERIS, name, jd);
 }
 
-const _lb = new THREE.Vector3(), _ls = new THREE.Vector3();
+const _lb = new THREE.Vector3(), _ls = new THREE.Vector3(), _lr = new THREE.Vector3(), _lp = new THREE.Vector3(), _lq = new THREE.Quaternion();
 const pct = function (k) { return (100 * k).toFixed(1) + " %"; };
 
 /**
@@ -792,6 +793,17 @@ function DescribeIllumination(name, t){
         const ecl = eclipseState(EPHEMERIS, t.jdTdb);
         const active = ecl && ecl.some(function (s){ return s.kind !== "none"; });
         if (name === "Earth" || name === "Moon" || active) parts.push(describeEclipse(ecl));
+    }
+    // Saturn's ring shadows (issue #192): the Sun's elevation above the drawn ring plane.
+    if (name === "Saturn"){
+        const ring = scene.getObjectByName("Saturn ring");
+        let elevation = null;
+        if (ring){
+            ring.getWorldPosition(_lr);
+            ring.getWorldQuaternion(_lq);
+            elevation = sunElevationDeg(_ls.clone().sub(_lr).toArray(), _lp.set(0, 1, 0).applyQuaternion(_lq).toArray());
+        }
+        parts.push(describeSaturnRings(elevation));
     }
     return parts.join(" ");
 }
