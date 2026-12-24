@@ -6,7 +6,8 @@ import { loadEphemerides, toScene } from './ephemeris.mjs';
 import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
-import { SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM, SATURN_GEOMETRIC_ALBEDO } from './saturn-shadow.mjs';
+import { SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
+import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
@@ -1092,8 +1093,9 @@ const RINGS_ON_PLANET_GLSL = [
     'uniform vec3 ssSun;',
     'uniform vec3 ssPole;',
     'uniform float ssKmPerUnit;',
-    'uniform float ssRingOuter;',
-    'uniform sampler2D ssRingMap;',
+    'uniform sampler2D ssRingTau;',
+    'uniform float ssRingTauStart;',
+    'uniform float ssRingTauSpan;',
     'uniform float ssOn;',
     'varying vec3 vSsLocal;',
     'float ssSunlightThroughRings() {',
@@ -1105,11 +1107,28 @@ const RINGS_ON_PLANET_GLSL = [
     '    float t = - dot( p, ssPole ) / den;',
     '    if ( t <= 0.0 ) return 1.0;',
     '    float r = length( p + t * dir );',
-    '    if ( r >= ssRingOuter ) return 1.0;',
-    '    float a = texture2D( ssRingMap, vec2( 0.5 + 0.5 * r / ssRingOuter, 0.5 ) ).a;',
+    '    float u = ( r - ssRingTauStart ) / ssRingTauSpan;',
+    '    if ( u < 0.0 || u >= 1.0 ) return 1.0;',
+    '    float a = texture2D( ssRingTau, vec2( u, 0.5 ) ).r;',
     '    return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );',
     '}'
 ].join('\n');
+
+/**
+ * The rings' measured normal optical depth (src/saturn-ring-opacity.mjs, Voyager 2 PPS) as a
+ * 256x1 texture of opacity 1 - exp(-tau) in bytes, linearly filtered: texel k is the bin centred
+ * on RING_TAU_START_KM + (k + 0.5) * RING_TAU_STEP_KM.
+ */
+function RingOpticalDepthTexture(){
+    const bytes = new Uint8Array(RING_TAU.length);
+    RING_TAU.forEach(function (tau, k){ bytes[k] = Math.round(255 * (1 - Math.exp(-Math.min(RING_TAU_MAX, tau)))); });
+    const texture = new THREE.DataTexture(bytes, RING_TAU.length, 1, THREE.LuminanceFormat, THREE.UnsignedByteType);
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
+}
 
 const ringShadowUniforms = {
     ssSun: { value: new THREE.Vector3() },
@@ -1124,8 +1143,9 @@ const ringsOnPlanetUniforms = {
     ssSun: { value: new THREE.Vector3() },
     ssPole: { value: new THREE.Vector3(0, 1, 0) },
     ssKmPerUnit: { value: 1 },
-    ssRingOuter: { value: RING_OUTER_KM },
-    ssRingMap: { value: null },
+    ssRingTau: { value: null },
+    ssRingTauStart: { value: RING_TAU_START_KM },
+    ssRingTauSpan: { value: RING_TAU.length * RING_TAU_STEP_KM },
     ssOn: { value: 0 }
 };
 
@@ -1198,8 +1218,8 @@ export function UpdateSaturnRingShadows(scene, camera){
     planet.getWorldQuaternion(_ssQb);
     ringsOnPlanetUniforms.ssPole.value.set(0, 1, 0).applyQuaternion(_ssQ).applyQuaternion(_ssQb.invert()).normalize();
     ringsOnPlanetUniforms.ssKmPerUnit.value = kmPerUnit;
-    ringsOnPlanetUniforms.ssRingMap.value = ring.material.map;
-    ringsOnPlanetUniforms.ssOn.value = ring.material.map && ring.material.map.image ? 1 : 0;
+    if (!ringsOnPlanetUniforms.ssRingTau.value) ringsOnPlanetUniforms.ssRingTau.value = RingOpticalDepthTexture();
+    ringsOnPlanetUniforms.ssOn.value = 1;
 }
 
 const _rotation = new THREE.Matrix4();

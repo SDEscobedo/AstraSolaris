@@ -24,6 +24,7 @@
 // Pure data and arithmetic: no DOM, shared by the app and the Node checks.
 import { sunCover } from './eclipse.mjs';
 import { MEAN_RADII, GIANT_RADII } from './body-radii.mjs';
+import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 
 /** Radius of the drawn Saturn sphere, km (Horizons volumetric mean radius). */
 export const SATURN_RADIUS_KM = GIANT_RADII.Saturn.km;
@@ -74,18 +75,39 @@ export function ringOpticalDepth(alpha) {
   return Math.min(RING_TAU_MAX, -Math.log(1 - a));
 }
 
+/** Inner and outer radius of the measured optical-depth table, km. */
+export const RING_TAU_INNER_KM = RING_TAU_START_KM;
+export const RING_TAU_OUTER_KM = RING_TAU_START_KM + RING_TAU.length * RING_TAU_STEP_KM;
+
 /**
- * Fraction of the direct sunlight that reaches a point of Saturn through the rings. `alphaAt(u)`
- * returns the ring image's opacity (0-1) at image radius u (0 at the centre, 0.5 at the outer edge
- * of the drawn disk). The sunlight crosses the ring at incidence mu0 = |cos(angle to the ring
- * normal)|, so it passes exp(-tau / mu0) with tau from ringOpticalDepth.
+ * Normal optical depth of the rings at radius rKm, from the Voyager 2 PPS delta Sco occultation
+ * profile in 250 km bins (src/saturn-ring-opacity.mjs), interpolated linearly between bin centres
+ * as the shader's table is. 0 outside the table (74 000 to 138 000 km), where the rings are empty
+ * at this precision.
  */
-export function sunlightThroughRings(point, sun, pole, alphaAt, ringOuterKm = RING_OUTER_KM) {
+export function ringOpticalDepthAt(rKm) {
+  if (!(rKm >= RING_TAU_INNER_KM && rKm < RING_TAU_OUTER_KM)) return 0;
+  const x = (rKm - RING_TAU_START_KM) / RING_TAU_STEP_KM - 0.5;
+  const k = Math.max(0, Math.min(RING_TAU.length - 1, Math.floor(x)));
+  const k1 = Math.min(RING_TAU.length - 1, k + 1);
+  const f = Math.max(0, Math.min(1, x - k));
+  return RING_TAU[k] + f * (RING_TAU[k1] - RING_TAU[k]);
+}
+
+/**
+ * Fraction of the direct sunlight that reaches a point of Saturn through the rings. `tauAt(rKm)`
+ * returns the rings' normal optical depth at radius rKm (by default the measured profile,
+ * ringOpticalDepthAt). The sunlight crosses the ring at incidence mu0 = |cos(angle to the ring
+ * normal)|, so it passes exp(-tau / mu0), with tau capped at RING_TAU_MAX.
+ */
+export function sunlightThroughRings(point, sun, pole, tauAt = ringOpticalDepthAt) {
   const r = ringCrossingRadius(point, sun, pole);
-  if (r === null || r >= ringOuterKm) return 1;
+  if (r === null) return 1;
+  const tau = Math.min(RING_TAU_MAX, Math.max(0, tauAt(r)));
+  if (tau === 0) return 1;
   const dir = [sun[0] - point[0], sun[1] - point[1], sun[2] - point[2]];
   const mu0 = Math.abs(dot(dir, pole)) / (norm(dir) * norm(pole));
-  return Math.exp(-ringOpticalDepth(alphaAt(0.5 * r / ringOuterKm)) / mu0);
+  return Math.exp(-tau / mu0);
 }
 
 /**

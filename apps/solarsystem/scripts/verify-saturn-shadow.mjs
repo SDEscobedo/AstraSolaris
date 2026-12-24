@@ -1,7 +1,9 @@
 // Checks Saturn's ring shadows (issue #192): the shadow geometry on hand-made cases, the model's Sun
 // elevation above Saturn's ring plane against JPL Horizons (sub-solar latitude on Saturn,
 // test/fixtures/saturn-rings-reference.json, written by scripts/fetch-saturn-rings.mjs), the two
-// ring-plane crossings of 2009 and 2025, and that the shaders use the same formulas.
+// ring-plane crossings of 2009 and 2025, the measured optical-depth table the rings' shadow on Saturn
+// uses (Voyager 2 PPS, test/fixtures/saturn-rings/ps1p01-km050.csv), and that the shaders use the same
+// formulas.
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
@@ -13,8 +15,11 @@ import { GIANT_RADII } from '../src/body-radii.mjs';
 import {
   SATURN_RADIUS_KM, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, RING_OUTER_KM,
   sunlightOnRing, ringCrossingRadius, sunlightThroughRings, sunElevationDeg, ringOpticalDepth, ringBrightness, edgeLight, RING_TAU_MAX,
+  ringOpticalDepthAt, RING_TAU_INNER_KM, RING_TAU_OUTER_KM,
   SATURN_GEOMETRIC_ALBEDO, lambertPhase, saturnshineFlux, saturnshineIncidence, saturnshineBrightness, planetocentricLatitudeDeg, describeSaturnRings,
 } from '../src/saturn-shadow.mjs';
+import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from '../src/saturn-ring-opacity.mjs';
+import { buildModule, parseProfile, FIXTURE } from './build-saturn-ring-opacity.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(join(ROOT, p), 'utf8'));
@@ -69,7 +74,7 @@ await check('shadow length on the rings grows as the Sun nears the ring plane', 
   }
 });
 
-await check("rings' shadow on Saturn: crossing radius, lit face, and transparency of the ring image", () => {
+await check("rings' shadow on Saturn: crossing radius, lit face, and slant transparency of the rings", () => {
   // A point on Saturn's southern (unlit-face) hemisphere: the line to the Sun crosses the ring plane.
   const lat = -10 * Math.PI / 180;
   const p = [SATURN_RADIUS_KM * Math.cos(lat), 0, SATURN_RADIUS_KM * Math.sin(lat)];
@@ -81,19 +86,52 @@ await check("rings' shadow on Saturn: crossing radius, lit face, and transparenc
   // Northern points lie on the lit side of the plane: no crossing toward the Sun.
   assert.equal(ringCrossingRadius([0, 0, SATURN_RADIUS_KM], sun, pole), null);
   assert.equal(ringCrossingRadius([1, 0, 0], [D, 0, 0], pole), null, 'Sun in the plane');
-  const opaqueBand = (img) => (img > 0.3 && img < 0.4 ? 0.8 : 0);
-  const img = 0.5 * r / RING_OUTER_KM;
-  assert.ok(img > 0.3 && img < 0.4, 'test point crosses the opaque band: ' + img);
-  // Normal transparency 0.2 = exp(-tau); at incidence mu0 the sunlight passes exp(-tau/mu0) = 0.2^(1/mu0).
+  // Normal transparency 0.2 = exp(-tau) in a band of radii; at incidence mu0 the sunlight passes
+  // exp(-tau/mu0) = 0.2^(1/mu0).
+  const opaqueBand = (rKm) => (rKm > r - 1000 && rKm < r + 1000 ? -Math.log(0.2) : 0);
   const mu0 = Math.abs(dir[2]) / Math.hypot(dir[0], dir[1], dir[2]);
   close(sunlightThroughRings(p, sun, pole, opaqueBand), Math.pow(0.2, 1 / mu0), 1e-9, 'slant transparency');
   assert.equal(sunlightThroughRings(p, sun, pole, () => 0), 1, 'no ring material');
   assert.equal(sunlightThroughRings([0, 0, SATURN_RADIUS_KM], sun, pole, () => 1), 1, 'lit face');
-  // A crossing beyond the drawn ring edge passes no ring, whatever the image says.
+  close(sunlightThroughRings(p, sun, pole, () => 99), Math.exp(-RING_TAU_MAX / mu0), 1e-12, 'opaque rings are capped at RING_TAU_MAX');
+  // A crossing beyond the measured rings passes no ring material.
   const grazing = [SATURN_RADIUS_KM, 0, -1];
   const sunLow = [D, 0, D * Math.tan(1e-6)];
-  assert.ok(ringCrossingRadius(grazing, sunLow, pole) > RING_OUTER_KM);
-  assert.equal(sunlightThroughRings(grazing, sunLow, pole, () => 1), 1, 'beyond the ring edge');
+  assert.ok(ringCrossingRadius(grazing, sunLow, pole) > RING_TAU_OUTER_KM);
+  assert.equal(sunlightThroughRings(grazing, sunLow, pole), 1, 'beyond the ring edge');
+});
+
+await check('measured optical depth (Voyager 2 PPS): the table is built from the fixture, and its rings match the NASA fact sheet', async () => {
+  // src/saturn-ring-opacity.mjs is exactly the script's output for the stored fixture.
+  assert.equal(await readFile(join(ROOT, 'src', 'saturn-ring-opacity.mjs'), 'utf8'), await buildModule(), 'run scripts/build-saturn-ring-opacity.mjs');
+  // The fixture holds the PDS rows verbatim: count and checksum stated in its header.
+  const rows = parseProfile(await readFile(FIXTURE, 'utf8'));
+  assert.equal(rows.length, 1301);
+  assert.equal(rows.reduce((s, [, tau]) => s + Math.round(tau * 10000), 0), 16916792);
+  rows.forEach(([radius], i) => assert.equal(radius, 73000 + 50 * i));
+  assert.equal(RING_TAU.length, 256);
+  assert.equal(RING_TAU_START_KM, 74000);
+  assert.equal(RING_TAU_STEP_KM, 250);
+  assert.equal(RING_TAU_INNER_KM, 74000);
+  assert.equal(RING_TAU_OUTER_KM, 138000);
+  // NASA Saturnian Rings Fact Sheet (nssdc.gsfc.nasa.gov/planetary/factsheet/satringfact.html, read
+  // 2026-12-24): C ring 74 658-91 975 km, optical depth 0.05-0.35; B ring 91 975-117 507 km, 0.4-2.5;
+  // Cassini division 0-0.1; A ring 122 340-136 780 km, 0.4-1.0. Bin means (250 km) at the centres:
+  const mean = (a, b) => { let s = 0, n = 0; for (let x = a; x < b; x += 50) { s += ringOpticalDepthAt(x); n++; } return s / n; };
+  const c = mean(75000, 91500), bRing = mean(92500, 117000), cd = mean(118000, 120000), aRing = mean(123000, 136500);
+  assert.ok(c > 0.05 && c < 0.35, 'C ring ' + c);
+  assert.ok(bRing > 0.4 && bRing < RING_TAU_MAX, 'B ring ' + bRing);
+  assert.ok(cd < 0.1, 'Cassini division ' + cd);
+  assert.ok(aRing > 0.4 && aRing < 1, 'A ring ' + aRing);
+  // Edges: the optical depth crosses 0.4 within one bin of the fact sheet's B ring inner edge and A
+  // ring outer edge, and is about 0 beyond the A ring.
+  const crossing = (from, to, step) => { for (let x = from; step > 0 ? x < to : x > to; x += step) if (ringOpticalDepthAt(x) >= 0.4) return x; return NaN; };
+  close(crossing(90000, 95000, 10), 91975, 300, 'B ring inner edge');
+  close(crossing(138000, 130000, -10), 136780, 300, 'A ring outer edge');
+  assert.ok(ringOpticalDepthAt(137700) < 0.02 && ringOpticalDepthAt(73000) === 0, 'empty beyond the rings');
+  // Interpolation runs between bin centres, as the shader's linearly filtered texture does.
+  close(ringOpticalDepthAt(74000 + 250 * 100.5), RING_TAU[100], 1e-12, 'bin centre');
+  close(ringOpticalDepthAt(74000 + 250 * 101), (RING_TAU[100] + RING_TAU[101]) / 2, 1e-12, 'between centres');
 });
 
 await check('ring optical depth from the image opacity, capped for opaque pixels', () => {
@@ -220,6 +258,8 @@ await check('the shaders use the same formulas and work in local frames', async 
     'float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
     'float t = - dot( p, ssPole ) / den;',
     "return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / abs( den ) );",
+    'float a = texture2D( ssRingTau, vec2( u, 0.5 ) ).r;',
+    'bytes[k] = Math.round(255 * (1 - Math.exp(-Math.min(RING_TAU_MAX, tau))));',
     'vSsLocal = transformed;',
     'if ( w > aSun ) light = smoothstep( - w, w, g );',
     "if ( same ) return mu0 / ( mu + mu0 ) * ( 1.0 - exp( - tau * ( 1.0 / mu + 1.0 / mu0 ) ) );",
