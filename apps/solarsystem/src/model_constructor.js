@@ -9,6 +9,7 @@ import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
+import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
@@ -167,12 +168,13 @@ export function AddStars(UA, scene){
      const textureFlare3 = textureLoader.load( './../app/textures/lensflare/lensflare3.png' );
 
 
+     const glare = materialCrown.emissive;   // the crown's color (UpdateSunGlare)
      const lensflare = new Lensflare();
                  //lensflare.addElement( new LensflareElement( textureFlare0, 700, 0, light.color ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 60, 0.6 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 0.7 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 120, 0.9 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 1 ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 60, 0.6, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 0.7, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 120, 0.9, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 1, glare ) );
                  lensflare.name = 'LensFlare'
                  lensflare.visible = false; //Default mode
                  sunlight.add( lensflare );
@@ -719,7 +721,9 @@ if (Modelurl != ""){
 }
 else{
 
-    const geometryPlanet = new THREE.SphereBufferGeometry(Radius, 100, 100);
+    // Earth's limb is seen against its thin air: 100 segments would leave corners 3 km deep, 400 leave 0.2 km.
+    const segments = Name == "Earth" ? [400, 200] : [100, 100];
+    const geometryPlanet = new THREE.SphereBufferGeometry(Radius, segments[0], segments[1]);
     // Saturn is drawn flattened along its pole (local y; issue #204). The vertices are moved, not the
     // mesh scaled, so its local frame stays in km and the shadow shaders read true surface positions.
     if (Name == "Saturn") geometryPlanet.scale(SATURN_EQUATOR_KM / SATURN_RADIUS_KM, SATURN_POLE_KM / SATURN_RADIUS_KM, SATURN_EQUATOR_KM / SATURN_RADIUS_KM);
@@ -744,10 +748,12 @@ else{
     body.add(polaraxis);
 
     if (Atmosphere === true){
-        const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 100, 100 );
+        const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 400, 200 );
         const Atmos = new THREE.Mesh(geometryAtmos, AtmosMaterial);
         Atmos.name =  Name + " atmosphere";
+        AtmosMaterial.depthWrite = false;   // the air beyond the limb is drawn behind the clouds' edge
         body.add(Atmos);
+        body.add(CreateAir(Name, Radius));
       }
 
     SpinAxisFrame.add(body);
@@ -1012,6 +1018,172 @@ export function UpdateEclipseShadows(jdTdb, scene){
         u.eclOccRadius.value = inp.occluderRadius;
         u.eclOn.value = 1;
     });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Earth's atmosphere glow (issue #206, src/atmosphere.mjs, docs/lighting.md "Earth's atmosphere").
+// The surface and the clouds are seen through the air in front of them (in their own materials), and
+// a shell at the top of the air draws the rim beyond the limb. Each mesh works in its own local
+// frame, in km: world coordinates in float32 are only good to about 10 km at Earth's distance, more
+// than the height of the densest air. The camera and the Sun are passed in that frame from float64.
+
+let airTables = null;
+const _airV = new THREE.Vector3(), _airM = new THREE.Matrix4();
+const airSunWorld = new THREE.Vector3();
+let airReady = false;
+
+function HalfFloatTexture(values, width, height){
+    const half = new Uint16Array(values.length);
+    for (let i = 0; i < values.length; i++) half[i] = THREE.DataUtils.toHalfFloat(values[i]);
+    const texture = new THREE.DataTexture(half, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
+}
+
+function AirTables(){
+    if (!airTables){
+        const sunlight = buildTransmittanceTable(), multi = buildMultiTable(sunlight);
+        airTables = {
+            sunlight: HalfFloatTexture(sunlight, TABLE_W, TABLE_H),
+            multi: HalfFloatTexture(multi, MULTI_SIZE, MULTI_SIZE),
+            values: sunlight,
+            front: function (surfaceKm){
+                return HalfFloatTexture(buildSurfaceTable(sunlight, multi, surfaceKm), SURFACE_SIZE[0], SURFACE_SIZE[1] * SURFACE_SIZE[2]);
+            }
+        };
+    }
+    return airTables;
+}
+
+/** Uniforms of one mesh; its camera and Sun are set just before each draw. */
+function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
+    const u = {
+        airTable: { value: AirTables().sunlight },
+        airMulti: { value: AirTables().multi },
+        airFront: { value: front ? AirTables().front(surfaceKm) : null },
+        airCam: { value: new THREE.Vector3() },
+        airSun: { value: new THREE.Vector3(1, 0, 0) },
+        airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
+        airKmPerUnit: { value: kmPerUnit },
+        airOn: { value: 0 },
+        airSurface: { value: surfaceKm }   // radius of the surface seen through the air
+    };
+    mesh.onBeforeRender = function (renderer, scene, camera){
+        _airM.copy(mesh.matrixWorld).invert();
+        u.airCam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_airM).multiplyScalar(kmPerUnit);
+        _airV.copy(airSunWorld).applyMatrix4(_airM);
+        u.airSun.value.copy(_airV).normalize();
+        _airV.multiplyScalar(kmPerUnit).sub(u.airCam.value);
+        const distance = _airV.length();
+        u.airSunSeen.value.set(_airV.x / distance, _airV.y / distance, _airV.z / distance, SUN_RADIUS_KM / distance);
+        u.airOn.value = airReady && renderer.capabilities.isWebGL2 ? 1 : 0;   // the tables need WebGL 2
+    };
+    return u;
+}
+
+const AIR_VERTEX = '#include <project_vertex>\nvAirLocal = transformed;';
+
+/**
+ * The air beyond the limb: the far side of a shell at the top of the air, hidden by the planet's
+ * depth. Two draws: the first dims and reddens what is behind (Sun, Moon, stars), the second adds
+ * the scattered light.
+ */
+function CreateAir(name, radius){
+    const kmPerUnit = EARTH_RADIUS_KM / radius;
+    const geometry = new THREE.SphereBufferGeometry(radius * AIR_TOP_RADIUS_KM / EARTH_RADIUS_KM, 400, 200);
+    const shells = new THREE.Group();
+    shells.name = name + " air";
+    [
+        { src: THREE.ZeroFactor, dst: THREE.SrcColorFactor, color: 'airOverSky( through, normalize( p - airCam ) )' },
+        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airLightHere( light, through, normalize( p - airCam ) )' }
+    ].forEach(function (pass){
+        const material = new THREE.ShaderMaterial({
+            side: THREE.BackSide, transparent: true, depthWrite: false,
+            blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: pass.src, blendDst: pass.dst,
+            vertexShader: [
+                '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vAirLocal;',
+                'void main() {', '#include <begin_vertex>', AIR_VERTEX, '#include <logdepthbuf_vertex>', '}'
+            ].join('\n'),
+            fragmentShader: [
+                '#include <common>', '#include <logdepthbuf_pars_fragment>', AIR_GLSL,
+                'void main() {', '#include <logdepthbuf_fragment>',
+                'if ( airOn < 0.5 ) discard;',
+                'vec3 p = vAirLocal * airKmPerUnit; vec3 light, through, hit;',
+                // Behind the planet: the depth test would drop these pixels only after all the work.
+                'vec3 toP = normalize( p - airCam ); vec3 nearest = p - dot( p, toP ) * toP;',
+                'float low = length( nearest ); float pixel = fwidth( low );',
+                'if ( dot( p, toP ) > 0.0 && dot( airCam, toP ) < 0.0 && low < AIR_R ) {',
+                '    if ( low < AIR_R - 1.0 - 2.0 * pixel ) discard;',
+                // A pixel on the limb: its part beyond the planet sees the air just above the ground.
+                '    p += nearest * ( AIR_R / low - 1.0 );', '}',
+                'airAlong( p, false, light, through, hit );',
+                'gl_FragColor = vec4( ' + pass.color + ', 1.0 );', '}'
+            ].join('\n')
+        });
+        const shell = new THREE.Mesh(geometry, material);
+        material.uniforms = AirUniforms(shell, kmPerUnit, EARTH_RADIUS_KM);
+        shells.add(shell);
+    });
+    return shells;
+}
+
+/** The air in front of a lit surface (once), after the eclipse shader is installed. */
+function InstallAirShader(mesh, kmPerUnit){
+    const material = mesh.material;
+    if (!material || !material.isMeshStandardMaterial || !material.userData.eclipse || material.userData.air) return;
+    material.userData.air = true;
+    const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
+    material.onBeforeCompile = function (shader){
+        eclipse(shader);
+        Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vAirLocal;')
+            .replace('#include <project_vertex>', AIR_VERTEX);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + AIR_GLSL)
+            // The roughness map is 0 on water, which alone would be a perfect mirror.
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0;\n#ifdef USE_ROUGHNESSMAP\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#endif')
+            .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-4 ) ), reflectedLight.directSpecular, eclLight, airSea );\n#include <tonemapping_fragment>');
+    };
+    material.needsUpdate = true;
+}
+
+const _airCam = new THREE.Vector3(), _airEarth = new THREE.Vector3();
+
+/**
+ * The Sun's glare (crown and lens flares) is made in the camera by the light that reaches it, so it has
+ * that light's color and goes out when Earth hides the Sun. With less light the crown shrinks: light
+ * spread as 1 / angle^2 keeps the same brightness at an angle smaller by the square root. While it is dimmed it is drawn after
+ * the air, which would dim it twice.
+ */
+function UpdateSunGlare(scene, camera, earth, kmPerUnit){
+    const crown = scene.getObjectByName("crown");
+    if (!crown || !crown.material || !camera) return;
+    earth.getWorldPosition(_airEarth);
+    camera.getWorldPosition(_airCam).sub(_airEarth).multiplyScalar(kmPerUnit);
+    _airV.copy(airSunWorld).sub(_airEarth).multiplyScalar(kmPerUnit);
+    const light = sunSeenThroughAir(AirTables().values, _airCam.toArray(), _airV.toArray());
+    const most = Math.max(light[0], light[1], light[2]);
+    crown.material.emissive.setRGB.apply(crown.material.emissive, most > 0 ? toScreen(light.map(function (v){ return v / most; })) : [0, 0, 0]);
+    crown.scale.setScalar(Math.max(1e-3, Math.sqrt(most)));
+    crown.renderOrder = light[2] < 0.999 ? 1 : 0;
+}
+
+/** Updates the Sun's position for Earth's air, and the Sun's glare. Runs after UpdateEclipseShadows. */
+export function UpdateAtmosphere(scene, camera){
+    const sun = scene ? scene.getObjectByName("Sun") : undefined;
+    const earth = scene ? scene.getObjectByName("Earth") : undefined;
+    airReady = !!(sun && earth);
+    if (!airReady) return;
+    sun.updateWorldMatrix(true, false);
+    sun.getWorldPosition(airSunWorld);
+    const kmPerUnit = AU_KM / SceneUA;
+    InstallAirShader(earth, kmPerUnit);
+    const clouds = earth.getObjectByName("Earth atmosphere");
+    if (clouds) InstallAirShader(clouds, kmPerUnit);
+    UpdateSunGlare(scene, camera, earth, kmPerUnit);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1341,6 +1513,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene);
+        UpdateAtmosphere(scene, camera);
         UpdateBodyOrientations(sim.jdTdb, scene);
         UpdateSaturnRingShadows(scene, camera);
         UpdateSaturnMoonShadows(sim.jdTdb, scene);
