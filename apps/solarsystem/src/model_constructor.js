@@ -9,6 +9,7 @@ import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
+import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
@@ -719,7 +720,9 @@ if (Modelurl != ""){
 }
 else{
 
-    const geometryPlanet = new THREE.SphereBufferGeometry(Radius, 100, 100);
+    // Earth's limb is seen against its thin air: 100 segments would leave corners 3 km deep, 400 leave 0.2 km.
+    const segments = Name == "Earth" ? [400, 200] : [100, 100];
+    const geometryPlanet = new THREE.SphereBufferGeometry(Radius, segments[0], segments[1]);
     // Saturn is drawn flattened along its pole (local y; issue #204). The vertices are moved, not the
     // mesh scaled, so its local frame stays in km and the shadow shaders read true surface positions.
     if (Name == "Saturn") geometryPlanet.scale(SATURN_EQUATOR_KM / SATURN_RADIUS_KM, SATURN_POLE_KM / SATURN_RADIUS_KM, SATURN_EQUATOR_KM / SATURN_RADIUS_KM);
@@ -744,10 +747,12 @@ else{
     body.add(polaraxis);
 
     if (Atmosphere === true){
-        const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 100, 100 );
+        const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 400, 200 );
         const Atmos = new THREE.Mesh(geometryAtmos, AtmosMaterial);
         Atmos.name =  Name + " atmosphere";
+        AtmosMaterial.depthWrite = false;   // the air beyond the limb is drawn behind the clouds' edge
         body.add(Atmos);
+        body.add(CreateAir(Name, Radius));
       }
 
     SpinAxisFrame.add(body);
@@ -1012,6 +1017,143 @@ export function UpdateEclipseShadows(jdTdb, scene){
         u.eclOccRadius.value = inp.occluderRadius;
         u.eclOn.value = 1;
     });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Earth's atmosphere glow (issue #206, src/atmosphere.mjs, docs/lighting.md "Earth's atmosphere").
+// The surface and the clouds are seen through the air in front of them (in their own materials), and
+// a shell at the top of the air draws the rim beyond the limb. Each mesh works in its own local
+// frame, in km: world coordinates in float32 are only good to about 10 km at Earth's distance, more
+// than the height of the densest air. The camera and the Sun are passed in that frame from float64.
+
+let airTables = null;
+const _airV = new THREE.Vector3(), _airM = new THREE.Matrix4();
+const airSunWorld = new THREE.Vector3();
+let airReady = false;
+
+function HalfFloatTexture(values, width, height){
+    const half = new Uint16Array(values.length);
+    for (let i = 0; i < values.length; i++) half[i] = THREE.DataUtils.toHalfFloat(values[i]);
+    const texture = new THREE.DataTexture(half, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
+}
+
+function AirTables(){
+    if (!airTables){
+        const sunlight = buildTransmittanceTable(), multi = buildMultiTable(sunlight);
+        airTables = {
+            sunlight: HalfFloatTexture(sunlight, TABLE_W, TABLE_H),
+            multi: HalfFloatTexture(multi, MULTI_SIZE, MULTI_SIZE),
+            front: function (surfaceKm){
+                return HalfFloatTexture(buildSurfaceTable(sunlight, multi, surfaceKm), SURFACE_SIZE[0], SURFACE_SIZE[1] * SURFACE_SIZE[2]);
+            }
+        };
+    }
+    return airTables;
+}
+
+/** Uniforms of one mesh; its camera and Sun are set just before each draw. */
+function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
+    const u = {
+        airTable: { value: AirTables().sunlight },
+        airMulti: { value: AirTables().multi },
+        airFront: { value: front ? AirTables().front(surfaceKm) : null },
+        airCam: { value: new THREE.Vector3() },
+        airSun: { value: new THREE.Vector3(1, 0, 0) },
+        airKmPerUnit: { value: kmPerUnit },
+        airOn: { value: 0 },
+        airSurface: { value: surfaceKm }   // radius of the surface seen through the air
+    };
+    mesh.onBeforeRender = function (renderer, scene, camera){
+        _airM.copy(mesh.matrixWorld).invert();
+        u.airCam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_airM).multiplyScalar(kmPerUnit);
+        _airV.copy(airSunWorld).applyMatrix4(_airM);
+        u.airSun.value.copy(_airV).normalize();
+        u.airOn.value = airReady && renderer.capabilities.isWebGL2 ? 1 : 0;   // the tables need WebGL 2
+    };
+    return u;
+}
+
+const AIR_VERTEX = '#include <project_vertex>\nvAirLocal = transformed;';
+
+/**
+ * The air beyond the limb: the far side of a shell at the top of the air, hidden by the planet's
+ * depth. Two draws: the first dims and reddens what is behind (Sun, Moon, stars), the second adds
+ * the scattered light.
+ */
+function CreateAir(name, radius){
+    const kmPerUnit = EARTH_RADIUS_KM / radius;
+    const geometry = new THREE.SphereBufferGeometry(radius * AIR_TOP_RADIUS_KM / EARTH_RADIUS_KM, 400, 200);
+    const shells = new THREE.Group();
+    shells.name = name + " air";
+    [
+        { src: THREE.ZeroFactor, dst: THREE.SrcColorFactor, color: 'airOverSky( through, normalize( p - airCam ) )' },
+        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airToScreen( light )' }
+    ].forEach(function (pass){
+        const material = new THREE.ShaderMaterial({
+            side: THREE.BackSide, transparent: true, depthWrite: false,
+            blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: pass.src, blendDst: pass.dst,
+            vertexShader: [
+                '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vAirLocal;',
+                'void main() {', '#include <begin_vertex>', AIR_VERTEX, '#include <logdepthbuf_vertex>', '}'
+            ].join('\n'),
+            fragmentShader: [
+                '#include <common>', '#include <logdepthbuf_pars_fragment>', AIR_GLSL,
+                'void main() {', '#include <logdepthbuf_fragment>',
+                'if ( airOn < 0.5 ) discard;',
+                'vec3 p = vAirLocal * airKmPerUnit; vec3 light, through, hit;',
+                // Behind the planet: the depth test would drop these pixels only after all the work.
+                'vec3 toP = normalize( p - airCam ); vec3 nearest = p - dot( p, toP ) * toP;',
+                'float low = length( nearest ); float pixel = fwidth( low );',
+                'if ( dot( p, toP ) > 0.0 && dot( airCam, toP ) < 0.0 && low < AIR_R ) {',
+                '    if ( low < AIR_R - 1.0 - 2.0 * pixel ) discard;',
+                // A pixel on the limb: its part beyond the planet sees the air just above the ground.
+                '    p += nearest * ( AIR_R / low - 1.0 );', '}',
+                'airAlong( p, false, light, through, hit );',
+                'gl_FragColor = vec4( ' + pass.color + ', 1.0 );', '}'
+            ].join('\n')
+        });
+        const shell = new THREE.Mesh(geometry, material);
+        material.uniforms = AirUniforms(shell, kmPerUnit, EARTH_RADIUS_KM);
+        shells.add(shell);
+    });
+    return shells;
+}
+
+/** The air in front of a lit surface (once), after the eclipse shader is installed. */
+function InstallAirShader(mesh, kmPerUnit){
+    const material = mesh.material;
+    if (!material || !material.isMeshStandardMaterial || !material.userData.eclipse || material.userData.air) return;
+    material.userData.air = true;
+    const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
+    material.onBeforeCompile = function (shader){
+        eclipse(shader);
+        Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vAirLocal;')
+            .replace('#include <project_vertex>', AIR_VERTEX);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + AIR_GLSL)
+            .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-4 ) ), reflectedLight.directSpecular, eclLight );\n#include <tonemapping_fragment>');
+    };
+    material.needsUpdate = true;
+}
+
+/** Updates the Sun's position for Earth's air. Runs after UpdateEclipseShadows. */
+export function UpdateAtmosphere(scene){
+    const sun = scene ? scene.getObjectByName("Sun") : undefined;
+    const earth = scene ? scene.getObjectByName("Earth") : undefined;
+    airReady = !!(sun && earth);
+    if (!airReady) return;
+    sun.updateWorldMatrix(true, false);
+    sun.getWorldPosition(airSunWorld);
+    const kmPerUnit = AU_KM / SceneUA;
+    InstallAirShader(earth, kmPerUnit);
+    const clouds = earth.getObjectByName("Earth atmosphere");
+    if (clouds) InstallAirShader(clouds, kmPerUnit);
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -1341,6 +1483,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene);
+        UpdateAtmosphere(scene);
         UpdateBodyOrientations(sim.jdTdb, scene);
         UpdateSaturnRingShadows(scene, camera);
         UpdateSaturnMoonShadows(sim.jdTdb, scene);
