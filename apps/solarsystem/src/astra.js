@@ -860,7 +860,7 @@ function DescribeIllumination(name, t){
         const active = ecl && ecl.some(function (s){ return s.kind !== "none"; });
         if (name === "Earth" || name === "Moon" || active) parts.push(describeEclipse(ecl));
     }
-    if (name === "Earth") parts.push(describeAtmosphere(), describeCityLights(), describeMoonlight(MC.MoonlightNow()));   // issues #206, #209, #213
+    if (name === "Earth") parts.push(describeAtmosphere(), describeCityLights(), describeMoonlight(MC.MoonlightNow()), scene.getObjectByName("Earth aurora").userData.describe());   // issues #206, #209, #213, #221
     // Saturn's ring shadows (issue #192): the Sun's elevation above the drawn ring plane.
     if (name === "Saturn"){
         const ring = scene.getObjectByName("Saturn ring");
