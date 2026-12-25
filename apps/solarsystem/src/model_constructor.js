@@ -13,7 +13,7 @@ import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, MOON_PHASE, moonShade, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
-import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
+import { SATURN_SHADOW_MOONS, saturnMoonShadows, JUPITER_SHADOW_MOONS, JUPITER_SHADOW_AXES, JUPITER_STRETCH, jupiterMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, moonlight } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES } from './body-radii.mjs';
@@ -716,6 +716,7 @@ else{
         geometryPlanet.scale(equator, JUPITER_AXES.polarKm / mean, equator);
     }
     if (PlanetMaterial.isMeshStandardMaterial) GiveAlbedo(PlanetMaterial, Name);
+    InstallJupiterShadowShader(PlanetMaterial, Name);
     const body = new THREE.Mesh(geometryPlanet, PlanetMaterial)
     body.name = Name;
     body.UserData = parameters;
@@ -1349,33 +1350,40 @@ const RING_SHADOW_GLSL = [
 // Saturn's moons"): moonCover and sunlightPastMoons, in the frame of the rings' shadow on Saturn. The
 // moons whose shadow reaches Saturn come first in msMoon (center and radius, km); msCount is their
 // number, so the loop ends at once when there are none. No extra pass, texture or draw call.
-const MOONS_ON_PLANET_GLSL = [
-    SS_OVERLAP_GLSL,
-    'uniform vec4 msMoon[ ' + SATURN_SHADOW_MOONS.length + ' ];',
-    'uniform float msCount;',
-    'float msSunlightPastMoons() {',
-    '    vec3 p = vSsLocal * ssKmPerUnit;',
-    '    vec3 toSun = ssSun - p;',
-    '    float ds = length( toSun );',
-    '    vec3 dir = toSun / ds;',
-    // Width of a screen pixel across the sunlight (the derivatives stay outside the loop's branches).
-    '    vec3 q = p - dot( p, dir ) * dir;',
-    '    float pixel = max( length( dFdx( q ) ), length( dFdy( q ) ) );',
-    '    float covered = 0.0;',
-    '    for ( int i = 0; i < ' + SATURN_SHADOW_MOONS.length + '; i ++ ) {',
-    '        if ( float( i ) >= msCount ) break;',
-    '        vec3 toMoon = msMoon[ i ].xyz - p;',
-    '        float along = dot( toMoon, dir );',
-    '        if ( along <= 0.0 ) continue;',
-    '        float aSun = max( ssSunRadius / ds, 0.5 * pixel / along );',
-    '        float miss = length( cross( toMoon, dir ) );',
-    '        if ( miss >= ( msMoon[ i ].w + along * aSun ) * 1.001 ) continue;',
-    '        float aMoon = asin( min( 1.0, msMoon[ i ].w / length( toMoon ) ) );',
-    '        covered += min( 1.0, ssOverlap( aSun, aMoon, atan( miss, along ) ) / ( PI * aSun * aSun ) );',
-    '    }',
-    '    return 1.0 - min( 1.0, covered );',
-    '}'
-].join('\n');
+function MoonShadowGlsl(slots, jupiter){
+    return [
+        SS_OVERLAP_GLSL,
+        'uniform vec4 msMoon[ ' + slots + ' ];',
+        'uniform float msCount;',
+        'float msSunlightPastMoons() {',
+        '    if ( msCount < 0.5 ) return 1.0;',
+        '    vec3 p = vSsLocal * ssKmPerUnit;',
+        jupiter ? '    p += msStretch * dot( p, msPole ) * msPole;' : '',
+        '    vec3 toSun = ssSun - p;',
+        '    float ds = length( toSun );',
+        '    vec3 dir = toSun / ds;',
+        // Width of a screen pixel across the sunlight (the derivatives stay outside the loop's branches).
+        '    vec3 q = p - dot( p, dir ) * dir;',
+        '    float pixel = max( length( dFdx( q ) ), length( dFdy( q ) ) );',
+        jupiter ? '    if ( msOblateness > 0.0 && dot( p + msOblateness * dot( p, msPole ) * msPole, toSun ) <= 0.0 ) return 1.0;' : '',
+        '    float covered = 0.0;',
+        '    for ( int i = 0; i < ' + slots + '; i ++ ) {',
+        '        if ( float( i ) >= msCount ) break;',
+        '        vec3 toMoon = msMoon[ i ].xyz - p;',
+        '        float along = dot( toMoon, dir );',
+        '        if ( along <= 0.0 ) continue;',
+        '        float miss = length( cross( toMoon, dir ) );',
+        jupiter ? '        if ( msStretch > 0.0 ) return jovianEclipseLight( ssSunRadius / ds, msMoon[ i ].w, miss, along );' : '',
+        '        float aSun = max( ssSunRadius / ds, 0.5 * pixel / along );',
+        '        if ( miss >= ( msMoon[ i ].w + along * aSun ) * 1.001 ) continue;',
+        '        float aMoon = asin( min( 1.0, msMoon[ i ].w / length( toMoon ) ) );',
+        '        covered += min( 1.0, ssOverlap( aSun, aMoon, atan( miss, along ) ) / ( PI * aSun * aSun ) );',
+        '    }',
+        '    return 1.0 - min( 1.0, covered );',
+        '}'
+    ].join('\n');
+}
+const MOONS_ON_PLANET_GLSL = MoonShadowGlsl(SATURN_SHADOW_MOONS.length, false);
 
 const RINGS_ON_PLANET_GLSL = [
     'uniform vec3 ssSun;',
@@ -1491,28 +1499,123 @@ function InstallRingsOnPlanetShader(material){
     material.needsUpdate = true;
 }
 
+// Independent uniforms per receiver. A zero count bypasses the fragment geometry entirely.
+function JupiterShadowUniforms(){
+    return {
+        ssSun: { value: new THREE.Vector3() },
+        ssKmPerUnit: { value: 1 },
+        ssSunRadius: { value: SUN_RADIUS_KM },
+        msPole: { value: new THREE.Vector3() },
+        msStretch: { value: 0 },
+        msOblateness: { value: 0 },
+        msMoon: { value: JUPITER_SHADOW_MOONS.map(function (){ return new THREE.Vector4(); }) },
+        msCount: { value: 0 }
+    };
+}
+
+const jupiterShadowUniforms = new Map(['Jupiter'].concat(JUPITER_SHADOW_MOONS).map(function (name){
+    return [name, JupiterShadowUniforms()];
+}));
+
+// Same large-occluder geometry as jovianEclipseLight in moon-shadows.mjs.
+const JOVIAN_ECLIPSE_GLSL = [
+    'float jovianEclipseLight( float aSun, float radius, float miss, float along ) {',
+    '    if ( along <= 0.0 ) return 1.0;',
+    '    float distance = sqrt( miss * miss + along * along );',
+    '    float tangent = sqrt( ( distance - radius ) * ( distance + radius ) );',
+    '    float delta = asin( clamp( ( miss - radius ) * ( miss + radius ) / ( miss * tangent + along * radius ), -1.0, 1.0 ) );',
+    '    if ( delta <= -aSun ) return 0.0;',
+    '    if ( delta >= aSun ) return 1.0;',
+    '    float aOcc = asin( radius / distance );',
+    '    float separation = aOcc + delta;',
+    '    float x = clamp( ( delta * ( separation + aOcc ) + aSun * aSun ) / ( 2.0 * separation * aSun ), -1.0, 1.0 );',
+    '    float y = sqrt( max( 0.0, 1.0 - x * x ) );',
+    '    float q = y * aSun / aOcc;',
+    '    float cap = y * y * q * ( 2.0 / 3.0 + q * q / 5.0 );',
+    '    return clamp( 1.0 - ( acos( x ) - x * y + cap ) / PI, 0.0, 1.0 );',
+    '}'
+].join('\n');
+
+const JUPITER_SHADOW_GLSL = [
+    'uniform vec3 ssSun;',
+    'uniform float ssKmPerUnit;',
+    'uniform float ssSunRadius;',
+    'uniform vec3 msPole;',
+    'uniform float msStretch;',
+    'uniform float msOblateness;',
+    'varying vec3 vSsLocal;',
+    JOVIAN_ECLIPSE_GLSL,
+    MoonShadowGlsl(JUPITER_SHADOW_MOONS.length, true)
+].join('\n');
+
+function InstallJupiterShadowShader(material, name){
+    const uniforms = jupiterShadowUniforms.get(name);
+    if (!uniforms || !material.isMeshStandardMaterial) return;
+    material.extensions = { derivatives: true };
+    material.onBeforeCompile = function (shader){
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = SsVertex(shader.vertexShader);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + JUPITER_SHADOW_GLSL)
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat msLight = msSunlightPastMoons();\nreflectedLight.directDiffuse *= msLight;\nreflectedLight.directSpecular *= msLight;');
+    };
+}
+
 const _ssSun = new THREE.Vector3(), _ssQ = new THREE.Quaternion(), _ssQb = new THREE.Quaternion();
 
 const _msMoon = new THREE.Vector3();
 
-/**
- * Updates the moons whose shadow reaches Saturn, in Saturn's local frame (km). Runs after
- * UpdateBodyOrientations. The positions are the ephemeris', the same that place the moons in the scene.
- */
+/** Pack active moon centers in the receiver's local frame, in km. */
+function SetTransitUniforms(planet, state, uniforms){
+    uniforms.msCount.value = 0;
+    if (!state) return;
+    const transits = state.moons.filter(function (m){ return m.reaches; });
+    if (!transits.length) return;
+    planet.getWorldQuaternion(_ssQb).invert();
+    transits.forEach(function (m, i){
+        _msMoon.fromArray(toScene(m.r)).applyQuaternion(_ssQb);
+        uniforms.msMoon.value[i].set(_msMoon.x, _msMoon.y, _msMoon.z, m.radius);
+    });
+    uniforms.msCount.value = transits.length;
+}
+
 export function UpdateSaturnMoonShadows(jdTdb, scene){
     const planet = scene ? scene.getObjectByName("Saturn") : undefined;
-    const state = EPH && planet ? saturnMoonShadows(EPH, jdTdb) : null;
-    let n = 0;
-    if (state){
-        planet.updateWorldMatrix(true, false);
-        planet.getWorldQuaternion(_ssQb).invert();
-        state.moons.forEach(function (m){
-            if (!m.reaches) return;
-            _msMoon.fromArray(toScene(m.r)).applyQuaternion(_ssQb);
-            ringsOnPlanetUniforms.msMoon.value[n++].set(_msMoon.x, _msMoon.y, _msMoon.z, m.radius);
-        });
+    SetTransitUniforms(planet, EPH && planet ? saturnMoonShadows(EPH, jdTdb) : null, ringsOnPlanetUniforms);
+}
+
+function UpdateJupiterMoonShadows(jdTdb, scene){
+    const state = EPH ? jupiterMoonShadows(EPH, jdTdb) : null;
+    jupiterShadowUniforms.forEach(function (u){ u.msCount.value = 0; });
+    if (!state) return;
+    const planet = scene.getObjectByName('Jupiter');
+    const u = jupiterShadowUniforms.get('Jupiter');
+    if (planet) SetTransitUniforms(planet, state, u);
+    if (u.msCount.value){
+        u.ssSun.value.fromArray(toScene(state.sun)).applyQuaternion(_ssQb);
+        u.msPole.value.fromArray(toScene(state.pole)).applyQuaternion(_ssQb);
+        u.ssKmPerUnit.value = AU_KM / SceneUA;
+        u.msOblateness.value = JUPITER_STRETCH * JUPITER_STRETCH - 1;
     }
-    ringsOnPlanetUniforms.msCount.value = n;
+    const stretch = function (v, pole){
+        return v.addScaledVector(pole, (JUPITER_STRETCH - 1) * v.dot(pole));
+    };
+    state.moons.forEach(function (m){
+        if (!m.eclipsed) return;
+        const moon = scene.getObjectByName(m.name);
+        if (!moon) return;
+        const u = jupiterShadowUniforms.get(m.name);
+        moon.getWorldQuaternion(_ssQb).invert();
+        const pole = u.msPole.value.fromArray(toScene(state.pole)).applyQuaternion(_ssQb);
+        _msMoon.fromArray(toScene(m.r)).applyQuaternion(_ssQb);
+        u.ssSun.value.fromArray(toScene(state.sun)).applyQuaternion(_ssQb).sub(_msMoon);
+        stretch(u.ssSun.value, pole);
+        stretch(_msMoon.negate(), pole);
+        u.msMoon.value[0].set(_msMoon.x, _msMoon.y, _msMoon.z, JUPITER_SHADOW_AXES.equator);
+        u.ssKmPerUnit.value = AU_KM / SceneUA;
+        u.msStretch.value = JUPITER_STRETCH - 1;
+        u.msCount.value = 1;
+    });
 }
 
 /**
@@ -1593,6 +1696,7 @@ export function SolarSystemUpdate(scene, camera, sim){
         if (jupiter && jupiter.material.map) jupiter.material.map.offset.x = jupiterMapOffset(sim.jdTdb);
         UpdateSaturnRingShadows(scene, camera);
         UpdateSaturnMoonShadows(sim.jdTdb, scene);
+        UpdateJupiterMoonShadows(sim.jdTdb, scene);
     }
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
 

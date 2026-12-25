@@ -313,7 +313,7 @@ Rendered checks on 2026-12-24, local build in Chrome (GeForce RTX 3060): Titan's
 
 ## Not covered
 
-- Eclipse contact times and ground tracks (the model is compared with the catalogue's greatest eclipse only), transits, and the shadows of the moons of Mars and Jupiter, of Saturn's moons other than Titan, Rhea, Dione and Tethys, and of any moon on Saturn's rings. The drawn rings' brightness uses the ring image's opacity, not measured optical depths, and no phase function of the ring particles, so the rings look too bright next to Saturn at Cassini's high phase angles. Ozone, clouds and dust in lunar eclipses.
+- Eclipse contact times and ground tracks, transits other than the Galilean shadow transits described below, and shadows of the moons of Mars, of Saturn's moons other than Titan, Rhea, Dione and Tethys, and of any moon on Saturn's rings. The drawn rings' brightness uses the ring image's opacity, not measured optical depths, and no phase function of the ring particles, so the rings look too bright next to Saturn at Cassini's high phase angles. Ozone, clouds and dust in lunar eclipses.
 - Photometry: the planets' limb darkening and brightness by phase, and the Moon's opposition surge.
 - Moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn, but their positions are approximate two-body orbits in their parent's displayed equator. Their phases are not validated, and the Scientific panel does not compute them from Earth.
 
@@ -327,3 +327,35 @@ occlusion of moons in the depth buffer. Camera framing uses the equatorial
 radius as a clearance bound. The mean radius remains available for volumetric
 size comparisons. Jovian satellite shadows and eclipses are outside the current
 lighting model. The texture follows the mesh's parametric latitudes.
+
+### Shadows between Jupiter and the Galilean moons
+
+Io, Europa, Ganymede and Callisto can each cast an umbra and penumbra on Jupiter’s
+drawn spheroid. The shadow is evaluated at the surface in physical coordinates,
+so the System II map offset does not turn it. The direct light uses the finite
+uniform solar disk and each moon’s mean radius. Simultaneous covers are added and
+capped at full coverage, as for Saturn. This approximates coverage when the
+moons’ silhouettes overlap as seen from the same surface point.
+
+Jupiter eclipses these moons per surface fragment. As for Saturn’s ring shadow,
+stretching space along the pole turns the spheroid into a sphere. The Sun is
+treated as round in stretched space, an approximation to the penumbra width.
+Jovian eclipses use the angular distance from Jupiter’s limb, computed from
+the ray’s miss distance in km before converting to an angle. The solar segment
+is evaluated directly and Jupiter’s small contributing cap is evaluated through
+the fifth power of its half chord. This avoids cancellation in the two-circle
+lens formula. Across 4,097 samples per moon at the fixture’s eclipse distances,
+the cap approximation differed from the exact float64 overlap by at most
+`8.91e-9` of the solar disk. The float32 evaluation differed by at most
+`6.83e-6` and was monotonic across each sampled penumbra.
+Sunlight refracted by Jupiter’s atmosphere and sunlight reflected by Jupiter
+can reach eclipsed moons in reality. The renderer omits both contributions, so
+the umbra appears black. The model excludes mutual shadows between moons.
+
+The radii and retrieval dates are recorded in `src/body-radii.mjs`. The reference
+vectors and their query URLs and retrieval date are in
+`test/fixtures/jupiter-shadows-reference.json` (JPL Horizons). They are geometric
+Jupiter-centered ecliptic J2000 vectors, in km, at TDB epochs. The corresponding
+UTC labels refer to the same model instant. Earth-observed predictions include
+roughly 35–52 minutes of light time and require a date-specific correction before
+comparison. The two-body moon orbits limit shadow placement and timing accuracy.
