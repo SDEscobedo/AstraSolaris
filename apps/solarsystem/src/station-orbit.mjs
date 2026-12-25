@@ -132,6 +132,11 @@ export function arrayAngles(sun) {
   return { alpha: Math.atan2(x, -y), beta: { PORT: Math.atan2(-across, -z), STBD: Math.atan2(across, z) } };
 }
 
+/** Turn of a wing about its mast (the x axis) that brings its cells nearest to the Sun, without the truss's turn. */
+export function wingAngle(sun, side) {
+  return side === 'PORT' ? Math.atan2(sun[1], -sun[2]) : Math.atan2(-sun[1], sun[2]);
+}
+
 /** Whether a sphere at the origin stands between two points. */
 export function earthHides(from, to, radius) {
   const d = to.map((x, i) => x - from[i]), n = dot(d, d);
@@ -150,13 +155,15 @@ export function earthshine(at, sun) {
   return 0.3 * 0.88 * Math.max(0, (c + 0.2) / 1.2);
 }
 
+const PAST_TEXT = 'Past orbit: SGP4 elements fitted to the trajectory of JPL Horizons (-125544), within 2 km of it; that comes from tracking and is a few kilometers from the truth. Modules, truss and solar arrays as they were on this date; visiting ships are not drawn, the old arrays of Zarya are drawn folded, and the attitude is assumed level.';
+
 /** English line for the Scientific skin. `sunlight`: part of the Sun's light that reaches the station. */
 export function describeStation(elements, state, utcMs, sunlight) {
   const source = 'Orbit: SGP4 from the Space Force elements distributed by CelesTrak (catalog number ' + STATION_CATALOG_NUMBER + ')';
-  if (!elements || !state) return 'ISS: no position at this time. ' + source + ', shown only within ' + MAX_AGE_DAYS + ' days of the epoch of the current elements.';
+  if (!elements || !state) return 'ISS: no position at this time. ' + source + ', within ' + MAX_AGE_DAYS + ' days of their epoch, and from JPL Horizons for past dates since its launch on 1998-11-20.';
   const p = subStationPoint(state, utcMs), n = Math.sqrt(dot(state.v, state.v)), age = Math.abs(state.ageDays);
   return 'ISS: ' + p.heightKm.toFixed(0) + ' km above ' + Math.abs(p.lat).toFixed(1) + '° ' + (p.lat < 0 ? 'S' : 'N') + ', ' + Math.abs(p.lon).toFixed(1) + '° ' + (p.lon < 0 ? 'W' : 'E')
     + ', ' + n.toFixed(2) + ' km/s relative to the center of Earth, ' + (sunlight > 0.99 ? 'in sunlight' : sunlight < 0.01 ? "in Earth's shadow" : "at the edge of Earth's shadow")
-    + '. ' + source + ', epoch ' + new Date(elements.epochMs).toISOString().slice(0, 16).replace('T', ' ') + ' UTC, ' + age.toFixed(1) + ' days ' + (state.ageDays < 0 ? 'after' : 'before')
-    + ' this time. Error about ' + (age < 1 ? '1 km' : age < 3 ? '2 km' : '7 km') + ', more after an engine burn.';
+    + '. ' + (elements.past ? PAST_TEXT : source + ', epoch ' + new Date(elements.epochMs).toISOString().slice(0, 16).replace('T', ' ') + ' UTC, ' + age.toFixed(1) + ' days ' + (state.ageDays < 0 ? 'after' : 'before')
+    + ' this time. Error about ' + (age < 1 ? '1 km' : age < 3 ? '2 km' : '7 km') + ', more after an engine burn.');
 }

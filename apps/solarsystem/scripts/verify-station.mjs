@@ -117,7 +117,8 @@ check('3D model: the recorded file, in true size and light enough for the web', 
   const g = JSON.parse(buf.toString('utf8', 20, 20 + buf.readUInt32LE(12)));
   const tris = g.meshes.reduce((n, m) => n + m.primitives.reduce((k, p) => k + g.accessors[p.indices].count / 3, 0), 0);
   assert.ok(tris < 200000, tris + ' triangles');
-  const wings = (name) => g.nodes.find((n) => n.name === name).children.map((c) => g.nodes[c].name).filter((n) => /^WING_/.test(n)).sort().join(' ');
+  const below = (n) => (n.children || []).reduce((a, c) => a.concat(g.nodes[c].name, below(g.nodes[c])), []);
+  const wings = (name) => below(g.nodes.find((n) => n.name === name)).filter((n) => /^WING_/.test(n)).sort().join(' ');
   assert.equal(wings('ALPHA_PORT'), 'WING_2A WING_2B WING_4A WING_4B');
   assert.equal(wings('ALPHA_STBD'), 'WING_1A WING_1B WING_3A WING_3B');
   // GLTFLoader of three.js r125 must know every extension the file requires.

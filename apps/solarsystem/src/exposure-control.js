@@ -20,18 +20,19 @@ export function createExposure(scene, camera, unitsPerAu) {
     function measure(now) {
         if (now - looked > LOOKUP_MS) {
             looked = now;
-            Object.keys(BODY_ALBEDO).concat('Sun').forEach(function (name) { if (!found[name]) found[name] = scene.getObjectByName(name); });
+            Object.keys(BODY_ALBEDO).concat('Sun', 'ISS').forEach(function (name) { if (!found[name]) found[name] = scene.getObjectByName(name); });
         }
         const bodies = [];
         Object.keys(found).forEach(function (name) {
             const object = found[name];
             if (!object || !object.UserData || !shown(object)) return;
             at.setFromMatrixPosition(object.matrixWorld);
+            // The space station counts like Earth, whose daylight it shares: alone in view it keeps that exposure.
             // The Sun is at the scene's origin. Itself it is shown at the exposure of daylight
             // where the camera is, at most that at Earth: near it, its glare does not fill the picture.
             const isSun = name === 'Sun', sun = isSun ? Math.min(1, camera.position.length() / unitsPerAu) : at.length() / unitsPerAu;
             at.sub(camera.position).divideScalar(unitsPerAu);
-            bodies.push({ r: at.toArray(), radius: object.UserData.Radius / unitsPerAu, sun: sun, reflectance: isSun ? DAY_TARGET : (name === 'Moon' ? 1 : 1.5) * BODY_ALBEDO[name].albedo });
+            bodies.push({ r: at.toArray(), radius: object.UserData.Radius / unitsPerAu, sun: sun, reflectance: isSun ? DAY_TARGET : (name === 'Moon' ? 1 : 1.5) * BODY_ALBEDO[name === 'ISS' ? 'Earth' : name].albedo });
         });
         const tanY = Math.tan(camera.fov * Math.PI / 360) / camera.zoom;
         const exposure = dayExposure({ forward: camera.getWorldDirection(forward).toArray(), angle: Math.atan(tanY * Math.hypot(1, camera.aspect)) }, bodies);

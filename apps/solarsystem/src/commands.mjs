@@ -420,7 +420,7 @@ export function createController(ctx) {
             const status = object.UserData.status();
             return status === 'shown' ? "" : status === 'loading' ? " (its orbit data are still loading)"
                 : status === 'offline' ? " (no position: its orbit data could not be downloaded)"
-                : " (no position at this date: its orbit is known only within a few days of today. Try: date now)";
+                : " (no position at this date: its orbit is known from its launch, 1998-11-20, to the last update of this page, and within a week of today)";
         }
         if (!isImported(object)) return "";
         const state = imported.layer.state;

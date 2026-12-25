@@ -104,7 +104,7 @@ function SelectedLabel(){
     if (followed == null) return T("none");
     if (followed.UserData && followed.UserData.station){
         const status = followed.UserData.status();
-        const note = { loading: "stationLoading", offline: "stationOffline", date: "stationDate" }[status];
+        const note = { loading: "stationLoading", offline: "stationOffline", date: "stationDate", before: "stationBefore" }[status];
         return T("stationName") + (note ? ". " + T(note) : "");
     }
     return followed.UserData && followed.UserData.imported ? followed.UserData.label : bodyName(followed.name, LANG);
@@ -838,7 +838,7 @@ function DescribeBodyFrame(name){
 function PositionStatusNow(name){
     const jd = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(simNowMs()).jdTdb : 0;
     // ISS: checked against Horizons in scripts/verify-station.mjs.
-    if (name === "ISS" && station.state) return { status: "validated", notes: ["ISS: SGP4 orbit from CelesTrak elements, within 7 days of their epoch"] };
+    if (name === "ISS" && station.state) return { status: "validated", notes: [station.elements.past ? "ISS: past orbit, SGP4 elements fitted to JPL Horizons" : "ISS: SGP4 orbit from CelesTrak elements, within 7 days of their epoch"] };
     return positionStatus(EPHEMERIS, name, jd);
 }
 
