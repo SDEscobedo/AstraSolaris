@@ -12,13 +12,16 @@ import { AU_KM } from './eclipse.mjs';
 import { EARTH_RADIUS_KM } from './atmosphere.mjs';
 import { EarthSunlight } from './model_constructor.js';
 import { exposureUniform } from './camera-exposure.js';
-import { ELEMENTS_URL, ELEMENTS_REFRESH_MS, MAX_AGE_DAYS, STATION_NAME, parseElements, stationState, stationAxes, arrayAngles, earthHides, earthshine } from './station-orbit.mjs';
+import { HISTORY_URL, readHistory } from './station-history.mjs';
+import { FIRST_LAUNCH_MS, COPIES, assemblyStep, stationAt, stationScale, placeMatrix } from './station-parts.mjs';
+import { ELEMENTS_URL, ELEMENTS_REFRESH_MS, MAX_AGE_DAYS, STATION_NAME, parseElements, stationState, stationAxes, arrayAngles, wingAngle, earthHides, earthshine } from './station-orbit.mjs';
 
 const MODEL_URL = 'models/glTF/iss_igoal_nasa.glb';
 const STORE_KEY = 'astra-iss-elements';
 const RETRY_MS = 10 * 60000;            // after a failed download
 const ORBIT_POINTS = 720;
-const SIZE_M = 99;                      // across the truss, solar arrays included
+const SIZE_M = 99;                      // across the truss, solar arrays included, since 2009
+const VIEW_M = 170;                     // distance of `goto ISS` from the whole station
 const NEAR_EARTH_UNITS = 300;           // label and orbit line are shown within 60 Earth radii
 const LOAD_PIXELS = 3, DRAW_PIXELS = 1;    // apparent size from which the model is downloaded, and down to which it is drawn
 const LABEL_PIXELS = 10;                // apparent size from which the model needs no label
@@ -26,6 +29,7 @@ const METALNESS = 0.35;                  // display aid: bare metal shows only r
 const SUPERSAMPLING = 2, MAX_PIXELS = 3840 * 2160;   // the model is drawn this many times finer, up to so many pixels
 const ANISOTROPY = 8;                   // keeps the textures of the arrays sharp when seen from the side
 const DAY_MS = 86400000;
+const PAST_SPAN_DAYS = 11;              // the longest use of one set of data/station/orbits.bin is 10 days
 const NORMAL_MAP_CODE = THREE.ShaderChunk.normalmap_pars_fragment
     .replace('vec3 S = normalize( ( q0 * st1.t - q1 * st0.t ) * scale );', 'vec3 S = ( q0 * st1.t - q1 * st0.t ) * scale;')
     .replace('vec3 T = normalize( ( - q0 * st1.s + q1 * st0.s ) * scale );',
@@ -71,7 +75,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     const sunlight = new THREE.DirectionalLight(0xffffff, 1);
     const earthlight = new THREE.HemisphereLight(0xc8dcff, 0x000000, 0);
     closeScene.add(model, sunlight, sunlight.target, earthlight);
-    let modelState = 'none';                  // none | loading | ready | failed
+    let modelState = 'none', root = null;     // none | loading | ready | failed
 
     function adaptMaterial(node) {
         if (!node.isMesh) return;
@@ -88,25 +92,97 @@ export function createStation(scene, unitsPerAu, createLabel) {
         };
     }
 
+    // The parts in orbit at the date shown, at their places then (src/station-parts.mjs).
+    const parts = {};                         // name: { node, home (its parent in the file), matrix (its place there) }
+    const center = new THREE.Vector3();       // point of the model that is on the orbit
+    const onZ1 = new THREE.Group();           // the P6 truss, while it stood on Z1 and turned with nothing
+    let step = -1, assembled = null, size = SIZE_M;
+
+    function findParts(root) {
+        const keep = function (name, node) {
+            node.updateMatrix();
+            node.matrixAutoUpdate = false;
+            parts[name] = { node: node, home: node.parent, matrix: node.matrix.clone() };
+        };
+        const found = [];
+        root.traverse(function (node) { if (/^PART_/.test(node.name)) found.push(node); });
+        found.forEach(function (node) { keep(node.name.slice(5), node); });
+        Object.keys(COPIES).forEach(function (name) {
+            const c = COPIES[name], node = parts[c.of].node.clone();
+            node.name = 'PART_' + name;
+            node.matrix.fromArray(placeMatrix(c.at)).multiply(parts[c.of].matrix);
+            (c.wing ? root.getObjectByName(c.wing) : root).add(node);
+            node.matrixAutoUpdate = false;
+            parts[name] = { node: node, home: node.parent, matrix: node.matrix.clone() };
+        });
+        root.add(onZ1);
+    }
+
+    /** Bounding box of a mesh. three.js r125 leaves that of quantized positions in units of the stored integers. */
+    function extent(geometry) {
+        const u = geometry.userData;
+        if (!u.extent) {
+            const a = geometry.getAttribute('position'), v = new THREE.Vector3(), of = (a.data ? a.data.array : a.array).constructor;
+            const scale = a.normalized ? 1 / ({ Int8Array: 127, Uint8Array: 255, Int16Array: 32767, Uint16Array: 65535 }[of.name] || 1) : 1;
+            u.extent = new THREE.Box3();
+            for (let i = 0; i < a.count; i++) u.extent.expandByPoint(v.set(a.getX(i), a.getY(i), a.getZ(i)).multiplyScalar(scale));
+        }
+        return u.extent;
+    }
+
+    function assemble(root) {
+        const now = assembled.parts, moved = new THREE.Matrix4();
+        Object.keys(parts).forEach(function (name) {
+            const p = parts[name], place = now[name];
+            p.node.visible = place !== undefined;
+            if (!p.node.visible) return;
+            const home = place && name === 'Truss_P6' ? onZ1 : p.home;
+            if (p.node.parent !== home) home.add(p.node);
+            p.node.matrix.copy(p.matrix);
+            if (place) p.node.matrix.premultiply(moved.fromArray(placeMatrix(place)));
+        });
+        joints.forEach(function (j) {
+            j.alpha.rotation.z = 0;
+            j.wings.forEach(function (w) { w.rotation.x = 0; w.visible = now[w.name] !== undefined; });
+        });
+        // Center and size. Since 2002 the origin is the middle of the truss, as in NASA's file.
+        const box = new THREE.Box3(), one = new THREE.Box3();
+        root.parent.matrix.identity();
+        root.parent.updateMatrixWorld(true);
+        root.traverse(function (node) {
+            if (!node.isMesh) return;
+            for (let n = node; n; n = n.parent) if (!n.visible) return;
+            box.union(one.copy(extent(node.geometry)).applyMatrix4(node.matrixWorld));
+        });
+        if (assembled.truss) center.set(0, 0, 0); else box.getCenter(center);
+        const far = new THREE.Vector3(Math.max(center.x - box.min.x, box.max.x - center.x), Math.max(center.y - box.min.y, box.max.y - center.y), Math.max(center.z - box.min.z, box.max.z - center.z));
+        radius = 1.05 * far.length();
+        size = Math.min(SIZE_M, 2 * Math.max(far.x, far.y, far.z));
+        object.UserData.Radius = size / 2 / metersPerUnit;
+    }
+
     // Joints that turn the solar arrays: nodes of the model named by scripts/build-station-model.mjs.
     const joints = [];
     function findJoint(node) {
         const side = /^ALPHA_(PORT|STBD)$/.exec(node.name);
-        if (side) joints.push({ alpha: node, side: side[1], wings: node.children.filter(function (c) { return /^WING_/.test(c.name); }) });
+        if (side) joints.push({ alpha: node, side: side[1], wings: [] });
+        if (side) node.traverse(function (c) { if (/^WING_/.test(c.name)) joints[joints.length - 1].wings.push(c); });
     }
     function turnArrays(sun) {
-        const angles = arrayAngles(sun);
+        const angles = arrayAngles(sun), old = assembled.parts.Truss_P6;
         joints.forEach(function (j) {
-            j.alpha.rotation.z = angles.alpha;
-            j.wings.forEach(function (w) { w.rotation.x = angles.beta[j.side]; });
+            const turning = assembled.turning[j.side];
+            j.alpha.rotation.z = turning ? angles.alpha : 0;
+            j.wings.forEach(function (w) {
+                const still = old && /^WING_[24]B$/.test(w.name);
+                // Without the truss joint, the wing turns about its mast only, as near to the Sun as that allows.
+                const s = still ? old.axes.map(function (a) { return a[0] * sun[0] + a[1] * sun[1] + a[2] * sun[2]; }) : sun;
+                w.rotation.x = turning && !still ? angles.beta[j.side] : wingAngle(s, j.side);
+            });
         });
     }
 
-    let radius = 0;                           // meters from the station's origin to its farthest part, with a margin
-    function reach(root) {
-        const box = new THREE.Box3().setFromObject(root);
-        return 1.05 * new THREE.Vector3(Math.max(-box.min.x, box.max.x), Math.max(-box.min.y, box.max.y), Math.max(-box.min.z, box.max.z)).length();
-    }
+    let radius = 0;                           // meters from the station's center to its farthest part, with a margin
 
     // The model is drawn larger in a picture of its own, only the part of the screen it covers, and
     // then shrunk onto the page's picture: many of its parts are thinner than a pixel.
@@ -134,7 +210,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         const w = Math.min(width, Math.ceil(cx + r)) - x, h = Math.min(height, Math.ceil(cy + r)) - y;
         return w > 0 && h > 0 ? { x, y, w, h } : null;
     }
-    const _part = new THREE.Vector3(), _turn = new THREE.Quaternion(), _clear = new THREE.Color();
+    const _shift = new THREE.Matrix4(), _part = new THREE.Vector3(), _turn = new THREE.Quaternion(), _clear = new THREE.Color();
 
     function drawFine(renderer, target) {
         const width = renderer.domElement.width, height = renderer.domElement.height, part = screenPart(width, height);
@@ -172,7 +248,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         modelState = 'loading';
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        loader.load(MODEL_URL, function (gltf) { gltf.scene.traverse(adaptMaterial); gltf.scene.traverse(findJoint); radius = reach(gltf.scene); model.add(gltf.scene); modelState = 'ready'; }, undefined, function (error) {
+        loader.load(MODEL_URL, function (gltf) { gltf.scene.traverse(adaptMaterial); gltf.scene.traverse(findJoint); findParts(gltf.scene); model.add(gltf.scene); root = gltf.scene; step = -1; modelState = 'ready'; }, undefined, function (error) {
             console.warn('The 3D model of the ISS could not be loaded: ' + (error && error.message ? error.message : error));
             modelState = 'failed';
         });
@@ -190,7 +266,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     function remember(text) {
         try { window.localStorage.setItem(STORE_KEY, JSON.stringify({ text: text, fetchedAt: Date.now() })); } catch (e) { /* private mode: not kept */ }
     }
-    let orbitMs = NaN;
+    let orbitMs = NaN, orbitOf = null;
     try {
         const kept = JSON.parse(window.localStorage.getItem(STORE_KEY) || 'null');
         if (kept && kept.fetchedAt <= Date.now()) accept(kept.text, kept.fetchedAt);
@@ -214,26 +290,48 @@ export function createStation(scene, unitsPerAu, createLabel) {
         }).then(function () { pending = false; });
     }
 
+    // --- Past orbits: one file, downloaded the first time the date needs it.
+    let past = null, pastState = 'none', pastTried = -Infinity;      // none | loading | ready | failed
+    function wantPast(ms) {
+        if (pastState === 'loading' || pastState === 'ready' || !(ms >= FIRST_LAUNCH_MS && ms < Date.now()) || Date.now() - pastTried < RETRY_MS) return;
+        pastState = 'loading'; pastTried = Date.now();
+        fetch(HISTORY_URL).then(function (res) {
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return res.arrayBuffer();
+        }).then(function (buffer) {
+            past = readHistory(buffer);
+            if (!past) throw new Error('not the expected file');
+            pastState = 'ready';
+        }).catch(function (error) {
+            pastState = 'failed';
+            console.warn('Past orbits of the ISS not downloaded: ' + error.message);
+        });
+    }
+
     // --- Each frame.
-    let state = null, timeMs = NaN;
+    let state = null, used = null, timeMs = NaN;      // used: the elements that gave `state`
     const _earth = new THREE.Vector3(), _camera = new THREE.Vector3(), _sun = new THREE.Vector3();
 
-    /** 'shown', 'loading', 'offline' (no elements could be had) or 'date' (too far from their epoch). */
+    /** 'shown', 'loading', 'offline' (no elements could be had), 'before' (its launch) or 'date' (no orbit is known for it). */
     function status() {
         if (state) return 'shown';
         // Before the first frame, and until Earth is placed.
         if (!Number.isFinite(timeMs) || stationState(elements, timeMs)) return 'loading';
-        if (Math.abs(timeMs - Date.now()) > MAX_AGE_DAYS * DAY_MS) return 'date';
+        if (timeMs < FIRST_LAUNCH_MS) return 'before';
+        if (Math.abs(timeMs - Date.now()) > MAX_AGE_DAYS * DAY_MS) {
+            if (timeMs > Date.now() || pastState === 'ready' && !past.at(timeMs)) return 'date';
+            return pastState === 'failed' ? 'offline' : 'loading';
+        }
         return failed && !pending ? 'offline' : elements ? 'date' : 'loading';
     }
 
     function drawOrbit(ms) {
         // One revolution around the instant shown; redrawn after 5 minutes or a jump.
-        if (Math.abs(ms - orbitMs) < 300000) return;
-        orbitMs = ms;
-        const period = 2 * Math.PI / elements.satrec.no * 60000, a = orbitGeometry.getAttribute('position');
+        if (Math.abs(ms - orbitMs) < 300000 && used === orbitOf) return;
+        orbitMs = ms; orbitOf = used;
+        const period = 2 * Math.PI / used.satrec.no * 60000, a = orbitGeometry.getAttribute('position');
         for (let i = 0; i <= ORBIT_POINTS; i++) {
-            const s = stationState(elements, ms + (i / ORBIT_POINTS - 0.5) * period, MAX_AGE_DAYS + 1);
+            const s = stationState(used, ms + (i / ORBIT_POINTS - 0.5) * period, PAST_SPAN_DAYS + 1);
             const p = s ? toUnits(s.r) : [0, 0, 0];
             a.setXYZ(i, p[0], p[1], p[2]);
         }
@@ -246,7 +344,15 @@ export function createStation(scene, unitsPerAu, createLabel) {
         wantElements(ms);
         const earth = scene.getObjectByName('Earth system');
         const ready = !!(earth && earth.parent && earth.parent.visible);
-        state = ready ? stationState(elements, ms) : null;
+        state = ready && ms >= FIRST_LAUNCH_MS ? stationState(elements, ms) : null;
+        used = elements;
+        if (!stationState(elements, ms)) wantPast(ms);
+        if (ready && !state) {
+            used = past ? past.at(ms) : null;
+            state = used ? stationState(used, ms, PAST_SPAN_DAYS) : null;
+        }
+        const now = assemblyStep(ms);
+        if (now !== step && root) { step = now; assembled = stationAt(ms); assemble(root); }
         if (earth) _earth.copy(earth.position);
         if (!state) { marker.visible = false; orbitFrame.visible = false; object.position.copy(_earth); return; }
         const p = toUnits(state.r);
@@ -259,7 +365,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     /** Height on screen, in pixels, of something as large as the station at its distance. */
     function pixels(camera, height) {
         const d = _camera.length() * metersPerUnit;
-        return SIZE_M / d * height * camera.zoom / (2 * Math.tan(camera.fov * Math.PI / 360));
+        return size / d * height * camera.zoom / (2 * Math.tan(camera.fov * Math.PI / 360));
     }
 
     /** Shows or hides the label and orbit line for the camera, before the main picture is drawn. */
@@ -267,13 +373,13 @@ export function createStation(scene, unitsPerAu, createLabel) {
         _camera.copy(camera.position).sub(object.position);
         if (!state) return;
         const near = _camera.length() < NEAR_EARTH_UNITS;
-        const size = pixels(camera, height);
+        const tall = pixels(camera, height);
         const cameraKm = [0, 1, 2].map((i) => (camera.position.getComponent(i) - _earth.getComponent(i)) / unitsPerKm);
         hidden = earthHides(cameraKm, toScene(state.r), EARTH_RADIUS_KM);
         orbitFrame.visible = near;
-        marker.visible = near && !hidden && !(modelState === 'ready' && size > LABEL_PIXELS);
-        if (size > LOAD_PIXELS && object.visible) loadModel();
-        close = object.visible && !hidden && modelState === 'ready' && size > DRAW_PIXELS;
+        marker.visible = near && !hidden && !(modelState === 'ready' && tall > LABEL_PIXELS);
+        if (tall > LOAD_PIXELS && object.visible) loadModel();
+        close = object.visible && !hidden && modelState === 'ready' && !!assembled && tall > DRAW_PIXELS;
     }
     let hidden = false, close = false;
 
@@ -288,7 +394,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         closeCamera.updateProjectionMatrix();
 
         const x = stationAxes(state).map(toScene);      // forward, down, port
-        model.matrix.set(x[0][0], x[1][0], x[2][0], 0, x[0][1], x[1][1], x[2][1], 0, x[0][2], x[1][2], x[2][2], 0, 0, 0, 0, 1);
+        model.matrix.set(x[0][0], x[1][0], x[2][0], 0, x[0][1], x[1][1], x[2][1], 0, x[0][2], x[1][2], x[2][2], 0, 0, 0, 0, 1).multiply(_shift.makeTranslation(-center.x, -center.y, -center.z));
 
         const p = object.position;                     // from the Sun, at the scene's origin
         turnArrays(x.map(function (a) { return -(a[0] * p.x + a[1] * p.y + a[2] * p.z); }));
@@ -314,7 +420,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     }
 
     /**
-     * Where `goto ISS` puts the camera: 170 m away, above and behind, on the side the Sun lights,
+     * Where `goto ISS` puts the camera: 170 m away (less while the station was small), above and behind, on the side the Sun lights,
      * with Earth behind the station. Null while there is no position.
      */
     function closeView() {
@@ -323,15 +429,18 @@ export function createStation(scene, unitsPerAu, createLabel) {
         const x = stationAxes(state).map(toScene).map((v) => new THREE.Vector3().fromArray(v));
         const side = x[2].dot(object.position) < 0 ? 1 : -1;   // the Sun is at the scene's origin
         const from = x[1].clone().multiplyScalar(-0.62).addScaledVector(x[2], 0.5 * side).addScaledVector(x[0], -0.6).normalize();
-        return { position: object.position.clone().addScaledVector(from, 170 / metersPerUnit), target: object.position.clone() };
+        return { position: object.position.clone().addScaledVector(from, VIEW_M * viewScale() / metersPerUnit), target: object.position.clone() };
     }
+
+    /** Size of the station at the date, before its model is there to measure: 1 for the whole one. */
+    function viewScale() { return modelState === 'ready' && assembled ? Math.max(0.15, Math.min(1, size / SIZE_M)) : stationScale(timeMs); }
 
     object.UserData = { Radius: SIZE_M / 2 / metersPerUnit, station: true, closeView: closeView, status: status };
 
     return {
         object, update, prepare, render, status,
         get state() { return state; },
-        get elements() { return elements; },
+        get elements() { return used || elements; },
         get modelState() { return modelState; },
         /** Sunlight at the station (0 to 1), for the panel. */
         sunlight() {
