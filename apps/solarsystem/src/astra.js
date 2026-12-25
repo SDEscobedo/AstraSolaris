@@ -13,7 +13,7 @@ import { describePositionSources, sceneOrigin, describeElementMoon } from './pos
 import { eclipseState, describeEclipse } from './eclipse.mjs';
 import { sunElevationDeg, describeSaturnRings } from './saturn-shadow.mjs';
 import { saturnMoonShadows, describeMoonShadows } from './moon-shadows.mjs';
-import { describeAtmosphere, describeCityLights } from './atmosphere.mjs';
+import { describeAtmosphere, describeCityLights, describeMoonlight } from './atmosphere.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { createStation } from './station.js';
 import { describeStation } from './station-orbit.mjs';
@@ -822,7 +822,7 @@ function DescribeIllumination(name, t){
         const active = ecl && ecl.some(function (s){ return s.kind !== "none"; });
         if (name === "Earth" || name === "Moon" || active) parts.push(describeEclipse(ecl));
     }
-    if (name === "Earth") parts.push(describeAtmosphere(), describeCityLights());   // issues #206, #209
+    if (name === "Earth") parts.push(describeAtmosphere(), describeCityLights(), describeMoonlight(MC.MoonlightNow()));   // issues #206, #209, #213
     // Saturn's ring shadows (issue #192): the Sun's elevation above the drawn ring plane.
     if (name === "Saturn"){
         const ring = scene.getObjectByName("Saturn ring");

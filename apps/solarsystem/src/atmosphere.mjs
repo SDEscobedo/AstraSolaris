@@ -295,6 +295,33 @@ export const LAMP_GAIN = 400 / 20;
 /** Part of the lamps shown for a sine of the Sun's height: 0 by day, 1 at night. */
 export function lampsOn(muS) { const t = Math.min(1, Math.max(0, muS / LAMPS_ON)); return t * t * (3 - 2 * t); }
 
+// Moonlight on the night side (issue #213, docs/lighting.md "Moonlight").
+/** Display brightness of a white surface under the mean full Moon overhead, 1 = the same surface in sunlight. */
+export const MOON_GAIN = 0.08;
+const MOON_MEAN_KM = 384400;
+/**
+ * Moonlight relative to the full Moon at its mean distance, for a phase angle in degrees (0 = full):
+ * magnitude -12.73 + 0.026 a + 4e-9 a^4, the law used by Krisciunas & Schaefer, PASP 103, 1033 (1991), as given
+ * in https://arxiv.org/pdf/2609.07057 and https://arxiv.org/pdf/1301.0326 (read 2026-12-24).
+ */
+export function moonlight(phase, distanceKm) {
+  const a = Math.abs(phase);
+  return 10 ** (-0.4 * (0.026 * a + 4e-9 * a ** 4)) * (MOON_MEAN_KM / distanceKm) ** 2;
+}
+
+// The same lights seen through clouds (issue #213): spread by the cloud, and weaker.
+/** Radii of the two rings of samples around a point of the cloud, km: the spread of the light, about the height of a cloud top. */
+export const GLOW_RINGS_KM = [6, 13];
+/** Weights of the center and of each ring (6 samples each); they add up to 1. */
+export const GLOW_WEIGHTS = [0.2, 0.5, 0.3];
+/**
+ * Part of the light from below that leaves the top of the thickest clouds: Eddington's approximation for
+ * a cloud that absorbs nothing, 1 / (1 + 0.75 (1 - g) tau), with g = 0.85 for droplets and an optical depth of 16.
+ */
+export const CLOUD_THROUGH = 1 / (1 + 0.75 * (1 - 0.85) * 16);
+/** Part of the light that crosses a cloud drawn with this opacity (0 to 1). */
+export const throughCloud = (opacity) => 1 - (1 - CLOUD_THROUGH) * opacity;
+
 // The Sun's reflection on the sea. Waves tilt the surface, so the Sun's image is spread into a wide glow.
 // Cox & Munk, "Measurement of the roughness of the sea surface from photographs of the Sun's glitter",
 // J. Opt. Soc. Am. 44, 838 (1954): the slopes are nearly Gaussian, with mean square 0.003 + 0.00512 W for
@@ -338,6 +365,7 @@ uniform vec3 airCam;
 uniform vec3 airSun;
 uniform vec4 airSunSeen;
 uniform sampler2D airLamps;
+uniform vec4 airMoon;
 uniform float airKmPerUnit;
 uniform float airOn;
 uniform float airSurface;
@@ -443,15 +471,33 @@ float seaSeen( float mu ) {
     float a = mu / sqrt( max( 1e-9, ( 1.0 - mu * mu ) * ${f(SEA_SLOPE2)} ) );
     return a >= 1.6 ? 1.0 : ( 3.535 * a + 2.181 * a * a ) / ( 1.0 + 2.276 * a + 2.577 * a * a );
 }
-float seaGlint( vec3 up, vec3 view ) {
-    float mv = dot( up, view ); float ms = dot( up, airSun );
+float seaGlint( vec3 up, vec3 view, vec3 source ) {
+    float mv = dot( up, view ); float ms = dot( up, source );
     if ( mv <= 0.001 || ms <= 0.001 ) return 0.0;
-    vec3 h = normalize( view + airSun ); float c = dot( up, h ); float c2 = c * c;
+    vec3 h = normalize( view + source ); float c = dot( up, h ); float c2 = c * c;
     float fresnel = ${f(SEA_F0)} + ${f(1 - SEA_F0)} * pow( 1.0 - dot( view, h ), 5.0 );
     return fresnel * exp( - ( 1.0 - c2 ) / c2 / ${f(SEA_SLOPE2)} ) / ( ${f(4 * SEA_SLOPE2)} * c2 * c2 * mv ) / ( 1.0 / seaSeen( mv ) + 1.0 / seaSeen( ms ) - 1.0 );
 }
 // sea: 1 on water, 0 on land and clouds.
-// lamps: city lights, a screen value (up to 0.02 is noise of the compressed picture); only the air between them and the camera dims them.
+// A value of the city lights' map as light; up to 0.02 is noise of the compressed picture.
+vec3 airLampLight( vec3 value ) { return airToLinear( max( value - 0.02, 0.0 ) / 0.98 ); }
+// City lights under a point of the clouds, spread and weakened by a cloud of this opacity.
+vec3 airGlow( vec2 uv, float opacity ) {
+    vec3 sum = vec3( 0.0 );
+#if __VERSION__ >= 300
+    if ( dot( normalize( vAirLocal ), airSun ) > 0.0 ) return sum;
+    float north = PI * ( uv.y - 0.5 ); vec2 perKm = vec2( 0.5 / max( cos( north ), 0.05 ), 1.0 ) / ( PI * AIR_R );
+    sum = ${f(GLOW_WEIGHTS[0])} * airLampLight( textureLod( airLamps, vec2( fract( uv.x ), uv.y ), 1.0 ).rgb );
+    for ( int i = 0; i < 6; i ++ ) {
+        float a = PI / 3.0 * float( i ); vec2 to = vec2( cos( a ), sin( a ) ) * perKm * ${f(GLOW_RINGS_KM[0])};
+        sum += ${f(GLOW_WEIGHTS[1] / 6)} * airLampLight( textureLod( airLamps, vec2( fract( uv.x + to.x ), uv.y + to.y ), 1.0 ).rgb );
+        a += PI / 6.0; to = vec2( cos( a ), sin( a ) ) * perKm * ${f(GLOW_RINGS_KM[1])};
+        sum += ${f(GLOW_WEIGHTS[2] / 6)} * airLampLight( textureLod( airLamps, vec2( fract( uv.x + to.x ), uv.y + to.y ), 1.0 ).rgb );
+    }
+#endif
+    return sum * ( 1.0 - ${f(1 - CLOUD_THROUGH)} * opacity );
+}
+// lamps: city lights (airLampLight, airGlow); only the air between them and the camera dims them.
 vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea, vec3 lamps ) {
     vec3 light, through, p;
     float r; float muS;
@@ -469,9 +515,16 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
     }
     vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
     vec3 ground = airToLinear( clamp( picture, 0.0, 1.0 ) ) * lit + airToLinear( clamp( gloss, 0.0, 1.0 ) ) * ( 1.0 - sea );
-    vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ) ) ) : vec3( 0.0 );
-    vec3 cities = ( 1.0 - exp( - airToLinear( max( lamps - 0.02, 0.0 ) / 0.98 ) * vec3( ${LAMP_COLOR.map((c) => f(c * LAMP_GAIN)).join(', ')} ) ) ) * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
-    return airToScreen( ( ground * under + glint + cities ) * through + light * sunlit );
+    vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ), airSun ) ) : vec3( 0.0 );
+    vec3 cities = ( 1.0 - exp( - lamps * vec3( ${LAMP_COLOR.map((c) => f(c * LAMP_GAIN)).join(', ')} ) ) ) * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
+    // Moonlight, only at night. airMoon: direction, and the light of a white surface facing it.
+    vec3 moon = vec3( 0.0 ); vec3 at = normalize( p ); float moonUp = dot( at, airMoon.xyz );
+    if ( muS < 0.0 && airMoon.w > 0.0 && moonUp > 0.0 ) {
+        moon = airToLinear( clamp( picture, 0.0, 1.0 ) ) * moonUp;
+        if ( sea > 0.0 ) moon += sea * seaGlint( at, normalize( airCam - p ), airMoon.xyz );
+        moon *= airToTop( r, moonUp ) * ( airMoon.w * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} ) );
+    }
+    return airToScreen( ( ground * under + glint + cities + moon ) * through + light * sunlit );
 }
 `;
 
@@ -481,7 +534,12 @@ export function describeAtmosphere() {
     AIR_TOP_KM + ' km of air); no weather, no refraction.';
 }
 
+/** Text of the scientific panel (issue #213). strength: from moonlight(), 0 in Earth's shadow. */
+export function describeMoonlight(strength) {
+  return "Moonlight on Earth's night side: from the Moon's position and phase at this time, " + (100 * strength).toFixed(strength < 0.1 ? 1 : 0) + ' % of the mean full Moon; brightness raised for display.';
+}
+
 /** Text of the scientific panel (issue #209). */
 export function describeCityLights() {
-  return 'City lights: measured by the Suomi NPP satellite in 2024 (Earth Observation Group), the same for every date; brightness raised for display, shown where the Sun is below the horizon.';
+  return 'City lights: measured by the Suomi NPP satellite in 2024 (Earth Observation Group), the same for every date; brightness raised for display, shown where the Sun is below the horizon; clouds over them glow.';
 }

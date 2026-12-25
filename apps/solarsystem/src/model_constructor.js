@@ -5,11 +5,11 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene } from './ephemeris.mjs';
 import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
-import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
+import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
-import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS } from './atmosphere.mjs';
+import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, MOON_GAIN, moonlight } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
@@ -17,7 +17,6 @@ import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, 
 
 
 const GRADTORAD = Math.PI/180;
-const MILISECARC = Math.PI * 2 / (24*60*60*1000);
 const axisY = new THREE.Vector3(0,1,0);
 //const axisZ = new THREE.Vector3(0,0,1);
 const origin = new THREE.Vector3(0,0,0);
@@ -1029,7 +1028,8 @@ export function UpdateEclipseShadows(jdTdb, scene){
 
 let airTables = null;
 const _airV = new THREE.Vector3(), _airM = new THREE.Matrix4();
-const airSunWorld = new THREE.Vector3();
+const airSunWorld = new THREE.Vector3(), airMoonWorld = new THREE.Vector3();
+let airMoonlight = 0;   // relative to the mean full Moon
 let airReady = false;
 
 function HalfFloatTexture(values, width, height){
@@ -1067,6 +1067,7 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         airSun: { value: new THREE.Vector3(1, 0, 0) },
         airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
         airLamps: { value: null },
+        airMoon: { value: new THREE.Vector4(1, 0, 0, 0) },
         airKmPerUnit: { value: kmPerUnit },
         airOn: { value: 0 },
         airSurface: { value: surfaceKm }   // radius of the surface seen through the air
@@ -1079,6 +1080,8 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         _airV.multiplyScalar(kmPerUnit).sub(u.airCam.value);
         const distance = _airV.length();
         u.airSunSeen.value.set(_airV.x / distance, _airV.y / distance, _airV.z / distance, SUN_RADIUS_KM / distance);
+        _airV.copy(airMoonWorld).applyMatrix4(_airM).normalize();
+        u.airMoon.value.set(_airV.x, _airV.y, _airV.z, MOON_GAIN * airMoonlight);
         u.airOn.value = airReady && renderer.capabilities.isWebGL2 ? 1 : 0;   // the tables need WebGL 2
     };
     return u;
@@ -1147,7 +1150,7 @@ function InstallAirShader(mesh, kmPerUnit){
     if (!material || !material.isMeshStandardMaterial || !material.userData.eclipse || material.userData.air) return;
     material.userData.air = true;
     const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
-    if (material.roughnessMap) uniforms.airLamps.value = CityLights();   // the ground, not the clouds
+    uniforms.airLamps.value = CityLights();
     material.onBeforeCompile = function (shader){
         eclipse(shader);
         Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });
@@ -1157,7 +1160,7 @@ function InstallAirShader(mesh, kmPerUnit){
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + AIR_GLSL)
             // The roughness map is 0 on water, which alone would be a perfect mirror.
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = texture2D( airLamps, vUv ).rgb;\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#endif')
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = airLampLight( texture2D( airLamps, vUv ).rgb );\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#elif defined( USE_ALPHAMAP )\nairCity = airGlow( vUv, diffuseColor.a );\n#endif')
             .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-4 ) ), reflectedLight.directSpecular, eclLight, airSea, airCity );\n#include <tonemapping_fragment>');
     };
     material.needsUpdate = true;
@@ -1201,8 +1204,24 @@ export function UpdateAtmosphere(scene, camera){
     InstallAirShader(earth, kmPerUnit);
     const clouds = earth.getObjectByName("Earth atmosphere");
     if (clouds) InstallAirShader(clouds, kmPerUnit);
+    UpdateMoonlight(scene, earth, kmPerUnit);
     UpdateSunGlare(scene, camera, earth, kmPerUnit);
 }
+
+/** Direction and strength of the Moon's light on Earth (issue #213); none while Earth's shadow covers the Moon. */
+function UpdateMoonlight(scene, earth, kmPerUnit){
+    const moon = scene.getObjectByName("Moon");
+    airMoonlight = 0;
+    if (!moon) return;
+    moon.updateWorldMatrix(true, false);
+    moon.getWorldPosition(airMoonWorld);
+    earth.getWorldPosition(_airEarth);
+    const toEarth = _airV.copy(_airEarth).sub(airMoonWorld).multiplyScalar(kmPerUnit);
+    const toSun = _airCam.copy(airSunWorld).sub(airMoonWorld).multiplyScalar(kmPerUnit);
+    const cover = sunCover([0, 0, 0], toSun.toArray(), SUN_RADIUS_KM, toEarth.toArray(), EARTH_RADIUS_KM);
+    airMoonlight = moonlight(toSun.angleTo(toEarth) * 180 / Math.PI, toEarth.length()) * (1 - cover.fraction);
+}
+export function MoonlightNow(){ return airMoonlight; }
 
 // ---------------------------------------------------------------------------------------------
 // Saturn's ring shadows and ring brightness (issue #192, src/saturn-shadow.mjs, docs/lighting.md
@@ -1527,7 +1546,6 @@ export function UpdateBodyOrientations(jdTdb, scene){
 }
 
 export function SolarSystemUpdate(scene, camera, sim){
-    var tm =  sim ? sim.ms : Date.now();
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene);
@@ -1538,9 +1556,6 @@ export function SolarSystemUpdate(scene, camera, sim){
     }
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
 
-    // Earth's cloud layer drifts over the surface (display effect, not a weather model).
-    const earthAtmos = scene.getObjectByName("Earth atmosphere");
-    if (earthAtmos != undefined) earthAtmos.rotation.y = MILISECARC * tm * 17;
     return summary;
 }
 
