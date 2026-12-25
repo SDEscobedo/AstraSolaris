@@ -55,7 +55,8 @@ export const DERIVED = [
 
 // Earth's city lights (issue #209): measured brightness, not a picture stretched for display (NASA's
 // Black Marble pictures show villages as white as cities). Reduced from 15 arc seconds to 8192x4096 by
-// averaging, then stored on the sRGB curve with NIGHT.white as 255.
+// averaging, then stored on the sRGB curve with NIGHT.white as 255. For the recorded file, raw
+// samples match the original VNL radiance in nW/cm²/sr (see docs/lighting.md).
 export const NIGHT = { file: 'earth_night_lights_2024.jpg', width: 8192, white: 400,
   url: 'https://zenodo.org/api/records/17294744/files/nightlights.average_viirs.v21_m_500m_s_20240101_20241231_go_epsg4326_v20250904.tif/content',
   md5: '0b976892d40c2d0d99177c727289eaf2', page: 'https://doi.org/10.5281/zenodo.17294744',
