@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene } from './ephemeris.mjs';
 import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
-import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
+import { ECLIPSE_PAIRS, AU_KM, EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, UMBRA_WHITE_MAGNITUDE, MOON_PHASE, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
@@ -928,7 +928,11 @@ function UpdateBarycentricPaths(item, jdTdb){
 // hides, seen from each surface point. The fraction is computed per pixel from the physical
 // positions (km, relative to the receiver's center) and mean radii, with the same formulas as
 // sunCover() and circleOverlapArea() in src/eclipse.mjs. Only the sunlight (direct light) is
-// scaled. Spheres, uniform solar disk, no atmosphere.
+// scaled. Spheres, uniform solar disk. In Earth's umbra the Moon gets the red light that Earth's air
+// bends into it (umbraShown() in src/eclipse.mjs, issue #216).
+
+const glslVec3 = (v) => 'vec3( ' + v.map((x) => x.toFixed(3)).join(', ') + ' )';
+const UMBRA_GLSL = [0, 1, 2, 3, 4].map((i) => glslVec3(UMBRA_MAGNITUDES.map((c) => c[i])));
 
 const ECLIPSE_GLSL = [
     'uniform vec3 eclCenter;',
@@ -938,6 +942,9 @@ const ECLIPSE_GLSL = [
     'uniform vec3 eclOcc;',
     'uniform float eclOccRadius;',
     'uniform float eclOn;',
+    'uniform float eclBodyRadius;',
+    'uniform vec2 eclExposure;', // of direct sunlight and of the umbra
+    'uniform float eclMoon;',
     'varying vec3 vEclWorld;',
     'float eclOverlap( float r1, float r2, float d ) {',
     '    if ( d >= r1 + r2 ) return 0.0;',
@@ -958,6 +965,26 @@ const ECLIPSE_GLSL = [
     '    float aOcc = asin( min( 1.0, eclOccRadius / dOcc ) );',
     '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
     '    return 1.0 - min( 1.0, eclOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    '}',
+    // Direct sunlight, and on the Moon the light in Earth's umbra (linear).
+    'vec3 eclColor( float light ) {',
+    '    if ( eclOn < 0.5 || eclMoon < 0.5 || light >= 1.0 ) return vec3( light );',
+    '    vec3 p = ( vEclWorld - eclCenter ) * eclKmPerUnit;',
+    '    vec3 toSun = eclSun - p; vec3 toOcc = eclOcc - p;',
+    '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
+    '    float x = clamp( sep / ( asin( eclBodyRadius / length( toOcc ) ) - asin( eclSunRadius / length( toSun ) ) ), 0.0, 1.0 );',
+    '    vec3 lost = ' + UMBRA_GLSL.reduceRight((sum, k) => '( ' + sum + ' * x + ' + k + ' )') + ';',
+    '    vec3 shown = pow( vec3( 10.0 ), - 0.2 * ( lost - ' + UMBRA_WHITE_MAGNITUDE.toFixed(3) + ' ) );',
+    '    float over = max( 1.0, max( shown.r, max( shown.g, shown.b ) ) );',
+    '    shown = mix( vec3( 1.0 ), shown / over, 1.0 / ( over * over ) );',
+    '    return vec3( light * eclExposure.x ) + ( 1.0 - light ) * eclExposure.y * shown;',
+    '}',
+    // The Moon's shading, moonShade() in src/eclipse.mjs.
+    'float moonShade( vec3 n, vec3 toSun, vec3 toEye ) {',
+    '    float mu0 = dot( n, toSun ); if ( mu0 <= 0.0 ) return 0.0;',
+    '    float a = degrees( acos( clamp( dot( toSun, toEye ), -1.0, 1.0 ) ) );',
+    '    float l = max( 0.0, ' + MOON_PHASE.reduceRight((sum, k) => '( ' + sum + ' * a + ' + k.toFixed(8) + ' )', '0.0') + ' );',
+    '    return 2.0 * l * mu0 / ( mu0 + max( dot( n, toEye ), 0.0 ) ) + ( 1.0 - l ) * mu0;',
     '}'
 ].join('\n');
 
@@ -972,7 +999,10 @@ function EclipseUniforms(receiver){
             eclSunRadius: { value: 1 },
             eclOcc: { value: new THREE.Vector3() },
             eclOccRadius: { value: 1 },
-            eclOn: { value: 0 }
+            eclOn: { value: 0 },
+            eclBodyRadius: { value: 1 },
+            eclExposure: { value: new THREE.Vector2(1, 0) },
+            eclMoon: { value: receiver === 'Moon' ? 1 : 0 }
         };
     }
     return eclipseUniforms[receiver];
@@ -989,7 +1019,9 @@ function InstallEclipseShader(material, uniforms){
             .replace('#include <project_vertex>', '#include <project_vertex>\nvEclWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + ECLIPSE_GLSL)
-            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat eclLight = eclSunlight();\nreflectedLight.directDiffuse *= eclLight;\nreflectedLight.directSpecular *= eclLight;');
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat eclLight = eclSunlight(); vec3 eclTint = eclColor( eclLight );\nreflectedLight.directDiffuse *= eclTint;\nreflectedLight.directSpecular *= eclTint;'
+                // The Moon: its own law, turned into screen values with the eclipse's light.
+                + '\n#if NUM_POINT_LIGHTS > 0\nif ( eclMoon > 0.5 ) {\n    reflectedLight.directDiffuse = diffuseColor.rgb * LinearTosRGB( vec4( moonShade( geometry.normal, normalize( pointLights[ 0 ].position - geometry.position ), geometry.viewDir ) * eclTint, 1.0 ) ).rgb;\n    reflectedLight.directSpecular = vec3( 0.0 );\n}\n#endif');
     };
     material.needsUpdate = true;
 }
@@ -1015,6 +1047,8 @@ export function UpdateEclipseShadows(jdTdb, scene){
         u.eclSunRadius.value = inp.sunRadius;
         u.eclOcc.value.set(inp.occluder[0], inp.occluder[1], inp.occluder[2]);
         u.eclOccRadius.value = inp.occluderRadius;
+        u.eclBodyRadius.value = inp.bodyRadius;
+        u.eclExposure.value.set(inp.exposure.sunlit, inp.exposure.umbra);
         u.eclOn.value = 1;
     });
 }
@@ -1218,7 +1252,7 @@ function UpdateMoonlight(scene, earth, kmPerUnit){
     earth.getWorldPosition(_airEarth);
     const toEarth = _airV.copy(_airEarth).sub(airMoonWorld).multiplyScalar(kmPerUnit);
     const toSun = _airCam.copy(airSunWorld).sub(airMoonWorld).multiplyScalar(kmPerUnit);
-    const cover = sunCover([0, 0, 0], toSun.toArray(), SUN_RADIUS_KM, toEarth.toArray(), EARTH_RADIUS_KM);
+    const cover = sunCover([0, 0, 0], toSun.toArray(), SUN_RADIUS_KM, toEarth.toArray(), EARTH_SHADOW_RADIUS_KM);
     airMoonlight = moonlight(toSun.angleTo(toEarth) * 180 / Math.PI, toEarth.length()) * (1 - cover.fraction);
 }
 export function MoonlightNow(){ return airMoonlight; }
