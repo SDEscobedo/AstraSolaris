@@ -29,8 +29,9 @@ neither knows.
 
 ## Drawing
 
-- **Far:** a dot of fixed size, a label and one revolution of the orbit, shown within 300 scene units
-  (60 Earth radii) of the station. The dot and label are hidden when Earth is in between.
+- **Far:** a dot of fixed size and one revolution of the orbit, shown within 300 scene units
+  (60 Earth radii) of the station. The dot is hidden when Earth is in between. Its label is hidden at
+  first, as no other body has one: `show ISS label` and `hide ISS label` in the terminal.
 - **Near:** NASA's 3D model at true size (99 m across). It is downloaded (4.3 MB) when the station
   would be 3 pixels tall, and replaces the dot from 10 pixels.
 - **Second pass:** the scene's near plane is 12.8 km from the camera, so the model is drawn after the

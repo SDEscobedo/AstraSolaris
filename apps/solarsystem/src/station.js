@@ -1,6 +1,6 @@
 // The International Space Station in the scene (issue #211, docs/station.md).
 //
-// Far away it is a dot with a label on its orbit line. Up close it is NASA's 3D model at true size,
+// Far away it is a dot on its orbit line, with a label if asked for. Up close it is NASA's 3D model at true size,
 // downloaded the first time the camera is near. The scene's unit is 1,276 km and its near plane is
 // 12.8 km from the camera, too coarse for a station of 99 m, so the model is drawn in a second pass
 // over the finished picture, in meters from the camera.
@@ -45,6 +45,8 @@ export function createStation(scene, unitsPerAu, createLabel) {
         new THREE.PointsMaterial({ color: 0xffffff, size: 5, sizeAttenuation: false }));
     dot.frustumCulled = false;
     const label = createLabel(STATION_NAME, 0xffffff);
+    label.name = STATION_NAME + ' label';     // `show ISS label`; hidden at first, as no other body has a label
+    label.visible = false;
     marker.add(dot, label);
     marker.visible = false;
     object.add(marker);
