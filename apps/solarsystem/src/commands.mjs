@@ -97,12 +97,13 @@ export function createController(ctx) {
     /** Select an object, aim the camera at it and move close to it (travel buttons, goto, jump to). */
     function goPlanet(object, transition = true) {
         if (isImported(object)) updateTrajectory();
-        // The space station moves at 30 km/s with Earth and is 99 m across, so the camera goes there
-        // at once instead of traveling (issue #211). Without a position it stays where it is.
+        // The space station moves at 30 km/s with Earth and is 99 m across, so the camera has its own
+        // flight there (src/station-flight.mjs). Without a position it stays where it is.
         if (isStation(object)) {
             const view = object.UserData.closeView();
             ctx.follow(object);
-            if (view) ctx.cameraControls.setLookAt(view.position.x, view.position.y, view.position.z, view.target.x, view.target.y, view.target.z, false);
+            if (view && transition && ctx.flyToStation) ctx.flyToStation();
+            else if (view) ctx.cameraControls.setLookAt(view.position.x, view.position.y, view.position.z, view.target.x, view.target.y, view.target.z, false);
             return;
         }
         const pos = new THREE.Vector3();

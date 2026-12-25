@@ -1,9 +1,9 @@
 // The International Space Station in the scene (issue #211, docs/station.md).
 //
-// Far away it is a dot, with its orbit line and a label if asked for. Up close it is NASA's 3D model at true size,
-// downloaded the first time the camera is near. The scene's unit is 1,276 km and its near plane is
-// 12.8 km from the camera, too coarse for a station of 99 m, so the model is drawn in a second pass
-// over the finished picture, in meters from the camera.
+// Far away it is too small to be seen, as in reality; its orbit line and a label show if asked for.
+// Up close it is NASA's 3D model at true size, downloaded the first time the camera is near. The
+// scene's unit is 1,276 km and its near plane is 12.8 km from the camera, too coarse for a station of
+// 99 m, so the model is drawn in a second pass over the finished picture, in meters from the camera.
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
@@ -18,10 +18,13 @@ const STORE_KEY = 'astra-iss-elements';
 const RETRY_MS = 10 * 60000;            // after a failed download
 const ORBIT_POINTS = 720;
 const SIZE_M = 99;                      // across the truss, solar arrays included
-const NEAR_EARTH_UNITS = 300;           // dot, label and orbit line are shown within 60 Earth radii
-const LOAD_PIXELS = 3, DRAW_PIXELS = 10;   // apparent size at which the model is downloaded and drawn
+const NEAR_EARTH_UNITS = 300;           // label and orbit line are shown within 60 Earth radii
+const LOAD_PIXELS = 3, DRAW_PIXELS = 1;    // apparent size from which the model is downloaded, and down to which it is drawn
+const LABEL_PIXELS = 10;                // apparent size from which the model needs no label
 const FILL_LIGHT = 0.05;                // display aid: keeps the outline visible in Earth's shadow
 const METALNESS = 0.35;                  // display aid: bare metal shows only reflections, and there is nothing around to reflect
+const SUPERSAMPLING = 2, MAX_PIXELS = 3840 * 2160;   // the model is drawn this many times finer, up to so many pixels
+const ANISOTROPY = 8;                   // keeps the textures of the arrays sharp when seen from the side
 const DAY_MS = 86400000;
 const NORMAL_MAP_CODE = THREE.ShaderChunk.normalmap_pars_fragment
     .replace('vec3 S = normalize( ( q0 * st1.t - q1 * st0.t ) * scale );', 'vec3 S = ( q0 * st1.t - q1 * st0.t ) * scale;')
@@ -37,17 +40,14 @@ export function createStation(scene, unitsPerAu, createLabel) {
     const unitsPerKm = unitsPerAu / AU_KM, metersPerUnit = 1000 / unitsPerKm;
     const toUnits = (km) => toScene(km).map((v) => v * unitsPerKm);
 
-    // --- Far view: dot, label and orbit line in the main scene.
+    // --- Far view: label and orbit line in the main scene.
     const object = new THREE.Group();
     object.name = STATION_NAME;
     const marker = new THREE.Group();
-    const dot = new THREE.Points(new THREE.BufferGeometry().setAttribute('position', new THREE.BufferAttribute(new Float32Array(3), 3)),
-        new THREE.PointsMaterial({ color: 0xffffff, size: 5, sizeAttenuation: false }));
-    dot.frustumCulled = false;
     const label = createLabel(STATION_NAME, 0xffffff);
     label.name = STATION_NAME + ' label';     // `show ISS label`; hidden at first, as no other body has a label
     label.visible = false;
-    marker.add(dot, label);
+    marker.add(label);
     marker.visible = false;
     object.add(marker);
     scene.add(object);
@@ -77,6 +77,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         if (!node.isMesh) return;
         const m = node.material;
         m.metalness = Math.min(m.metalness, METALNESS);
+        [m.map, m.normalMap, m.metalnessMap, m.roughnessMap, m.aoMap, m.emissiveMap].forEach(function (t) { if (t) t.anisotropy = ANISOTROPY; });
         m.onBeforeCompile = function (shader) {
             // Ordinary depth is enough for the 200 m of this pass, and faster than the page's logarithmic one.
             shader.vertexShader = shader.vertexShader.replace('#include <logdepthbuf_vertex>', '');
@@ -101,12 +102,78 @@ export function createStation(scene, unitsPerAu, createLabel) {
         });
     }
 
+    let radius = 0;                           // meters from the station's origin to its farthest part, with a margin
+    function reach(root) {
+        const box = new THREE.Box3().setFromObject(root);
+        return 1.05 * new THREE.Vector3(Math.max(-box.min.x, box.max.x), Math.max(-box.min.y, box.max.y), Math.max(-box.min.z, box.max.z)).length();
+    }
+
+    // The model is drawn larger in a picture of its own, only the part of the screen it covers, and
+    // then shrunk onto the page's picture: many of its parts are thinner than a pixel.
+    let picture = null;
+    const pasteCamera = new THREE.Camera(), pasteScene = new THREE.Scene();
+    const paste = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
+        uniforms: { picture: { value: null }, place: { value: new THREE.Vector4() }, used: { value: new THREE.Vector2() } },
+        vertexShader: 'uniform vec4 place; uniform vec2 used; varying vec2 at; void main() { at = uv * used; gl_Position = vec4( place.xy + uv * place.zw, 0.0, 1.0 ); }',
+        fragmentShader: 'uniform sampler2D picture; varying vec2 at; void main() { gl_FragColor = texture2D( picture, at ); }',
+        depthTest: false, depthWrite: false, transparent: true,
+        blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor   // its colors come multiplied by their alpha
+    }));
+    paste.frustumCulled = false;
+    pasteScene.add(paste);
+
+    /** The part of the screen that the station can cover, in pixels from the top left, or null. */
+    function screenPart(width, height) {
+        const p = _part.copy(closeCamera.position).negate().applyQuaternion(_turn.copy(closeCamera.quaternion).invert());
+        const depth = -p.z;
+        if (depth < -radius) return null;
+        if (depth < 1.2 * radius) return { x: 0, y: 0, w: width, h: height };
+        const f = height * closeCamera.zoom / (2 * Math.tan(closeCamera.fov * Math.PI / 360)), r = f * radius / (depth - radius) + 1;
+        const cx = width / 2 + f * p.x / depth, cy = height / 2 - f * p.y / depth;
+        const x = Math.max(0, Math.floor(cx - r)), y = Math.max(0, Math.floor(cy - r));
+        const w = Math.min(width, Math.ceil(cx + r)) - x, h = Math.min(height, Math.ceil(cy + r)) - y;
+        return w > 0 && h > 0 ? { x, y, w, h } : null;
+    }
+    const _part = new THREE.Vector3(), _turn = new THREE.Quaternion(), _clear = new THREE.Color();
+
+    function drawFine(renderer) {
+        const width = renderer.domElement.width, height = renderer.domElement.height, part = screenPart(width, height);
+        if (!part) return;
+        const scale = Math.min(SUPERSAMPLING, Math.max(1, Math.sqrt(MAX_PIXELS / (part.w * part.h))));
+        const w = Math.ceil(part.w * scale), h = Math.ceil(part.h * scale);
+        // Sizes in steps, so that the picture is not made again in every frame of a flight.
+        const W = Math.ceil(w / 512) * 512, H = Math.ceil(h / 512) * 512;
+        if (!picture || W > picture.width || H > picture.height || 4 * W * H < picture.width * picture.height) {
+            if (picture) picture.dispose();
+            picture = new THREE.WebGLMultisampleRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, stencilBuffer: false });
+            picture.texture.encoding = THREE.sRGBEncoding;
+        }
+        picture.viewport.set(0, 0, w, h);
+        closeCamera.setViewOffset(width, height, part.x, part.y, part.w, part.h);
+        _clear.copy(renderer.getClearColor(_clear));
+        const alpha = renderer.getClearAlpha(), autoClear = renderer.autoClear;
+        renderer.setClearColor(0x000000, 0);
+        renderer.autoClear = true;
+        renderer.setRenderTarget(picture);
+        renderer.render(closeScene, closeCamera);
+        renderer.setRenderTarget(null);
+        renderer.setClearColor(_clear, alpha);
+        closeCamera.clearViewOffset();
+        const u = paste.material.uniforms;
+        u.picture.value = picture.texture;
+        u.used.value.set(w / picture.width, h / picture.height);
+        u.place.value.set(2 * part.x / width - 1, 1 - 2 * (part.y + part.h) / height, 2 * part.w / width, 2 * part.h / height);
+        renderer.autoClear = false;
+        renderer.render(pasteScene, pasteCamera);
+        renderer.autoClear = autoClear;
+    }
+
     function loadModel() {
         if (modelState !== 'none') return;
         modelState = 'loading';
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        loader.load(MODEL_URL, function (gltf) { gltf.scene.traverse(adaptMaterial); gltf.scene.traverse(findJoint); model.add(gltf.scene); modelState = 'ready'; }, undefined, function (error) {
+        loader.load(MODEL_URL, function (gltf) { gltf.scene.traverse(adaptMaterial); gltf.scene.traverse(findJoint); radius = reach(gltf.scene); model.add(gltf.scene); modelState = 'ready'; }, undefined, function (error) {
             console.warn('The 3D model of the ISS could not be loaded: ' + (error && error.message ? error.message : error));
             modelState = 'failed';
         });
@@ -196,7 +263,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         return SIZE_M / d * height * camera.zoom / (2 * Math.tan(camera.fov * Math.PI / 360));
     }
 
-    /** Shows or hides the dot, label and orbit line for the camera, before the main picture is drawn. */
+    /** Shows or hides the label and orbit line for the camera, before the main picture is drawn. */
     function prepare(camera, height) {
         _camera.copy(camera.position).sub(object.position);
         if (!state) return;
@@ -205,7 +272,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         const cameraKm = [0, 1, 2].map((i) => (camera.position.getComponent(i) - _earth.getComponent(i)) / unitsPerKm);
         hidden = earthHides(cameraKm, toScene(state.r), EARTH_RADIUS_KM);
         orbitFrame.visible = near;
-        marker.visible = near && !hidden && !(modelState === 'ready' && size > DRAW_PIXELS);
+        marker.visible = near && !hidden && !(modelState === 'ready' && size > LABEL_PIXELS);
         if (size > LOAD_PIXELS && object.visible) loadModel();
         close = object.visible && !hidden && modelState === 'ready' && size > DRAW_PIXELS;
     }
@@ -235,6 +302,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         earthlight.position.fromArray(x[1]);
         earthlight.intensity = earthshine(at, sun);
 
+        if (renderer.capabilities.isWebGL2) { drawFine(renderer); return; }
         const encoding = renderer.outputEncoding, autoClear = renderer.autoClear;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.autoClear = false;

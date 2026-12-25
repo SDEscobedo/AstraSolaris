@@ -29,14 +29,20 @@ neither knows.
 
 ## Drawing
 
-- **Far:** a dot of fixed size and one revolution of the orbit, shown within 300 scene units
-  (60 Earth radii) of the station. The dot is hidden when Earth is in between. The orbit and the label
-  are hidden at first: `show orbits` and `show ISS label` in the terminal show them.
+- **Far:** nothing marks the station: it is too small to be seen, as in reality. One revolution of the
+  orbit and a label are hidden at first; `show orbits` and `show ISS label` in the terminal show them
+  within 300 scene units (60 Earth radii) of the station. The label is hidden when Earth is in between.
 - **Near:** NASA's 3D model at true size (99 m across). It is downloaded (4.3 MB) when the station
-  would be 3 pixels tall, and replaces the dot from 10 pixels.
+  would be 3 pixels tall, and is drawn down to 1 pixel.
 - **Second pass:** the scene's near plane is 12.8 km from the camera, so the model is drawn after the
   main picture, in meters from the camera. Nothing of the scene can pass in front of it, except Earth,
   which is checked.
+- **Travel:** `goto ISS` and its button fly the camera there in 2 to 8 seconds (`src/station-flight.mjs`),
+  around Earth and never through it. Dragging, zooming or selecting another body ends the flight. A
+  scene link starts beside the station.
+- **Antialiasing:** many parts are thinner than a pixel, so the model is drawn at twice the resolution
+  of the screen, only where it covers it, and then shrunk (WebGL 2 only). Above 8.3 million pixels, as
+  when it fills a 4K screen, the factor falls toward 1. Textures use anisotropic filtering (8 times).
 - **Attitude:** level flight, the same side to Earth. The real one varies by a few degrees and changes
   for maneuvers.
 - **Solar arrays:** they face the Sun squarely at every moment (`arrayAngles`). Both outer trusses turn
