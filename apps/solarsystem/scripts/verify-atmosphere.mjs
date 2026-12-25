@@ -175,7 +175,25 @@ await check('city lights: none while the Sun is up, full 6 degrees below the hor
   close(at(-3), 0.5, 0.01, 'half at 3 degrees'); for (const deg of [-6, -7, -40, -90]) close(at(deg), 1, 1e-12, 'night');
   assert.ok(A.AIR_GLSL.includes(A.LAMPS_ON.toPrecision(9)), 'the shader has the same limit');
   const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
-  assert.ok(src.includes('if (material.roughnessMap) uniforms.airLamps.value = CityLights();'), 'ground only');
+  assert.ok(src.includes('airCity = airLampLight( texture2D( airLamps, vUv ).rgb );'), 'on the ground');
+});
+
+await check('clouds over city lights: spread without gain, weaker with thickness, fixed over the ground', async () => {
+  close(A.GLOW_WEIGHTS.reduce((a, b) => a + b), 1, 1e-12, 'sum of the weights');
+  assert.equal(A.throughCloud(0), 1); close(A.throughCloud(1), 0.357, 0.001, 'thickest cloud');
+  const src = await readFile(join(ROOT, 'src/model_constructor.js'), 'utf8');
+  assert.ok(src.includes('airCity = airGlow( vUv, diffuseColor.a );'));
+  assert.ok(!/earthAtmos\.rotation/.test(src), 'the glow is looked up at the same place of the lights map: the clouds must not turn');
+});
+
+await check('moonlight: full at its mean distance is 1, falls with phase and distance, and only at night', async () => {
+  assert.equal(A.moonlight(0, 384400), 1);
+  close(A.moonlight(0, 384400 / 2), 4, 1e-9, 'inverse square');
+  close(-2.5 * Math.log10(A.moonlight(90, 384400)), 0.026 * 90 + 4e-9 * 90 ** 4, 1e-9, 'half Moon, magnitudes');
+  close(A.moonlight(90, 384400), 0.09, 0.005, 'half Moon');
+  let last = 2; for (let a = 0; a <= 180; a += 5) { const m = A.moonlight(a, 384400); assert.ok(m < last && m >= 0); assert.equal(m, A.moonlight(-a, 384400)); last = m; }
+  assert.ok(A.moonlight(175, 384400) < 1e-3, 'new Moon');
+  assert.ok(A.AIR_GLSL.includes('if ( muS < 0.0 && airMoon.w > 0.0 && moonUp > 0.0 )'));
 });
 
 await check('the shader uses the same values, on the surface, the clouds and the shell', async () => {
