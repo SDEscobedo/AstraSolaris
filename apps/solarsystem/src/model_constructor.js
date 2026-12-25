@@ -3,6 +3,7 @@ import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { loadEphemerides, toScene } from './ephemeris.mjs';
+import { CreateAurora } from './aurora-layer.js';
 import { meshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, UMBRA_WHITE_MAGNITUDE, MOON_PHASE, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
@@ -753,6 +754,7 @@ else{
         AtmosMaterial.depthWrite = false;   // the air beyond the limb is drawn behind the clouds' edge
         body.add(Atmos);
         body.add(CreateAir(Name, Radius));
+        body.add(CreateAurora(Radius, { AirUniforms: AirUniforms, HalfFloatTexture: HalfFloatTexture }));
       }
 
     SpinAxisFrame.add(body);
@@ -1584,6 +1586,8 @@ export function SolarSystemUpdate(scene, camera, sim){
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene);
         UpdateAtmosphere(scene, camera);
+        const aurora = scene.getObjectByName("Earth aurora");
+        if (aurora) aurora.userData.setTime(sim.ms);
         UpdateBodyOrientations(sim.jdTdb, scene);
         UpdateSaturnRingShadows(scene, camera);
         UpdateSaturnMoonShadows(sim.jdTdb, scene);
