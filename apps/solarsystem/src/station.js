@@ -10,11 +10,12 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { toScene } from './ephemeris.mjs';
 import { AU_KM } from './eclipse.mjs';
 import { EARTH_RADIUS_KM } from './atmosphere.mjs';
-import { EarthSunlight } from './model_constructor.js';
+import { EarthSunlight, MoonlightNow, MoonEclipseTransmission } from './model_constructor.js';
+import { FULL_MOON_LIGHT } from './photometry.mjs';
 import { exposureUniform } from './camera-exposure.js';
 import { HISTORY_URL, readHistory } from './station-history.mjs';
 import { FIRST_LAUNCH_MS, COPIES, assemblyStep, stationAt, stationScale, placeMatrix } from './station-parts.mjs';
-import { ELEMENTS_URL, ELEMENTS_REFRESH_MS, MAX_AGE_DAYS, STATION_NAME, parseElements, stationState, stationAxes, arrayAngles, wingAngle, earthHides, earthshine } from './station-orbit.mjs';
+import { ELEMENTS_URL, ELEMENTS_REFRESH_MS, MAX_AGE_DAYS, STATION_NAME, parseElements, stationState, stationAxes, arrayAngles, wingAngle, radiatorAngle, earthHides, earthshine, stationMoonlight } from './station-orbit.mjs';
 
 const MODEL_URL = 'models/glTF/iss_igoal_nasa.glb';
 const STORE_KEY = 'astra-iss-elements';
@@ -74,12 +75,33 @@ export function createStation(scene, unitsPerAu, createLabel) {
     model.matrixAutoUpdate = false;
     const sunlight = new THREE.DirectionalLight(0xffffff, 1);
     const earthlight = new THREE.HemisphereLight(0xc8dcff, 0x000000, 0);
-    closeScene.add(model, sunlight, sunlight.target, earthlight);
+    const moonlight = new THREE.DirectionalLight(0xffffff, 0);
+    const moonWorld = new THREE.Vector3();
+    const sunDirection = { value: new THREE.Vector3() }, sunColor = { value: new THREE.Color() };
+    closeScene.add(model, sunlight, sunlight.target, earthlight, moonlight, moonlight.target);
     let modelState = 'none', root = null;     // none | loading | ready | failed
 
+    const arrayMaterials = new Map(), cutoutDepth = new Map();
     function adaptMaterial(node) {
         if (!node.isMesh) return;
-        const m = node.material;
+        let m = node.material;
+        let wing = node.parent;
+        while (wing && !/^WING_/.test(wing.name)) wing = wing.parent;
+        const blanket = !!wing && m.name === 'Truss';
+        if (blanket) {
+            if (!arrayMaterials.has(m)) arrayMaterials.set(m, m.clone());
+            m = node.material = arrayMaterials.get(m);
+        }
+        node.castShadow = node.receiveShadow = !m.transparent;
+        m.shadowSide = THREE.DoubleSide;
+        // r125's default depth material does not copy the cutout map or threshold.
+        if (m.alphaTest > 0) {
+            if (!cutoutDepth.has(m)) cutoutDepth.set(m, new THREE.MeshDepthMaterial({
+                depthPacking: THREE.RGBADepthPacking, map: m.map, alphaMap: m.alphaMap, alphaTest: m.alphaTest,
+            }));
+            node.customDepthMaterial = cutoutDepth.get(m);
+        }
+        m.customProgramCacheKey = function () { return blanket ? 'iss-blanket' : 'iss'; };
         m.metalness = Math.min(m.metalness, METALNESS);
         [m.map, m.normalMap, m.metalnessMap, m.roughnessMap, m.aoMap, m.emissiveMap].forEach(function (t) { if (t) t.anisotropy = ANISOTROPY; });
         m.onBeforeCompile = function (shader) {
@@ -89,6 +111,25 @@ export function createStation(scene, unitsPerAu, createLabel) {
             // radiators; later versions scale both directions together, as here.
             shader.fragmentShader = shader.fragmentShader.replace('#include <logdepthbuf_fragment>', '')
                 .replace('#include <normalmap_pars_fragment>', NORMAL_MAP_CODE);
+            if (blanket) {
+                // The warm atlas texels identify the rear of the legacy cell blankets.
+                // Use the geometric normal and the same exposed sunlight as the direct BRDF.
+                shader.uniforms.issSunDirection = sunDirection;
+                shader.uniforms.issSunColor = sunColor;
+                shader.fragmentShader = 'uniform vec3 issSunDirection; uniform vec3 issSunColor;\n' +
+                    shader.fragmentShader.replace('#include <lights_fragment_begin>',
+                    `#include <lights_fragment_begin>
+                    #if NUM_DIR_LIGHTS > 0
+                        float rear = smoothstep(0.0, 0.1, diffuseColor.r - diffuseColor.b);
+                        float incidence = max(0.0, -dot(geometryNormal, (viewMatrix * vec4(issSunDirection, 0.0)).xyz));
+                        vec3 transmitted = rear * incidence * issSunColor
+                            * vec3(0.13, 0.035, 0.009) * clamp(diffuseColor.r / 0.20, 0.0, 1.5);
+                        #ifdef PHYSICALLY_CORRECT_LIGHTS
+                            transmitted *= RECIPROCAL_PI;
+                        #endif
+                        totalEmissiveRadiance += transmitted;
+                    #endif`);
+            }
         };
     }
 
@@ -141,6 +182,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
             p.node.matrix.copy(p.matrix);
             if (place) p.node.matrix.premultiply(moved.fromArray(placeMatrix(place)));
         });
+        radiators.forEach(function (joint) { joint.node.rotation.z = 0; });
         joints.forEach(function (j) {
             j.alpha.rotation.z = 0;
             j.wings.forEach(function (w) { w.rotation.x = 0; w.visible = now[w.name] !== undefined; });
@@ -162,8 +204,9 @@ export function createStation(scene, unitsPerAu, createLabel) {
     }
 
     // Joints that turn the solar arrays: nodes of the model named by scripts/build-station-model.mjs.
-    const joints = [];
+    const joints = [], radiators = [];
     function findJoint(node) {
+        if (/^TRRJ_/.test(node.name)) radiators.push({ node, port: /^TRRJ_P_/.test(node.name) });
         const side = /^ALPHA_(PORT|STBD)$/.exec(node.name);
         if (side) joints.push({ alpha: node, side: side[1], wings: [] });
         if (side) node.traverse(function (c) { if (/^WING_/.test(c.name)) joints[joints.length - 1].wings.push(c); });
@@ -248,7 +291,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         modelState = 'loading';
         const loader = new GLTFLoader();
         loader.setMeshoptDecoder(MeshoptDecoder);
-        loader.load(MODEL_URL, function (gltf) { gltf.scene.traverse(adaptMaterial); gltf.scene.traverse(findJoint); findParts(gltf.scene); model.add(gltf.scene); root = gltf.scene; step = -1; modelState = 'ready'; }, undefined, function (error) {
+        loader.load(MODEL_URL, function (gltf) { gltf.scene.traverse(findJoint); findParts(gltf.scene); gltf.scene.traverse(adaptMaterial); model.add(gltf.scene); root = gltf.scene; step = -1; modelState = 'ready'; }, undefined, function (error) {
             console.warn('The 3D model of the ISS could not be loaded: ' + (error && error.message ? error.message : error));
             modelState = 'failed';
         });
@@ -383,6 +426,9 @@ export function createStation(scene, unitsPerAu, createLabel) {
     }
     let hidden = false, close = false;
 
+    let shadowStep = -1;
+    const shadowPose = new THREE.Matrix4(), shadowSun = new THREE.Vector3();
+
     /** Draws the 3D model over the picture of the scene (target: where that is, null for the screen) when the camera is close. */
     function render(renderer, camera, target) {
         if (!state || !close) return;
@@ -397,7 +443,14 @@ export function createStation(scene, unitsPerAu, createLabel) {
         model.matrix.set(x[0][0], x[1][0], x[2][0], 0, x[0][1], x[1][1], x[2][1], 0, x[0][2], x[1][2], x[2][2], 0, 0, 0, 0, 1).multiply(_shift.makeTranslation(-center.x, -center.y, -center.z));
 
         const p = object.position;                     // from the Sun, at the scene's origin
-        turnArrays(x.map(function (a) { return -(a[0] * p.x + a[1] * p.y + a[2] * p.z); }));
+        const localSun = x.map(function (a) { return -(a[0] * p.x + a[1] * p.y + a[2] * p.z); });
+        turnArrays(localSun);
+        const gamma = radiatorAngle(localSun);
+        const portGamma = parts.Bishop_Airlock.node.visible ? radiatorAngle(localSun, true) : gamma;
+        radiators.forEach(function (joint) {
+            const side = joint.port ? 'PORT' : 'STBD';
+            joint.node.rotation.z = assembled.radiators[side] ? (joint.port ? portGamma : gamma) : 0;
+        });
 
         // Sunlight, dimmed and reddened by Earth's air at the edge of its shadow; and daylight from Earth.
         const at = toScene(state.r), sun = _sun.copy(_earth).multiplyScalar(-1 / unitsPerKm).toArray();
@@ -406,10 +459,56 @@ export function createStation(scene, unitsPerAu, createLabel) {
         sunlight.color.setRGB(light[0], light[1], light[2]);
         sunlight.intensity = strength;
         sunlight.position.copy(object.position).multiplyScalar(-1).normalize().multiplyScalar(1000);
+        sunDirection.value.copy(sunlight.position).normalize();
+        sunColor.value.copy(sunlight.color).multiplyScalar(strength);
         earthlight.position.fromArray(x[1]);
         earthlight.intensity = earthshine(at, sun) * strength;
 
-        if (renderer.capabilities.isWebGL2) { drawFine(renderer, target); return; }
+        const moon = scene.getObjectByName('Moon');
+        moonlight.intensity = 0;
+        if (moon) {
+            moon.getWorldPosition(moonWorld);
+            const moonKm = moonWorld.sub(_earth).multiplyScalar(1 / unitsPerKm).toArray();
+            moonlight.position.fromArray(moonKm).sub(_sun.fromArray(at)).normalize();
+            moonlight.intensity = exposureUniform.value * stationMoonlight(at, moonKm, sun, MoonEclipseTransmission());
+            earthlight.intensity += exposureUniform.value * FULL_MOON_LIGHT * MoonlightNow() * earthshine(at, moonKm);
+        }
+
+        const shadows = renderer.shadowMap, enabled = shadows.enabled, auto = shadows.autoUpdate;
+        const pendingShadow = shadows.needsUpdate;
+        const sunlit = sunlight.intensity > 0 && sunlight.color.r + sunlight.color.g + sunlight.color.b > 0;
+        if (sunlit) {
+            sunlight.castShadow = true;
+            const shadow = sunlight.shadow, view = shadow.camera;
+            if (shadowStep !== step ||
+                !shadowPose.equals(model.matrix) || !shadowSun.equals(sunlight.position)) {
+                shadow.mapSize.set(2048, 2048);
+                view.left = view.bottom = -radius;
+                view.right = view.top = radius;
+                view.near = 1000 - radius;
+                view.far = 1000 + radius;
+                view.updateProjectionMatrix();
+                shadow.normalBias = 2 * radius / shadow.mapSize.x;
+                shadow.needsUpdate = true;
+                shadowStep = step;
+                shadowPose.copy(model.matrix);
+                shadowSun.copy(sunlight.position);
+            }
+        }
+        shadows.enabled = sunlight.castShadow;
+        shadows.autoUpdate = false;
+        shadows.needsUpdate = sunlit && sunlight.shadow.needsUpdate;
+        try {
+            if (renderer.capabilities.isWebGL2) drawFine(renderer, target);
+            else drawClose(renderer);
+        } finally {
+            shadows.enabled = enabled;
+            shadows.autoUpdate = auto;
+            shadows.needsUpdate = pendingShadow;
+        }
+    }
+
+    function drawClose(renderer) {
         const encoding = renderer.outputEncoding, autoClear = renderer.autoClear;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.autoClear = false;

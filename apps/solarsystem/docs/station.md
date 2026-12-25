@@ -102,18 +102,53 @@ Limits:
   and `WING_1A` to `WING_4B`, at the hinges of NASA's file. The real arrays are sometimes parked,
   feathered or offset, for dockings, spacewalks or drag; no public orbit data tells when. Of the two
   truss positions that face the Sun, the one with the truss radiators pointing away from it is used (an
-  assumption; no source was found). The radiators are edge-on to the Sun either way.
+  assumption; no source was found). This choice is independent of the inner-truss radiator joints.
 - **Light:** the Sun, dimmed and reddened by Earth's air at the edge of the shadow (as in
   `docs/lighting.md`); daylight reflected by Earth, 0.26 of sunlight at most (albedo 0.3).
 
-Display aids and limits: in Earth's shadow the station is black, a silhouette before Earth's lights; metal
-drawn at most 35 % metallic, because there is no surrounding picture for it to reflect; the parts cast
-no shadows on each other; the large radiators of the inner truss do not turn (the real ones stay edge-on to the
-Sun, so in photographs they look a little grayer than here in full sunlight); visiting ships are not drawn.
+- **Station shadows:** one 2048-square directional depth map in the close pass, fitted to the assembled
+  station's center and bounding radius. It is allocated on the first close draw with sunlight and
+  refreshed when the pose, Sun direction or assembly changes in sunlight. The map remains bound
+  through eclipse to keep the shader variant stable. The normal offset is one shadow texel,
+  a rendering estimate to limit self-shadow artifacts. Earthshine is outside this shadow calculation.
+- **S1 and P1 radiators:** the beam and panels turn about NASA IGOAL's
+  `STBD_TRRJ_GAMMA_ROT` and `PORT_TRRJ_GAMMA_ROT` pivots. Each beam stays neutral until its
+  permanent cooling loop starts on STS-116. The [NASA STS-116 press kit, December 2006,
+  flight days 6 and 8](https://www.nasa.gov/wp-content/uploads/2023/05/162182main-sts-116-press-kit.pdf#page=16)
+  gives the port and starboard activation sequence. The model uses noon UTC on December 14 and
+  16 respectively as estimates of the activation times, using the dates in the
+  [NASA mission summary](https://www3.nasa.gov/centers/kennedy/pdf/167448main_Volume3-Rev06-09.pdf#page=7). The [NASA STS-113 press kit
+  (updated October 25, 2002), p. 61](https://www.nasa.gov/wp-content/uploads/2023/05/spk-sts-113-press-kit.pdf#page=64)
+  gives ±105° of travel. The model uses a narrower aft-facing sweep and returns smoothly through
+  neutral near the edge-on solution's 180° wrap. The return region uses the 15° difference between
+  the commanded limit and a quarter turn as an estimate. Near that region the panels can receive
+  direct Sun. A sweep of triangle bounding boxes from the reduced IGOAL geometry at roughly 1°
+  increments found possible overlap with Bishop around +39.5° on P1. With Bishop present the port
+  beam stops at +38°, an estimated clearance limit. This is a geometric approximation of pointing, with no joint telemetry, thermal
+  controller, rate limit or verified clearance for visiting vehicles and external payloads.
+- **Array backs:** rear-facing warm texels on the legacy photovoltaic blankets transmit a fraction
+  of the incident sunlight, scaled by the cosine of incidence, Earth eclipse and camera exposure.
+  The effective linear RGB transmission (0.13, 0.035, 0.009) is matched to the supplied NASA
+  `p2007b.jpg` measurement (sRGB 0.47, 0.24, 0.12) by rescaling the previous render in linear
+  light. The warm-texel mask and the original red texture channel modulate the transmission
+  to retain the cell grid. These are visual estimates. The photos have unknown exposure and white
+  balance and do not measure transmission. The model uses diffuse transmission and omits internal
+  scattering detail and self-occlusion of the transmitted term.
+
+- **Moonlight:** direct moonlight uses the phase and inverse-square distance law in
+  [lighting.md](lighting.md#moonlight), Earth's occultation of the Moon from the ISS, and the
+  same lunar-eclipse attenuation as Earth's night side. Earth reflects moonlight with the
+  same approximation as for reflected sunlight. Both terms apply at all times. At mean full
+  Moon, a white matte surface normal to the light reaches about 0.66 linear at EV −3.
+  Automatic exposure stays daylight based. The Moon has no station shadow map.
+
+Display aids and limits: metal is drawn at most 35% metallic because there is no surrounding
+picture for it to reflect. Visiting ships and their red and green navigation lights belong to
+issue #227. The station's floodlights beside its cameras are omitted.
 
 ## 3D model
 
-`app/models/glTF/iss_igoal_nasa.glb`: 198,756 triangles, 4.7 MB, from NASA's IGOAL model (2.7 million
+`app/models/glTF/iss_igoal_nasa.glb`: 198,756 triangles, 4,715,704 bytes, from NASA's IGOAL model (2.7 million
 triangles, 96 MB) in <https://github.com/nasa/NASA-3D-Resources>. `scripts/build-station-model.mjs`
 makes it, and gives the radiators the reflectance of their white coating Z-93, 0.86
 ([NASA](https://ntrs.nasa.gov/api/citations/20080031037/downloads/20080031037.pdf)), because NASA's file
