@@ -36,19 +36,6 @@ export const UMBRA_MAGNITUDES = [
   [22.316, -5.540, -25.086, 28.169, -12.607],
 ];
 /**
- * Display aid: the umbra is some 300 to 25,000 times fainter than the full Moon in red light, and far more
- * in blue. It is shown as the square root of its light, times the exposure at which 8 magnitudes lost
- * look like the full Moon; both were chosen on NASA's photographs of 2025-03-14 (docs/lighting.md).
- */
-export const UMBRA_WHITE_MAGNITUDE = 8.0;
-/**
- * Display aids, as a camera does: the sunlit part is brightened so that its best-lit point looks like the
- * full Moon, up to this many times; the umbra shows once no point of the Moon sees more than this part of
- * the Sun.
- */
-export const SUNLIT_EXPOSURE = 5, UMBRA_START = 0.25;
-
-/**
  * The Moon's shading (issue #216): the lunar-Lambert law of McEwen (1991, Icarus 92, 298-311), with the
  * coefficients of USGS ISIS, LunarLambertMcEwen.cpp (read 2026-12-25). mu0 and mu are the cosines of the
  * angles of the Sun and the viewer to the surface, phase the Sun-surface-viewer angle in degrees.
@@ -67,15 +54,8 @@ export function umbraMagnitudes(x) {
   const t = Math.min(1, Math.max(0, x));
   return UMBRA_MAGNITUDES.map((c) => c.reduceRight((sum, k) => sum * t + k, 0));
 }
-/**
- * Light shown there, 1 for the full Moon: linear [red, green, blue]. Near the umbra's edge, brighter than
- * that, it turns white as an overexposed photograph does.
- */
-export function umbraShown(x) {
-  const light = umbraMagnitudes(x).map((m) => Math.pow(10, -0.2 * (m - UMBRA_WHITE_MAGNITUDE)));
-  const over = Math.max(1, light[0], light[1], light[2]), color = 1 / (over * over);
-  return light.map((v) => 1 - color + color * v / over);
-}
+/** Light there, linear [red, green, blue], 1 for direct sunlight. */
+export const umbraLight = (x) => umbraMagnitudes(x).map((m) => Math.pow(10, -0.4 * m));
 
 /** Receivers and the body whose shadow they can show. */
 export const ECLIPSE_PAIRS = [
@@ -140,23 +120,6 @@ function shadowRadius(pair, occluder) {
   return pair.kind === 'lunar' ? EARTH_SHADOW_RADIUS_KM : occluder.radius;
 }
 
-/**
- * How the Moon is exposed in Earth's shadow, by the sunlight left at its point farthest from the shadow's
- * axis: `sunlit` multiplies direct sunlight, and `umbra` (0 to 1, in totality) the light in the umbra, which
- * is black in a camera set for the sunlit part and turns red as the last direct sunlight goes.
- */
-export function eclipseExposure(bodies) {
-  const moon = bodies.Moon, earth = bodies.Earth, sun = bodies.Sun;
-  const u = sub(earth.r, sun.r), axis = scale(u, 1 / norm(u)), rel = sub(moon.r, earth.r), t = dot(rel, axis);
-  if (t <= 0) return { sunlit: 1, umbra: 0 };
-  const off = sub(rel, scale(axis, t)), miss = norm(off);
-  if (miss > 1e5) return { sunlit: 1, umbra: 0 };
-  const out = miss > 1e-6 ? scale(off, 1 / miss) : scale(cross(axis, [0, 0, 1]), 1 / norm(cross(axis, [0, 0, 1])));
-  const light = 1 - sunCover(add(moon.r, scale(out, moon.radius)), sun.r, sun.radius, earth.r, EARTH_SHADOW_RADIUS_KM).fraction;
-  const x = Math.min(1, light / UMBRA_START);
-  return { sunlit: Math.min(SUNLIT_EXPOSURE, 1 / Math.max(light, 1e-6)), umbra: Math.pow(1 - x * x * (3 - 2 * x), 3) };
-}
-
 /** Kind of shadow at a point from sunCover: 'umbra', 'antumbra', 'penumbra' or 'none'. */
 export function shadowKind(c) {
   if (c.fraction <= 0) return 'none';
@@ -207,7 +170,7 @@ export function describeEclipse(states) {
     if (s.kind === 'none') return 'Lunar eclipse: none (Earth’s shadow misses the Moon)';
     return 'Lunar eclipse: the Moon is in Earth’s ' + (s.kind === 'umbra' ? 'umbra' : 'penumbra') + ', up to ' + pct + ' of the Sun hidden';
   });
-  return parts.join('. ') + '. Spheres with mean radii, geometric positions, uniform solar disk; Earth’s shadow enlarged by its air (Danjon), and the light in its umbra brightened for display: shadows are drawn, but eclipse times are not claimed.';
+  return parts.join('. ') + '. Spheres with mean radii, geometric positions, uniform solar disk; Earth’s shadow enlarged by its air (Danjon) and lit in its umbra by the red light that the air bends: shadows are drawn, but eclipse times are not claimed.';
 }
 
 /**
@@ -222,7 +185,6 @@ export function shaderInputs(bodies, pair, toScene) {
     occluder: toScene(sub(occ.r, rec.r)),
     occluderRadius: shadowRadius(pair, occ),
     bodyRadius: occ.radius,
-    exposure: pair.kind === 'lunar' ? eclipseExposure(bodies) : { sunlit: 1, umbra: 0 },
     receiverRadius: rec.radius,
   };
 }

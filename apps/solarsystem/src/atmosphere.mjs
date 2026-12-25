@@ -14,6 +14,7 @@
 // Approximations: multiple scattering as above; three wavelengths; a spherical Earth of its mean
 // radius; the same clear air everywhere; no refraction. The Sun is white, as in the rest of the model.
 
+import { LAMP_MAP_LIGHT } from './photometry.mjs';
 import { MEAN_RADII } from './body-radii.mjs';
 
 export const EARTH_RADIUS_KM = MEAN_RADII.Earth.km;
@@ -286,18 +287,11 @@ export function sunSeenThroughAir(table, cam, sun) {
 export const LAMPS_ON = -Math.sin(6 * Math.PI / 180);
 /** Color of the lamps, linear light: a blackbody of 3000 K, between sodium and LED street lamps, red = 1. */
 export const LAMP_COLOR = [1, 0.476, 0.154];
-/**
- * Display gain: the brightest value of the map (400) over the value that shows about two thirds of full
- * light (20, a town in the Nile delta). Lit cities are many thousand times fainter than sunlit ground: with
- * the exposure of the day side they would be black. The light saturates as in a photograph, 1 - exp(-x).
- */
-export const LAMP_GAIN = 400 / 20;
+const LAMP_LUMINANCE = 0.2126 * LAMP_COLOR[0] + 0.7152 * LAMP_COLOR[1] + 0.0722 * LAMP_COLOR[2];
 /** Part of the lamps shown for a sine of the Sun's height: 0 by day, 1 at night. */
 export function lampsOn(muS) { const t = Math.min(1, Math.max(0, muS / LAMPS_ON)); return t * t * (3 - 2 * t); }
 
 // Moonlight on the night side (issue #213, docs/lighting.md "Moonlight").
-/** Display brightness of a white surface under the mean full Moon overhead, 1 = the same surface in sunlight. */
-export const MOON_GAIN = 0.08;
 const MOON_MEAN_KM = 384400;
 /**
  * Moonlight relative to the full Moon at its mean distance, for a phase angle in degrees (0 = full):
@@ -366,6 +360,7 @@ uniform vec3 airSun;
 uniform vec4 airSunSeen;
 uniform sampler2D airLamps;
 uniform vec4 airMoon;
+uniform vec2 airExposure;   // of sunlight at Earth's distance, and of other light
 uniform float airKmPerUnit;
 uniform float airOn;
 uniform float airSurface;
@@ -445,27 +440,26 @@ void airAlong( vec3 p, bool toSurface, out vec3 light, out vec3 through, out vec
     through = exp( - tau );
 }
 vec3 airToLinear( vec3 c ) { return mix( c / 12.92, pow( ( c + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, c ) ); }
-vec3 airToScreen( vec3 c ) { c = clamp( c, 0.0, 1.0 ); return mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) ); }
 // What the air leaves of an unlit thing behind it. The Sun is 1 / sin^2(angular radius) = 46,000 times
 // brighter than a white surface in sunlight, more than the screen can show. Its color is kept and only
 // its brightness is cut, so it turns yellow, orange and red as the air reddens it, and fades at the end.
 // airSunSeen: direction from the camera to the Sun, and the sine of the Sun's angular radius.
 bool airOnSun( vec3 d ) { return dot( d, airSunSeen.xyz ) > 0.0 && length( cross( d, airSunSeen.xyz ) ) < airSunSeen.w; }
-float airSunBrightness( vec3 through ) { return max( through.r, max( through.g, through.b ) ) / ( airSunSeen.w * airSunSeen.w ); }
+float airSunBrightness( vec3 through ) { return max( through.r, max( through.g, through.b ) ) * airExposure.y / ( airSunSeen.w * airSunSeen.w ); }
 vec3 airOverSky( vec3 through, vec3 d ) {
     if ( airOnSun( d ) ) {
-        float brightness = airSunBrightness( through );
-        through /= airSunSeen.w * airSunSeen.w * max( 1.0, brightness );
+        // It was drawn no brighter than MOST; through as much air as this it may still be brighter.
+        const float MOST = 64.0;
+        through *= min( MOST / max( airSunBrightness( through ), 1e-6 ), 1.0 ) * max( airSunBrightness( vec3( 1.0 ) ) / MOST, 1.0 );
     }
-    return airToScreen( through );
+    return through;
 }
 // The scattered light beside the Sun's own, which outshines it.
 vec3 airLightHere( vec3 light, vec3 through, vec3 d ) {
-    return airToScreen( airOnSun( d ) ? light * max( 0.0, 1.0 - airSunBrightness( through ) ) : light );
+    return airExposure.x * ( airOnSun( d ) ? light * max( 0.0, 1.0 - airSunBrightness( through ) ) : light );
 }
-// A lit surface under the air. picture: its color in the picture, a screen value; lit: the sunlight on
-// it, 1 when it faces the Sun; gloss: its reflection of the Sun, a screen value. three.js would multiply
-// the screen value by lit, which darkens low sunlight too much; here the light itself is multiplied.
+// A lit surface under the air, in linear light. picture: the color of its map; lit: the sunlight on it, 1
+// when it faces the Sun; gloss: its reflection of the Sun.
 // The Sun on the sea: seaGlint.
 float seaSeen( float mu ) {
     float a = mu / sqrt( max( 1e-9, ( 1.0 - mu * mu ) * ${f(SEA_SLOPE2)} ) );
@@ -514,17 +508,17 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
         light = airFrontLight( muV, muS, azimuth ); through = airToTop( r, muV );
     }
     vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
-    vec3 ground = airToLinear( clamp( picture, 0.0, 1.0 ) ) * lit + airToLinear( clamp( gloss, 0.0, 1.0 ) ) * ( 1.0 - sea );
+    vec3 ground = picture * lit + gloss * ( 1.0 - sea );
     vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ), airSun ) ) : vec3( 0.0 );
-    vec3 cities = ( 1.0 - exp( - lamps * vec3( ${LAMP_COLOR.map((c) => f(c * LAMP_GAIN)).join(', ')} ) ) ) * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
-    // Moonlight, only at night. airMoon: direction, and the light of a white surface facing it.
+    vec3 cities = lamps * ${vec3(LAMP_COLOR.map((c) => c * LAMP_MAP_LIGHT / LAMP_LUMINANCE))} * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
+    // Moonlight. airMoon: direction, and the light of a white surface facing it.
     vec3 moon = vec3( 0.0 ); vec3 at = normalize( p ); float moonUp = dot( at, airMoon.xyz );
-    if ( muS < 0.0 && airMoon.w > 0.0 && moonUp > 0.0 ) {
-        moon = airToLinear( clamp( picture, 0.0, 1.0 ) ) * moonUp;
+    if ( airMoon.w > 0.0 && moonUp > 0.0 ) {
+        moon = picture * moonUp;
         if ( sea > 0.0 ) moon += sea * seaGlint( at, normalize( airCam - p ), airMoon.xyz );
-        moon *= airToTop( r, moonUp ) * ( airMoon.w * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} ) );
+        moon *= airToTop( r, moonUp ) * airMoon.w;
     }
-    return airToScreen( ( ground * under + glint + cities + moon ) * through + light * sunlit );
+    return airExposure.x * ( ( ground * under + glint ) * through + light * sunlit ) + airExposure.y * ( cities + moon ) * through;
 }
 `;
 
@@ -536,10 +530,10 @@ export function describeAtmosphere() {
 
 /** Text of the scientific panel (issue #213). strength: from moonlight(), 0 in Earth's shadow. */
 export function describeMoonlight(strength) {
-  return "Moonlight on Earth's night side: from the Moon's position and phase at this time, " + (100 * strength).toFixed(strength < 0.1 ? 1 : 0) + ' % of the mean full Moon; brightness raised for display.';
+  return "Moonlight on Earth's night side: from the Moon's position and phase at this time, " + (100 * strength).toFixed(strength < 0.1 ? 1 : 0) + ' % of the mean full Moon, at its real brightness: a full Moon gives 400,000 times less light than the Sun.';
 }
 
 /** Text of the scientific panel (issue #209). */
 export function describeCityLights() {
-  return 'City lights: measured by the Suomi NPP satellite in 2024 (Earth Observation Group), the same for every date; brightness raised for display, shown where the Sun is below the horizon; clouds over them glow.';
+  return 'City lights: measured by the Suomi NPP satellite in 2024 (Earth Observation Group), the same for every date, at their real brightness; lit where the Sun is below the horizon; clouds over them glow.';
 }

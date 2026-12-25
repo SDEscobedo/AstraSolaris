@@ -22,6 +22,10 @@ solar filter on
 solar filter off
 sunspot filter on
 sunspot filter off
+exposure
+exposure auto
+exposure lock
+exposure 12
 create spline
 close spline editor
 create reference sphere

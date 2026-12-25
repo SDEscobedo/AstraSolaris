@@ -77,7 +77,7 @@ console.log('1. Light source');
   const model = await read('src/model_constructor.js');
   const lights = model.match(/new\s+THREE\.\w*Light\s*\(/g) || [];
   ok(lights.length === 1 && /PointLight/.test(lights[0]), `the model creates one light, a PointLight (found: ${lights.join(', ') || 'none'})`);
-  ok(/new THREE\.PointLight\(\s*0xFFFFFF,\s*1,\s*0,\s*0\s*\)/.test(model), 'PointLight(color, intensity, distance 0, decay 0): uses the positional arguments of the three.js API');
+  ok(/new THREE\.PointLight\(\s*0xFFFFFF,\s*1,\s*0,\s*UA\s*\)/.test(model), 'PointLight(color, intensity, distance 0, 1 au where sunlight is 1): uses the positional arguments of the three.js API');
   ok(/sunScenePosition\(toScene, SceneUA\)/.test(model), 'the Sun and its light are placed from sunScenePosition each frame');
   for (const f of ['src/astra.js', 'src/model_constructor.js', 'src/commands.mjs', 'src/illumination.mjs', 'app/solarsystem.html']) {
     const text = await read(f);

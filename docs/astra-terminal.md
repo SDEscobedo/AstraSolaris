@@ -29,7 +29,7 @@ This document is the reference of exactly what the terminal accepts, so that the
 
 Not supported: the `space`, `observer` and `output` blocks, declarations, universe actions other than the date, observer positions and other settings, steps, sets, systems, functions, comments and products. The terminal reports such a line as an unknown command.
 
-Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `sunspot filter`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
+Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `sunspot filter`, `exposure`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
 
 The rest of this document gives the exact form of each terminal line, which is stricter than Astra 1.1 in places: keywords are lower case and exact, and words are separated by exactly one space.
 
@@ -79,7 +79,9 @@ camera-command    = "approach" | "away" | "zoom" | "-zoom" | "around" | "-around
 display-command   = "post processor on" | "post processor off"
                   | "filters" | "solar filter on" | "solar filter off"
                   | "sunspot filter on" | "sunspot filter off"
+                  | "exposure" | "exposure auto" | "exposure lock" | "exposure" , sp , exposure-value
                   | "create spline" | "close spline editor" | "create reference sphere" ;
+exposure-value    = [ "+" | "-" ] , digit , { digit } , [ "." , digit , { digit } ] ;
 visibility-command = ( "hide" | "show" ) , sp ,
                      ( "venus atmosphere" | "lens flares" | "orbits"
                      | "planet orbits" | "moon orbits" | "dwarf planet orbits"
@@ -125,6 +127,10 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `solar filter off` | display-command | none |
 | `sunspot filter on` | display-command | none |
 | `sunspot filter off` | display-command | none |
+| `exposure` | display-command | none |
+| `exposure auto` | display-command | none |
+| `exposure lock` | display-command | none |
+| `exposure <EV>` | display-command | exposure value |
 | `create spline` | display-command | none |
 | `close spline editor` | display-command | none |
 | `create reference sphere` | display-command | none |
@@ -155,7 +161,7 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 
 When the page opens, only the orbit lines of the planets and moons are visible; the orbits of the dwarf planets, asteroids and comets are hidden until a command shows them.
 
-The state a command can change is: the **interface mode** (Normal or Scientific), the **simulation time** (a UTC instant; positions are evaluated at the matching TDB instant), the **camera** (position, target point and zoom), the **selected body** (the body the camera keeps in view while it moves), the **visibility** of scene objects, the **display effects** (post-processing, solar filter, Venus atmosphere, lens flares, spline editor, reference sphere) and the **loaded trajectory** (at most one). Every command answers with a text, printed by the terminal on a new line.
+The state a command can change is: the **interface mode** (Normal or Scientific), the **simulation time** (a UTC instant; positions are evaluated at the matching TDB instant), the **camera** (position, target point and zoom), the **selected body** (the body the camera keeps in view while it moves), the **visibility** of scene objects, the **display effects** (post-processing, exposure, solar filter, Venus atmosphere, lens flares, spline editor, reference sphere) and the **loaded trajectory** (at most one). Every command answers with a text, printed by the terminal on a new line.
 
 | Form | Changes | Answer (success) |
 | --- | --- | --- |
@@ -183,6 +189,7 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `close spline editor` | closes the spline editor without adding its curve to the scene | `spline editor opened` (sic) |
 | `create reference sphere` | adds a reference sphere, or shows it if it exists | `reference sphere created`, or `reference sphere already existed: shown.` |
 | `hide venus atmosphere`, `show venus atmosphere` | visibility of Venus's atmosphere layer | `Venus atmosphere hidden`, `Venus atmosphere shown` |
+| `exposure`, `exposure auto`, `exposure lock`, `exposure <EV>` | the camera's exposure: set for the day side of the bodies in view, kept as it is, or an exposure value at ISO 100 from -10 to 32 (15 is daylight at Earth; higher is darker). Alone it changes nothing | `exposure automatic, now EV <value>` or `exposure fixed at EV <value>` |
 | `hide lens flares`, `show lens flares` | visibility of the Sun's lens flare | `Lens flares off`, `Lens flares on` |
 | `hide orbits`, `show orbits` | visibility of every orbit line the scene draws: the planets, moons, dwarf planets, asteroids and comets of `ORBIT_BODIES` (`apps/solarsystem/src/orbit-categories.mjs`) | `orbits hidden`, `orbits shown` |
 | `hide <category> orbits`, `show <category> orbits` (category `planet`, `moon`, `dwarf planet`, `asteroid` or `comet`) | visibility of the orbit lines of that category only (`ORBIT_CATEGORIES`): planets from the model's planet table, moons from its moon table (Charon included), dwarf planets from JPL's dwarf planet table plus the Pluto-Charon barycenter's orbit around the Sun, comets from the stored Horizons answers, and asteroids for every other small body, trans-Neptunian objects included, as JPL calls every minor planet an asteroid | `<category> orbits hidden`, `<category> orbits shown` |
@@ -216,6 +223,7 @@ Every line is answered. These are the error answers of the terminal, verbatim:
 | `load xyz` and no file chosen | `No file chosen; nothing loaded.` |
 | `load xyz` with a file that has errors | `Not loaded: <file> has <n> error<s>; nothing was plotted.` followed by up to ten errors and warnings with their line numbers |
 | `unload` with nothing loaded | `No imported trajectory to unload.` |
+| `exposure` with anything but `auto`, `lock` or a number | `Use: exposure auto, exposure lock, or exposure <EV>, for example exposure 12.` |
 | `closest` with no trajectory loaded | `No imported trajectory. Load one with load xyz (or the simulation panel), then: closest <body>.` |
 | `closest` with no body | `Use: closest <body>, for example closest Earth. Bodies: …` |
 | `closest` with a body that cannot be used | `No closest approach to <body>: <reason>` |

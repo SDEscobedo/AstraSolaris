@@ -5,6 +5,7 @@
 // the magnetic field, brighter where seen edge-on, drawn when the view is close enough to resolve them.
 import * as THREE from 'three';
 import { EARTH_RADIUS_KM, AIR_GLSL } from './atmosphere.mjs';
+import { exposureUniform } from './camera-exposure.js';
 import { AURORA_DATA_BASE, FLUX_SIZE, FLUX_COLATITUDE, MAP_ROWS, MAP_FROM, TYPICAL_KP, buildOvalTables, buildMagneticMap, noonLongitude, smoothKp, describeAurora, auroraShows, AURORA_LIGHT } from './aurora.mjs';
 
 const TOP_KM = 400, STEPS = 26;
@@ -37,8 +38,7 @@ vec3 auThroughAir( vec3 p ) {
     if ( b < 0.0 || dot( airCam, d ) > 0.0 || low > AIR_TOP ) return vec3( 1.0 );
     vec3 t = airToTop( max( low, AIR_R ), 0.0 ); return t * t;
 }
-// Compressed as a whole, so that strong light keeps its color.
-vec3 auShown( vec3 light ) { light *= auExposure; float most = max( light.r, max( light.g, light.b ) ); return most > 0.0 ? airToScreen( light * ( ( 1.0 - exp( - most ) ) / most ) ) : vec3( 0.0 ); }
+vec3 auShown( vec3 light ) { return light * auExposure; }
 `;
 
 const GLOW_FRAGMENT = `
@@ -75,6 +75,7 @@ void main() {
     }
     if ( sum.g + sum.r <= 0.0 ) discard;
     gl_FragColor = vec4( auShown( sum * ${GLOW_GAIN.toExponential(4)} ), 1.0 );
+    #include <encodings_fragment>
 }`;
 
 const CURTAIN_VERTEX = `
@@ -136,6 +137,7 @@ void main() {
     float ends = 1.0 - smoothstep( 300.0, 390.0, vCurtain.y );
     vec3 light = auColor( vCurtain.y, smoothstep( 4.0, 12.0, strength ) ) * ( strength * lit * rays * edge * ends * close * ${CURTAIN_GAIN.toExponential(4)} );
     gl_FragColor = vec4( auShown( light * auThroughAir( p ) ), 1.0 );
+    #include <encodings_fragment>
 }`;
 
 /** One texture row or map of 4 numbers per place. */
@@ -166,8 +168,8 @@ function curtainGeometry() {
  * The auroras of Earth, for its body mesh (local axes of meshRotation in src/orientation.mjs).
  * @param {number} radius   of Earth, in scene units
  * @param helpers           { AirUniforms, HalfFloatTexture } of src/model_constructor.js
- * @returns {THREE.Group}   userData.setTime(ms) sets the simulation time, userData.setExposure(x) the
- *   camera's exposure, userData.describe() the text for the panel
+ * @returns {THREE.Group}   userData.setTime(ms) sets the simulation time, userData.describe() its
+ *   text for the panel
  */
 export function CreateAurora(radius, helpers) {
     const kmPerUnit = EARTH_RADIUS_KM / radius, group = new THREE.Group();
@@ -175,7 +177,7 @@ export function CreateAurora(radius, helpers) {
     group.name = 'Earth aurora';
     const shared = {
         auFlux: { value: null }, auLine: { value: null }, auMap: { value: null }, auMagnetic: { value: null },
-        auNoon: { value: 0 }, auTime: { value: 0 }, auPixel: { value: 0 }, auExposure: { value: 1 }
+        auNoon: { value: 0 }, auTime: { value: 0 }, auPixel: { value: 0 }, auExposure: exposureUniform
     };
     const json = (file) => fetch(AURORA_DATA_BASE + file, { credentials: 'same-origin' }).then(function (res) {
         if (!res.ok) throw new Error('HTTP ' + res.status + ' for ' + file);
@@ -248,7 +250,5 @@ export function CreateAurora(radius, helpers) {
     null, function (far) { return (far - EARTH_RADIUS_KM - TOP_KM) * shared.auPixel.value < PIXEL_KM[1]; });
     group.userData.setTime = function (time) { ms = time; };
     group.userData.describe = function () { return describeAurora(kp, ms, shows()); };
-    /** Exposure of the camera: 1 shows a sunlit white surface as white. Auroras appear from some hundred thousands (issue #217 will set it). */
-    group.userData.setExposure = function (exposure) { shared.auExposure.value = exposure; };
     return group;
 }

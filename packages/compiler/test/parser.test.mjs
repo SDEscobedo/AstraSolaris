@@ -41,6 +41,7 @@ const SAMPLES = {
     'view <object> from <object>': ['view Moon from Earth', [['target', 'Moon', 6], ['observer', 'Earth', 16]]],
     'hide <object>': ['hide reference sphere', [['object', 'reference sphere', 6]]],
     'show <object>': ['show Phobos', [['object', 'Phobos', 6]]],
+    'exposure <EV>': ['exposure -3.5', [['ev', '-3.5', 10]]],
     'closest <object>': ['closest Earth', [['object', 'Earth', 9]]]
 };
 

@@ -242,6 +242,21 @@ check('commands have their effect on the scene', () => {
     assert.deepEqual(h.hooksCalled.slice(-2), [['sunspotFilter', true], ['sunspotFilter', false]]);
 });
 
+check('exposure: automatic, held, a value, and what is not one (issue #217)', () => {
+    const h = createHarness();
+    const camera = { auto: true, ev: 14.96, setAuto() { this.auto = true; }, lock() { this.auto = false; }, set(v) { this.auto = false; this.ev = v; } };
+    const base = { scene: h.scene, camera: h.camera, cameraControls: h.cameraControls, escala: 5,
+        follow: () => {}, followed: () => null, mode: { get: () => 'normal', set: () => 'normal' },
+        clock: { now: () => 0, set: () => {}, parse: parseUtc, describe: String } };
+    const run = (line) => createController({ ...base, hooks: { exposure: () => camera } }).execute(line);
+    assert.equal(run('exposure'), '\r\n exposure automatic, now EV 15.0');
+    assert.equal(run('exposure lock'), '\r\n exposure fixed at EV 15.0');
+    assert.equal(run('exposure -3.5'), '\r\n exposure fixed at EV -3.5');
+    assert.ok(/^\r\n Use: exposure auto/.test(run('exposure bright')) && camera.ev === -3.5);
+    assert.equal(run('exposure auto'), '\r\n exposure automatic, now EV -3.5');
+    assert.equal(createController({ ...base, hooks: {} }).execute('exposure'), '\r\n exposure is not available here.');
+});
+
 check("'sunspot filter on' answers with the drawn list once the lists have loaded", async () => {
     const h = createHarness();
     const base = { scene: h.scene, camera: h.camera, cameraControls: h.cameraControls, escala: 5,
