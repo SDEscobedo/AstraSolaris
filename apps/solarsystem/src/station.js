@@ -1,6 +1,6 @@
 // The International Space Station in the scene (issue #211, docs/station.md).
 //
-// Far away it is a dot on its orbit line, with a label if asked for. Up close it is NASA's 3D model at true size,
+// Far away it is a dot, with its orbit line and a label if asked for. Up close it is NASA's 3D model at true size,
 // downloaded the first time the camera is near. The scene's unit is 1,276 km and its near plane is
 // 12.8 km from the camera, too coarse for a station of 99 m, so the model is drawn in a second pass
 // over the finished picture, in meters from the camera.
@@ -57,6 +57,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     const orbit = new THREE.Line(orbitGeometry, new THREE.LineBasicMaterial({ color: 0x8a7a4a }));
     orbit.name = 'OrbitOf' + STATION_NAME;
     orbit.frustumCulled = false;
+    orbit.visible = false;                    // until `show orbits`
     const orbitFrame = new THREE.Group();     // at Earth's center; hidden without data, whatever `show orbits` says
     orbitFrame.visible = false;
     orbitFrame.add(orbit);
