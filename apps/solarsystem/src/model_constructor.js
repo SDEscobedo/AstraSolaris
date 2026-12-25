@@ -1232,9 +1232,11 @@ export function UpdateAtmosphere(scene, camera){
 }
 
 /** Direction and strength of the Moon's light on Earth (issue #213); none while Earth's shadow covers the Moon. */
+let moonEclipseTransmission = 0;
+export function MoonEclipseTransmission(){ return moonEclipseTransmission; }
 function UpdateMoonlight(scene, earth, kmPerUnit){
     const moon = scene.getObjectByName("Moon");
-    airMoonlight = 0;
+    airMoonlight = moonEclipseTransmission = 0;
     if (!moon) return;
     moon.updateWorldMatrix(true, false);
     moon.getWorldPosition(airMoonWorld);
@@ -1242,7 +1244,8 @@ function UpdateMoonlight(scene, earth, kmPerUnit){
     const toEarth = _airV.copy(_airEarth).sub(airMoonWorld).multiplyScalar(kmPerUnit);
     const toSun = _airCam.copy(airSunWorld).sub(airMoonWorld).multiplyScalar(kmPerUnit);
     const cover = sunCover([0, 0, 0], toSun.toArray(), SUN_RADIUS_KM, toEarth.toArray(), EARTH_SHADOW_RADIUS_KM);
-    airMoonlight = moonlight(toSun.angleTo(toEarth) * 180 / Math.PI, toEarth.length()) * (1 - cover.fraction);
+    moonEclipseTransmission = 1 - cover.fraction;
+    airMoonlight = moonlight(toSun.angleTo(toEarth) * 180 / Math.PI, toEarth.length()) * moonEclipseTransmission;
 }
 export function MoonlightNow(){ return airMoonlight; }
 

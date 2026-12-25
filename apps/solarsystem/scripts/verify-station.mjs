@@ -11,6 +11,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { ShaderChunk, Vector3 } from 'three';
 import * as S from '../src/station-orbit.mjs';
+import { stationAt } from '../src/station-parts.mjs';
+import { FULL_MOON_LIGHT } from '../src/photometry.mjs';
 import { createFlight } from '../src/station-flight.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
@@ -90,6 +92,44 @@ check('solar arrays: the cells of every wing face the Sun, with the masts across
   }
 });
 
+check('radiators: edge-on away from rewind, continuous and inside commanded limits', () => {
+  for (const sun of [[1, 1, 0], [-1, 1, 0], [1, -2, 1], [-1, -2, 1]]) {
+    const gamma = S.radiatorAngle(sun);
+    assert.ok(Math.abs(-Math.sin(gamma) * sun[0] + Math.cos(gamma) * sun[1]) < 1e-12);
+  }
+  assert.equal(S.radiatorAngle([0, 0, 1]), 0);
+  assert.ok(Math.abs(S.radiatorAngle([1e-8, 1e-8, 1])) < 1e-12);
+  assert.ok(Math.abs(S.radiatorAngle([1, 2, 0], true) - 38 * Math.PI / 180) < 1e-12);
+  assert.equal(S.radiatorAngle([1, -2, 0], true), S.radiatorAngle([1, -2, 0]));
+  let previous = S.radiatorAngle([1, 0, 0]);
+  for (let i = 1; i <= 7200; i++) {
+    const phase = 2 * Math.PI * i / 7200;
+    const gamma = S.radiatorAngle([Math.cos(phase), Math.sin(phase), 0]);
+    assert.ok(Math.abs(gamma) <= S.TRRJ_LIMIT && Math.abs(gamma) < Math.PI / 2);
+    assert.ok(Math.abs(gamma - previous) < 0.01);
+    previous = gamma;
+  }
+});
+
+check('radiators stay neutral until the STS-116 cooling loop activations', () => {
+  const at = (date) => stationAt(Date.parse(date)).radiators;
+  assert.deepEqual(at('2005-08-06T12:00Z'), { PORT: false, STBD: false });
+  assert.deepEqual(at('2006-12-14T11:59Z'), { PORT: false, STBD: false });
+  assert.deepEqual(at('2006-12-14T12:00Z'), { PORT: true, STBD: false });
+  assert.deepEqual(at('2006-12-16T12:00Z'), { PORT: true, STBD: true });
+});
+
+check('station moonlight: Earth occultation, eclipse, full and new phases', () => {
+  const at = [6800, 0, 0], moon = [391200, 0, 0];
+  const full = [-149597870.7, 0, 0], fresh = [149597870.7, 0, 0];
+  const light = S.stationMoonlight(at, moon, full, 1);
+  assert.equal(light, FULL_MOON_LIGHT);
+  assert.ok(Math.abs(light * 400000 - 1) < 0.01);
+  assert.equal(S.stationMoonlight([-6800, 0, 0], moon, full, 1), 0);
+  assert.equal(S.stationMoonlight(at, moon, full, 0.3), 0.3 * light);
+  assert.ok(S.stationMoonlight(at, moon, fresh, 1) < light / 3000);
+});
+
 check('Earth hides the station only when it is between', () => {
   assert.equal(S.earthHides([20000, 0, 0], [-6800, 0, 0], 6371), true);
   assert.equal(S.earthHides([20000, 0, 0], [6800, 0, 0], 6371), false);
@@ -121,6 +161,18 @@ check('3D model: the recorded file, in true size and light enough for the web', 
   const wings = (name) => below(g.nodes.find((n) => n.name === name)).filter((n) => /^WING_/.test(n)).sort().join(' ');
   assert.equal(wings('ALPHA_PORT'), 'WING_2A WING_2B WING_4A WING_4B');
   assert.equal(wings('ALPHA_STBD'), 'WING_1A WING_1B WING_3A WING_3B');
+  for (const [side, sign] of [['P', 1], ['S', -1]]) {
+    const pivots = ['Truss_' + side + '1', side + '1_Radiator_Outer'].map((part) => {
+      const node = g.nodes.find((n) => n.name === 'PART_' + part);
+      const joint = node.children.map((c) => g.nodes[c]).find((n) => n.name === 'TRRJ_' + side + '_' + part);
+      assert.ok(joint && joint.children.length);
+      assert.ok(!below(joint).some((name) => /^PART_Truss/.test(name)));
+      assert.ok(Math.abs(joint.translation[0] + 6.775) < 0.001);
+      assert.ok(Math.abs(joint.translation[2] - sign * 14.681) < 0.001);
+      return joint.translation;
+    });
+    assert.deepEqual(pivots[0], pivots[1]);
+  }
   // GLTFLoader of three.js r125 must know every extension the file requires.
   const known = ['EXT_meshopt_compression', 'KHR_mesh_quantization', 'EXT_texture_webp'];
   for (const e of g.extensionsRequired || []) assert.ok(known.includes(e), e);

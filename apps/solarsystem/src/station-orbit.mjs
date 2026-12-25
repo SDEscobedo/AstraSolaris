@@ -12,6 +12,8 @@
 // epoch. Outside MAX_AGE_DAYS nothing is shown (scripts/verify-station.mjs measures the error).
 //
 // Browser-bundled: no optional chaining or nullish coalescing, no globals at import time.
+import { EARTH_RADIUS_KM, moonlight } from './atmosphere.mjs';
+import { FULL_MOON_LIGHT } from './photometry.mjs';
 import { twoline2satrec, sgp4, gstime, eciToGeodetic } from 'satellite.js';
 import { ECLIPTIC_OBLIQUITY_ARCSEC, icrfToEcliptic } from './orientation.mjs';
 
@@ -137,12 +139,37 @@ export function wingAngle(sun, side) {
   return side === 'PORT' ? Math.atan2(sun[1], -sun[2]) : Math.atan2(-sun[1], sun[2]);
 }
 
+export const TRRJ_LIMIT = 105 * Math.PI / 180;
+
+/** Follow the Sun's line in the radiator plane, with a continuous return across the travel seam. */
+export function radiatorAngle(sun, bishopPresent) {
+  const [x, y, z] = unit(sun), projection = Math.hypot(x, y);
+  if (!projection) return 0;
+  const angle = Math.atan2(x < 0 ? -y : y, Math.abs(x));
+  // Keep the moving assembly on the aft side of its pivot. Fade through neutral
+  // around the seam, and when the sunlight is nearly parallel to the joint.
+  const blend = Math.min(1, Math.abs(x) / Math.sin(TRRJ_LIMIT - Math.PI / 2));
+  const gamma = angle * blend * blend * (3 - 2 * blend);
+  // The port beam approaches Bishop at about +39.5° in the reduced IGOAL geometry.
+  const limit = bishopPresent ? 38 * Math.PI / 180 : TRRJ_LIMIT;
+  return Math.min(limit, gamma);
+}
+
 /** Whether a sphere at the origin stands between two points. */
 export function earthHides(from, to, radius) {
   const d = to.map((x, i) => x - from[i]), n = dot(d, d);
   const t = Math.max(0, Math.min(1, -dot(from, d) / n));
   const p = from.map((x, i) => x + t * d[i]);
   return dot(p, p) < radius * radius;
+}
+
+/** Direct lunar illumination relative to sunlight at 1 au. Vectors are Earth-centered kilometers. */
+export function stationMoonlight(at, moon, sun, eclipseTransmission) {
+  if (earthHides(at, moon, EARTH_RADIUS_KM)) return 0;
+  const observer = at.map((v, i) => v - moon[i]);
+  const source = sun.map((v, i) => v - moon[i]);
+  const phase = Math.acos(Math.max(-1, Math.min(1, dot(unit(observer), unit(source)))));
+  return FULL_MOON_LIGHT * eclipseTransmission * moonlight(phase * 180 / Math.PI, Math.hypot(...observer));
 }
 
 /**

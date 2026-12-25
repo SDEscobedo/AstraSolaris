@@ -97,6 +97,8 @@ export const COPIES = {
 
 /** The outer trusses turn after the Sun from these dates on; before, the folded or old arrays were in the way. */
 const TURNING = { PORT: Date.UTC(2006, 11, 13, 12), STBD: Date.UTC(2007, 5, 13, 12) };
+// STS-116 brought the permanent cooling loops online on separate flight days.
+const RADIATOR_TRACKING = { PORT: Date.UTC(2006, 11, 14, 12), STBD: Date.UTC(2006, 11, 16, 12) };
 /** S0, the middle of the truss and the origin of the model. Before it the station is centered on its parts. */
 const TRUSS_MS = Date.UTC(2002, 3, 11, 12);
 
@@ -106,7 +108,7 @@ const TABLE = Object.keys(PARTS).map((name) => {
   for (let i = 0; i < p.length; i += 2) steps.push({ ms: read(p[i]), place: p[i + 1] === undefined ? null : p[i + 1] });
   return { name, steps };
 });
-const CHANGES = TABLE.reduce((a, p) => a.concat(p.steps.map((s) => s.ms)), []).concat(TURNING.PORT, TURNING.STBD).sort((a, b) => a - b);
+const CHANGES = TABLE.reduce((a, p) => a.concat(p.steps.map((s) => s.ms)), []).concat(TURNING.PORT, TURNING.STBD, RADIATOR_TRACKING.PORT, RADIATOR_TRACKING.STBD).sort((a, b) => a - b);
 
 /** Number of changes before a date: the station is the same while it does not change. */
 export function assemblyStep(ms) {
@@ -123,7 +125,7 @@ export function stationAt(ms) {
     p.steps.forEach((s) => { if (s.ms <= ms) now = s.place; });
     if (now !== 'gone') parts[p.name] = now;
   });
-  return { parts, turning: { PORT: ms >= TURNING.PORT, STBD: ms >= TURNING.STBD }, onZ1: !!parts.Truss_P6, truss: ms >= TRUSS_MS };
+  return { parts, turning: { PORT: ms >= TURNING.PORT, STBD: ms >= TURNING.STBD }, radiators: { PORT: ms >= RADIATOR_TRACKING.PORT, STBD: ms >= RADIATOR_TRACKING.STBD }, onZ1: !!parts.Truss_P6, truss: ms >= TRUSS_MS };
 }
 
 /** Size of the station at a date, from 0 to 1 (now). */

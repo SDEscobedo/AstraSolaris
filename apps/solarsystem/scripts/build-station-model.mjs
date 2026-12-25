@@ -18,7 +18,8 @@ const tris=()=>{let t=0;for(const n of root.listNodes())if(n.getMesh())for(const
 root.listNodes().find(n=>n.getName()==='SSREF_IGOAL').setScale([.0254,.0254,.0254]); console.log('start',tris());
 for(const n of root.listNodes())if(n.getMesh()&&/handrail|strella/i.test(n.getName()))n.setMesh(null); console.log('no handrails',tris());
 // The parts that turn (docs/station.md): each side's outer truss, and on it the wings, by their nodes in NASA's file.
-const WING=/^[PS][46]_(?:Array_)?(\d[AB])(?:_Array)?$/,partOf=new Map(),hinge=new Map(),hingePart={};
+const WING=/^[PS][46]_(?:Array_)?(\d[AB])(?:_Array)?$/,partOf=new Map(),hinge=new Map(),hingePart={},radiatorHinges=new Map();
+for(const n of root.listNodes())if(/^(PORT|STBD)_TRRJ_GAMMA_ROT$/.test(n.getName()))radiatorHinges.set(n.getName().startsWith("PORT")?"P":"S",n.getWorldTranslation());
 const tag=(n,side,wing,part)=>{const own=NODE_NAMES[n.getName()]||n.getName();if(PARTS[own]&&!/^WING/.test(own))part=own;if(/^(PORT|STBD)_ALPHA_ROT$/.test(n.getName()))side=n.getName().slice(0,4);const w=WING.exec(n.getName());
  if(w){wing=w[1];hinge.set(wing,{side,at:n.getWorldTranslation()});hingePart[wing]=part}partOf.set(n,{side,wing,part});n.listChildren().forEach(c=>tag(c,side,wing,part))};
 root.listScenes()[0].listChildren().forEach(n=>tag(n));
@@ -78,7 +79,14 @@ for(const side of ['PORT','STBD']){alpha[side]=doc.createNode('ALPHA_'+side);roo
 for(const [w,{side,at}] of hinge){wings[w]=doc.createNode('WING_'+w).setTranslation(at);group(null,side,hingePart[w]).addChild(wings[w])}
 for(const [n,{side,wing,part}] of partOf){if(n.isDisposed()||!n.getMesh())continue; if(!part)throw Error('no part: '+n.getName());
  if(wing){const at=hinge.get(wing).at;n.setTranslation(n.getTranslation().map((x,i)=>x-at[i]))}
- group(wing,side,/^IROSA/.test(part)||!wing?part:null).addChild(n)}
+ const parent=group(wing,side,/^IROSA/.test(part)||!wing?part:null);
+ const radiator=/^([PS])1_Radiator/.exec(n.getName());
+ if(!radiator){parent.addChild(n);continue}
+ const at=radiatorHinges.get(radiator[1]),name='TRRJ_'+radiator[1]+'_'+part;
+ let joint=parent.listChildren().find(c=>c.getName()===name);
+ if(!joint){joint=doc.createNode(name).setTranslation(at);parent.addChild(joint)}
+ n.setTranslation(n.getTranslation().map((x,i)=>x-at[i]));
+ joint.addChild(n)}
 await doc.transform(prune(),dedup(),join(),weld(),prune(),textureCompress({encoder:sharp,targetFormat:'webp',resize:[+tex,+tex],quality:78}));
 await doc.transform(meshopt({encoder:MeshoptEncoder,level:'high',quantizePosition:16,quantizeNormal:8,quantizeTexcoord:12}));
 console.log('final',tris(),'meshes',root.listMeshes().length,'images',root.listTextures().length,root.listTextures().map(t=>t.getImage().length).reduce((a,b)=>a+b,0)/1e6);
