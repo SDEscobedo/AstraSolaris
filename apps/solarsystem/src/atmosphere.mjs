@@ -353,12 +353,13 @@ export const AIR_STEPS = 16;
 /** The same formulas for the shaders, with the table and steps gathered where the air is densest. */
 export const AIR_GLSL = `
 uniform sampler2D airFront;
-uniform sampler2D airTable;
+uniform highp sampler2D airTable;
 uniform sampler2D airMulti;
 uniform vec3 airCam;
 uniform vec3 airSun;
 uniform vec4 airSunSeen;
-uniform sampler2D airLamps;
+uniform highp sampler2D airLamps;
+uniform vec3 airglowDiffuse;
 uniform vec4 airMoon;
 uniform vec2 airExposure;   // of sunlight at Earth's distance, and of other light
 uniform float airKmPerUnit;
@@ -475,6 +476,26 @@ float seaGlint( vec3 up, vec3 view, vec3 source ) {
 // sea: 1 on water, 0 on land and clouds.
 // A value of the city lights' map as light; up to 0.02 is noise of the compressed picture.
 vec3 airLampLight( vec3 value ) { return airToLinear( max( value - 0.02, 0.0 ) / 0.98 ); }
+// Isotropic single-scattering source for a locally uniform Lambertian ground.
+vec3 airCityHaze( vec3 p, vec3 through ) {
+    vec3 haze = vec3( 0.0 );
+#if __VERSION__ >= 300
+    const vec3 lamp = ${vec3(LAMP_COLOR.map(c => c * LAMP_MAP_LIGHT / LAMP_LUMINANCE))};
+    if ( airExposure.y * lamp.r <= 0.5 / 255.0 / 12.92 ) return haze;
+    vec3 up = normalize( p );
+    float night = smoothstep( 0.0, 1.0, dot( up, airSun ) / ${f(LAMPS_ON)} );
+    if ( night <= 0.0 ) return haze;
+    vec2 uv = vec2( atan( -up.z, up.x ) / ( 2.0 * PI ) + 0.5, asin( clamp( up.y, -1.0, 1.0 ) ) / PI + 0.5 );
+    vec3 city = airLampLight( textureLod( airLamps, uv, 2.0 ).rgb ) * lamp * night;
+    float h = max( 0.0, length( p ) - AIR_R );
+    vec3 ray = AIR_RAY * exp( -h / ${f(RAYLEIGH_H_KM)} );
+    float mie = exp( -h / ${f(MIE_H_KM)} );
+    vec3 ext = ray + ${f(MIE_EXT_PER_KM)} * mie + AIR_O3 * max( 0.0, 1.0 - abs( h - 25.0 ) / 15.0 );
+    vec3 sca = ray + ${f(MIE_SCA_PER_KM)} * mie;
+    haze = 0.5 * city * sca / max( ext, vec3( 1e-12 ) ) * ( 1.0 - through );
+#endif
+    return haze;
+}
 // City lights under a point of the clouds, spread and weakened by a cloud of this opacity.
 vec3 airGlow( vec2 uv, float opacity ) {
     vec3 sum = vec3( 0.0 );
@@ -518,7 +539,8 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
         if ( sea > 0.0 ) moon += sea * seaGlint( at, normalize( airCam - p ), airMoon.xyz );
         moon *= airToTop( r, moonUp ) * airMoon.w;
     }
-    return airExposure.x * ( ( ground * under + glint ) * through + light * sunlit ) + airExposure.y * ( cities + moon ) * through;
+    vec3 glow = airglowDiffuse.r * airExposure.y > 0.5 / 255.0 / 12.92 ? picture * airglowDiffuse : vec3( 0.0 );
+    return airExposure.x * ( ( ground * under + glint ) * through + light * sunlit ) + airExposure.y * ( ( cities + moon + glow ) * through + airCityHaze( p, through ) );
 }
 `;
 
