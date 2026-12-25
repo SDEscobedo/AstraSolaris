@@ -1,4 +1,4 @@
-// Shadows of Saturn's moons on Saturn (issue #202).
+// Shadows between planets and moons (issues #202 and #230).
 //
 // Model (stated in the Scientific skin and docs/lighting.md, "Shadows of Saturn's moons"):
 // - From each point of Saturn's surface, the fraction of the Sun's disk that each moon hides, with the
@@ -17,13 +17,17 @@
 //
 // Pure data and arithmetic: no DOM, shared by the app and the Node checks.
 import { AU_KM, circleOverlapArea } from './eclipse.mjs';
-import { drawnRadiusKm } from './body-radii.mjs';
+import { drawnRadiusKm, JUPITER_AXES } from './body-radii.mjs';
 import { heliocentricState } from './illumination.mjs';
 import { toScene, poleSceneAxis } from './ephemeris.mjs';
-import { SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, stretchAlong } from './saturn-shadow.mjs';
+import { SATURN_EQUATOR_KM, SATURN_POLE_KM, SUN_RADIUS_KM, stretchAlong } from './saturn-shadow.mjs';
 
 /** Moons whose shadow on Saturn is drawn. The shader's array has this length. */
 export const SATURN_SHADOW_MOONS = Object.freeze(['Titan', 'Rhea', 'Dione', 'Tethys']);
+export const JUPITER_SHADOW_MOONS = Object.freeze(['Io', 'Europa', 'Ganymede', 'Callisto']);
+export const JUPITER_SHADOW_AXES = Object.freeze({ equator: JUPITER_AXES.equatorialKm, polar: JUPITER_AXES.polarKm });
+export const JUPITER_STRETCH = JUPITER_SHADOW_AXES.equator / JUPITER_SHADOW_AXES.polar;
+
 
 /**
  * Titan's haze stops grazing sunlight far above the surface, so its shadow is wider than its solid body.
@@ -132,19 +136,28 @@ export function moonShadowReaches(sun, moon, moonRadius, pole, { equator = SATUR
  * misses, and how far out it passes: 0 at the center of Saturn's disk seen from the Sun, 1 at its limb.
  */
 export function shadowAxisOnSaturn(sun, moon, pole) {
-  const s = stretchAlong(sun, pole), m = stretchAlong(moon, pole);
+  return shadowAxisOnPlanet(sun, moon, pole);
+}
+
+export function shadowAxisOnPlanet(sun, moon, pole, { equator = SATURN_EQUATOR_KM, polar = SATURN_POLE_KM } = {}) {
+  const stretch = equator / polar;
+  const s = stretchAlong(sun, pole, stretch), m = stretchAlong(moon, pole, stretch);
   const u = sub(s, m), d = norm(u), dir = u.map((v) => v / d);
   const along = dot(m, dir);
   const near = m.map((v, i) => v - along * dir[i]);
-  const offset = norm(near) / SATURN_EQUATOR_KM;
+  const offset = norm(near) / equator;
   if (along <= 0 || offset > 1) return { point: null, offset: offset };
-  const h = SATURN_EQUATOR_KM * Math.sqrt(1 - offset * offset);
-  return { point: stretchAlong(near.map((v, i) => v + h * dir[i]), pole, 1 / SATURN_STRETCH), offset: offset };
+  const h = equator * Math.sqrt(1 - offset * offset);
+  return { point: stretchAlong(near.map((v, i) => v + h * dir[i]), pole, 1 / stretch), offset: offset };
 }
 
 /** Saturn's unit north pole at jdTdb, ecliptic J2000, from data/horizons/poles.json; null without it. */
 export function saturnPole(eph, jdTdb) {
-  const entry = eph.poles && eph.poles.parents.find((p) => p.parent === 'Saturn');
+  return planetPole(eph, jdTdb, 'Saturn');
+}
+
+export function planetPole(eph, jdTdb, planet) {
+  const entry = eph.poles && eph.poles.parents.find((p) => p.parent === planet);
   // toScene is its own inverse, so it also takes the scene axis back to the ecliptic.
   return entry ? toScene(poleSceneAxis(entry, eph.poles.ecliptic.obliquityArcsec, jdTdb)) : null;
 }
@@ -155,17 +168,26 @@ export function saturnPole(eph, jdTdb) {
  * a moon with no position is left out.
  */
 export function saturnMoonShadows(eph, jdTdb) {
-  const saturn = heliocentricState(eph, 'Saturn', jdTdb);
-  const pole = saturnPole(eph, jdTdb);
-  if (!saturn || saturn.parentOnly || !pole) return null;
-  const sun = saturn.r.map((v) => -v * AU_KM);
+  return planetMoonShadows(eph, jdTdb, 'Saturn', SATURN_SHADOW_MOONS);
+}
+
+export function jupiterMoonShadows(eph, jdTdb) {
+  return planetMoonShadows(eph, jdTdb, 'Jupiter', JUPITER_SHADOW_MOONS, JUPITER_SHADOW_AXES);
+}
+
+function planetMoonShadows(eph, jdTdb, planet, names, axes) {
+  const state = heliocentricState(eph, planet, jdTdb);
+  const pole = planetPole(eph, jdTdb, planet);
+  if (!state || state.parentOnly || !pole) return null;
+  const sun = state.r.map((v) => -v * AU_KM);
   const moons = [];
-  for (const name of SATURN_SHADOW_MOONS) {
+  for (const name of names) {
     const body = eph.bodies[name];
     if (!body) continue;
-    const st = body.stateAt(jdTdb); // relative to Saturn's center (500@699)
+    const st = body.stateAt(jdTdb); // relative to the planet's center (500@699)
     const r = st.r.map((v) => v * AU_KM), radius = shadowRadiusKm(name);
-    moons.push({ name: name, r: r, radius: radius, mode: st.mode, reaches: moonShadowReaches(sun, r, radius, pole) });
+    moons.push({ name: name, r: r, radius: radius, mode: st.mode, reaches: moonShadowReaches(sun, r, radius, pole, axes),
+      eclipsed: planet === 'Jupiter' && jupiterShadowReaches(sun, r, radius, pole) });
   }
   return { sun: sun, pole: pole, moons: moons };
 }
@@ -176,4 +198,55 @@ export function describeMoonShadows(state) {
   const on = state.moons.filter((m) => m.reaches).map((m) => m.name + ' (' + m.mode + ' position)');
   return 'Moon shadows on Saturn (' + SATURN_SHADOW_MOONS.join(', ') + ' only): ' + (on.length ? on.join(', ') : 'none now')
     + '. Saturn as a spheroid, moons as spheres with mean radii (Titan with its haze), geometric positions, uniform solar disk; shadow times are not claimed.';
+}
+
+
+/** Conservative sphere bound in stretched space, including the entire moon and penumbra. */
+export function jupiterShadowReaches(sun, moon, radius, pole) {
+  const s = stretchAlong(sun, pole, JUPITER_STRETCH);
+  const m = stretchAlong(moon, pole, JUPITER_STRETCH);
+  const ds = norm(s), dir = s.map((v) => v / ds);
+  const depth = -dot(m, dir);
+  const bound = radius * JUPITER_STRETCH;
+  if (depth + bound <= 0) return false;
+  const slope = (SUN_RADIUS_KM + JUPITER_SHADOW_AXES.equator) / ds;
+  return norm(cross(m, dir)) < JUPITER_SHADOW_AXES.equator + (depth + bound) * slope + bound;
+}
+
+/**
+ * Sunlight past a large spherical occluder. miss and along are perpendicular and parallel
+ * distances to its center from the ray toward the Sun. Used only for the Jovian eclipses.
+ */
+export function jovianEclipseLight(aSun, radius, miss, along) {
+  if (along <= 0) return 1;
+  const distance = Math.sqrt(miss * miss + along * along);
+  const tangent = Math.sqrt((distance - radius) * (distance + radius));
+  // Rationalize sin(separation - aOcc) so the only subtraction is the limb miss in km.
+  const delta = Math.asin(Math.max(-1, Math.min(1, (miss - radius) * (miss + radius) / (miss * tangent + along * radius))));
+  if (delta <= -aSun) return 0;
+  if (delta >= aSun) return 1;
+  const aOcc = Math.asin(radius / distance);
+  const separation = aOcc + delta;
+  const x = Math.max(-1, Math.min(1, (delta * (separation + aOcc) + aSun * aSun) / (2 * separation * aSun)));
+  const y = Math.sqrt(Math.max(0, 1 - x * x));
+  // Large-circle cap series through the fifth power of its half chord, in solar-radius units.
+  const q = y * aSun / aOcc;
+  const cap = y * y * q * (2 / 3 + q * q / 5);
+  return Math.max(0, Math.min(1, 1 - (Math.acos(x) - x * y + cap) / Math.PI));
+}
+
+/** As for Saturn's ring shadow, take the Sun as round in the stretched frame. */
+export function sunlightPastJupiter(point, sun, pole) {
+  const p = stretchAlong(point, pole, JUPITER_STRETCH);
+  const toSun = sub(stretchAlong(sun, pole, JUPITER_STRETCH), p);
+  const distance = norm(toSun);
+  const dir = toSun.map((v) => v / distance);
+  return jovianEclipseLight(SUN_RADIUS_KM / distance, JUPITER_SHADOW_AXES.equator,
+    norm(cross(p, dir)), -dot(p, dir));
+}
+
+/** Direct-light multiplier from the moons, bypassed on Jupiter's night side. */
+export function sunlightOnJupiter(point, sun, pole, moons, options) {
+  const normal = stretchAlong(point, pole, JUPITER_STRETCH * JUPITER_STRETCH);
+  return dot(normal, sub(sun, point)) <= 0 ? 1 : sunlightPastMoons(point, sun, moons, options);
 }

@@ -12,7 +12,7 @@ import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, 
 import { describePositionSources, sceneOrigin, describeElementMoon } from './position-sources.mjs';
 import { eclipseState, describeEclipse } from './eclipse.mjs';
 import { sunElevationDeg, describeSaturnRings } from './saturn-shadow.mjs';
-import { saturnMoonShadows, describeMoonShadows } from './moon-shadows.mjs';
+import { saturnMoonShadows, describeMoonShadows, jupiterMoonShadows, JUPITER_SHADOW_MOONS } from './moon-shadows.mjs';
 import { describeAtmosphere, describeCityLights, describeMoonlight } from './atmosphere.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { createStation } from './station.js';
@@ -892,6 +892,16 @@ function DescribeIllumination(name, t){
         parts.push(describeSaturnRings(elevation));
         // Shadows of its moons on Saturn (issue #202).
         if (EPHEMERIS && t) parts.push(describeMoonShadows(saturnMoonShadows(EPHEMERIS, t.jdTdb)));
+    }
+    if (name === "Jupiter" || JUPITER_SHADOW_MOONS.includes(name)){
+        const state = EPHEMERIS && t ? jupiterMoonShadows(EPHEMERIS, t.jdTdb) : null;
+        if (state){
+            const names = function (key){
+                const moons = state.moons.filter(function (m){ return m[key]; }).map(function (m){ return m.name; });
+                return moons.length ? joinNames(moons, LANG) : T("none");
+            };
+            parts.push(T("jupiterMoonShadows", { transits: names("reaches"), eclipses: names("eclipsed") }));
+        } else parts.push(T("jupiterMoonShadowsUnavailable"));
     }
     return parts.join(" ");
 }
