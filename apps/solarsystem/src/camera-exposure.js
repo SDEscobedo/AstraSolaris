@@ -11,6 +11,10 @@ export const exposureUniform = { value: 1 };
 /** Largest light kept, in screen whites: enough to stay white behind air or at an edge. */
 export const MOST_LIGHT = 64;
 
+// Interleaved gradient noise, also used to offset the aurora ray samples.
+export const SCREEN_NOISE = 'fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) )';
+export const AIRGLOW_ALPHA = 1024;
+
 const TO_LIGHT = 'mix( gl_FragColor.rgb / 12.92, pow( ( gl_FragColor.rgb + 0.055 ) / 1.055, vec3( 2.4 ) ), step( 0.04045, gl_FragColor.rgb ) )';
 const OUTPUT = `
 #if defined( SCREEN_COLOR ) && ! defined( REAL_LIGHT )
@@ -44,7 +48,17 @@ export function createCamera(renderer) {
     const develop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         uniforms: { picture: { value: null } }, depthTest: false, depthWrite: false,
         vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
-        fragmentShader: 'uniform sampler2D picture; varying vec2 at; void main() { vec3 c = clamp( texture2D( picture, at ).rgb, 0.0, 1.0 ); gl_FragColor = vec4( mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) ), 1.0 ); }'
+        fragmentShader: `
+            uniform highp sampler2D picture;
+            varying vec2 at;
+            void main() {
+                vec4 sample_ = texture2D( picture, at );
+                vec3 c = clamp( sample_.rgb, 0.0, 1.0 );
+                vec3 srgb = mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );
+                if ( sample_.a > ${(AIRGLOW_ALPHA / 4).toFixed(1)} )
+                    srgb += ( ${SCREEN_NOISE} - 0.5 ) / 255.0;
+                gl_FragColor = vec4( srgb, 1.0 );
+            }`
     }));
     develop.frustumCulled = false;
     scene.add(develop);

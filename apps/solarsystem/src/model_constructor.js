@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { elementsFromState, loadEphemerides, toScene } from './ephemeris.mjs';
+import { airglowReflection } from './airglow.mjs';
 import { CreateAurora } from './aurora-layer.js';
 import { createStarField } from './star-field.js';
 import { exposureUniform, MOST_LIGHT } from './camera-exposure.js';
@@ -744,7 +745,7 @@ else{
         AtmosMaterial.depthWrite = false;   // the air beyond the limb is drawn behind the clouds' edge
         body.add(Atmos);
         body.add(CreateAir(Name, Radius));
-        body.add(CreateAurora(Radius, { AirUniforms: AirUniforms, HalfFloatTexture: HalfFloatTexture }));
+        body.add(CreateAurora(Radius, { AirUniforms: AirUniforms, HalfFloatTexture: HalfFloatTexture, AirTransmittance: () => AirTables().values }));
       }
 
     SpinAxisFrame.add(body);
@@ -1096,6 +1097,7 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         airSun: { value: new THREE.Vector3(1, 0, 0) },
         airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
         airLamps: { value: null },
+        airglowDiffuse: { value: new THREE.Vector3() },
         airMoon: { value: new THREE.Vector4(1, 0, 0, 0) },
         airExposure: airExposure,
         airKmPerUnit: { value: kmPerUnit },
@@ -1131,7 +1133,7 @@ function CreateAir(name, radius){
     shells.name = name + " air";
     [
         { src: THREE.ZeroFactor, dst: THREE.SrcColorFactor, color: 'airOverSky( through, normalize( p - airCam ) )' },
-        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airLightHere( light, through, normalize( p - airCam ) )' }
+        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airLightHere( light, through, normalize( p - airCam ) ) + airExposure.y * airCityHaze( nearest + toP * max( 0.0, dot( airCam, toP ) ), through )' }
     ].forEach(function (pass){
         const material = new THREE.ShaderMaterial({
             side: THREE.BackSide, transparent: true, depthWrite: false,
@@ -1158,6 +1160,7 @@ function CreateAir(name, radius){
         });
         const shell = new THREE.Mesh(geometry, material);
         material.uniforms = AirUniforms(shell, kmPerUnit, EARTH_RADIUS_KM);
+        if (pass.src === THREE.OneFactor) material.uniforms.airLamps.value = CityLights();
         shells.add(shell);
     });
     return shells;
@@ -1181,6 +1184,7 @@ function InstallAirShader(mesh, kmPerUnit){
     material.userData.air = true;
     const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
     uniforms.airLamps.value = CityLights();
+    uniforms.airglowDiffuse.value.fromArray(airglowReflection(uniforms.airSurface.value));
     material.onBeforeCompile = function (shader){
         eclipse(shader);
         Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });

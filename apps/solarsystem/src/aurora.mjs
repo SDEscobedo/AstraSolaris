@@ -7,7 +7,7 @@
 // those of https://github.com/habtie-phys/auroraloval (data/zhang_new.mat, read 2026-12-25).
 // scripts/verify-aurora.mjs compares the result with the model's own total power and with Starkov's ovals.
 
-import { WHITE_CD } from './photometry.mjs';
+import { rayleighLuminance, WHITE_CD } from './photometry.mjs';
 
 export const AURORA_DATA_BASE = './../data/aurora/';
 const DEG = Math.PI / 180;
@@ -49,7 +49,7 @@ export function auroralFlux(kp, hours) {
 /** Green light (557.7 nm) of an aurora, in kilorayleighs for each mW/m2 of electrons: Steele and McEwen (1990), as quoted in doi:10.1029/2011JA017094. */
 export const GREEN_KR = 1.23;
 /** Luminance of 1 kilorayleigh at 557.7 nm, cd/m2: 1e13 photons/m2/s over a sphere, h c / wavelength each, 683 lm/W. */
-export const KILORAYLEIGH_CD = 1e13 / (4 * Math.PI) * (6.62607015e-34 * 299792458 / 557.7e-9) * 683;
+export const KILORAYLEIGH_CD = 1000 * rayleighLuminance(557.7, 1);
 /** Luminance of the model's 1: a white surface facing the Sun at 1 au, cd/m2. */
 export const SUNLIT_WHITE_CD = WHITE_CD;
 /** Brightness, as a part of a sunlit white surface, of an aurora seen from above where the flux is 1 mW/m2. */

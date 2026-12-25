@@ -4,11 +4,13 @@
 // the line of sight through a layer from 95 to TOP_KM. The curtains: thin sheets that follow the oval and
 // the magnetic field, brighter where seen edge-on, drawn when the view is close enough to resolve them.
 import * as THREE from 'three';
+import { AIRGLOW_BOUND, AIRGLOW_GLSL, AIRGLOW_TOP_KM, AIRGLOW_TABLE_WIDTH, AIRGLOW_TABLE_HEIGHT, buildAirglowTable, redMonth } from './airglow.mjs';
 import { EARTH_RADIUS_KM, AIR_GLSL } from './atmosphere.mjs';
-import { exposureUniform } from './camera-exposure.js';
+import { AIRGLOW_ALPHA, SCREEN_NOISE, exposureUniform } from './camera-exposure.js';
 import { AURORA_DATA_BASE, FLUX_SIZE, FLUX_COLATITUDE, MAP_ROWS, MAP_FROM, TYPICAL_KP, buildOvalTables, buildMagneticMap, noonLongitude, smoothKp, describeAurora, auroraShows, AURORA_LIGHT } from './aurora.mjs';
 
 const TOP_KM = 400, STEPS = 26;
+const GLOW_TOP_KM = Math.max(TOP_KM, AIRGLOW_TOP_KM);
 const ARCS = 9, ALONG = 2400, UP = 6;              // curtains of each oval, points along and up each of them
 const SEEN_FROM_KM = 400000;                       // farther away nothing is drawn (Earth is under 2 degrees wide)
 const PIXEL_KM = [8, 20];                          // the curtains fade out as one pixel grows to this many km
@@ -43,22 +45,23 @@ vec3 auShown( vec3 light ) { return light * auExposure; }
 
 const GLOW_FRAGMENT = `
 uniform sampler2D auMagnetic;
-void main() {
-    #include <logdepthbuf_fragment>
-    if ( airOn < 0.5 ) discard;
-    vec3 d = normalize( vAirLocal * airKmPerUnit - airCam );
+uniform bool auDraw;
+uniform bool agDraw;
+uniform bool glowBack;
+uniform bool glowLinear;
+vec3 auGlow( vec3 d ) {
     float b = dot( airCam, d ); float n2 = dot( airCam, airCam ) - b * b;
     const float TOP = AIR_R + ${f(TOP_KM)}; const float LOW = AIR_R + 95.0;
-    float q = TOP * TOP - n2; if ( q <= 0.0 ) discard;
+    float q = TOP * TOP - n2; if ( q <= 0.0 ) return vec3( 0.0 );
     float t0 = max( 0.0, - b - sqrt( q ) ); float t1 = - b + sqrt( q );
     // Two pieces of the line of sight: down to the layer's floor, and up from it on the far side.
     float floor2 = LOW * LOW - n2; float half_ = sqrt( max( 0.0, floor2 ) );
     float first = max( 0.0, - b - half_ - t0 );
     float t2 = max( t0, - b + half_ ); bool ground = b < 0.0 && n2 < AIR_R * AIR_R;
-    float second = ground ? 0.0 : max( 0.0, t1 - t2 ); float whole = first + second; if ( whole <= 0.0 ) discard;
+    float second = ground ? 0.0 : max( 0.0, t1 - t2 ); float whole = first + second; if ( whole <= 0.0 ) return vec3( 0.0 );
     // A ray that ends on the ground crosses the layer quickly: fewer steps, closer together low down, where the green light is.
     float steps = ground ? clamp( whole / 60.0, 8.0, ${f(STEPS)} ) : ${f(STEPS)}; steps = floor( steps );
-    float start = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
+    float start = ${SCREEN_NOISE};
     vec3 behind = ground ? vec3( 0.0 ) : auThroughAir( airCam + d * t1 ); vec3 sum = vec3( 0.0 );
     for ( int i = 0; i < ${STEPS}; i ++ ) {
         float u = ( float( i ) + start ) / steps; if ( u >= 1.0 ) break;
@@ -73,9 +76,22 @@ void main() {
         float flux = texture2D( auFlux, vec2( hours, asin( c ) * ${f(+(180 / Math.PI / FLUX_COLATITUDE).toFixed(6))} ) ).r;
         sum += dt * flux * auColor( r - AIR_R, 0.0 ) * ( s < first ? vec3( 1.0 ) : behind );
     }
-    if ( sum.g + sum.r <= 0.0 ) discard;
-    gl_FragColor = vec4( auShown( sum * ${GLOW_GAIN.toExponential(4)} ), 1.0 );
+    return sum * ${GLOW_GAIN.toExponential(4)};
+}
+void main() {
+    #include <logdepthbuf_fragment>
+    if ( airOn < 0.5 || gl_FrontFacing == glowBack ) discard;
+    vec3 p = vAirLocal * airKmPerUnit;
+    vec3 d = normalize( p - airCam );
+    vec3 airglow = agDraw ? auShown( agLight( p, d ) ) : vec3( 0.0 );
+    bool dither = max( airglow.r, max( airglow.g, airglow.b ) ) > 0.5 / 255.0 / 12.92;
+    vec3 sum = airglow;
+    if ( auDraw ) sum += auShown( auGlow( d ) );
+    if ( max( sum.r, max( sum.g, sum.b ) ) <= 0.0 ) discard;
+    gl_FragColor = vec4( sum, glowLinear && dither ? ${f(AIRGLOW_ALPHA)} : 1.0 );
     #include <encodings_fragment>
+    if ( !glowLinear && dither )
+        gl_FragColor.rgb = max( vec3( 0.0 ), gl_FragColor.rgb + ( ${SCREEN_NOISE} - 0.5 ) / 255.0 );
 }`;
 
 const CURTAIN_VERTEX = `
@@ -173,7 +189,7 @@ function curtainGeometry() {
  */
 export function CreateAurora(radius, helpers) {
     const kmPerUnit = EARTH_RADIUS_KM / radius, group = new THREE.Group();
-    let ms = 0, kp = null, magnetic = null, asked = false, drawnKp = null;
+    let ms = 0, month = 0, kp = null, magnetic = null, asked = false, drawnKp = null;
     group.name = 'Earth aurora';
     const shared = {
         auFlux: { value: null }, auLine: { value: null }, auMap: { value: null }, auMagnetic: { value: null },
@@ -216,6 +232,7 @@ export function CreateAurora(radius, helpers) {
         }, options));
         const mesh = new THREE.Mesh(geometry, material);
         material.uniforms = Object.assign(helpers.AirUniforms(mesh, kmPerUnit, EARTH_RADIUS_KM), shared);
+        if (!visible) Object.assign(material.uniforms, { auDraw: { value: false }, agDraw: { value: false }, glowBack: { value: false }, glowLinear: { value: false }, agColumns: { value: null }, agMonth: { value: 0 } });
         const air = mesh.onBeforeRender;
         mesh.renderOrder = 2;        // after the ground, the clouds and the air
         mesh.frustumCulled = false;
@@ -226,29 +243,44 @@ export function CreateAurora(radius, helpers) {
             renderer.getDrawingBufferSize(size);
             shared.auPixel.value = 2 * Math.tan(camera.fov * Math.PI / 360) / camera.zoom / size.y;
             if (asked) setActivity();
-            const drawn = u.airOn.value && magnetic && shows() && far < SEEN_FROM_KM && (!visible || visible(far));
+            const near = u.airOn.value && far < SEEN_FROM_KM;
+            const aurora = Boolean(near && magnetic && shows());
+            const airglow = !visible && Boolean(near && shared.auExposure.value * AIRGLOW_BOUND > 0.5 / 255 / 12.92);
+            if (!visible) {
+                u.auDraw.value = aurora;
+                u.agDraw.value = airglow;
+                if (airglow && !u.agColumns.value)
+                    u.agColumns.value = helpers.HalfFloatTexture(buildAirglowTable(helpers.AirTransmittance()), AIRGLOW_TABLE_WIDTH, AIRGLOW_TABLE_HEIGHT);
+                if (airglow) u.agMonth.value = month;
+                u.glowLinear.value = renderer.getRenderTarget() !== null && renderer.outputEncoding === THREE.LinearEncoding;
+            }
+            const drawn = airglow || (aurora && (!visible || visible(far)));
             geometry.setDrawRange(0, drawn ? Infinity : 0);
             if (!drawn) return;
-            const s = u.airSun.value;
-            shared.auNoon.value = noonLongitude(magnetic, [s.x, -s.z, s.y]);
-            shared.auTime.value = performance.now() / 1000;
+            if (aurora) {
+                const s = u.airSun.value;
+                shared.auNoon.value = noonLongitude(magnetic, [s.x, -s.z, s.y]);
+                shared.auTime.value = performance.now() / 1000;
+            }
             if (wanted) wanted(material, far);
         };
         group.add(mesh);
     }
     // From near, the camera may be inside the layer: its far side is drawn. Nothing else can be in front of it then.
-    add(new THREE.SphereBufferGeometry(radius * (EARTH_RADIUS_KM + TOP_KM * 1.02) / EARTH_RADIUS_KM, 128, 64), {
+    add(new THREE.SphereBufferGeometry(radius * (EARTH_RADIUS_KM + GLOW_TOP_KM * 1.02) / EARTH_RADIUS_KM, 128, 64), {
+        side: THREE.DoubleSide,
+        blendEquationAlpha: THREE.MaxEquation,
         vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vAirLocal;\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\nvAirLocal = transformed;\n#include <logdepthbuf_vertex>\n}',
-        fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\n' + AIR_GLSL + COMMON + GLOW_FRAGMENT
+        fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\n' + AIR_GLSL + COMMON + AIRGLOW_GLSL + GLOW_FRAGMENT
     }, function (material, far) {
         const inside = far < EARTH_RADIUS_KM + 5 * TOP_KM;
-        material.side = inside ? THREE.BackSide : THREE.FrontSide;
+        material.uniforms.glowBack.value = inside;
         material.depthTest = !inside;
     });
     add(curtainGeometry(), { side: THREE.DoubleSide, vertexShader: CURTAIN_VERTEX,
         fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\n' + AIR_GLSL + COMMON + CURTAIN_FRAGMENT },
     null, function (far) { return (far - EARTH_RADIUS_KM - TOP_KM) * shared.auPixel.value < PIXEL_KM[1]; });
-    group.userData.setTime = function (time) { ms = time; };
+    group.userData.setTime = function (time) { ms = time; month = redMonth(time); };
     group.userData.describe = function () { return describeAurora(kp, ms, shows()); };
     return group;
 }
