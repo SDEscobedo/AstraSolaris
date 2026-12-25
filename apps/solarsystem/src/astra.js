@@ -16,6 +16,7 @@ import { saturnMoonShadows, describeMoonShadows } from './moon-shadows.mjs';
 import { describeAtmosphere, describeCityLights, describeMoonlight } from './atmosphere.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { createStation } from './station.js';
+import { createFlight } from './station-flight.mjs';
 import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
@@ -75,6 +76,7 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
+    flight = null;
     followed = object;
     object.getWorldPosition(followLast);
     selectedName = object.name;
@@ -87,6 +89,7 @@ function follow(object){
 
 /** Deselect (the selected imported trajectory was removed); the camera stays where it is. */
 function clearFollow(){
+    flight = null;
     followed = null;
     selectedName = null;
     const label = document.getElementById("sel_body");
@@ -105,9 +108,40 @@ function SelectedLabel(){
     return followed.UserData && followed.UserData.imported ? followed.UserData.label : bodyName(followed.name, LANG);
 }
 
-function updateFollow(){
+// The flight to the space station (`goto ISS`): { path, t }, or null. Ends if the user moves the
+// camera, selects something else or the station has no position at a new date.
+let flight = null;
+
+/** The station's close view and the camera, from Earth's center. */
+function StationView(){
+    const view = station.object.UserData.closeView(), earth = scene.getObjectByName("Earth system");
+    if (!view || !earth) return null;
+    return { earth: earth.position, position: view.position.sub(earth.position), target: view.target.sub(earth.position) };
+}
+
+function FlyToStation(){
+    const view = StationView();
+    if (view) flight = { path: createFlight(camera.position.clone().sub(view.earth), camera.getWorldDirection(new THREE.Vector3()), view), t: 0 };
+}
+
+function updateFlight(delta){
+    const view = StationView();
+    if (!view) { flight = null; return; }
+    flight.t += Math.min(delta, 0.05);        // a slow frame delays the flight instead of making it jump
+    const at = flight.path.at(flight.t, view), p = at.position.add(view.earth), q = at.target.add(view.earth);
+    cameraControls.setLookAt(p.x, p.y, p.z, q.x, q.y, q.z, false);
+    cameraControls.update(0);
+    if (at.done) flight = null;
+}
+
+function updateFollow(delta){
     if (followed == null) return;
     followed.getWorldPosition(_fv);
+    if (flight){
+        updateFlight(delta);
+        followLast.copy(_fv);
+        return;
+    }
     const dx = _fv.x - followLast.x, dy = _fv.y - followLast.y, dz = _fv.z - followLast.z;
     if (dx === 0 && dy === 0 && dz === 0) return;
     cameraControls.getTarget(_ft);
@@ -317,6 +351,9 @@ class App {
         cameraControls.dampingFactor = 0.05;
         cameraControls.draggingDampingFactor=0.25;
         cameraControls.verticalDragToForward = true;
+        ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
+            renderer.domElement.addEventListener(type, function () { flight = null; }, { passive: true });
+        });
 
         
         // Terminal and on-screen controls (travel menu, mode switch, date) share one controller,
@@ -327,6 +364,7 @@ class App {
             cameraControls: cameraControls,
             escala: escala,
             follow: follow,
+            flyToStation: FlyToStation,
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
@@ -430,7 +468,7 @@ function animate() {
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
         station.update(ms);
-        updateFollow();
+        updateFollow(delta);
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
@@ -523,7 +561,7 @@ function TrackCameraRest(){
     const distance = Math.max(_rt.distanceTo(camera.position), 1e-9);
     const moved = camera.position.distanceTo(lastCameraPosition) / distance;
     const zoomed = Math.abs(camera.zoom - lastCameraZoom) / Math.max(camera.zoom, 1e-9);
-    cameraQuietFrames = (moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
+    cameraQuietFrames = (!flight && moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
     lastCameraPosition.copy(camera.position);
     lastCameraZoom = camera.zoom;
     frameNumber++;

@@ -9,8 +9,9 @@ import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ShaderChunk } from 'three';
+import { ShaderChunk, Vector3 } from 'three';
 import * as S from '../src/station-orbit.mjs';
+import { createFlight } from '../src/station-flight.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const FIX = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/station/iss-2026-12-24.json'), 'utf8'));
@@ -131,6 +132,33 @@ check('the shader fix of src/station.js still finds the lines it replaces', () =
   const targets = [...source.matchAll(/\.replace\('(vec3 [ST] = normalize[^']*)'/g)].map((m) => m[1]);
   assert.equal(targets.length, 2);
   for (const t of targets) assert.ok(ShaderChunk.normalmap_pars_fragment.includes(t), t);
+});
+
+check('the flight to the station starts at the camera, goes around Earth and arrives without jumps', () => {
+  const R = 6371, station = new Vector3(R + 420, 0, 0);          // km from Earth's center
+  const view = { target: station, position: station.clone().add(new Vector3(0.105, 0.085, 0.1)) };
+  const starts = [[20000, 9000, 0], [-20000, 0, 0], [-7000, 100, 50], [0, 0, 1.5e8], [R + 421, 3, 0], [-1e6, 2e5, 3e5]];
+  for (const start of starts) {
+    const from = new Vector3(...start), look = new Vector3(-1, 0.2, 0.1).normalize(), flight = createFlight(from, look, view);
+    assert.ok(flight.seconds >= 2 && flight.seconds <= 8, start + ': ' + flight.seconds + ' s');
+    const first = flight.at(0, view);
+    assert.ok(first.position.distanceTo(from) < 1e-6 * from.length(), start + ': starts at the camera');
+    assert.ok(first.target.clone().sub(first.position).normalize().distanceTo(look) < 1e-6, start + ': starts with its view');
+    let before = first, at = first, frames = 0;
+    while (!at.done) {
+      at = flight.at(++frames / 60, view);
+      const aim = (v) => v.target.clone().sub(v.position).normalize();
+      const turn = aim(at).angleTo(aim(before)) * 180 / Math.PI;
+      const step = at.position.distanceTo(before.position) / before.position.distanceTo(station);
+      assert.ok(at.position.length() > R + 100, start + ': above the ground');
+      assert.ok(at.position.distanceTo(station) > 0.09, start + ': clear of the station');
+      assert.ok(turn < 6, start + ' frame ' + frames + ': turns ' + turn.toFixed(1) + ' degrees');
+      assert.ok(step < 0.25, start + ' frame ' + frames + ': moves ' + step.toFixed(2) + ' of the distance');
+      before = at;
+    }
+    assert.ok(at.position.distanceTo(view.position) < 1e-9 && at.target.distanceTo(station) < 1e-9, start + ': arrives');
+    assert.ok(Math.abs(frames / 60 - flight.seconds) < 0.05);
+  }
 });
 
 if (failures) { console.log(`${failures} station check(s) failed`); process.exit(1); }
