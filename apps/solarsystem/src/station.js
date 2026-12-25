@@ -11,6 +11,7 @@ import { toScene } from './ephemeris.mjs';
 import { AU_KM } from './eclipse.mjs';
 import { EARTH_RADIUS_KM } from './atmosphere.mjs';
 import { EarthSunlight } from './model_constructor.js';
+import { exposureUniform } from './camera-exposure.js';
 import { ELEMENTS_URL, ELEMENTS_REFRESH_MS, MAX_AGE_DAYS, STATION_NAME, parseElements, stationState, stationAxes, arrayAngles, earthHides, earthshine } from './station-orbit.mjs';
 
 const MODEL_URL = 'models/glTF/iss_igoal_nasa.glb';
@@ -21,7 +22,6 @@ const SIZE_M = 99;                      // across the truss, solar arrays includ
 const NEAR_EARTH_UNITS = 300;           // label and orbit line are shown within 60 Earth radii
 const LOAD_PIXELS = 3, DRAW_PIXELS = 1;    // apparent size from which the model is downloaded, and down to which it is drawn
 const LABEL_PIXELS = 10;                // apparent size from which the model needs no label
-const FILL_LIGHT = 0.05;                // display aid: keeps the outline visible in Earth's shadow
 const METALNESS = 0.35;                  // display aid: bare metal shows only reflections, and there is nothing around to reflect
 const SUPERSAMPLING = 2, MAX_PIXELS = 3840 * 2160;   // the model is drawn this many times finer, up to so many pixels
 const ANISOTROPY = 8;                   // keeps the textures of the arrays sharp when seen from the side
@@ -70,7 +70,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     model.matrixAutoUpdate = false;
     const sunlight = new THREE.DirectionalLight(0xffffff, 1);
     const earthlight = new THREE.HemisphereLight(0xc8dcff, 0x000000, 0);
-    closeScene.add(model, sunlight, sunlight.target, earthlight, new THREE.AmbientLight(0xffffff, FILL_LIGHT));
+    closeScene.add(model, sunlight, sunlight.target, earthlight);
     let modelState = 'none';                  // none | loading | ready | failed
 
     function adaptMaterial(node) {
@@ -115,7 +115,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     const paste = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
         uniforms: { picture: { value: null }, place: { value: new THREE.Vector4() }, used: { value: new THREE.Vector2() } },
         vertexShader: 'uniform vec4 place; uniform vec2 used; varying vec2 at; void main() { at = uv * used; gl_Position = vec4( place.xy + uv * place.zw, 0.0, 1.0 ); }',
-        fragmentShader: 'uniform sampler2D picture; varying vec2 at; void main() { gl_FragColor = texture2D( picture, at ); }',
+        fragmentShader: 'uniform sampler2D picture; varying vec2 at; void main() { gl_FragColor = texture2D( picture, at );\n#include <encodings_fragment>\n}',
         depthTest: false, depthWrite: false, transparent: true,
         blending: THREE.CustomBlending, blendSrc: THREE.OneFactor, blendDst: THREE.OneMinusSrcAlphaFactor   // its colors come multiplied by their alpha
     }));
@@ -136,7 +136,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
     }
     const _part = new THREE.Vector3(), _turn = new THREE.Quaternion(), _clear = new THREE.Color();
 
-    function drawFine(renderer) {
+    function drawFine(renderer, target) {
         const width = renderer.domElement.width, height = renderer.domElement.height, part = screenPart(width, height);
         if (!part) return;
         const scale = Math.min(SUPERSAMPLING, Math.max(1, Math.sqrt(MAX_PIXELS / (part.w * part.h))));
@@ -145,8 +145,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         const W = Math.ceil(w / 512) * 512, H = Math.ceil(h / 512) * 512;
         if (!picture || W > picture.width || H > picture.height || 4 * W * H < picture.width * picture.height) {
             if (picture) picture.dispose();
-            picture = new THREE.WebGLMultisampleRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, stencilBuffer: false });
-            picture.texture.encoding = THREE.sRGBEncoding;
+            picture = new THREE.WebGLMultisampleRenderTarget(W, H, { minFilter: THREE.LinearFilter, magFilter: THREE.LinearFilter, format: THREE.RGBAFormat, type: THREE.HalfFloatType, stencilBuffer: false });
         }
         picture.viewport.set(0, 0, w, h);
         closeCamera.setViewOffset(width, height, part.x, part.y, part.w, part.h);
@@ -156,7 +155,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         renderer.autoClear = true;
         renderer.setRenderTarget(picture);
         renderer.render(closeScene, closeCamera);
-        renderer.setRenderTarget(null);
+        renderer.setRenderTarget(target);
         renderer.setClearColor(_clear, alpha);
         closeCamera.clearViewOffset();
         const u = paste.material.uniforms;
@@ -278,8 +277,8 @@ export function createStation(scene, unitsPerAu, createLabel) {
     }
     let hidden = false, close = false;
 
-    /** Draws the 3D model over the finished picture when the camera is close. */
-    function render(renderer, camera) {
+    /** Draws the 3D model over the picture of the scene (target: where that is, null for the screen) when the camera is close. */
+    function render(renderer, camera, target) {
         if (!state || !close) return;
         const meters = _camera.length() * metersPerUnit;
         closeCamera.position.copy(_camera).multiplyScalar(metersPerUnit);
@@ -297,12 +296,14 @@ export function createStation(scene, unitsPerAu, createLabel) {
         // Sunlight, dimmed and reddened by Earth's air at the edge of its shadow; and daylight from Earth.
         const at = toScene(state.r), sun = _sun.copy(_earth).multiplyScalar(-1 / unitsPerKm).toArray();
         const light = EarthSunlight(at, sun);
+        const strength = exposureUniform.value * unitsPerAu * unitsPerAu / object.position.lengthSq();
         sunlight.color.setRGB(light[0], light[1], light[2]);
+        sunlight.intensity = strength;
         sunlight.position.copy(object.position).multiplyScalar(-1).normalize().multiplyScalar(1000);
         earthlight.position.fromArray(x[1]);
-        earthlight.intensity = earthshine(at, sun);
+        earthlight.intensity = earthshine(at, sun) * strength;
 
-        if (renderer.capabilities.isWebGL2) { drawFine(renderer); return; }
+        if (renderer.capabilities.isWebGL2) { drawFine(renderer, target); return; }
         const encoding = renderer.outputEncoding, autoClear = renderer.autoClear;
         renderer.outputEncoding = THREE.sRGBEncoding;
         renderer.autoClear = false;

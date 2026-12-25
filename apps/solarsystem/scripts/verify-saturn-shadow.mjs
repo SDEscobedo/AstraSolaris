@@ -363,7 +363,7 @@ await check('the shaders use the same formulas and work in local frames', async 
     'return mu0 / ( mu - mu0 ) * ( exp( - tau / mu ) - exp( - tau / mu0 ) );',
     'float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
     'material.extensions = { derivatives: true };',
-    'diffuseColor.rgb *= ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing() + ssSaturnshine( diffuseColor.a );',
+    'diffuseColor.rgb *= ssLight * ( ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing() + ssSaturnshine( diffuseColor.a ) );',
     'float phi = ( sin( ph ) + ( PI - ph ) * cos( ph ) ) / PI;',
     'float muS = 4.0 * asin( min( 1.0, q ) ) / ( 3.0 * PI );',
     'return flux * min( 1.5, ssScatter( mu, muS, tau, true ) / ref );',

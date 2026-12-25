@@ -55,7 +55,7 @@ neither knows.
 - **Light:** the Sun, dimmed and reddened by Earth's air at the edge of the shadow (as in
   `docs/lighting.md`); daylight reflected by Earth, 0.26 of sunlight at most (albedo 0.3).
 
-Display aids and limits: a fill light of 5 % so that the station can be seen in Earth's shadow; metal
+Display aids and limits: in Earth's shadow the station is black, a silhouette before Earth's lights; metal
 drawn at most 35 % metallic, because there is no surrounding picture for it to reflect; the parts cast
 no shadows on each other; the large radiators of the inner truss do not turn; the radiators keep the brown-gray of
 NASA's texture, while photographs show them nearly white; visiting ships are not drawn.

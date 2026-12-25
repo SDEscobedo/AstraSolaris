@@ -16,6 +16,8 @@ import { saturnMoonShadows, describeMoonShadows } from './moon-shadows.mjs';
 import { describeAtmosphere, describeCityLights, describeMoonlight } from './atmosphere.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
 import { createStation } from './station.js';
+import { installRealLight, createCamera } from './camera-exposure.js';
+import { createExposure } from './exposure-control.js';
 import { createFlight } from './station-flight.mjs';
 import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
@@ -158,6 +160,7 @@ function updateFollow(delta){
 }
 
 let station = null;   // the International Space Station (src/station.js)
+let darkroom = null, exposure = null;   // the camera (src/camera-exposure.js) and its exposure (src/exposure-control.js)
 let camera, scene, renderer, cameraControls, controller,
 escala, UA;
 
@@ -297,16 +300,19 @@ class App {
         // the rings behind Saturn were drawn over it.
         renderer = new THREE.WebGLRenderer({
             preserveDrawingBuffer: true,
-            antialias: true,
+            // The picture is smoothed where it is made (src/camera-exposure.js), which needs WebGL 2.
+            antialias: !window.WebGL2RenderingContext,
             logarithmicDepthBuffer: true
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio( window.devicePixelRatio );
+        installRealLight();
+        darkroom = createCamera(renderer);
         document.body.appendChild(renderer.domElement);
 
         //CRATE SOLAR SYSTEM MODEL
         //Add stars and sun
-        MC.AddStars(UA, scene);
+        MC.AddStars(scene);
         MC.CreateSun(escala,scene,UA);
 
         // Simulation start: ?date=YYYY-MM-DD[THH:MM[:SS]] (UTC) in the page URL, otherwise now.
@@ -343,6 +349,7 @@ class App {
         //Add dwarf planets with natural satellites
         MC.CreatePlanets(escala,UA,scene,"./../data/dwarf_planets_run.csv", 0x5E4E4E);
         station = createStation(scene, UA, CreateLabel);
+        exposure = createExposure(scene, camera, UA);
         
         
 
@@ -383,6 +390,7 @@ class App {
             clearFollow: clearFollow,
             onTrajectoryChange: RenderTrajectoryChange,
             hooks: {
+                exposure: function () { return exposure; },
                 postProcessing: function (on) {
                     Postprocess = on;
                     if (on) PostProcessing(renderer); else CloseGui();
@@ -392,9 +400,9 @@ class App {
                     SUNSPOTS.on = false;
                     if (on) {
                         const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
-                        sun.material = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
+                        sun.material = MC.SunMaterial(textureSun);
                     } else {
-                        sun.material = new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
+                        sun.material = MC.SunMaterial(null);
                     }
                     crown.material.opacity = on ? 0.3 : 1;
                 },
@@ -404,16 +412,18 @@ class App {
                     SUNSPOTS.on = on;
                     crown.material.opacity = on ? 0.3 : 1;
                     if (!on) {
-                        sun.material = new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
+                        sun.material = MC.SunMaterial(null);
                         return undefined;
                     }
-                    sun.material = new THREE.MeshStandardMaterial({emissiveMap: SunspotTexture(), emissive: 0xFFFFFF, emissiveIntensity: 1});
+                    sun.material = MC.SunMaterial(SunspotTexture());
                     SUNSPOTS.shown = undefined;
                     return UpdateSunspots(simNowMs());
                 },
                 venusAtmosphere: function (shown) {
                     const file = shown ? 'textures/4k_venus_atmosphere.jpg' : 'textures/venus_magellan_usgs.jpg';
-                    scene.getObjectByName('Venus').material = new THREE.MeshStandardMaterial({map: new THREE.TextureLoader().load(file)});
+                    const material = new THREE.MeshStandardMaterial({map: new THREE.TextureLoader().load(file)});
+                    MC.GiveAlbedo(material, shown ? 'Venus' : 'Venus surface');
+                    scene.getObjectByName('Venus').material = material;
                 },
                 referenceSphere: function () { MC.SkyReference(100*UA, scene); },
                 splineEditor: function (open) {
@@ -475,9 +485,15 @@ function animate() {
         if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
         station.prepare(camera, renderer.domElement.height);
-        renderer.render(scene, camera);
-        if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
-        station.render(renderer, camera);
+        exposure.update(delta, now, EPHEMERIS !== null);
+        MC.UpdateExposure(scene);
+        const flares = scene.getObjectByName("LensFlare");
+        // Lens flares and the effects read the screen, so the scene is drawn straight to it.
+        darkroom.take(function (target) {
+            if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
+            else renderer.render(scene, camera);
+            station.render(renderer, camera, target);
+        }, Postprocess === true || !!(flares && flares.visible));
         
 }
 
@@ -737,6 +753,9 @@ function InitSimPanel(){
     };
     el("sim_step_back").addEventListener('click', function () { step(-1); });
     el("sim_step_fwd").addEventListener('click', function () { step(1); });
+    // To the right is brighter, which is a lower exposure value.
+    el("sim_exposure_slider").addEventListener('input', function () { exposure.set(-Number(this.value)); ShowExposure(); });
+    el("sim_exposure_auto").addEventListener('click', function () { if (exposure.auto) exposure.lock(); else exposure.setAuto(); ShowExposure(); });
     const hold = el("sim_hold");
     hold.addEventListener('click', function () {
         const held = !sim.held;
@@ -853,7 +872,7 @@ function DescribeIllumination(name, t){
         if (h){
             const d = Math.hypot(h.r[0], h.r[1], h.r[2]);
             parts.push("Sunlight " + relativeIrradiance(h.r).toPrecision(3) + " × its value at 1 au (inverse square, "
-                + d.toFixed(3) + " au" + (h.parentOnly ? ", " + h.via[0] + "'s distance" : "") + "); the rendering shows every body at the same brightness.");
+                + d.toFixed(3) + " au" + (h.parentOnly ? ", " + h.via[0] + "'s distance" : "") + "); drawn so, times the camera's exposure.");
         }
         // Eclipse shadows (issue #117): shown for Earth and the Moon, and for any body while one is on.
         const ecl = eclipseState(EPHEMERIS, t.jdTdb);
@@ -877,10 +896,20 @@ function DescribeIllumination(name, t){
     return parts.join(" ");
 }
 
+/** The exposure in the panel. A higher exposure value (EV) is a darker picture. */
+function ShowExposure(){
+    const value = el("sim_exposure"), button = el("sim_exposure_auto");
+    if (!value || !exposure) return;
+    value.textContent = "EV " + exposure.ev.toFixed(1);
+    button.setAttribute("aria-pressed", String(exposure.auto));
+    el("sim_exposure_slider").value = -exposure.ev;
+}
+
 function UpdateSimPanel(ms, t){
     const panel = el("sim_panel");
     if (!panel) return;
     el("sim_time").textContent = formatUtc(ms);
+    ShowExposure();
     const tr = UpdateTrajectoryPanel(t);
     if (tr && tr.loaded && selectedName === tr.name){
         // The selected object is the imported trajectory: its own data, not a body's.
@@ -891,7 +920,7 @@ function UpdateSimPanel(ms, t){
     } else if (followed != null && followed === station.object){
         const label = el("sel_body"), text = SelectedLabel();
         if (label && label.textContent !== text) label.textContent = text;
-        if (el("sim_light")) el("sim_light").textContent = "Lighting: sunlight through Earth's air at the edge of its shadow, daylight reflected by Earth, and a faint fill light so that the station can be seen in the dark (display aid).";
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: sunlight through Earth's air at the edge of its shadow, and daylight reflected by Earth; in the dark the station is black.";
         el("sim_body_data").textContent = describeStation(station.elements, station.state, ms, station.sunlight());
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Earth center (from TEME, IAU 1976 precession and main nutation terms) · units: km, km/s · time scale: UTC";
     } else {

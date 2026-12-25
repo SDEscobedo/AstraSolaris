@@ -79,6 +79,7 @@ function createModel() {
     };
     let followed = null, mode = 'normal', simMs = Date.UTC(2026, 11, 10, 0, 0, 0);
     const hooks = [];
+    const lens = { auto: true, ev: 15, setAuto() { this.auto = true; }, lock() { this.auto = false; }, set(v) { this.auto = false; this.ev = v; } };
     const controller = createController({
         scene, camera, cameraControls, escala: 5, sceneUnitsPerAu: UNITS_PER_AU,
         ephemerides: () => EPH,
@@ -91,17 +92,17 @@ function createModel() {
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
         clock: { now: () => simMs, set: (ms) => { simMs = ms; }, parse: parseUtc, describe: (ms) => new Date(ms).toISOString() },
         positionStatus: () => ({ status: 'tabulated', notes: [] }),
-        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'sunspotFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
+        hooks: Object.assign({ exposure: () => lens }, Object.fromEntries(['postProcessing', 'solarFilter', 'sunspotFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
             .map((h) => [h, (...a) => {
                 hooks.push([h, ...a]);
                 if (h === 'referenceSphere') { const o = new THREE.Object3D(); o.name = 'reference sphere'; scene.add(o); }
-            }]))
+            }])))
     });
     const state = () => {
         const visible = {};
         scene.traverse((o) => { if (o.name) visible[o.name] = o.visible; });
         const info = controller.trajectoryInfo();
-        return { ...controller.sceneState(), visible, hooks: hooks.slice(), trajectory: info.loaded ? info.name || true : null };
+        return { ...controller.sceneState(), visible, hooks: hooks.slice(), exposure: [lens.auto, lens.ev], trajectory: info.loaded ? info.name || true : null };
     };
     return { controller, state };
 }
@@ -196,8 +197,9 @@ check('round trip states differ from a fresh model (the scripts change the scene
     assert.equal(all.state.mode, 'scientific');
     assert.equal(all.state.simMs, Date.UTC(2030, 5, 1));
     assert.deepEqual(all.state.hooks.map((h) => h[0]), ['postProcessing', 'postProcessing', 'solarFilter', 'solarFilter', 'sunspotFilter', 'sunspotFilter', 'splineEditor', 'splineEditor', 'referenceSphere', 'venusAtmosphere', 'venusAtmosphere']);
-    assert.match(all.answers[45], /^\r\n Loaded /);
-    assert.match(all.answers[46], /Unloaded/);
+    assert.deepEqual(all.state.exposure, [false, 12]);
+    assert.match(all.answers[49], /^\r\n Loaded /);
+    assert.match(all.answers[50], /Unloaded/);
 });
 
 check('data/scripts/jupiter-system.js is the compiler\'s output for jupiter-system.astra', async () => {

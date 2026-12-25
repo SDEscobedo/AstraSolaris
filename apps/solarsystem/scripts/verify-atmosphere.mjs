@@ -186,14 +186,14 @@ await check('clouds over city lights: spread without gain, weaker with thickness
   assert.ok(!/earthAtmos\.rotation/.test(src), 'the glow is looked up at the same place of the lights map: the clouds must not turn');
 });
 
-await check('moonlight: full at its mean distance is 1, falls with phase and distance, and only at night', async () => {
+await check('moonlight: full at its mean distance is 1, falls with phase and distance, day and night', async () => {
   assert.equal(A.moonlight(0, 384400), 1);
   close(A.moonlight(0, 384400 / 2), 4, 1e-9, 'inverse square');
   close(-2.5 * Math.log10(A.moonlight(90, 384400)), 0.026 * 90 + 4e-9 * 90 ** 4, 1e-9, 'half Moon, magnitudes');
   close(A.moonlight(90, 384400), 0.09, 0.005, 'half Moon');
   let last = 2; for (let a = 0; a <= 180; a += 5) { const m = A.moonlight(a, 384400); assert.ok(m < last && m >= 0); assert.equal(m, A.moonlight(-a, 384400)); last = m; }
   assert.ok(A.moonlight(175, 384400) < 1e-3, 'new Moon');
-  assert.ok(A.AIR_GLSL.includes('if ( muS < 0.0 && airMoon.w > 0.0 && moonUp > 0.0 )'));
+  assert.ok(A.AIR_GLSL.includes('if ( airMoon.w > 0.0 && moonUp > 0.0 )'));
 });
 
 await check('the shader uses the same values, on the surface, the clouds and the shell', async () => {

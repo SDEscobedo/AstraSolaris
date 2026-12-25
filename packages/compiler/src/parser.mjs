@@ -45,6 +45,10 @@ export const FORMS = [
     ['solar filter off', 'display-command'],
     ['sunspot filter on', 'display-command'],
     ['sunspot filter off', 'display-command'],
+    ['exposure', 'display-command'],
+    ['exposure auto', 'display-command'],
+    ['exposure lock', 'display-command'],
+    ['exposure <EV>', 'display-command'],
     ['create spline', 'display-command'],
     ['close spline editor', 'display-command'],
     ['create reference sphere', 'display-command'],
@@ -79,6 +83,7 @@ FORMS.forEach(function (f) { PRODUCTION[f.form] = f.production; });
 const FIXED = [
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
+    'exposure', 'exposure auto', 'exposure lock',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere', 'hide lens flares', 'show lens flares',
     'hide orbits', 'show orbits',
@@ -97,7 +102,8 @@ export const MESSAGES = {
     unknownMode: 'Unknown mode. Use: mode normal, or mode scientific',
     invalidDate: 'Invalid date. Use: date YYYY-MM-DD[THH:MM[:SS]] (UTC), or date now',
     sameObjects: 'Choose two different objects.',
-    closestUsage: 'Use: closest <body>, for example closest Earth.'
+    closestUsage: 'Use: closest <body>, for example closest Earth.',
+    exposureUsage: 'Use: exposure auto, exposure lock, or exposure <EV>, for example exposure 12.'
 };
 
 const DATE_SYNTAX = /^[+-]?\d{4,6}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?Z?$/;
@@ -206,6 +212,12 @@ export function parseLine(text, line, warnings) {
     if (a) {
         if (a.value === '') return error(MESSAGES.closestUsage, a.index);
         return node('closest <object>', [arg('object', a.value, a.index)]);
+    }
+
+    a = keywordArgument(text, 'exposure');
+    if (a) {
+        if (!/^[+-]?\d+(\.\d+)?$/.test(a.value)) return error(MESSAGES.exposureUsage, a.index);
+        return node('exposure <EV>', [arg('ev', a.value, a.index)]);
     }
 
     let m = /^view ([^ ]+) from ([^ ]+)$/.exec(text);

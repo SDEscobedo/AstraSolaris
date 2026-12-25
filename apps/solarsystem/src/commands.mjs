@@ -32,7 +32,7 @@
 //
 // HOOKS (all optional; a missing hook answers that the command is unavailable here):
 //   postProcessing(on), solarFilter(on), sunspotFilter(on), venusAtmosphere(shown), referenceSphere(),
-//   splineEditor(open). sunspotFilter(true) returns the text that describes the drawn list, or a
+//   splineEditor(open), exposure() (the camera's, src/exposure-control.js). sunspotFilter(true) returns the text that describes the drawn list, or a
 //   Promise of it (the sunspot lists are loaded on demand, src/sunspots.mjs).
 import { ORBIT_BODIES, ORBIT_CATEGORIES, categoryFromWord } from './orbit-categories.mjs';
 import * as THREE from 'three';
@@ -69,6 +69,7 @@ export const COMMANDS = [
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
     'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
+    'exposure', 'exposure auto', 'exposure lock', 'exposure <EV>',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere',
     'hide lens flares', 'show lens flares',
@@ -619,6 +620,16 @@ export function createController(ctx) {
             if (!hooks.venusAtmosphere) return unavailable("venus atmosphere");
             hooks.venusAtmosphere(true);
             response = "\r\n Venus atmosphere shown";
+
+        } else if (/^exposure( |$)/.test(COMMAND)) {
+            // Exposure of the camera (issue #217): automatic, held as it is, or a value (EV at ISO 100).
+            const camera = hooks.exposure ? hooks.exposure() : null, word = COMMAND.slice(9).trim();
+            if (!camera) return unavailable("exposure");
+            if (word === "auto") camera.setAuto();
+            else if (word === "lock") camera.lock();
+            else if (/^[+-]?\d+(\.\d+)?$/.test(word)) camera.set(Number(word));
+            else if (word !== "") return "\r\n Use: exposure auto, exposure lock, or exposure <EV>, for example exposure 12.";
+            response = (camera.auto ? "\r\n exposure automatic, now EV " : "\r\n exposure fixed at EV ") + camera.ev.toFixed(1);
 
         } else if (COMMAND == "hide lens flares") {
             setVisible('LensFlare', false);

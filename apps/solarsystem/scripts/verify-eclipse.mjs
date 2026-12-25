@@ -8,7 +8,7 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEphemerides } from '../src/ephemeris.mjs';
 import {
-  EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, umbraMagnitudes, umbraShown, eclipseExposure, moonShade,
+  EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, umbraMagnitudes, umbraLight, moonShade,
   circleOverlapArea, sunCover, deepestShadowPoint, shadowKind, eclipseBodies, eclipseState, describeEclipse, shaderInputs, ECLIPSE_PAIRS,
 } from '../src/eclipse.mjs';
 
@@ -111,8 +111,7 @@ await check('shader inputs are relative to the receiver, and the shader uses the
     'float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
     'return 1.0 - min( 1.0, eclOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
     'vec3 eclTint = eclColor( eclLight );', 'reflectedLight.directDiffuse *= eclTint;',
-    'vec3 shown = pow( vec3( 10.0 ), - 0.2 * ( lost - ',
-    'shown = mix( vec3( 1.0 ), shown / over, 1.0 / ( over * over ) );',
+    'return vec3( light ) + ( 1.0 - light ) * pow( vec3( 10.0 ), - 0.4 * lost );',
     'u.eclKmPerUnit.value = AU_KM / SceneUA;',
   ]) assert.ok(src.includes(line), line);
 });
@@ -143,29 +142,26 @@ await check('colors shown agree with NASA’s photographs of 2025-03-14', () => 
     [0.22, 0.242, 0.032, 0.006], [0.36, 0.371, 0.072, 0.011], [0.47, 0.503, 0.133, 0.022], [0.63, 0.509, 0.223, 0.082], [0.74, 0.644, 0.429, 0.270], [0.88, 0.730, 0.708, 0.708],
   ];
   const screen = (v) => (v <= 0.0031308 ? 12.92 * v : 1.055 * Math.pow(v, 1 / 2.4) - 0.055); // sRGB, 0 to 1
-  const errors = [0, 1, 2].map((c) => photo.map((p) => screen(umbraShown(p[0])[c]) - screen(Math.min(1, p[c + 1] / 0.68))));
-  const mean = errors.map((e) => e.reduce((a, b) => a + b, 0) / e.length);
-  const spread = errors.map((e) => Math.sqrt(e.reduce((a, b) => a + b * b, 0) / e.length));
-  console.log(`       model minus photographs, screen values 0 to 1 (red, green, blue): mean ${mean.map((v) => v.toFixed(2)).join(', ')}; rms ${spread.map((v) => v.toFixed(2)).join(', ')}`);
-  assert.ok(mean.every((v) => Math.abs(v) < 0.1) && spread.every((v) => v < 0.15), `${mean} / ${spread}`);
+  // Each photograph has its own exposure, unknown here: the one that fits best.
+  const wanted = photo.map((p) => p.slice(1).map((v) => screen(Math.min(1, v / 0.68)))), errors = [];
+  for (let i = 0; i < 18; i += 6) {
+    let best = null;
+    for (let stop = 4; stop < 16; stop += 0.05) {
+      const e = photo.slice(i, i + 6).flatMap((p, j) => umbraLight(p[0]).map((v, c) => screen(Math.min(1, v * 2 ** stop)) - wanted[i + j][c]));
+      const rms = Math.sqrt(e.reduce((x, y) => x + y * y, 0) / e.length);
+      if (!best || rms < best.rms) best = { rms, stop, e };
+    }
+    errors.push(best);
+  }
+  console.log(`       model minus photographs, screen values 0 to 1: rms ${errors.map((e) => e.rms.toFixed(2)).join(', ')} at ${errors.map((e) => e.stop.toFixed(1)).join(', ')} stops over the full Moon's exposure`);
+  assert.ok(errors.every((e) => e.rms < 0.2), 'rms');
 });
 
-await check('the umbra appears only near totality, and nothing changes outside eclipses', () => {
-  const at = (utc) => eclipseExposure(eclipseBodies(eph, eph.timeScale.fromUnixMs(Date.parse(utc)).jdTdb)), normal = { sunlit: 1, umbra: 0 };
-  assert.deepEqual(at('2025-03-14T06:58:00Z'), { sunlit: 5, umbra: 1 }, 'totality');
-  for (const utc of ['2025-03-14T05:59:36Z', '2025-03-14T07:54:53Z']) { // GRC-2025-C-01610 and -01614
-    const e = at(utc);
-    assert.ok(e.umbra < 0.01 && e.sunlit > 1 && e.sunlit < 5, `${utc}: umbra black, crescent bright, as photographed`);
-  }
-  const late = at('2025-03-14T06:22:00Z').umbra;
-  assert.ok(late > 0.05 && late < 1, 'last minutes before totality');
-  const partial = at('2028-01-12T04:13:00Z');
-  assert.ok(partial.umbra === 0 && partial.sunlit < 1.05, 'small partial eclipse');
-  assert.deepEqual(at('2025-04-01T00:00:00Z'), normal);
+await check('the shadow of the Moon has its own radius, that of Earth is enlarged by its air', () => {
   const b = eclipseBodies(eph, eph.timeScale.fromUnixMs(Date.parse('2027-08-02T10:07:00Z')).jdTdb), id = (v) => v;
   const solar = shaderInputs(b, ECLIPSE_PAIRS[0], id), lunar = shaderInputs(b, ECLIPSE_PAIRS[1], id);
-  assert.deepEqual(solar.exposure, normal); assert.equal(solar.occluderRadius, b.Moon.radius);
-  assert.deepEqual(lunar.exposure, normal); assert.equal(lunar.occluderRadius, EARTH_SHADOW_RADIUS_KM); assert.equal(lunar.bodyRadius, b.Earth.radius);
+  assert.equal(solar.occluderRadius, b.Moon.radius);
+  assert.equal(lunar.occluderRadius, EARTH_SHADOW_RADIUS_KM); assert.equal(lunar.bodyRadius, b.Earth.radius);
 });
 
 await check('the Moon follows the lunar-Lambert law: an even disk when full, a dark terminator', () => {
