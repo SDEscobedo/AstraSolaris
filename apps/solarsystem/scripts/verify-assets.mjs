@@ -187,6 +187,14 @@ const at = (img, lon, lat, mode) => {
 };
 const separates = (mode) => Math.min(...LAND.map(([lo, la]) => at(earth, lo, la, mode))) > Math.max(...SEA.map(([lo, la]) => at(earth, lo, la, mode)));
 assert.ok(separates(), 'earth_blue_NASA_2.jpg: every land point is brighter than every sea point');
+// The Moon's map: the recorded file (its alignment is checked above).
+{
+  const n = sources.moon, row = rows.get('textures/' + n.file);
+  assert.equal(sha256(join(APP, 'textures', n.file)), n.sha256, n.file + ' is the file made by: ' + n.command);
+  assert.ok(row && row.source.includes(n.url), 'docs/assets.md gives the address of ' + n.file);
+  assert.ok(loaded.includes('textures/' + n.file) && !loaded.includes('textures/' + n.replaces), 'the model loads ' + n.file + ' and not ' + n.replaces);
+  ok(n.file + ' is the recorded map');
+}
 // Earth's city lights: the recorded file, with lights at cities and none at sea or in empty lands.
 {
   const n = sources.night, row = rows.get('textures/' + n.file);

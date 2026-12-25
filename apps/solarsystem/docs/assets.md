@@ -64,7 +64,8 @@ under Open gaps.
 | File | Used by | Kind | Source | Licence | Alignment |
 | --- | --- | --- | --- | --- | --- |
 | `textures/ceres_dawn_fc_usgs.jpg` | Model: Ceres | Measured mosaic, 4096x2048 | USGS WMS layer Ceres_FC_global: Dawn Framing Camera global mosaic, DLR (Roatsch et al.), Feb 2016; credit NASA/JPL-Caltech/UCLA/MPS/DLR/IDA | USGS: no access constraints, cite the authors | WMS georeference. Occator's bright spot is at 120.3° W, 19.8° N in this map; the USGS nomenclature service places Occator at 120.67° W, 19.82° N |
-| `textures/moon_lroc_wac_usgs.jpg` | Model: Moon | Measured mosaic, 4096x2048 | USGS WMS layer LROC_WAC: Lunar Reconnaissance Orbiter Wide Angle Camera mosaic by Arizona State University, 2013, edges fixed 2016 | USGS: NASA mission data, cite the authors | WMS georeference. Black near the poles are shadows and gaps in the source images |
+| `textures/moon_lroc_color_nasa_2025.jpg` | Model: Moon | Color map with the effects of lighting removed (Hapke normalized), exposure and white balance adjusted by NASA, 4096x2048 | NASA SVS CGI Moon Kit (https://svs.gsfc.nasa.gov/4720), 2025 color map, 16-bit file https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_16bit_srgb_4k.tif, saved as JPEG by `scripts/fetch-textures.mjs --moon`; LROC WAC bands 643, 566 and 415 nm, LOLA albedo beyond 70° of latitude | NASA SVS, no licence stated; NASA reproduction guidelines | Checked against USGS LROC WAC: see Alignment results |
+| `textures/moon_lroc_wac_usgs.jpg` | Not loaded (replaced by `moon_lroc_color_nasa_2025.jpg`, issue #216) | Measured mosaic, 4096x2048 | USGS WMS layer LROC_WAC: Lunar Reconnaissance Orbiter Wide Angle Camera mosaic by Arizona State University, 2013, edges fixed 2016 | USGS: NASA mission data, cite the authors | WMS georeference. Made under a low Sun, so shadows are part of the picture. Black near the poles are shadows and gaps in the source images |
 | `textures/venus_magellan_usgs.jpg` | Model: Venus (`hide venus atmosphere`) | Measured radar mosaic, colorized, 4096x2048 | USGS WMS layer MAGELLAN_color: Magellan C-3 MIDR SAR mosaic; credit USGS/NASA/JPL Magellan Mission | USGS: NASA mission data, cite the authors | WMS georeference. Radar brightness, not visible colour |
 | `textures/io_galileo_voyager_usgs.jpg` | Model: Io | Measured mosaic, 2048x1024 | USGS WMS layer SSI_VGR_color: Galileo SSI and Voyager colour mosaic by USGS | USGS: NASA mission data, cite the authors | WMS georeference |
 | `textures/europa_galileo_voyager_usgs.jpg` | Model: Europa | Measured mosaic, 2048x1024 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
@@ -96,7 +97,7 @@ under Open gaps.
 | `textures/lensflare/lensflare2.png` | Not loaded | Lens flare sprite | ROME "3 Dreams of Black" (`lensflare/LICENSE.txt`) | CC BY-NC-SA 3.0 | Not applicable |
 | `textures/lensflare/lensflare0_alpha.png` | Not loaded | Lens flare sprite | Not recorded (not in `lensflare/LICENSE.txt`) | Not recorded | Not applicable |
 | `textures/lensflare/hexangle.png` | Not loaded | Lens flare sprite | hackcraft.de, OpenGameArt (`lensflare/LICENSE.txt`) | CC0 | Not applicable |
-| `textures/moon.jpg` | Gallery: texture view, planet sizes | Colour Moon map, 4096x2048 | Not recorded. Replaced in the model by `moon_lroc_wac_usgs.jpg` | Not recorded | Matches USGS LROC WAC at 0° shift (r = 0.89) |
+| `textures/moon.jpg` | Gallery: texture view, planet sizes | Colour Moon map, 4096x2048 | Not recorded. Replaced in the model (issue #115) | Not recorded | Matches USGS LROC WAC at 0° shift (r = 0.89) |
 | `textures/moon_normal.jpg` | Gallery: texture view, planet sizes | Normal map | Not recorded | Not recorded | Not checked |
 | `textures/8k_earth_normal_map.tif` | Not loaded (source of `earth_normal_2048.jpg`) | Normal map (SSS), 8192x4096 | SSS `8k_earth_normal_map.tif` | CC BY 4.0 | Not applicable |
 | `textures/8k_earth_specular_map.tif` | Not loaded (source of `earth_specular_2048_g.jpg`) | Water mask (SSS), 8192x4096 | SSS `8k_earth_specular_map.tif` | CC BY 4.0 | Not applicable |
@@ -136,10 +137,11 @@ in `test/fixtures/textures/`. Results of the current files:
 | --- | --- | --- | --- | --- | --- |
 | `textures/8k_mercury.jpg` | MESSENGER | 0° | 0.797 | 0.295 | −0.105 |
 | `textures/mars.jpg` | MDIM21_color | 0° | 0.816 | 0.323 | 0.325 |
+| `textures/moon_lroc_color_nasa_2025.jpg` | LROC_WAC | 0° | 0.896 | 0.438 | 0.214 |
 | `textures/ldem_16_uint.jpg` (Moon relief) | LROC_WAC | −1° | 0.511 | 0.416 | 0.162 |
 
 The Moon relief is compared with albedo, because the server offers no elevation layer; the two agree
-because the dark maria lie low. Its margin over the mirrored map is the smallest of the three.
+because the dark maria lie low. Its margin over the mirrored map is the smallest.
 
 Earth's day map has no USGS reference; it passes when six desert points are all brighter than six
 open-ocean points, a test that fails when the map is mirrored, shifted by 180° or turned upside down.

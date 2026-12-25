@@ -35,7 +35,6 @@ const WMS = 'https://planetarymaps.usgs.gov/cgi-bin/mapserv';
 // centre. `replaces` names the file that the model loaded before.
 export const MAPS = [
   { file: 'ceres_dawn_fc_usgs.jpg', body: 'Ceres', map: '/maps/asteroid_belt/ceres_simp_cyl.map', layer: 'Ceres_FC_global', width: 4096, replaces: '4k_ceres_fictional.jpg' },
-  { file: 'moon_lroc_wac_usgs.jpg', body: 'Moon', map: '/maps/earth/moon_simp_cyl.map', layer: 'LROC_WAC', width: 4096, replaces: 'moon.jpg' },
   { file: 'venus_magellan_usgs.jpg', body: 'Venus', map: '/maps/venus/venus_simp_cyl.map', layer: 'MAGELLAN_color', width: 4096, replaces: '8k_venus_surface.jpg' },
   { file: 'io_galileo_voyager_usgs.jpg', body: 'Io', map: '/maps/jupiter/io_simp_cyl.map', layer: 'SSI_VGR_color', width: 2048, replaces: 'io_corrected.jpg' },
   { file: 'europa_galileo_voyager_usgs.jpg', body: 'Europa', map: '/maps/jupiter/europa_simp_cyl.map', layer: 'GALILEO_VOYAGER', width: 2048, replaces: 'europa.jpg' },
@@ -62,6 +61,14 @@ export const NIGHT = { file: 'earth_night_lights_2024.jpg', width: 8192, white: 
   md5: '0b976892d40c2d0d99177c727289eaf2', page: 'https://doi.org/10.5281/zenodo.17294744',
   title: 'Annual time series of global VIIRS nighttime lights, 2024 (Annual VNL V2, average masked)', licence: 'CC BY 4.0',
   credit: 'Earth Observation Group, Payne Institute for Public Policy (Elvidge et al. 2021, doi:10.3390/rs13050922); GeoTIFF by T. Hengl' };
+
+// The Moon (issue #216): the USGS mosaic used before (WMS layer LROC_WAC) has the shadows of its low Sun; this one has the effects of
+// lighting removed. NASA adjusted its exposure and white balance.
+export const MOON = { file: 'moon_lroc_color_nasa_2025.jpg', replaces: 'moon_lroc_wac_usgs.jpg', page: 'https://svs.gsfc.nasa.gov/4720',
+  url: 'https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_16bit_srgb_4k.tif',
+  fromSha256: '9731fa8af425b6c2f88f277ecca82bf8c603f3743894f64ed7b25c5bfefa22ff',
+  title: 'CGI Moon Kit, 2025 color map (Hapke normalized LROC WAC mosaic, 643, 566 and 415 nm; LOLA albedo beyond 70 degrees of latitude)',
+  credit: "NASA's Scientific Visualization Studio" };
 
 /** Averages a tiled, deflated, signed 16-bit GeoTIFF onto a width x width / 2 map of the whole Earth. */
 function averageTiff(b, width) {
@@ -93,6 +100,7 @@ export const ALIGNMENT = [
   { name: 'mercury', texture: '8k_mercury.jpg', reference: { map: '/maps/mercury/mercury_simp_cyl.map', layer: 'MESSENGER' } },
   { name: 'mars', texture: 'mars.jpg', reference: { map: '/maps/mars/mars_simp_cyl.map', layer: 'MDIM21_color' } },
   { name: 'moon-relief', texture: 'ldem_16_uint.jpg', reference: { map: '/maps/earth/moon_simp_cyl.map', layer: 'LROC_WAC' } },
+  { name: 'moon-color', texture: 'moon_lroc_color_nasa_2025.jpg', reference: { map: '/maps/earth/moon_simp_cyl.map', layer: 'LROC_WAC' } },
   { name: 'earth', texture: 'earth_blue_NASA_2.jpg', reference: null },
 ];
 
@@ -164,6 +172,14 @@ if (process.argv.includes('--derive')) {
   sources.night = { file: NIGHT.file, url: NIGHT.url, page: NIGHT.page, title: NIGHT.title, credit: NIGHT.credit, licence: NIGHT.licence, retrieved: new Date().toISOString().slice(0, 10),
     fromMd5: NIGHT.md5, white: NIGHT.white, command: 'node scripts/fetch-textures.mjs --night', sha256: sha256(await readFile(join(TEXTURES, NIGHT.file))) };
   console.log('city lights', NIGHT.file);
+} else if (process.argv.includes('--moon')) {
+  const local = process.argv[process.argv.indexOf('--moon') + 1], tif = local ? await readFile(local) : await get(MOON.url), tmp = join(FIXTURES, 'moon.tif');
+  if (sha256(tif) !== MOON.fromSha256) throw new Error('not the recorded TIFF');
+  await writeFile(tmp, tif);
+  convert([tmp, '-depth', '8', '-strip', '-interlace', 'Plane', '-quality', '90', join(TEXTURES, MOON.file)]);
+  execFileSync('rm', ['-f', tmp]);
+  sources.moon = { ...MOON, retrieved: new Date().toISOString().slice(0, 10), command: 'node scripts/fetch-textures.mjs --moon', sha256: sha256(await readFile(join(TEXTURES, MOON.file))) };
+  console.log('Moon', MOON.file);
 } else if (process.argv.includes('--alignment')) {
   sources.alignment = [];
   for (const a of ALIGNMENT) {
