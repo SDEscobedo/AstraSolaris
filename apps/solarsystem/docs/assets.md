@@ -213,3 +213,35 @@ source of each or replacing it.
 
 - `textures/saturn_rings_black2.png` (#179)
 - `textures/lensflare/star_flare.png` (#179)
+
+### Jupiter's Great Red Spot
+
+The Cassini-era cloud map is north-up and centered on System III longitude 0°
+within about 1°, by comparison with [NASA PIA07782](https://photojournal.jpl.nasa.gov/catalog/PIA07782)
+(calibration supplied for issue #219, read 2026-12-25). Its spot is at about 48° W.
+The model moves the entire map in longitude so that this texel follows the estimated
+spot longitude. This preserves the 2000 cloud pattern and spot size at every date.
+
+The model linearly interpolates a small subset of the already unwrapped System II
+west longitudes in [Project Pluto's compilation](https://mail.projectpluto.com/grs_lon.txt),
+read 2026-12-25, from December 2000 through December 2025. It then interpolates to
+the [Sky & Telescope forecast](https://skyandtelescope.org/stargazing-and-observing/interactive-stargazing-tools/transit-times-of-jupiters-great-red-spot/)
+of 91° W on 2026-06-01 and applies its drift of 1.75° per mean month for up to 365
+days (forecast read 2026-12-25). Before the first measurement and after the forecast
+cap, System II longitude is held at the adjoining endpoint. These fixed values are
+display approximations. The System III longitude still changes continuously.
+
+The conversion adds W₃ − W₂ to the west longitude. W₂ = 43.30° + 870.270°/day × d
+and W₃ = 284.95° + 870.536°/day × d, with d in TDB days since J2000. The source
+dates have day precision and are treated as midnight TDB. See the
+[NASA PDS longitude conventions](https://atmos.nmsu.edu/jsdap/encyclopediawork.html)
+and [NAIF pck00011](https://naif.jpl.nasa.gov/pub/naif/generic_kernels/pck/pck00011.tpc),
+read 2026-12-25. Only the texture's horizontal sampling moves. The pole and the
+System III body rotation continue to use the IAU orientation model.
+
+As a held-out check, the [BAA report for 2025-09-01](https://britastro.org/wp-content/uploads/2025/10/Report_2025-26_no-2_Minifigs.pdf)
+(read 2026-12-25) gives 77° W in System II and 292° W in System III. The model
+interpolation gives 290.42° W in System III. The model's interpolation accuracy
+varies with measurement spacing and changes in drift. The held-out check does
+not establish a global error bound. Forecast uncertainty grows with time, and
+the model uses geometric scene time without an observer light-time correction.

@@ -1,3 +1,4 @@
+import { jupiterMapOffset } from './jupiter-spot.mjs';
 //import { XRHitTestTrackableType } from 'three';
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
@@ -15,7 +16,7 @@ import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SU
 import { SATURN_SHADOW_MOONS, saturnMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
 import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, moonlight } from './atmosphere.mjs';
-import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
+import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
 import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
@@ -225,6 +226,7 @@ export function AddStars(scene){ scene.add(createStarField('./../data/sky/bsc5.j
                 if (textureUrl != ""){
                     loader.load(textureUrl, function ( texture ) {
                         // Create the material when the texture is loaded                                
+                        if (NAM === "Jupiter") texture.wrapS = THREE.RepeatWrapping;
                         texture.needsUpdate = true;
                         var planet;
                         if(NAM != "Earth"){ 
@@ -605,7 +607,7 @@ function CreatePlanet(OB,Radius,EarthScale,UA,Name,OrbitColor,PlanetMaterial, Mo
 //Planet (moon, object)
 const Planet = new THREE.Group();
  const parameters = {
-    Radius : Radius,
+    Radius : Name === "Jupiter" ? Radius * JUPITER_AXES.equatorialKm / GIANT_RADII.Jupiter.km : Radius,
     Obliquity : OB
  }
  Planet.UserData = parameters;
@@ -708,6 +710,11 @@ else{
     // Saturn is drawn flattened along its pole (local y; issue #204). The vertices are moved, not the
     // mesh scaled, so its local frame stays in km and the shadow shaders read true surface positions.
     if (Name == "Saturn") geometryPlanet.scale(SATURN_EQUATOR_KM / SATURN_RADIUS_KM, SATURN_POLE_KM / SATURN_RADIUS_KM, SATURN_EQUATOR_KM / SATURN_RADIUS_KM);
+    if (Name === "Jupiter") {
+        const mean = GIANT_RADII.Jupiter.km;
+        const equator = JUPITER_AXES.equatorialKm / mean;
+        geometryPlanet.scale(equator, JUPITER_AXES.polarKm / mean, equator);
+    }
     if (PlanetMaterial.isMeshStandardMaterial) GiveAlbedo(PlanetMaterial, Name);
     const body = new THREE.Mesh(geometryPlanet, PlanetMaterial)
     body.name = Name;
@@ -1582,6 +1589,8 @@ export function SolarSystemUpdate(scene, camera, sim){
         const aurora = scene.getObjectByName("Earth aurora");
         if (aurora) aurora.userData.setTime(sim.ms);
         UpdateBodyOrientations(sim.jdTdb, scene);
+        const jupiter = scene.getObjectByName("Jupiter");
+        if (jupiter && jupiter.material.map) jupiter.material.map.offset.x = jupiterMapOffset(sim.jdTdb);
         UpdateSaturnRingShadows(scene, camera);
         UpdateSaturnMoonShadows(sim.jdTdb, scene);
     }
