@@ -18,9 +18,10 @@ const days = (d) => (d >= 0 ? '+' : '−') + Math.abs(d).toFixed(1);
  * @param {number} a.fitHalfSpanDays span of the mean-longitude fit either side of the epoch
  * @returns {string[]} lines, starting with the section title and ending with an empty line
  */
-export function moonProvenanceLines({ moons, poles, validation, epochJd, fitHalfSpanDays }) {
+export function moonProvenanceLines({ moons: allMoons, poles, validation, epochJd, fitHalfSpanDays }) {
+  const moons = allMoons.filter((moon) => !['Io', 'Europa', 'Ganymede', 'Callisto'].includes(moon.name));
   const lines = [TITLE, ''];
-  lines.push(`Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body orbit. Osculating elements come from Horizons at JD ${epochJd} TDB (${jdToDate(epochJd)}), relative to the parent's body equator and node of date (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements ${fitHalfSpanDays} days either side of that epoch.`, '');
+  lines.push(`The moons in this section use a two-body orbit. See [Galilean ephemerides](../../docs/galilean-orbits.md) for Io, Europa, Ganymede and Callisto. Osculating elements come from Horizons at JD ${epochJd} TDB (${jdToDate(epochJd)}), relative to the parent's body equator and node of date (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements ${fitHalfSpanDays} days either side of that epoch.`, '');
   lines.push('| Moon | Horizons target | Center | Source | Frame | Fitted mean-longitude rate (deg/d) |');
   lines.push('| --- | --- | --- | --- | --- | --- |');
   for (const m of moons) lines.push(`| ${m.name} | ${m.target.name} | ${m.center.name} | ${m.target.source || ''} | ${m.frame} | ${m.meanLongitudeRate.value.toFixed(6)} |`);

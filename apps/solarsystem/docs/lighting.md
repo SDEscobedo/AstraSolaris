@@ -315,7 +315,7 @@ Rendered checks on 2026-12-24, local build in Chrome (GeForce RTX 3060): Titan's
 
 - Eclipse contact times and ground tracks, transits other than the Galilean shadow transits described below, and shadows of the moons of Mars, of Saturn's moons other than Titan, Rhea, Dione and Tethys, and of any moon on Saturn's rings. The drawn rings' brightness uses the ring image's opacity, not measured optical depths, and no phase function of the ring particles, so the rings look too bright next to Saturn at Cassini's high phase angles. Ozone, clouds and dust in lunar eclipses.
 - Photometry: the planets' limb darkening and brightness by phase, and the Moon's opposition surge.
-- Moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn, but their positions are approximate two-body orbits in their parent's displayed equator. Their phases are not validated, and the Scientific panel does not compute them from Earth.
+- Element-orbit moons of Mars, Jupiter and Saturn. They are lit the same way where they are drawn and use two-body orbits. Their phases are not validated, and the Scientific panel does not compute them from Earth.
 
 ### Jupiter's shape
 
@@ -358,4 +358,4 @@ vectors and their query URLs and retrieval date are in
 Jupiter-centered ecliptic J2000 vectors, in km, at TDB epochs. The corresponding
 UTC labels refer to the same model instant. Earth-observed predictions include
 roughly 35–52 minutes of light time and require a date-specific correction before
-comparison. The two-body moon orbits limit shadow placement and timing accuracy.
+comparison. Within coverage, the [Galilean tables](galilean-orbits.md) give measured shadow and eclipse contact differences against Horizons geometry. Outside coverage, the extrapolated states give approximate shadows.
