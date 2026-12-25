@@ -58,6 +58,13 @@ export const SATURN_AXES = {
   fixture: 'test/fixtures/trajectory/closest-approach/physical-699.txt',
 };
 
+// Horizons radiusQuery(599), confirmed 2026-12-25 against the live physical-data response.
+export const JUPITER_AXES = {
+  equatorialKm: 71492, polarKm: 66854,
+  printed: ['Equat. radius (1 bar) = 71492+-4 km', 'Polar radius (km)     = 66854+-10'],
+  fixture: 'test/fixtures/trajectory/closest-approach/physical-599.txt',
+};
+
 /** Mean radius in km of a body in either table, or null. */
 export function meanRadiusKm(name) {
   const r = MEAN_RADII[name] || GIANT_RADII[name];
