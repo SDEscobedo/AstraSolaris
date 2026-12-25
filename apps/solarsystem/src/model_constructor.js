@@ -3,7 +3,7 @@ import { jupiterMapOffset } from './jupiter-spot.mjs';
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { loadEphemerides, toScene } from './ephemeris.mjs';
+import { elementsFromState, loadEphemerides, toScene } from './ephemeris.mjs';
 import { CreateAurora } from './aurora-layer.js';
 import { createStarField } from './star-field.js';
 import { exposureUniform, MOST_LIGHT } from './camera-exposure.js';
@@ -883,13 +883,14 @@ export function UpdateBodyPositions(jdTdb, scene){
         // Refresh the orbit line when the osculating ellipse may have changed visibly:
         // after 1 % of an orbital period (at most a day), or after a jump in time.
         // Element orbits (moons) are one fixed ellipse; the parent's pole moves too slowly to show.
+        const galilean = eph.data.kind === 'galilean-state-vectors';
         const fixedEllipse = st.mode === 'approximate' || st.mode === 'validated';
-        if (item.orbitJd === null || (!fixedEllipse && Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh)
+        if (item.orbitJd === null || (galilean && item.orbit.visible && item.orbitJd !== jdTdb) || (!fixedEllipse && Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh)
             || (item.orbitMode !== st.mode)){
-            const el = eph.elementsAt(jdTdb);
+            const el = galilean ? elementsFromState(st.r, st.v, eph.mu) : eph.elementsAt(jdTdb);
             item.orbitRefresh = Math.min(1, (2 * Math.PI / el.n) / 100);
             const heliocentric = eph.data.center && eph.data.center.command === '500@10';
-            SetOrbitLine(item, el, heliocentric ? 4096 : 1024);
+            SetOrbitLine(item, el, heliocentric ? 4096 : galilean ? 256 : 1024);
             item.orbitJd = jdTdb;
             item.orbitMode = st.mode;
         }

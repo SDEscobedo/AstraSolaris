@@ -263,6 +263,50 @@ export class TabulatedEphemeris {
   }
 }
 
+// Four-node Hermite interpolation of position and velocity on a regular grid.
+class GalileanEphemeris extends TabulatedEphemeris {
+  constructor(data, coverage) {
+    const bytes = atob(data.packedStates);
+    const buffer = Uint8Array.from(bytes, (char) => char.charCodeAt(0));
+    const view = new DataView(buffer.buffer);
+    const states = new Float32Array(buffer.length / 4);
+    for (let i = 0; i < states.length; i++) states[i] = view.getFloat32(i * 4, true);
+    super(data, coverage);
+    this.states = states;
+  }
+
+  interpolate(jd) {
+    const t = (jd - this.start) / this.step;
+    const first = Math.max(0, Math.min(Math.floor(t) - 1, this.states.length / 6 - 4));
+    const u = t - first;
+    const r = [0, 0, 0], v = [0, 0, 0];
+    for (let i = 0; i < 4; i++) {
+      // Lagrange cardinal polynomial and its derivative. Squaring gives
+      // double zeros at the other nodes, so both adjacent pieces agree there.
+      let l = 1, dl = 0, slope = 0;
+      for (let j = 0; j < 4; j++) {
+        if (i === j) continue;
+        const factor = (u - j) / (i - j);
+        dl = dl * factor + l / (i - j);
+        l *= factor;
+        slope += 1 / (i - j);
+      }
+      const delta = u - i;
+      const square = l * l, derivative = 2 * l * dl;
+      const scale = 1 - 2 * slope * delta;
+      const offset = 6 * (first + i);
+      for (let axis = 0; axis < 3; axis++) {
+        const p = this.states[offset + axis];
+        const m = this.states[offset + axis + 3] * this.step;
+        const term = scale * p + delta * m;
+        r[axis] += square * term;
+        v[axis] += (derivative * term + square * (m - 2 * slope * p)) / this.step;
+      }
+    }
+    return { r, v };
+  }
+}
+
 // ---------------------------------------------------------------------------------------------
 // Moons from Horizons osculating elements at one epoch, rotated with the parent's pole
 // (validated inside a window checked against Horizons, approximate elsewhere; issue #87)
@@ -372,13 +416,14 @@ export class ElementsEphemeris {
 export async function loadEphemerides(fetchJson) {
   const manifest = await fetchJson('manifest.json');
   const originList = manifest.origins || [];
-  const [tables, moons, ts, originTables, poles, validation] = await Promise.all([
+  const [tables, moons, ts, originTables, poles, validation, galilean] = await Promise.all([
     Promise.all(manifest.tabulated.map((t) => fetchJson(t.file))),
     fetchJson(manifest.moons),
     fetchJson(manifest.timeScaleFile),
     Promise.all(originList.map((o) => fetchJson(o.file))),
     manifest.poles ? fetchJson(manifest.poles) : Promise.resolve(null),
     manifest.moonValidation ? fetchJson(manifest.moonValidation) : Promise.resolve(null),
+    fetchJson('galilean.json'),
   ]);
   const bodies = {};
   tables.forEach((d) => { bodies[d.name] = new TabulatedEphemeris(d, manifest.coverage); });
@@ -390,7 +435,9 @@ export async function loadEphemerides(fetchJson) {
     return p ? { parent: p.parent, fit: p.fit, obliquityArcsec: poles.ecliptic.obliquityArcsec } : null;
   };
   const windowOf = (m) => (validation && validation.moons[m.name]) || null;
-  moons.moons.forEach((m) => { bodies[m.name] = new ElementsEphemeris(m, poleOf(m), windowOf(m)); });
+  moons.moons.forEach((m) => { bodies[m.name] = galilean[m.name]
+    ? new GalileanEphemeris(galilean[m.name], manifest.coverage)
+    : new ElementsEphemeris(m, poleOf(m), windowOf(m)); });
   const origins = {};
   originTables.forEach((d, i) => { origins[originList[i].origin] = new TabulatedEphemeris(d, manifest.coverage); });
   return { manifest, bodies, origins, timeScale: createTimeScale(ts), moonsMeta: moons, poles, moonValidation: validation };

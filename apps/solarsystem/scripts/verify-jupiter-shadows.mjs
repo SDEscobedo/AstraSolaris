@@ -19,6 +19,7 @@ for (const event of fixture.events) {
   for (const { name, r, radius, reaches, eclipsed } of moons) {
     const referenceMoon = event.vectors[name];
     const error = Math.hypot(...r.map((v, i) => v - referenceMoon[i]));
+    assert.ok(error < 7, event.utc + ' ' + name + ' position error ' + error);
     maxMoonError = Math.max(maxMoonError, error);
     if (event.transits.includes(name)) {
       const expected = shadowAxisOnPlanet(referenceSun, referenceMoon, pole, axes).point;
@@ -26,7 +27,7 @@ for (const event of fixture.events) {
       assert.ok(expected && actual && reaches, event.utc + ' transit ' + name);
       const surfaceError = Math.hypot(...actual.map((v, i) => v - expected[i]));
       maxSurfaceError = Math.max(maxSurfaceError, surfaceError);
-      assert.ok(surfaceError < 8000, event.utc + ' surface displacement ' + surfaceError);
+      assert.ok(surfaceError < 2, event.utc + ' surface displacement ' + surfaceError);
       console.log(event.utc, name, 'axis offset',
         shadowAxisOnPlanet(sun, r, pole, axes).offset.toFixed(3),
         'north km', actual.reduce((v, x, i) => v + x * pole[i], 0).toFixed(0));
@@ -34,7 +35,7 @@ for (const event of fixture.events) {
     if (event.partial === name) {
       const modelLight = sunlightPastJupiter(r, sun, pole);
       const referenceLight = sunlightPastJupiter(referenceMoon, referenceSun, pole);
-      assert.ok(eclipsed && modelLight > 0.35 && modelLight < 0.65);
+      assert.ok(eclipsed && modelLight > 0.48 && modelLight < 0.52 && Math.abs(modelLight - referenceLight) < 0.01);
       console.log(event.utc, name, 'center sunlight fraction', modelLight.toFixed(3), 'Horizons geometry', referenceLight.toFixed(3));
     }
     if (event.eclipses.includes(name)) {

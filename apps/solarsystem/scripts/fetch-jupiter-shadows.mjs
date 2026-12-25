@@ -6,6 +6,7 @@ import { readFile, writeFile } from 'node:fs/promises';
 import { loadEphemerides } from '../src/ephemeris.mjs';
 
 const dates = [
+  ['2004-01-01T14:30:00Z', ['Io'], []],
   ['2026-12-01T03:45:00Z', ['Europa'], []],
   ['2026-12-01T06:33:00Z', ['Io'], []],
   ['2026-12-02T03:26:00Z', [], ['Io']],
@@ -13,7 +14,7 @@ const dates = [
   ['2026-12-02T20:26:00Z', [], ['Callisto']],
   ['2026-12-02T22:03:00Z', [], ['Europa']],
   ['2026-12-04T19:00:00Z', ['Io', 'Europa'], []],
-  ['2026-12-05T18:21:00Z', [], [], 'Io'],
+  ['2026-12-05T18:20:24Z', [], [], 'Io'],
   ['2026-12-06T06:50:00Z', [], ['Ganymede']],
   ['2026-12-11T07:33:00Z', ['Callisto'], []],
 ];

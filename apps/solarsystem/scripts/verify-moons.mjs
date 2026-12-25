@@ -68,7 +68,8 @@ function beforeKm(name, jd) {
   return [-w[0], w[2], w[1]].map((x) => x * AU_KM); // scene axes back to ecliptic (inverse of toScene)
 }
 
-const elementMoons = eph.moonsMeta.moons.map((m) => m.name);
+const elementEntries = eph.moonsMeta.moons.filter((m) => eph.bodies[m.name] instanceof ElementsEphemeris);
+const elementMoons = elementEntries.map((m) => m.name);
 const fmtKm = (x) => Math.round(x).toLocaleString('en-US');
 /** Calendar date of a JD on the TDB scale (whole days in the fixtures), for the table. */
 const tdbDate = (jd) => new Date((jd - 2440587.5) * 86400000).toISOString().slice(0, 16).replace('T', ' ') + ' TDB';
@@ -79,6 +80,7 @@ console.log('Moon positions relative to the parent, model minus Horizons (eclipt
 console.log('  moon       date               distance km   before km (fraction)        after km (fraction)');
 const atEpoch = {};
 for (const ref of reference.references) {
+  if (!elementMoons.includes(ref.name)) continue;
   const epoch = eph.bodies[ref.name].epoch;
   for (const s of ref.states) {
     const want = s.state.slice(0, 3);
@@ -116,7 +118,9 @@ function windowOf(moon) {
 }
 
 const computed = {};
-for (const moon of dense.moons) computed[moon.name] = windowOf(moon);
+for (const moon of dense.moons) {
+  if (elementMoons.includes(moon.name)) computed[moon.name] = windowOf(moon);
+}
 
 const validation = {
   kind: 'moon-validation-windows',

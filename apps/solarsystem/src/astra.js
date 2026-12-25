@@ -798,6 +798,13 @@ function DescribeBodyData(name, t){
     if (!eph) return name + ": no ephemeris data; not positioned from Horizons (hidden or fixed in its parent frame).";
     const d = eph.data;
     const c = EPHEMERIS.manifest.coverage;
+    if (d.kind === "galilean-state-vectors"){
+        const inside = t && eph.covers(t.jdTdb);
+        return name + ": JPL Horizons " + d.target.source + " geometric states, relative to " + OriginText(name)
+            + ". Four-node Hermite interpolation, " + d.step + " d steps. Retrieved " + d.retrieved.slice(0, 10)
+            + ". Coverage " + coverageText() + (inside ? ". Off-grid check: within 6 km of Horizons."
+                : "; approximate two-body extrapolation outside coverage.");
+    }
     if (d.kind === "tabulated-state-vectors"){
         const inside = t && t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb;
         return name + ": " + d.target.name + " (" + d.source + ", " + d.target.source + "), relative to " + OriginText(name)
@@ -827,9 +834,9 @@ function OriginText(name){
 function DescribeBodyFrame(name){
     if (EPHEMERIS && name && EPHEMERIS.bodies[name]){
         const d = EPHEMERIS.bodies[name].data;
-        const au = d.kind === "tabulated-state-vectors";
+        const au = d.kind === "tabulated-state-vectors" || d.kind === "galilean-state-vectors";
         const moon = au ? null : describeElementMoon(EPHEMERIS, name, d.epochJdTdb, OriginText(name));
-        return (moon ? moon.frame : "Frame: " + d.frame) + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
+        return (moon ? moon.frame : "Frame: " + (d.frame || "ecliptic of J2000.0")) + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
     }
     return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }
