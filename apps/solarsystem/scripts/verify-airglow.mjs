@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import { DataUtils } from 'three';
 import { readFileSync } from 'node:fs';
 import { AIRGLOW, AIRGLOW_BOUND, AIRGLOW_TABLE_WIDTH, PALACE_RED, redMonth, redFactor, airglowColumn, airglowDensity, airglowReflection, buildAirglowTable, AIRGLOW_GLSL } from '../src/airglow.mjs';
-import { EARTH_RADIUS_KM as R, AIR_TOP_RADIUS_KM, buildTransmittanceTable, extinction, lookupTransmittance, toScreen, transmittanceToTop, LAMP_COLOR, densities, RAYLEIGH_PER_KM, MIE_SCA_PER_KM } from '../src/atmosphere.mjs';
+import { EARTH_RADIUS_KM as R, AIR_TOP_RADIUS_KM, buildTransmittanceTable, extinction, lookupTransmittance, toScreen, transmittanceToTop, LAMP_SAT_RGB, LAMP_GROUND_GAIN, cityHazeFraction, RAYLEIGH_PER_KM, AIR_GLSL } from '../src/atmosphere.mjs';
 import { BODY_ALBEDO } from '../src/body-albedo.mjs';
 import { dayExposure, fromEV, rayleighLuminance, WHITE_CD, LAMP_MAP_LIGHT } from '../src/photometry.mjs';
 
@@ -58,7 +58,7 @@ function tableLight(h) {
   };
   return tr.map((t, c) => Math.max(0, at(0, c) + at(2, c) + t * t * (at(1, c) + at(3, c))));
 }
-function reference(impact, start, end, dx) {
+function reference(impact, start, end, dx, highFactors = [1, 1]) {
   const through = [1, 1, 1], sum = [0, 0, 0];
   for (let a = start; a < end; a += dx) {
     const step = Math.min(dx, end - a), r = Math.hypot(impact, a + step / 2);
@@ -66,7 +66,7 @@ function reference(impact, start, end, dx) {
     const em = [0, 0, 0];
     for (const layer of AIRGLOW) {
       if (r < layer.low || r > layer.high) continue;
-      const density = airglowDensity(layer, r - R);
+      const density = airglowDensity(layer, r - R) * (layer.height < 200 ? 1 : highFactors[a >= 0 ? 1 : 0]);
       for (let c = 0; c < 3; c++) em[c] += layer.rgb[c] * density;
     }
     for (let c = 0; c < 3; c++) {
@@ -98,28 +98,43 @@ for (let i = 0; i < 128; i++) {
 }
 assert.ok(Math.abs(dot(reflect, luma) / dot(check, luma) - 1) < 0.02);
 
-const lamp = LAMP_COLOR.map(c => c * LAMP_MAP_LIGHT / dot(LAMP_COLOR, luma));
-const haze = (c, transmission, scatterFraction) => 0.5 * c * (1 - transmission) * scatterFraction;
-assert.equal(haze(0, 0, 1), 0);
-assert.equal(haze(1, 1, 1), 0);
-assert.ok(haze(1, 0, 1) <= 1);
-const hCity = 2;
-const cityCode = (109 / 255 - 0.02) / 0.98;  // New York, level-2 box average of the existing map.
-const cityLinear = ((cityCode + 0.055) / 1.055) ** 2.4;
-const cityTrans = transmittanceToTop(R + hCity, 0).map(t => t * t);
-const [ray, mie] = densities(hCity), cityExt = extinction(hCity);
-const cityHaze = lamp.map((c, i) => haze(c * cityLinear, cityTrans[i],
-  (ray * RAYLEIGH_PER_KM[i] + mie * MIE_SCA_PER_KM) / cityExt[i]));
-assert.ok(dot(cityHaze, luma) > 0 && dot(cityHaze, luma) < cityLinear * LAMP_MAP_LIGHT / 2);
+const ground = LAMP_SAT_RGB.map((c, i) => c * LAMP_GROUND_GAIN[i]);
+const fromCity = trans => ground.map((c, i) => c * (trans[i] + cityHazeFraction(trans[i], RAYLEIGH_PER_KM[i])));
+const radians = Math.PI / 180;
+const edge = (70.17 - 56.28) * radians;
+const orbit = R * Math.sin(70.17 * radians) / Math.sin(56.28 * radians);
+const received = [0, 0, 0];
+for (let k = 0; k < 256; k++) {
+  const psi = edge * (k + 0.5) / 256, vertical = orbit * Math.cos(psi) - R;
+  const mu = vertical / Math.hypot(vertical, orbit * Math.sin(psi));
+  fromCity(lookupTransmittance(air, R, mu)).forEach((c, i) => { received[i] += c / 256; });
+}
+received.forEach((c, i) => assert.ok(Math.abs(c / LAMP_SAT_RGB[i] - 1) < 0.02));
+assert.ok(Math.abs(dot(LAMP_SAT_RGB, luma) * 400 / WHITE_CD - LAMP_MAP_LIGHT) < 1e-9);
+let prev = [1, 1, 1];
+for (let i = 0; i <= 90; i++) {
+  const trans = lookupTransmittance(air, R, Math.cos(i * radians));
+  trans.forEach((t, c) => {
+    assert.ok(t <= prev[c] + 1e-8);
+    const haze = cityHazeFraction(t, RAYLEIGH_PER_KM[c]);
+    assert.ok(haze >= 0 && haze <= 0.5 * (1 - t));
+  });
+  prev = trans;
+}
+assert.ok(prev[0] < 0.04 && prev[2] < prev[1] && prev[1] < prev[0]);
+assert.ok(fromCity(prev).every((c, i) => c > 0 && c < LAMP_SAT_RGB[i]));
+assert.ok(AIR_GLSL.includes('( cities + moon + glow ) * through + airCityHaze( p, through )'));
+console.log(`VIIRS swath error ${received.map((c, i) => (100 * (c / LAMP_SAT_RGB[i] - 1)).toFixed(3)).join('/')}%; city limb direct ${prev.map(t => t.toExponential(2)).join('/')}`);
+const lamp = ground.map(c => c * 400 / WHITE_CD);
 const exposure = dayExposure({ forward: [1, 0, 0], angle: 0.5 }, [
   { r: [1e-5, 0, 0], radius: 4.26e-5, sun: 1.02, reflectance: 1.5 * BODY_ALBEDO.Earth.albedo }
 ]);
-const daylight = 255 * toScreen([exposure * (AIRGLOW_BOUND + Math.max(...reflect) + lamp[0] * 0.5)])[0];
+const daylight = 255 * toScreen([exposure * (AIRGLOW_BOUND + Math.max(...reflect) + lamp[0])])[0];
 assert.ok(daylight < 0.5);
 const screen = h => toScreen(tableLight(h).map(c => c * fromEV(-2.5))).map(c => Math.round(255 * c)).join('/');
 console.log(`Vertical ${(vertical * 100).toFixed(3)}%; float32 max column delta ${float.toFixed(4)}; limb ${(100 * error / peak).toFixed(2)}% of peak`);
 console.log(`Zenith model ${modelY.toExponential(3)} cd/m², V ${(-2.5 * Math.log10(modelV / vZero)).toFixed(2)}; PALACE ${sourceY.toExponential(3)} cd/m², V ${(-2.5 * Math.log10(sourceV / vZero)).toFixed(2)} mag/arcsec²`);
-console.log(`Peak ${peakH} km ${screen(peakH)}; 30 km lower ${screen(peakH - 30)}; dark strip ${darkH} km ${screen(darkH)}; reflection ${(dot(reflect, luma) * WHITE_CD).toExponential(3)} cd/m²; New York 2 km haze ${(dot(cityHaze, luma) * WHITE_CD).toFixed(3)} cd/m², max ${(LAMP_MAP_LIGHT * WHITE_CD / 2).toFixed(3)} cd/m²; day ${daylight.toFixed(3)} code`);
+console.log(`Peak ${peakH} km ${screen(peakH)}; 30 km lower ${screen(peakH - 30)}; dark strip ${darkH} km ${screen(darkH)}; reflection ${(dot(reflect, luma) * WHITE_CD).toExponential(3)} cd/m²; day ${daylight.toFixed(3)} code`);
 
 // Without it, graphics cards may scale the table in 16 bits and lose the light (seen on an RTX 3060).
 assert.ok(AIRGLOW_GLSL.includes('uniform highp sampler2D agColumns'), 'the table is read in high precision');
@@ -145,23 +160,36 @@ assert.ok(Math.abs(redFactor(redMonth(newYear - 1), 0) - redFactor(redMonth(newY
 // The estimate uses mean solar time (UTC plus longitude) along both halves.
 const rad = Math.PI / 180;
 const unit = (lat, lon) => [Math.cos(lat) * Math.cos(lon), Math.cos(lat) * Math.sin(lon), Math.sin(lat)];
-for (const [label, date, lat, lon, centerLat, centerLon, alt] of [
-  ['Spain', '2011-12-04T00:13:44Z', 36.6, -13.9, 40.5, -5, 382],
-  ['USA', '2012-01-29T05:37:28Z', 26.1, -85.5, 33.5, -85, 378]
+for (const [label, date, lat, lon, centerLat, centerLon, alt, cityLat, cityLon, p99] of [
+  ['Spain', '2011-12-04T00:13:44Z', 36.6, -13.9, 40.5, -5, 382, 40.42, -3.70, [146, 69.5]],
+  ['USA', '2012-01-29T05:37:28Z', 26.1, -85.5, 33.5, -85, 378, 33.75, -84.39, [224, 128.7]]
 ]) {
   const ms = Date.parse(date), camera = unit(lat * rad, lon * rad), center = unit(centerLat * rad, centerLon * rad);
   const along = center.map((x, i) => x - dot(camera, center) * camera[i]);
   const look = along.map(x => x / Math.hypot(...along));
-  const tilt = Math.asin((R + peakH) / (R + alt)) + 4 * rad, impact = (R + alt) * Math.sin(tilt);
-  const d = look.map((x, i) => x * Math.sin(tilt) - camera[i] * Math.cos(tilt));
-  const start = -(R + alt) * Math.cos(tilt);
-  const tangent = camera.map((x, i) => x * (R + alt) - d[i] * start);
-  const roots = Math.sqrt(Math.max(0, (R + 250) ** 2 - impact ** 2));
-  const factors = [-roots, roots].map(x => {
-    const p = tangent.map((v, i) => v + d[i] * Math.max(start, x));
-    const hours = (ms / 3600000) % 24 + Math.atan2(p[1], p[0]) / rad / 15;
-    return redFactor(redMonth(ms), hours);
-  });
+  function limb(offset) {
+    const tilt = Math.asin((R + peakH) / (R + alt)) + offset, impact = (R + alt) * Math.sin(tilt);
+    const d = look.map((x, i) => x * Math.sin(tilt) - camera[i] * Math.cos(tilt));
+    const start = -(R + alt) * Math.cos(tilt);
+    const tangent = camera.map((x, i) => x * (R + alt) - d[i] * start);
+    const roots = Math.sqrt(Math.max(0, (R + 250) ** 2 - impact ** 2));
+    const factors = [-roots, roots].map(x => {
+      const p = tangent.map((v, i) => v + d[i] * Math.max(start, x));
+      const hours = (ms / 3600000) % 24 + Math.atan2(p[1], p[0]) / rad / 15;
+      return redFactor(redMonth(ms), hours);
+    });
+    return { impact, start, factors };
+  }
+  const { impact, start, factors } = limb(4 * rad);
+  const line = limb(0);
+  const lineY = WHITE_CD * dot(reference(line.impact, line.start, 3000, 0.5, line.factors), luma);
+  const city = unit(cityLat * rad, cityLon * rad);
+  const view = camera.map((x, i) => x * (R + alt) - city[i] * R);
+  const mu = dot(view, city) / Math.hypot(...view);
+  const trans = transmittanceToTop(R, mu);
+  const viewY = dot(fromCity(trans), luma);
+  const ratios = p99.map(v => v * viewY / lineY);
+  console.log(`${label}: limb ${lineY.toPrecision(3)} cd/m², city zenith ${(Math.acos(mu) / rad).toFixed(1)}°, air factor ${(viewY / 0.003121467965).toFixed(3)}, local P99/limb ${ratios.map(v => v.toFixed(1)).join('/')}`);
   const old = ((16 / 255 + 0.055) / 1.055) ** 2.4;
   const high = AIRGLOW.filter(layer => layer.height >= 200);
   const far = high.reduce((sum, layer) => sum + layer.rgb[0] * airglowColumn(layer, impact, 0), 0);

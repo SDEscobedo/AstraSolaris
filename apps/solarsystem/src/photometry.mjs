@@ -21,19 +21,11 @@ export const FULL_MOON_LIGHT = 10 ** (-0.4 * (FULL_MOON_MAGNITUDE - SUN_MAGNITUD
 export const rayleighLuminance = (nm, response) =>
   1e10 / (4 * Math.PI) * (6.62607015e-34 * 299792458 / (nm * 1e-9)) * 683 * response;
 
-/** Eye response to light of a wavelength in nm: the Gaussian fit 1.019 exp(-285.4 (um - 0.559)^2) to the CIE 1924 curve. */
-export const eye = (nm) => 1.019 * Math.exp(-285.4 * (nm / 1000 - 0.559) ** 2);
-/** Lumens in each watt that the satellite's day-night band (500 to 900 nm) sees of a blackbody. */
-export function lumensPerBandWatt(kelvin) {
-  let seen = 0, band = 0;
-  for (let nm = 380; nm <= 900; nm += 2) {
-    const w = nm ** -5 / (Math.exp(1.438777e7 / (nm * kelvin)) - 1);
-    seen += 683 * eye(nm) * w; if (nm >= 500) band += w;
-  }
-  return seen / band;
-}
-/** City lights of 1 nW/cm2/sr, in units of light. */
-export const LAMP_LIGHT = 1e-5 * lumensPerBandWatt(3000) / WHITE_CD;
+/** Photopic luminance per nW/cm²/sr for a received high-pressure sodium spectrum.
+ * Integrated against the CIE 1931 observer and NOAA-20 VIIRS DNB low-gain response.
+ */
+export const LAMP_CD_PER_RADIANCE = 0.003054894617;
+export const LAMP_LIGHT = LAMP_CD_PER_RADIANCE / WHITE_CD;
 /** Brightness of the white value of the city lights' map, 400 nW/cm2/sr. */
 export const LAMP_MAP_LIGHT = 400 * LAMP_LIGHT;
 

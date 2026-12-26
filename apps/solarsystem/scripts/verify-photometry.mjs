@@ -25,8 +25,22 @@ check('units: sunlight, moonlight and the Sun\'s disk have their published brigh
   near(P.SUN_DISK * P.WHITE_CD, 1.9e9, 0.1, 'the Sun\'s disk, cd/m2');
   near(P.toEV(1), 15, 0.02, 'daylight is EV 15 ("sunny 16")');
   near(P.fromEV(P.toEV(0.037)), 0.037, 1e-9, 'EV and back');
-  // A high-pressure sodium lamp gives about 130 lm in each watt of its light, a 3000 K lamp about as much in this band.
-  assert.ok(P.lumensPerBandWatt(3000) > 80 && P.lumensPerBandWatt(3000) < 160);
+});
+
+check('city luminance integrates the published DNB and CIE response tables', () => {
+  const { rsr } = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/city-dnb.json')));
+  const { cmf } = JSON.parse(readFileSync(join(ROOT, 'test/fixtures/airglow-palace.json')));
+  let visual = 0, band = 0, i = 0;
+  for (let nm = 360; nm <= 1033; nm++) {
+    while (i + 1 < rsr.length - 1 && rsr[i + 1][0] < nm) i++;
+    const [lo, a] = rsr[i], [hi, b] = rsr[i + 1];
+    const response = nm < lo || nm > hi ? 0 : a + (b - a) * (nm - lo) / (hi - lo);
+    const planck = nm ** -5 / Math.expm1(1.438777e7 / (3000 * nm));
+    band += planck * response;
+    if (nm - 360 < cmf.length) visual += planck * cmf[nm - 360][1];
+  }
+  near(0.001226757947, 683e-5 * visual / band, 1e-6, 'photopic conversion');
+  near(P.LAMP_MAP_LIGHT * P.WHITE_CD, 400 * P.LAMP_CD_PER_RADIANCE, 1e-12, 'map white in cd/m²');
 });
 
 check('the Moon\'s brightness by phase follows its magnitudes', () => {

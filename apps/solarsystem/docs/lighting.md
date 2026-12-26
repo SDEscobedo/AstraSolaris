@@ -190,17 +190,98 @@ The two astronaut photographs give no exact time or scale here, so they are comp
 
 ## City lights
 
-Issue #209. Cities shine on Earth's night side. The texture holds brightness only: the mean measured in 2024 by the Suomi NPP satellite (VIIRS, Annual VNL V2, Earth Observation Group), averaged to 8192x4096 ([assets.md](assets.md)). NASA's Black Marble pictures were tried first, but they are stretched for display: villages in the Nile valley were almost as bright as Cairo. Color and exposure are set in the ground shader ([src/atmosphere.mjs](../src/atmosphere.mjs)).
+Issue #209. Cities shine on Earth's night side. The texture holds brightness only: the 2024 VIIRS Annual VNL V2 average-masked composite from the Earth Observation Group, averaged to 8192x4096 ([assets.md](assets.md)). NASA's Black Marble pictures were tried first, but they are stretched for display: villages in the Nile valley were almost as bright as Cairo. Color and exposure are set in the ground shader ([src/atmosphere.mjs](../src/atmosphere.mjs)).
 
 - **When.** Off while the Sun is above the horizon, then growing until it is 6 degrees below (civil twilight), with the Sun's position from the model.
-- **Color.** One color for all lamps, a blackbody of 3000 K, between sodium and LED street lamps. The air reddens the lights near the edge of the disk.
+- **Color.** One measured high-pressure sodium (HPS) spectrum represents the lamps. Clear air dims and reddens them toward the limb.
 - **Clouds** (issue #213) hide the lights below them and glow with the same light, spread over about 13 km and weaker: a thin cloud lets nearly all of it through, the thickest 36 % (Eddington's approximation, 1 / (1 + 0.75 (1 − g) τ), with g = 0.85 and an optical depth of 16). The cloud layer is fixed to the ground: it is one picture, not the weather of the date. The spread is a chosen value, about the height of a cloud top; the opacity of the cloud map stands for the thickness, which it does not measure. 
-- **Brightness is real** (issue #217). 1 nW/cm2/sr in the satellite's band (500 to 900 nm) is taken as light of a 3000 K lamp, 106 lm/W. The brightest value of the map, 400, is then 0.4 cd/m2, 1/95,000 of a sunlit white surface, so cities show only at night exposures.
-- **Limits.** The same lights for every date, also before electric light. The map's pixels are about 5 km wide at the equator, so streets and the dark river between lit banks are not visible. Values above 400 (40 nW/cm2/sr) are cut. Fires are omitted. Without WebGL 2 there are no lights.
+- **Brightness.** The decoded map white is 400 nW/cm²/sr, or 1.222 cd/m² at the composite’s reference angles with the HPS spectrum. The earlier rectangular passband and Gaussian eye response gave 0.001062 cd/m² per nW/cm²/sr with a 3000 K blackbody.
+- **Limits.** One map serves every date. Native sampling is 15 arcseconds and the deployed map averages to about 5 km at the equator. Values above 400 nW/cm²/sr after averaging are clipped. Fires are omitted. City lights require WebGL 2.
+
+### Radiometric evidence (issue #234)
+
+Sources read 2026-12-25. Public HTTP range reads of the [2024 VNL V2.2 floating-point raster](https://data-geo.baobabtech.app/vnl/v22/2024/average_masked.tif) give Madrid 232.815, Atlanta 363.294, New York 538.214 and Las Vegas 7535.646 nW/cm²/sr in 49 × 49 native-cell windows. Those round to 233, 363, 538 and 7536, the peaks in the [Zenodo 2024 raster](https://doi.org/10.5281/zenodo.17294744). The same holds for the other five windows below. Raw stored samples therefore already have the physical radiance units, with high confidence for this file, despite the prose and SCALE metadata. Independent published magnitude checks include Atlanta Hartsfield–Jackson at 197 nW/cm²/sr in the 2012 VIIRS observations ([Kyba et al., Table 3](https://www.mdpi.com/2072-4292/7/1/1)), and Las Vegas at 2800 in the 2015 annual composite ([Elvidge et al.](https://repository.library.noaa.gov/view/noaa/68849/noaa_68849_DS1.pdf)). Their years, footprints and statistics differ from the 2024 windows.
+
+For the received spectral radiance shape S, the luminance per reported radiance is `1e−5 × 683 × integral(S V) / integral(S R)`. The factor 1e−5 converts nW/cm² to W/m². V is the CIE 1931 2° y-bar and R is the peak-normalized [NOAA-20 band-averaged DNB low-gain RSR](https://ncc.nesdis.noaa.gov/NOAA-20/J1VIIRS_NOAA20_SpectralResponseFunctions.php), linearly interpolated to the CIE 1 nm grid. The [VIIRS radiative-transfer formulation](https://www.sciencedirect.com/science/article/am/pii/S0022407319309501#page=14) distinguishes integrated radiance from band-averaged spectral radiance. Integrating the three CIE functions and normalizing XYZ gives chromaticity x,y. The [LICA-UCM spectra](https://guaix.fis.ucm.es/lamps_spectra) below end at 900 nm. Their contribution past 900 nm is set to zero where the RSR tail is weak.
+
+| Spectrum | cd/m² per nW/cm²/sr | CIE x,y |
+| --- | ---: | --- |
+| 3000 K Planck | 0.001227 | 0.4369, 0.4041 |
+| HPS Paraninfo UCM | 0.003121 | 0.4989, 0.4134 |
+| LED 2870 K LICA | 0.005290 | 0.4606, 0.4345 |
+| Metal halide Stadium | 0.004800 | 0.3924, 0.3815 |
+
+### Lamp inventory and spectrum choice
+
+Sources read 2026-12-25. Spain’s [2014 IDAE inventory](https://www.idae.es/uploads/documentos/documentos_Articulo_Alumbrado_exterior_2014_v2_a9f0ea75.pdf) reports an earlier municipal stock of 71% HPS, 23% mercury vapor and 6% other. In Madrid, the [2010–2016 retrofit](https://ris.utwente.nl/ws/portalfiles/portal/483270018/Monitoring_trends_and_impacts_of_light_pollution-pagina_s-verwijderd.pdf#page=7) replaced 67% with lower-power HPS and 33% with LEDs. The [current IDAE exterior-lighting summary](https://www.idae.es/tecnologias/eficiencia-energetica/servicios/alumbrado-exterior) documents modernization but gives no comparable national 2020–2024 technology split. In the US, the [2010 DOE outdoor inventory](https://www1.eere.energy.gov/buildings/publications/pdfs/ssl/2010-lmc-final-jan-2012.pdf#page=35) counts 57.9 million HPS lamps of 178.4 million outdoor lamps. The [DOE roadway study](https://www1.eere.energy.gov/buildings/publications/pdfs/ssl/nichefinalreport_january2011.pdf#page=47) puts HPS at 86.1% on highways. The [2020 DOE adoption report](https://www.energy.gov/sites/prod/files/2020/09/f78/ssl-led-adoption-aug2020.pdf#page=41) gives 48.6% LED penetration of US street and roadway installations in 2018. The [global street-light estimate](https://counterpointresearch.com/en/insights/50-million-global-street-lights-expected-connected-2023) gives under 18% LED in 2019 and forecasts 45% in 2023. No comparable measured worldwide stock split was established for either requested epoch.
+
+Each lamp class would contribute a DNB weight proportional to `N_i × integral(E_i(λ) A_i(λ) R(λ) dλ)`, where N is the number operating, E the upward spectral radiance per fixture including reflection and shielding, A the atmospheric transfer, and R the sensor response. Divide by the sum of the class contributions. Counts, electrical wattage and photopic lumen shares cannot establish these weights for roadways plus other urban sources. The implementation therefore uses the measured LICA Paraninfo UCM HPS spectrum as the fallback for the historically dominant roadway technology. The tested unattenuated lamp conversions span 0.00276–0.00529, or −12% to +69% relative to HPS. The LICA catalogue gives public access but supplies no explicit redistribution licence on the catalogue or spectrum header. The repository includes only derived quantities.
+
+### Air correction
+
+The [VIIRS swath](https://ladsweb.modaps.eosdis.nasa.gov/archive/Document%20Archive/Science%20Data%20Product%20Documentation/GEO-LEO_DTA_User-Guide.pdf#page=6) is 3040 km wide. The [published geometry](https://ladsweb.modaps.eosdis.nasa.gov/api/v2/content/archives/Document%20Archive/Science%20Data%20Product%20Documentation/AquaMODISSNPPVIIRSL3CloudPropertiesUGV1.8Oct2019.pdf#page=66) gives a 56.28° scan edge and 70.17° view zenith edge. [EOG](https://www.frontiersin.org/journals/remote-sensing/articles/10.3389/frsen.2022.919937/full) describes averaging many zenith angles but does not provide the per-pixel retained looks. Use 256 equal midpoint weights in ground central angle from 0 to 13.89° across one half-swath, equivalent to uniform cross-track ground offsets on a sphere. Actual weights vary with orbit, filtering and geography.
+
+For a uniform Lambertian source the existing isotropic haze formula contributes a fraction `h = 0.5 × scattering/extinction × (1 − T)` of the ground radiance. At the model ground the ozone profile is zero. The averages of direct transmission are (0.83740, 0.79009, 0.64793) and the haze fractions are (0.07855, 0.10251, 0.17387). Solving `L_sat = (mean(T) + mean(h)) × L_ground` gives RGB ground gains (1.09177, 1.12033, 1.21685).
+
+For the spectral calibration, integrate the same clear-air density profiles to 100 km, with wavelength-dependent Rayleigh extinction, gray aerosol extinction and the model ozone cross sections interpolated between 445, 540 and 615 nm and held at the endpoints beyond that range. Average `T(λ)+h(λ)` over the swath, then normalize the received HPS spectrum by its DNB convolution. The DNB-weighted transfer is 0.92573. Integrating XYZ gives ground luminance 0.003372 and received luminance 0.003055 cd/m² per measured nW/cm²/sr, with x/y 0.4989/0.4134 and 0.5031/0.4157. Convert XYZ to linear sRGB, clamp any negative components and rescale to the original Y. The received RGB is (0.006988, 0.002173, 0.000214) in the same units. The three-channel renderer inversion gives ground RGB (0.007629, 0.002434, 0.000260), or 0.003381 in Y. The small spectral/three-channel difference reflects the renderer’s representative wavelengths.
+
+The renderer uses that inferred ground light for direct, cloud and haze terms, including for cameras inside the air. The view-path transmission attenuates the direct term. The separate haze term uses the bounded single-scattering approximation and the blurred ground map. The bound is half the local blurred ground radiance times the extinguished fraction. In a uniform scene the RGB swath mean closes to within 0.8% with the model lookup table. This validation concerns the weighted mean represented by a composite. Individual angles can differ. [VIIRS angular measurements](https://ntrs.nasa.gov/api/citations/20210017813/downloads/1-s2.0-S0034425721002777-main.pdf) found that residential radiance often increases off nadir while dense urban centers often dim. No universal angular law is known. The inferred surface stays Lambertian.
+
+### Pixel averaging and the two ISS views
+
+Peak / land P99 in nW/cm²/sr. Each 49 × 49 window is centered on the named city. Coarser cells are centered nonoverlapping blocks with integer dimensions nearest the requested kilometres at the city's latitude. Radiance is area-weighted before masking coarse cell centers with [Natural Earth 1:10m land](https://github.com/nvkelso/natural-earth-vector/blob/master/geojson/ne_10m_land.geojson). Partial edge blocks are omitted. Native pixels have latitude-dependent width. Peak and P99 at 5 km depend on grid alignment and the small count of coarse cells.
+
+| City | Native (~500 m) | 1 km | 2 km | 5 km |
+| --- | ---: | ---: | ---: | ---: |
+| Madrid | 233/146 | 170/130 | 131/122 | 71/70 |
+| Barcelona | 248/176 | 197/158 | 157/142 | 84/84 |
+| Zaragoza | 185/137 | 159/134 | 136/114 | 77/77 |
+| Badajoz | 120/48 | 86/47 | 46/42 | 20/19 |
+| New York | 538/253 | 384/223 | 199/193 | 99/99 |
+| Las Vegas | 7536/850 | 3110/792 | 1423/803 | 457/435 |
+| Atlanta | 363/224 | 287/219 | 220/202 | 136/129 |
+| Paris | 147/108 | 115/96 | 82/80 | 60/60 |
+| Tokyo | 492/197 | 334/177 | 163/143 | 91/90 |
+
+The numerical PALACE line is 0.00627 cd/m² in both ISS geometries. City viewing zenith angles are 73.8° (Madrid) and 70.7° (Atlanta). Apply the following factors to the old 3000 K rectangular-band, pre-air coefficient of 0.001062 cd/m² per radiance unit.
+
+| Step | Madrid | Atlanta |
+| --- | ---: | ---: |
+| Stored radiance unit | 1.000 | 1.000 |
+| CIE and measured DNB response | 1.155 | 1.155 |
+| 3000 K to measured HPS, before air | 2.544 | 2.544 |
+| Inversion and actual view transmission plus uniform haze | 0.882 | 0.906 |
+| Native / 5 km local P99 divided by PALACE line | 64.1 / 30.5 | 101.1 / 58.1 |
+
+The previous implementation before this review gave local ratios 28.6 / 13.6 and 43.9 / 25.2. The issue comment’s whole-frame photographs give 15 and 28, and the original renderer gives 1.4 and 1.5. These use projected whole-frame land percentiles. The local calculation does not resolve differences in footprint, cloud and moonlit background, lamp epoch, attenuation at the time of photography, or camera processing and clipping. Uniform haze is the calculation’s approximation. The rendered haze uses a blurred map and can be weaker or stronger locally.
+
 
 Checks: `scripts/verify-assets.mjs` (the recorded file; lights at eight cities, none at sea or in empty lands; the test fails for a mirrored, shifted or flipped map) and `scripts/verify-atmosphere.mjs` (twilight limits, ground only). On 2026-12-24, of 196 cities above 2 million people in Natural Earth, 186 reach at least 2 nW/cm2/sr within two pixels, and the lights around the cities are centered on them within 0.01 degrees on average. The other ten are dimmer, not dark: Zaozhuang, Ibadan, Amaravati, Sanaa, Aleppo, Khartoum, Kano, Pyongyang, Kyiv and Kabul.
 
 Compared by eye with the astronaut photograph [ISS025-E-9858](https://science.nasa.gov/earth/earth-observatory/nile-river-delta-at-night-46820/) (2010-10-28) from about the same place: the Nile, its delta, the Faiyum oasis, Suez and the coast of Israel have the same shapes, and Cairo is brighter than the delta and the valley in both. The photograph is sharper, its cities whiter and its towns separate points, and also shows moonlit ground, clouds and green airglow.
+
+### Native-resolution pilot
+
+The 2024 Zenodo file is range-read by `scripts/fetch-city-tiles.py` with Python isolated mode and NumPy. The manifest records source, CC BY 4.0 credit and SHA-256 digests. The pilot covers approximately 11° W–5° E, 34.34–45.00° N and 92° W–76° W, 23.07–38.00° N. Its 375 nonempty files and index occupy 5,267,728 bytes. Each independent 256² file covers 1, 2, 4 or 8 times the width of a native tile. Coarsening uses exact spherical row areas. Four gutter cells come from the same raster level. Round(4096 × ln(1 + radiance)) is stored in gzip-compressed uint16. Quantization plus GPU conversion stays below 0.19% for radiance at least 0.1 nW/cm²/sr. The native data retain radiance above 400.
+
+Selection projects native-cell displacements to find the footprint axes. The tree refines groups of siblings on visible terrain against max(minor axis, major axis / 4). Each parent remains visible until its children are resident, then blends to the children over 300 ms. The parent stays cached while its descendants are active. The shader blends finer edges toward coarser neighbors, tapers to the global texture at the region perimeter, and samples four equal-weight taps along the major axis. During transitions it also samples the parent or coarser neighbor. Coarsest views and unavailable tiles can use the global texture. Clouds and clear-air haze sample only the global texture. No browser validation was performed for this revision. The maintainer measured 0.3 ms per frame at 1920 × 1080 in Spain with the preceding pilot. Current timing remains unmeasured.
+
+The resident plus pending compressed budget is 8 MB. Evicting a tile releases that budget immediately and aborts its request. A fixed 114-layer half-float atlas plus the page texture fit in 15,898,880 GPU bytes. The Spain and southeastern US camera plans use 87 and 114 layers and 1.31 and 2.19 MB, respectively. At 1920 × 1080 with the 24 mm lens and 36.0 × 23.9 mm sensor, Madrid, Barcelona, Lisbon, Atlanta and Jacksonville choose 2×, 4×, 1×, 2× and 1× native spacing. Miami is outside the documented southeastern camera aim. Panning to Miami with the same orbit point, lens and sensor chooses native spacing with 62 layers and 0.78 MB. When more refinement would exceed the resident limits, the planner keeps coarser coverage. The previous pilot's local P99/airglow predictions with resident tiles were 50.1 and 90.7. Those estimates remain specific to its filtering and did not use photo brightness.
+
+### Global JPEG noise gate
+
+The original decoder subtracted 0.02 from every stored sRGB code before conversion. For the revised decoder, multiply the unbiased linear decode by smoothstep between codes 1 and 4 out of 255. Codes 4 and above retain their original linear values. Raw-zero cells in Pacific (165–130° W, 20° S–20° N), Sahara (10–25° E, 20–27° N), and Arabian desert (44–54° E, 18–23° N) have JPEG P99 codes 0, 1 and 2, and P99.9 codes 0, 4.4 and 6. Isolated larger excursions overlap real faint lights. The gate suppresses the low-code population without subtracting from all lights. The same decoder serves ground, cloud glow and clear-air haze.
+
+The raw comparison bins native cell centers into the 8192 × 4096 global grid exactly as the JPEG generator does, before its clipping and compression. Means use spherical area weights and 1:10m Natural Earth land-cell centers. The two regional columns refer to the requested rectangles (11° W–5° E, 35–45° N and 92° W–76° W, 24–38° N). Units are nW/cm²/sr.
+
+| Area | Raw | Old decoder | New decoder |
+| --- | ---: | ---: | ---: |
+| Iberia | 0.84218 | 0.60388 | 0.83768 |
+| Southeastern USA | 1.02538 | 0.74870 | 1.01290 |
+| World land | 0.35973 | 0.25414 | 0.34693 |
+| World sea | 0.006959 | 0.005173 | 0.007190 |
+
+The measured regional biases are −0.53% and −1.22%, within the 5% requirement. The existing JPEG file therefore serves the pilot. A global pyramid would require static object storage with a spatial index. The previous pilot's compression estimate was 93–96 MB; the new regional payload is about 11% smaller, suggesting 83–86 MB before the index if global shrinkage is similar.
 
 ## Moonlight
 
@@ -239,7 +320,7 @@ The shared glow pass uses eight Gauss–Legendre samples per visible half-chord.
 
 For surface lighting, integrate the cosine-weighted sky radiance over the hemisphere and divide by π for Lambertian reflection. The ground and clouds use their existing moonlight albedo and the clear-air transmission on the way to the camera. Unit reflectance at the surface gives 1.75 × 10⁻⁴ cd/m². Integrated starlight and zodiacal light are omitted. The emitting layers are independent of the ground, cloud and lamp maps.
 
-The existing `airGlow` spreads lamp light below clouds and weakens it through their opacity. The new clear-air haze models the separate path from the surface into the air and then to the observer. It reads mip level 2 from the same lamp map at the ground hit or below the tangent point. Locally uniform Lambertian ground fills at most the lower hemisphere, so isotropic scattering gives a source of at most half the blurred lamp radiance. Multiplying by the local Rayleigh-plus-aerosol scattering fraction of total extinction and by `1 − transmission` integrates that constant source along the view ray and bounds its energy. The approximation omits the aerosol phase peak, spatial variations along each ray and cloud shielding of the clear-air source. The source is zero without local city light and uses the same twilight fade as the lamps.
+The existing `airGlow` spreads lamp light below clouds and weakens it through their opacity. The clear-air haze uses the same inferred ground radiance as the direct lights (see City lights).
 
 The representative nightglow continues through twilight and day. Twilight enhancements, dayglow, angular variations of the emission, and waves are omitted. Auroras are separate. Scattered moonlight remains outside the model. The three added contributions together are bounded below 0.04 of an 8-bit sRGB step at automatic Earth daylight exposure.
 

@@ -285,9 +285,15 @@ export function sunSeenThroughAir(table, cam, sun) {
 // City lights on the night side (issue #209, docs/lighting.md "City lights").
 /** Sine of the Sun's height where the lights are fully on (end of civil twilight, 6 degrees below the horizon). */
 export const LAMPS_ON = -Math.sin(6 * Math.PI / 180);
-/** Color of the lamps, linear light: a blackbody of 3000 K, between sodium and LED street lamps, red = 1. */
-export const LAMP_COLOR = [1, 0.476, 0.154];
-const LAMP_LUMINANCE = 0.2126 * LAMP_COLOR[0] + 0.7152 * LAMP_COLOR[1] + 0.0722 * LAMP_COLOR[2];
+/** HPS triplet at VIIRS, in linear sRGB cd/m² per nW/cm²/sr (docs/lighting.md). */
+export const LAMP_SAT_RGB = [0.0069878015858, 0.00217260332184, 0.000213879563847];
+/** Ground/VIIRS factors from the clear-air transfer averaged across the ground swath. */
+export const LAMP_GROUND_GAIN = [1.09176675, 1.12032634, 1.21684503];
+const LAMP_MAP_RGB = LAMP_SAT_RGB.map((value, channel) =>
+  LAMP_MAP_LIGHT * value * LAMP_GROUND_GAIN[channel] / dot(LAMP_SAT_RGB, [0.2126, 0.7152, 0.0722]));
+/** Fraction of direct ground radiance scattered into the sightline by the city haze approximation. */
+export const cityHazeFraction = (through, rayleigh) =>
+  0.5 * (rayleigh + MIE_SCA_PER_KM) / (rayleigh + MIE_EXT_PER_KM) * (1 - through);
 /** Part of the lamps shown for a sine of the Sun's height: 0 by day, 1 at night. */
 export function lampsOn(muS) { const t = Math.min(1, Math.max(0, muS / LAMPS_ON)); return t * t * (3 - 2 * t); }
 
@@ -474,13 +480,13 @@ float seaGlint( vec3 up, vec3 view, vec3 source ) {
     return fresnel * exp( - ( 1.0 - c2 ) / c2 / ${f(SEA_SLOPE2)} ) / ( ${f(4 * SEA_SLOPE2)} * c2 * c2 * mv ) / ( 1.0 / seaSeen( mv ) + 1.0 / seaSeen( ms ) - 1.0 );
 }
 // sea: 1 on water, 0 on land and clouds.
-// A value of the city lights' map as light; up to 0.02 is noise of the compressed picture.
-vec3 airLampLight( vec3 value ) { return airToLinear( max( value - 0.02, 0.0 ) / 0.98 ); }
+// The JPEG dark-code noise gate leaves codes 4 and above unchanged (docs/lighting.md).
+vec3 airLampLight( vec3 value ) { return airToLinear( value ) * smoothstep( vec3( 1.0 / 255.0 ), vec3( 4.0 / 255.0 ), value ); }
 // Isotropic single-scattering source for a locally uniform Lambertian ground.
 vec3 airCityHaze( vec3 p, vec3 through ) {
     vec3 haze = vec3( 0.0 );
 #if __VERSION__ >= 300
-    const vec3 lamp = ${vec3(LAMP_COLOR.map(c => c * LAMP_MAP_LIGHT / LAMP_LUMINANCE))};
+    const vec3 lamp = ${vec3(LAMP_MAP_RGB)};
     if ( airExposure.y * lamp.r <= 0.5 / 255.0 / 12.92 ) return haze;
     vec3 up = normalize( p );
     float night = smoothstep( 0.0, 1.0, dot( up, airSun ) / ${f(LAMPS_ON)} );
@@ -512,7 +518,7 @@ vec3 airGlow( vec2 uv, float opacity ) {
 #endif
     return sum * ( 1.0 - ${f(1 - CLOUD_THROUGH)} * opacity );
 }
-// lamps: city lights (airLampLight, airGlow); only the air between them and the camera dims them.
+// lamps: city lights (airLampLight, airGlow); radiance inferred at the ground from the satellite composite.
 vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea, vec3 lamps ) {
     vec3 light, through, p;
     float r; float muS;
@@ -531,7 +537,7 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
     vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
     vec3 ground = picture * lit + gloss * ( 1.0 - sea );
     vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ), airSun ) ) : vec3( 0.0 );
-    vec3 cities = lamps * ${vec3(LAMP_COLOR.map((c) => c * LAMP_MAP_LIGHT / LAMP_LUMINANCE))} * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
+    vec3 cities = lamps * ${vec3(LAMP_MAP_RGB)} * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
     // Moonlight. airMoon: direction, and the light of a white surface facing it.
     vec3 moon = vec3( 0.0 ); vec3 at = normalize( p ); float moonUp = dot( at, airMoon.xyz );
     if ( airMoon.w > 0.0 && moonUp > 0.0 ) {

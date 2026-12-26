@@ -16,6 +16,7 @@ import { ECLIPSE_PAIRS, AU_KM, EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, MOON_PH
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
 import { SATURN_SHADOW_MOONS, saturnMoonShadows, JUPITER_SHADOW_MOONS, JUPITER_SHADOW_AXES, JUPITER_STRETCH, jupiterMoonShadows } from './moon-shadows.mjs';
 import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
+import { createCityTiles, CITY_TILE_GLSL } from './city-tiles.mjs';
 import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, moonlight } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
@@ -1184,6 +1185,15 @@ function InstallAirShader(mesh, kmPerUnit){
     material.userData.air = true;
     const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
     uniforms.airLamps.value = CityLights();
+    const detail = material.roughnessMap ? createCityTiles() : null;
+    if (detail) {
+        Object.assign(uniforms, detail.uniforms);
+        const before = mesh.onBeforeRender;
+        mesh.onBeforeRender = function (renderer, scene, camera) {
+            before.apply(this, arguments);
+            if (uniforms.airOn.value > 0) detail.update(renderer, mesh, camera, uniforms.airSun.value, mesh.geometry.parameters.radius);
+        };
+    }
     uniforms.airglowDiffuse.value.fromArray(airglowReflection(uniforms.airSurface.value));
     material.onBeforeCompile = function (shader){
         eclipse(shader);
@@ -1192,9 +1202,9 @@ function InstallAirShader(mesh, kmPerUnit){
             .replace('#include <common>', '#include <common>\nvarying vec3 vAirLocal;')
             .replace('#include <project_vertex>', AIR_VERTEX);
         shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\n' + AIR_GLSL)
+            .replace('#include <common>', '#include <common>\n' + AIR_GLSL + (detail ? CITY_TILE_GLSL : ''))
             // The roughness map is 0 on water, which alone would be a perfect mirror.
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = airLampLight( texture2D( airLamps, vUv ).rgb );\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#elif defined( USE_ALPHAMAP )\ndiffuseColor.a = 1.0 - pow( 1.0 - min( diffuseColor.a, 1.0 ), ' + CLOUD_DEPTH.toFixed(2) + ' );\nairCity = airGlow( vUv, diffuseColor.a );\n#endif')
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = airLampLight( texture2D( airLamps, vUv ).rgb );\n' + (detail ? 'airCity = cityDetail( vUv, airCity );\n' : '') + 'airSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#elif defined( USE_ALPHAMAP )\ndiffuseColor.a = 1.0 - pow( 1.0 - min( diffuseColor.a, 1.0 ), ' + CLOUD_DEPTH.toFixed(2) + ' );\nairCity = airGlow( vUv, diffuseColor.a );\n#endif')
             .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-6 ) ) / airExposure.x, reflectedLight.directSpecular / airExposure.x, eclLight, airSea, airCity );\n#include <tonemapping_fragment>');
     };
     material.needsUpdate = true;
