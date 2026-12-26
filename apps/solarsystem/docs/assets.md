@@ -67,10 +67,14 @@ under Open gaps.
 | `textures/moon_lroc_color_nasa_2025.jpg` | Model: Moon | Color map with the effects of lighting removed (Hapke normalized), exposure and white balance adjusted by NASA, 4096x2048 | NASA SVS CGI Moon Kit (https://svs.gsfc.nasa.gov/4720), 2025 color map, 16-bit file https://assets.science.nasa.gov/content/dam/science/cds/svs/a000000/a004700/a004720/lroc_color_16bit_srgb_4k.tif, saved as JPEG by `scripts/fetch-textures.mjs --moon`; LROC WAC bands 643, 566 and 415 nm, LOLA albedo beyond 70° of latitude | NASA SVS, no licence stated; NASA reproduction guidelines | Checked against USGS LROC WAC: see Alignment results |
 | `textures/moon_lroc_wac_usgs.jpg` | Not loaded (replaced by `moon_lroc_color_nasa_2025.jpg`, issue #216) | Measured mosaic, 4096x2048 | USGS WMS layer LROC_WAC: Lunar Reconnaissance Orbiter Wide Angle Camera mosaic by Arizona State University, 2013, edges fixed 2016 | USGS: NASA mission data, cite the authors | WMS georeference. Made under a low Sun, so shadows are part of the picture. Black near the poles are shadows and gaps in the source images |
 | `textures/venus_magellan_usgs.jpg` | Model: Venus (`hide venus atmosphere`) | Measured radar mosaic, colorized, 4096x2048 | USGS WMS layer MAGELLAN_color: Magellan C-3 MIDR SAR mosaic; credit USGS/NASA/JPL Magellan Mission | USGS: NASA mission data, cite the authors | WMS georeference. Radar brightness, not visible colour |
-| `textures/io_galileo_voyager_usgs.jpg` | Model: Io | Measured mosaic, 2048x1024 | USGS WMS layer SSI_VGR_color: Galileo SSI and Voyager colour mosaic by USGS | USGS: NASA mission data, cite the authors | WMS georeference |
-| `textures/europa_galileo_voyager_usgs.jpg` | Model: Europa | Measured mosaic, 2048x1024 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
-| `textures/ganymede_galileo_voyager_usgs.jpg` | Model: Ganymede | Measured mosaic, 4096x2048 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
-| `textures/callisto_galileo_voyager_usgs.jpg` | Model: Callisto | Measured mosaic, 2048x1024 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
+| `textures/io_natural.jpg` | Model: Io | Natural color map made here from measurements, 4096x2048 | Color and brightness: 48 Galileo SSI images (404, 559, 671 and 756 nm, 1996 to 2001; NASA PDS Ring-Moon Systems Node). Detail: USGS Galileo SSI/Voyager merged mosaic, 1 km (Becker and Geissler 2005). Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | NASA PDS and USGS: public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. No area without data |
+| `textures/io_galileo_voyager_usgs.jpg` | Not loaded (replaced by `io_natural.jpg`, issue #244) | Measured mosaic, 2048x1024 | USGS WMS layer SSI_VGR_color: Galileo SSI and Voyager colour mosaic by USGS | USGS: NASA mission data, cite the authors | WMS georeference |
+| `textures/europa_natural.jpg` | Model: Europa | Natural color map made here from measurements, 4096x2048 | Color and brightness: USGS controlled, calibrated Galileo and Voyager images (Bland et al. 2021; 2026). Detail: USGS Voyager/Galileo mosaic, 500 m. Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | USGS: CC0 1.0 and public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. 0.5 % without data shows the local mean |
+| `textures/europa_galileo_voyager_usgs.jpg` | Not loaded (replaced by `europa_natural.jpg`, issue #244) | Measured mosaic, 2048x1024 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
+| `textures/ganymede_natural.jpg` | Model: Ganymede | Natural color map made here from measurements, 4096x2048 | Color and brightness: Galileo SSI and Voyager ISS images (NASA PDS). Detail: USGS mosaic, 1 km. Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | NASA PDS and USGS: public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. 0.4 % without data shows the local mean |
+| `textures/ganymede_galileo_voyager_usgs.jpg` | Not loaded (replaced by `ganymede_natural.jpg`, issue #244) | Measured mosaic, 4096x2048 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
+| `textures/callisto_natural.jpg` | Model: Callisto | Natural color map made here from measurements, 4096x2048 | Color and brightness: Galileo SSI and Voyager ISS images (NASA PDS). Detail: USGS mosaic, 1 km. Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | NASA PDS and USGS: public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. 0.9 % without data shows the local mean |
+| `textures/callisto_galileo_voyager_usgs.jpg` | Not loaded (replaced by `callisto_natural.jpg`, issue #244) | Measured mosaic, 2048x1024 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
 | `textures/tethys_cassini_usgs.jpg` | Model: Tethys | Measured mosaic, 2048x1024 | USGS WMS layer CASSINI: Cassini global map PIA14931, 2012; credit NASA/JPL/Space Science Institute | USGS: NASA mission data, cite the authors | WMS georeference |
 | `textures/pluto_new_horizons_usgs.jpg` | Model: Pluto | Measured mosaic, 2048x1024 | USGS WMS layer NEWHORIZONS_PLUTO_MOSAIC: New Horizons global mosaic, 300 m per pixel, July 2017; credit NASA, JHUAPL, SwRI, LPI | USGS: NASA mission data, cite the authors | WMS georeference. Black south of about 38° S: not seen by New Horizons |
 | `textures/8k_mercury.jpg` | Model: Mercury; Gallery: planet sizes | Map based on spacecraft data (SSS), 8192x4096 | SSS `8k_mercury.jpg` | CC BY 4.0 | Checked against USGS MESSENGER: see Alignment results |
@@ -181,6 +185,74 @@ the earlier Europa, Ganymede and Callisto maps matched best when shifted by 180�
 the wrong side. The earlier Io (r = 0.84), Tethys (0.45) and Moon (0.89) maps were aligned. The
 earlier Pluto map matched no better at 0° than mirrored (0.40 and 0.48), and the fictional Ceres map
 matched the Dawn mosaic at no shift (r ≤ 0.03), as expected of invented terrain.
+
+## Natural color maps of Jupiter's large moons (issue #244)
+
+In visible light every body is drawn with its real visible appearance, from measurements and not from popular pictures.
+No global map of these moons in natural color exists under an open license, so `scripts/moon-maps/` makes them. The colors
+are pale because the moons are pale; saturation and contrast are not raised.
+
+1. Every calibrated image is divided by the lunar-Lambert law (McEwen 1991) with the Sun and the camera of its own time, and
+   leveled against its neighbors by least squares over their overlaps. Weights fall to zero at the edges of the images.
+2. The mean spectrum of each disk is the ground-based one (Fanale et al. 1974; Spencer et al. 1995; tables of Madden and
+   Kaltenegger 2018, https://doi.org/10.5281/zenodo.3930987, CC BY 4.0), leveled halfway to the Cassini albedos (Mayorga et al.
+   2020, https://arxiv.org/abs/2009.05467). Its blue end is then set by the measured B−V of the disk: 1.17 (Io), 0.87 (Europa),
+   0.83 (Ganymede), 0.86 (Callisto), from Harris (1961), as copied in table IV of NASA X-922-74-112
+   (https://ntrs.nasa.gov/citations/19740014371, read 2026-12-26). For the three icy moons the ground-based spectra give
+   0.87, 0.82 and 0.88 by themselves. For Io, the ground-based and Cassini blend gives B−V = 1.021 before fitting
+   and 1.170 after fitting, a 13 % reduction in the Johnson B/V flux ratio. This is a fit to Harris's measurement.
+3. Each point changes the mean spectrum by its own violet, blue, green and near infrared ratios. Blue is predicted from violet
+   and green (fit to Voyager's blue images); near infrared is measured for Io, predicted for Europa and Ganymede, and taken equal
+   to green for Callisto. Spectrum x sunlight x CIE 1931 observer gives linear sRGB with the Sun as white.
+4. Detail finer than the band maps comes from the gray USGS mosaics, scaled to the contrast that the calibrated images show.
+   Stronger contrast that does not follow the albedo (relief under a low Sun) is reduced.
+5. One smooth factor over the globe, no finer than a hemisphere, gives the disk its measured change of V during a rotation:
+   0.21, 0.34, 0.16 and 0.16 magnitudes (Harris 1961, table V of the same report). The images alone gave 0.15, 0.22, 0.25 and
+   0.07, because their level around the globe hangs on one phase curve per moon. Callisto's trailing side is the brighter one
+   (same report; Moore et al. 2004: about 12 % away from opposition). At exact opposition both sides of Callisto are almost
+   equal. Integrating the shipped map with Lambert illumination and projected area gives trailing/leading ratios of
+   1.179 at 0° and 1.178 at 6° phase (equatorial observer, W270° versus W90°, Sun west of the observer). This
+   overstates Moore et al.'s away-from-opposition difference and lacks the phase-dependent opposition surge.
+   The map-generation leveling uses projected-area weights alone. Run `scripts/moon-maps/lightcurve.py` on
+   the shipped JPEGs to measure the Lambert result.
+6. Where there is no image, the local mean is used. Nothing is drawn by hand. The masks are in `scripts/moon-maps/masks/`.
+
+| Moon | Mean color R : G : B, relative to luminance | Error of the mean blue | Gain (before) | Mosaic missing | Brightness level bridged |
+| --- | --- | --- | --- | --- | --- |
+| Io | 1.11 : 1.00 : 0.64 | 3 % | 1.55 (3.49) | 0 % | 2.4 % |
+| Europa | 1.04 : 1.01 : 0.81 | 4 % | 1.52 (3.28) | 0.5 % | 2.7 % |
+| Ganymede | 1.05 : 1.00 : 0.85 | 4 % | 1.49 (9.65) | 0.4 % | 24 % |
+| Callisto | 1.06 : 1.00 : 0.82 | 3 % | 1.05 (5.47) | 0.9 % | 16 % |
+
+**Contrast check** (`scripts/moon-maps/contrast.py`): brightness of a place over its surroundings in single calibrated images
+corrected for the light law, in this map and in the USGS mosaic used before.
+
+| Place | Image | This map | USGS mosaic |
+| --- | --- | --- | --- |
+| Europa: Pwyll and rays / Dyfed Regio / Belus Linea | 1.10 / 0.94 / 0.80 | 1.10 / 0.94 / 0.84 | 1.12 / 0.93 / 0.75 |
+| Ganymede: Galileo Regio / Osiris / Uruk Sulcus | 0.90 / 1.11 / 1.11 | 0.90 / 1.12 / 1.12 | 0.90 / 1.13 / 1.13 |
+| Callisto: Valhalla / Asgard / Burr | 1.26 / 1.20 / 1.35 | 1.27 / 1.21 / 1.31 | 1.24 / 1.21 / 1.43 |
+| Io: Pele / Loki Patera / Colchis Regio | 0.83 / 0.52 / 1.04 | 0.82 / 0.56 / 1.03 | 1.03 / 0.74 / 0.99 |
+
+**What remains.** Fine contrast (a few km) is 5 to 15 % low on Europa and Io, and Loki Patera is about 7 % too bright. Relief
+shading and the change from sharp to soft images remain visible in strips of Europa, Ganymede and Callisto. Above about 65° of
+latitude (50° for Callisto) the color is a regional mean. The level of 24 % of Ganymede and 16 % of Callisto, seen only near the
+limb, is bridged with the mosaic. Io's map is a mean of 1996 to 2001: Pele's ring and Pillan's dark deposit changed in those years.
+
+**Shape.** Io (1829.4, 1819.4, 1815.7 km) and Europa (1562.6, 1560.3, 1559.5 km) are drawn as three-axis bodies, the longest axis
+toward Jupiter (`MOON_AXES` in `src/body-radii.mjs`, from NAIF pck00011). Ganymede and Callisto are spheres in the same source.
+The maps are planetocentric, so every vertex moves along its own direction. Shadows on Jupiter still use the sphere of the mean
+radius. Compared with the ellipsoid viewed along its long axis, the projected edge can differ by about 6 km (Io)
+and 1.3 km (Europa). For any viewing direction the corresponding radius bounds are 7.91 km and 1.80 km.
+Jupiter's eclipse shading follows the drawn surface, and its eclipse reach test uses the longest semi-axis.
+Camera framing and the nominal size readouts use the mean radius.
+
+**Enhanced map of Io, for a future camera filter.** `textures/io_galileo_voyager_usgs.jpg` is kept and not loaded. It is the USGS
+"Io Galileo SSI / Voyager Color Merged Global Mosaic 1km"
+(https://astrogeology.usgs.gov/search/map/io_galileo_ssi_voyager_color_merged_global_mosaic_1km; WMS map
+`/maps/jupiter/io_simp_cyl.map`, layer SSI_VGR_color; Becker and Geissler 2005, LPSC 36, 1862; PIA09257), public domain. Red, green
+and blue show Galileo's filters at 756 nm (near infrared), about 559 nm (green) and about 404 nm (violet). USGS calls it false
+color and says that the true colors are "much more muted".
 
 ## Drawn maps
 

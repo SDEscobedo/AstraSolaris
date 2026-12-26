@@ -112,6 +112,16 @@ for (const d of sources.derived) {
   assert.equal(sha256(join(APP, 'textures', d.from)), d.fromSha256, d.from + ' is unchanged');
   assert.equal(sha256(join(APP, 'textures', d.file)), d.sha256, d.file + ' is the file made by: ' + d.command);
 }
+// Io, Europa, Ganymede and Callisto (issue #244): made by scripts/moon-maps/ from many files, each listed with its SHA-256.
+for (const m of sources.made) {
+  assert.equal(sha256(join(APP, 'textures', m.file)), m.sha256, m.file + ' is the file made by: ' + m.command);
+  const row = rows.get('textures/' + m.file);
+  assert.ok(row && row.source.includes('scripts/moon-maps/'), 'docs/assets.md names the scripts that make ' + m.file);
+  assert.ok(loaded.includes('textures/' + m.file) && !loaded.includes('textures/' + m.replaces), `the model loads ${m.file} and not ${m.replaces}`);
+  for (const f of JSON.parse(read(m.sources)).files) assert.ok(/^[0-9a-f]{64}$/.test(f.sha256) && f.license, f.file + ' has a SHA-256 and a license');
+}
+for (const m of sources.superseded) assert.equal(sha256(join(APP, 'textures', m.file)), m.sha256, m.file + ' is the file downloaded from ' + m.query);
+ok(`${sources.made.length} maps made by scripts/moon-maps/ match their recorded SHA-256; their sources are listed`);
 ok(`${sources.maps.length} USGS maps and ${sources.derived.length} derived maps match their recorded SHA-256`);
 assert.ok(!loaded.some((f) => /fictional/i.test(f)), 'no fictional map is loaded');
 ok('the fictional Ceres map is replaced by the Dawn mosaic');

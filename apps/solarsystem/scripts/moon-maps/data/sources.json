@@ -1,0 +1,1931 @@
+{
+ "retrieved": "2026-12-26",
+ "files": [
+  {
+   "file": "dl/usgs_io/Io_GalileoSSI-Voyager_Global_Mosaic_ClrMerge_1km.tif",
+   "license": "public domain (USGS)",
+   "sha256": "135f88cb645bfdb4e045b380971ab2ba14e230590c96c9c86cfe7310fda881ac"
+  },
+  {
+   "file": "dl/usgs_europa/Europa_Voyager_GalileoSSI_global_mosaic_500m.tif",
+   "license": "public domain (USGS)",
+   "sha256": "a323f0c9ccb47d5af9902ea8297fe81f9a9708795645b80801f103c3f7c9a624"
+  },
+  {
+   "file": "dl/usgs_ganymede/Ganymede_Voyager_GalileoSSI_global_mosaic_1km.tif",
+   "license": "public domain (USGS)",
+   "sha256": "c2c8d9506b8cf8f7a0a90d823d9052e91c8d9885cf7267fdce8de8216f4df888"
+  },
+  {
+   "file": "dl/usgs_callisto/Callisto_Voyager_GalileoSSI_global_mosaic_1km.tif",
+   "license": "public domain (USGS)",
+   "sha256": "e1f0bd2e0e05de605d067d6b5f5ededddaf31ca6c064562a1ca770f15a7dbaa3"
+  },
+  {
+   "file": "dl/naif/pck00011.tpc",
+   "license": "public (NAIF)",
+   "sha256": "3dff7b1dbeceaa01f25467767d3fa25816051c85d162d1edf04acb310ee28bb1"
+  },
+  {
+   "file": "dl/zenodo/cat.zip",
+   "license": "CC BY 4.0, doi:10.5281/zenodo.3930987",
+   "sha256": "1687b2b50f34354bb9103658b233112f546f4b7d9e30f9fc6015134f2b9a368b"
+  },
+  {
+   "file": "dl/europa_ssi/s0639063413.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0639063413/s0639063413.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "8aafac4a7199873358e6db8ca818be7f674b2c94191aea8dcb42aecf6b354b29"
+  },
+  {
+   "file": "dl/europa_ssi/s0639063400.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0639063400/s0639063400.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2cc117b322e8a85972dae6f7a408525a18a7e5e2fe68d3973bec0da3555008ac"
+  },
+  {
+   "file": "dl/europa_ssi/s0552809359.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0552809359/s0552809359.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "bb4593830b15d7f2c29d1fd4908f9ea9ca89db873cb0d1be881529bd5618eec1"
+  },
+  {
+   "file": "dl/europa_ssi/s0552809352.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0552809352/s0552809352.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "a204a228b2cd411eaf20ac0bee4e0547cf8f6334cf232ed8728591b58524a69d"
+  },
+  {
+   "file": "dl/europa_ssi/s0552809307.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0552809307/s0552809307.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "e1ef108e7565273903cdb83db3c3cde2237d0c73aaaa73604f9e828b1a4dfd1a"
+  },
+  {
+   "file": "dl/europa_ssi/s0552809300.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0552809300/s0552809300.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "5bdac989a011e8ed5c42cd2860a2a8b287ffb0445b9cdd7e526da6c433ba570c"
+  },
+  {
+   "file": "dl/europa_ssi/s0466581865_66.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0466581865_66/s0466581865_66.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "6f0fab2323c7138c664b50543f3c23e2bd844005943cd321067d8434d766ce76"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985139.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985139/s0440985139.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "c5be88cde7f48cb6a1b2b607ca1d406119bf2a254c177ae6a16962ced8e77ead"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985126.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985126/s0440985126.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "ee03ea878090dd1012a134b27282b9e1d778b198e1692eb1db22a2cd3ed18bf9"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985113.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985113/s0440985113.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "e32d7ba9c6dc334a3a37c657184b030cad1becc36bf35d37880e8938da8efeca"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985052.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985052/s0440985052.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "785b88210ee64d2cbb7b812108973cd42ba1b505f0a423c50f280c6df23a4846"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985039.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985039/s0440985039.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "dd608b7c5507349fdf8a0c851b7d4636860dce7633e0d8f031a5a0fe05db1146"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985026.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985026/s0440985026.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "e16f3f05d6943da2a894bece9473139e12fc3b21caa781eaa3857666ec635510"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985013.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985013/s0440985013.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "9de79c1e70a1790da2f6f9429f965bc7f1130d7d4e913ec87614e2af9d6cc475"
+  },
+  {
+   "file": "dl/europa_ssi/s0440985000.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440985000/s0440985000.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "fe2c94f7309774e13555657064efa7557d93d8b877b3a825f81499f0d9193c41"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984978.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984978/s0440984978.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "c1f38132ece08c44960631421d58b2c91e03ca4f925057a587641dc7bff90a97"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984965.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984965/s0440984965.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "c1491b8cba357f6dcd7de9d0db92a95ee4dff1bdc479cf4b9c209a5517a9666c"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984952.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984952/s0440984952.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2713612dcfd5166bb857d2d00cd9e39f8538f01cef63252c1fa3bdc619f05ba3"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984939.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984939/s0440984939.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "f09c64853711ec3ac95da89298fb58810c92d8fb59986771ef15b5938c9f2557"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984926.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984926/s0440984926.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "f307e2e9887820a4c1f23d52f763ea37f7dee455f3e0ea6d48af942f146e1abf"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984914_13.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984914_13/s0440984914_13.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "e9fc925b42b16ea8be9f33752edc900aae73aedecc8ecf20cc280cefc7f512b3"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984901_00.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984901_00/s0440984901_00.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "87836bbada82d45976c608fe873326ae7f646f5e0d2d1bb77afd6fda66252bbb"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984878.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984878/s0440984878.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "55db7e50b3833e165d5df179e8944d067e951ff23af16a05e6f62581f32ecfb7"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984865.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984865/s0440984865.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "0c0ed036c9febff6307e232b398ec81647a71ddacfb95c1bc72a4a3c4632ace7"
+  },
+  {
+   "file": "dl/europa_ssi/s0440984852.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0440984852/s0440984852.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "e1c83453a2ee2c4b6fdd9a2c1c87d439821a5bb7da67b51fa87c70e06a385712"
+  },
+  {
+   "file": "dl/europa_ssi/s0426234678.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0426234678/s0426234678.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "a763d3f74d1a8cba5ecd288268a13fe5d87712cc98a0655087fbc35128eebdf2"
+  },
+  {
+   "file": "dl/europa_ssi/s0426234652.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0426234652/s0426234652.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "0c9e74b7eefe230c6fb16658a245196a699737e3d22e06fdf43ba0809cc61edb"
+  },
+  {
+   "file": "dl/europa_ssi/s0426234639.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0426234639/s0426234639.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "70ca8675b455990eff8064bfa3f10dee561b582bbda0b5fb22b7a8a8ceb9eeac"
+  },
+  {
+   "file": "dl/europa_ssi/s0426234626.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0426234626/s0426234626.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "f70c2a7e2df08576e53ace96916db4af25d5a97151d4da0d1bafffed67a270c7"
+  },
+  {
+   "file": "dl/europa_ssi/s0426234600.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0426234600/s0426234600.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "5b699a102e4e56e0831fc6cbb4fec5a833fb590386c64d0001267053ef19d078"
+  },
+  {
+   "file": "dl/europa_ssi/s0413743245.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0413743245/s0413743245.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "c89d8513653160db7866b58fa9070828802bf1ae628f31e413e76573456c2774"
+  },
+  {
+   "file": "dl/europa_ssi/s0413743222.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0413743222/s0413743222.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "6c4686118749826a79875d415246ecb16588e047113febb7b7af73159cea5fd8"
+  },
+  {
+   "file": "dl/europa_ssi/s0413743200.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0413743200/s0413743200.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "899442a9d91758b45fae8a35787446989254fbdca9aff68ecd29268878369e2f"
+  },
+  {
+   "file": "dl/europa_ssi/s0413742778.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0413742778/s0413742778.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "20f17f5e17fc779e92996fa2e7bd4d5d723df8ae9646981c20a72117b7939915"
+  },
+  {
+   "file": "dl/europa_ssi/s0401727726.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0401727726/s0401727726.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "d392b5fcb0959143114f80eb9e41b4dab198ccb40f8b53b13f333ce30d053654"
+  },
+  {
+   "file": "dl/europa_ssi/s0401727700.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0401727700/s0401727700.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "3cde8237e0833c30d1266c016b56a95103765637272bbacd7fa947c11e356ca7"
+  },
+  {
+   "file": "dl/europa_ssi/s0389704500.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0389704500/s0389704500.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "388e51ba33ccd07b8ca3a2b8146124df1e231aaad10c1452975f3e5040d1141e"
+  },
+  {
+   "file": "dl/europa_ssi/s0383694604_05.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0383694604_05/s0383694604_05.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "be18bac9397a66bcaef9e5ad6b7b7f23865ee4082113b1c938b912646a03219e"
+  },
+  {
+   "file": "dl/europa_ssi/s0383694600.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0383694600/s0383694600.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "da7fbea230977a9e43f08ad5129f382af279e31663b8549937d147f46ae738bf"
+  },
+  {
+   "file": "dl/europa_ssi/s0374649052.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0374649052/s0374649052.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "7fb29572f6024b13b2e407b3cc2f9a3a3e65e004c1a05b769d7a4860c8068f3b"
+  },
+  {
+   "file": "dl/europa_ssi/s0374649039.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0374649039/s0374649039.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "bd2b8c914b85d24e4b01cc4e83f4419c8f40005433ee633b972011c99d7db75c"
+  },
+  {
+   "file": "dl/europa_ssi/s0374649026.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0374649026/s0374649026.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "0a2983a536b6385aa365d7b8f67fb734e1b165f579f4f4cc04058f1b1ea668d9"
+  },
+  {
+   "file": "dl/europa_ssi/s0374649013.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0374649013/s0374649013.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "038715cf9638f3dbb4f6d01636d04c2a3ba5442b13ae765e5625d9108a77a85c"
+  },
+  {
+   "file": "dl/europa_ssi/s0374649000_01.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0374649000_01/s0374649000_01.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "6a883ff43218ca90fcc193b9a74838a751f5c2ded735b152402f8f5c2df3325d"
+  },
+  {
+   "file": "dl/europa_ssi/s0360063926.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0360063926/s0360063926.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2d42db19a6c107d7e1f460f97946e5196c09e6d3b59dc36a6ea394d4fab4e072"
+  },
+  {
+   "file": "dl/europa_ssi/s0360063913.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0360063913/s0360063913.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "addb85396314a30f83081193d262285b3119ccd7d605c972aba349b0846df49c"
+  },
+  {
+   "file": "dl/europa_ssi/s0360063900.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0360063900/s0360063900.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "1a050ac01d775f1054fa024604fe3ce62ff40e901480875f2039d2589d6f7344"
+  },
+  {
+   "file": "dl/europa_ssi/s0349887313.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349887313/s0349887313.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "4ab9bbfcf07f130c25b5db31a9257e73d3ca0e4d3f7ac6a513bcd51e843cb0a9"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875226.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875226/s0349875226.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "858bbf6fe2607c0bd225b25619d53073907127eb8bcce686b05a41c30dbc2389"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875213.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875213/s0349875213.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "81513841173508eef73ebddd3ed19aa0911a360a53013c1e5475424e28b07eeb"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875200.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875200/s0349875200.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2dbe1a720683f4db9b6596f549e5628dff9c5b90db257d9111474a4c4f668ba6"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875178.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875178/s0349875178.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "72fba1f2171bdd1e3c47adc8421046b4f138328a229056f4d529aca2e63216c2"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875165.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875165/s0349875165.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "a86ee5251c7aae223fb90bc5955bdf162604c0d742000bb84a1ce432d987febd"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875152.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875152/s0349875152.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "c923ebbed54cb2f089d3ad186507f2da04a9ed8c4cbe74ad94c82100ff41cd9d"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875139.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875139/s0349875139.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "3efc2359e6183115928e3d7b3d50bdb82cd9f2a555d60af8846b2808dffaa1e9"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875126.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875126/s0349875126.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "968352c863d22cc515605b38377ac361245f3a40596aaa4bd5c1ac914fe82c46"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875113.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875113/s0349875113.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "fd93988dc8d2d169553c7025772946383f312fecacfad36a794183b067fba37a"
+  },
+  {
+   "file": "dl/europa_ssi/s0349875100.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/galileo_voyager/usgs_controlled_observations/s0349875100/s0349875100.equi.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "3cf240f64a757190f680b7c823b7a90d63263c484af315cacd3436e9afda63f1"
+  },
+  {
+   "file": "dl/europa_vgr/c1635204.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1635204/c1635204.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "c597665d2c989dcf4df56f7e754b549162813b172bb9e7465bee796b04eacb4b"
+  },
+  {
+   "file": "dl/europa_vgr/c1635210.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1635210/c1635210.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "24da18f66c76270bb7e739d3c563e8f12ee22eb0b332d36e1c59269602c1e303"
+  },
+  {
+   "file": "dl/europa_vgr/c1635212.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1635212/c1635212.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "144b904a85e6cb5a59b880ad26c504bde467026775011186280e04c8e719b3f1"
+  },
+  {
+   "file": "dl/europa_vgr/c1635214.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1635214/c1635214.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "a541e25cd6f953bf7d36507ec9605f8dc4dc35490f0ec9c13f0f9af6e310ed90"
+  },
+  {
+   "file": "dl/europa_vgr/c1636902.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1636902/c1636902.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2be389ee6ddf5cebfdc0be3f224ff578ef3b61dca92fa702cc0874980debd7c5"
+  },
+  {
+   "file": "dl/europa_vgr/c1636904.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1636904/c1636904.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "db3f26ce1c69da18a6eefe1f90030314ea16337512b5c601306f2475efe5e0e4"
+  },
+  {
+   "file": "dl/europa_vgr/c1636906.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1636906/c1636906.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "86cc9b229c97f7e37a4e5035d29275607b1caaa59e863d217625124f17fc04cc"
+  },
+  {
+   "file": "dl/europa_vgr/c1636908.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1636908/c1636908.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "bea31bb70d421c9c7782e818070b735f24269e46bd41b43e17702556f58d21a3"
+  },
+  {
+   "file": "dl/europa_vgr/c2060528.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2060528/c2060528.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "82112b2e5d679c55811160f5d632665acb44775b1c7ede85f689b1031aff29e3"
+  },
+  {
+   "file": "dl/europa_vgr/c2060533.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2060533/c2060533.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "9137acfaf497b189527eaf8045fc9a86c9852ecdc6fe28347912c51c29da420b"
+  },
+  {
+   "file": "dl/europa_vgr/c2060543.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2060543/c2060543.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "a5cca37c376f871b6394021e633abfe5b6d6c21399bbea6e47e25b1e62091924"
+  },
+  {
+   "file": "dl/europa_vgr/c2060548.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2060548/c2060548.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "dc24b0bf541af7d75b80c93cf8a3cb3d62dd6742ae4836b261573b9fe9d3b2dd"
+  },
+  {
+   "file": "dl/europa_vgr/c2062516.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2062516/c2062516.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "791c2e2607a77df9b3c41e135dd77201f67dbb309ab3565576fe67118a1f8362"
+  },
+  {
+   "file": "dl/europa_vgr/c2062518.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2062518/c2062518.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "79e85d580694a441cfd73763f814990e7e309b7f3970b70251b597824d073d1c"
+  },
+  {
+   "file": "dl/europa_vgr/c2062520.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2062520/c2062520.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "a257597a78ade808959fedfe00bf0fd6bbb99055ebba61cf5138cac93c9ee289"
+  },
+  {
+   "file": "dl/europa_vgr/c2062526.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c2062526/c2062526.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "234218de0ec80b52008f9448910ccb144e33217d18f2cd11f309d9470b8ea183"
+  },
+  {
+   "file": "dl/europa_vgr/c1634212.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1634212/c1634212.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "9aa0db93744fbbe8f3375eb8cbfb3c41bcfb6db6d01e4693a33218d24ed902d0"
+  },
+  {
+   "file": "dl/europa_vgr/c1634218.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1634218/c1634218.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "ccd4a77711eafdefdf608a6f0de43e980b06bdaf98127aaa9e302dc739565b75"
+  },
+  {
+   "file": "dl/europa_vgr/c1634220.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1634220/c1634220.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2cbfb28d3a15521c2321a663638302d4be4ea8c71e1fa9e98885823d36399215"
+  },
+  {
+   "file": "dl/europa_vgr/c1634222.tif",
+   "url": "https://astrogeo-ard.s3-us-west-2.amazonaws.com/jupiter/europa/voyager/usgs_controlled_observations/c1634222/c1634222.tif",
+   "license": "CC0-1.0 (USGS)",
+   "sha256": "2b8036d66f179a2b3aabf5e1c62a6cb3b7c13147c54f990be9bd6c47b641f108"
+  },
+  {
+   "file": "dl/opus/C0360198468R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G2/CALLISTO/C0360198468R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b6de4d63f7cd83431a0bf90724f8182d6404e80911ed4e92bbc135943bbe3c2c"
+  },
+  {
+   "file": "dl/opus/C0360198468R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G2/CALLISTO/C0360198468R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "361ba0adb65e0a12365e64d0a277185782428e00c565708328f215f0a9ccddd5"
+  },
+  {
+   "file": "dl/opus/C0360198968R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G2/CALLISTO/C0360198968R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9d50f3509fbb1a8765b3bd99095cd35299ff9ebf7b86d9fa10b580ded9a88006"
+  },
+  {
+   "file": "dl/opus/C0360198968R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G2/CALLISTO/C0360198968R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f3a30a28c4850816c638245e1596b832f5ad5105306dc1e1db22deee1022aee4"
+  },
+  {
+   "file": "dl/opus/C0368211901R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211901R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "438e71bc16938087816dca11dd269a7d12e9fd372506ed1174154cc82195c07c"
+  },
+  {
+   "file": "dl/opus/C0368211901R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211901R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c5d08f29124f05187be4c055e3e0a1e930acb329891160d96a11dfbbf0d130b2"
+  },
+  {
+   "file": "dl/opus/C0368211922R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211922R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "e28341aa7d6c4d820f8d45df2ff3a2cfea263924f21e7ca42689e3a536253204"
+  },
+  {
+   "file": "dl/opus/C0368211922R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211922R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "26d07e549cff1fdc5ebda5fcd704220bdd30a95b7318f22a698bc74070873551"
+  },
+  {
+   "file": "dl/opus/C0368211945R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211945R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "576bfef6e64729b2c3a473adc4d6c82d06fa5e18a5e11ec3580b7ffe3543f1fe"
+  },
+  {
+   "file": "dl/opus/C0368211945R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211945R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2d23ef5d985f415d50df1698620d59c0e8bb7a585217468a93f63130213974be"
+  },
+  {
+   "file": "dl/opus/C0368211968R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211968R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d1c1195b470faa994bc33e4dc82969f59b91bbc490d7041e3ca8b71b6c3e78e5"
+  },
+  {
+   "file": "dl/opus/C0368211968R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/C3/CALLISTO/C0368211968R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3e7d316ab6cb0a4d5c73a0d0f362fcc3db5362cdd576762b90f930913aa70cb5"
+  },
+  {
+   "file": "dl/opus/C0420426068R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/CALLISTO/C0420426068R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "bc7d3c1e8fb7553d14f2b8a395b0256040ae105e506e4a749ed0331abefe05fa"
+  },
+  {
+   "file": "dl/opus/C0420426068R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/CALLISTO/C0420426068R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "bb725297537d832aa1f2256720fa8faaaa35aa4e7c8a0130745f1fad4b1e619d"
+  },
+  {
+   "file": "dl/opus/C0420426101R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/CALLISTO/C0420426101R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "fd8b909acea116a06a4cc165b3642fa7ac56725fc81fbbd85d1a2853cbbd813c"
+  },
+  {
+   "file": "dl/opus/C0420426101R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/CALLISTO/C0420426101R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b32a854aef17717011287a4035625b1f7ebd982af82bf75c6a72e44231a9b514"
+  },
+  {
+   "file": "dl/opus/C0420426123R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/CALLISTO/C0420426123R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a75fa5568fe6a1057f2527b423e7f6762eb9212563c93b683c93c43787bb93cb"
+  },
+  {
+   "file": "dl/opus/C0420426123R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/CALLISTO/C0420426123R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "28a5e634644637ce954d24aa6e9e63f2a41d2fe1ab37c108ee520a0c5fb8c9f0"
+  },
+  {
+   "file": "dl/opus/C1639952_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16399XX/C1639952_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "deb0c4d4f7a8a68b7a2beda9767e0c9e410f4a6b3edda4bd55e1964cf0cce189"
+  },
+  {
+   "file": "dl/opus/C1639952_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16399XX/C1639952_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "21c63e119a52275275dd7c058630133967036a167ed46be941fa14bd92a677fd"
+  },
+  {
+   "file": "dl/opus/C1639954_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16399XX/C1639954_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "213b7f89666c5c39a09e7b6de6916f131a0a489d1616f152f1453ec6a20bf7de"
+  },
+  {
+   "file": "dl/opus/C1639954_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16399XX/C1639954_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3f119aa645d7bd29adc17e1c3a43de32dd37d0254dd18be08621113d1ac44f21"
+  },
+  {
+   "file": "dl/opus/C1639958_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16399XX/C1639958_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "252e95fad0ded16444c6504daa75c0f4adc4bb7a11b38c3bd495ca29d44dd2eb"
+  },
+  {
+   "file": "dl/opus/C1639958_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16399XX/C1639958_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "15040f97f1fd242b49529df208975a24d1c447f478be534c43b69a29fa8e289f"
+  },
+  {
+   "file": "dl/opus/C1640000_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5117/DATA/C16400XX/C1640000_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9ef1e9dc246ef00bc63bc8de7676af04fef391f70664ff68eb9763745ef4adf9"
+  },
+  {
+   "file": "dl/opus/C1640000_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5117/DATA/C16400XX/C1640000_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "901a1cac3fb334bb0dbfb1c6665c2626ae6622052467121e377564b4fe94ad9d"
+  },
+  {
+   "file": "dl/opus/C2058325_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058325_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7bf0f17b2fdabfb9c9281a622272ede7098d09b06236dfbd63db9aa4325e29fd"
+  },
+  {
+   "file": "dl/opus/C2058325_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058325_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "36d83ab29a79e9b759d93a3eb61450574e46da546dbd06d37c9e6e187c29823f"
+  },
+  {
+   "file": "dl/opus/C2058329_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058329_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "27d6b2e39af92030626bdd7b1a4ffca0f8e4cfca8fabe0e52b743e45eeb872df"
+  },
+  {
+   "file": "dl/opus/C2058329_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058329_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "6b3bb9f3aee1d1f5adab2521da3e66abd01d1f3816493239726b1178a75604a9"
+  },
+  {
+   "file": "dl/opus/C2060627_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060627_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c9feab8a6b4c78c401d4ba383131092df7de34785c8ff7869ade8b02f6637162"
+  },
+  {
+   "file": "dl/opus/C2060627_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060627_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1f0529cb2e87038f7a7cb02d959defc7cd61631f9b2aeb0714bc1c1d8dc83c01"
+  },
+  {
+   "file": "dl/opus/C2060631_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060631_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "bebde8f9b2b688010fc9542ca2d2fabd2fddb5f37bbe805a4c91b23cd4a22de7"
+  },
+  {
+   "file": "dl/opus/C2060631_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060631_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a700b4dd90d0694cfd1f6f8d8900e00be1b6490e8adf4653b84c83a2a7138269"
+  },
+  {
+   "file": "dl/opus/C2060635_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060635_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d6b974a7768d2e6770e2c008b8affcf2dd82e3b5f2f1c16b1f4ce925d9d96def"
+  },
+  {
+   "file": "dl/opus/C2060635_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060635_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "cb8a49a507ce3148d39ece155e4aae86d52eaa96cad50561ca4e177785dc1e6a"
+  },
+  {
+   "file": "dl/opus/C2060639_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060639_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2748812580e65044971e5294ab0d28376c4e54e7fe7835f50df01b46a8a16c26"
+  },
+  {
+   "file": "dl/opus/C2060639_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20606XX/C2060639_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3b6297ec236e865be5e09a58038580f2edd35dae3644666aa2c594602bd8a772"
+  },
+  {
+   "file": "dl/opus/C2052131_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052131_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9cdd37e6a29a0cf7908db5bf5ed10108f8f07ee690c77385d02809cf2f725c42"
+  },
+  {
+   "file": "dl/opus/C2052131_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052131_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5105837bbbe480138d9f4661288bfb8b9a4700495a6090e76d09f82df03b762b"
+  },
+  {
+   "file": "dl/opus/C2052135_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052135_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8c02145556685907490d32828ddd7ebee1a41d112f12da46dff7d10dfac96ace"
+  },
+  {
+   "file": "dl/opus/C2052135_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052135_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "6a6dd545a668c40f65ee6cc5dab1e0dddba0720b16f2cf8f59094df090b5d108"
+  },
+  {
+   "file": "dl/opus/C2052139_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052139_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ad336a5e6e055fd01bdaf858e497c25f6620413aafbb53bcda7a5633ad1d494b"
+  },
+  {
+   "file": "dl/opus/C2052139_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052139_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "114abda09e354a2f9ea08587666667895a272b8e0358ba6f1006e2964940ec3b"
+  },
+  {
+   "file": "dl/opus/C2052143_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052143_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ff16a352b0cc9cdae3e748ccc630c6a56802e6f46a10c40ec67b3df39768f9f9"
+  },
+  {
+   "file": "dl/opus/C2052143_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5211/DATA/C20521XX/C2052143_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5132d68432d41830a80453424caf8715cf6cb0b2b1ad3afeea6468a9a219b754"
+  },
+  {
+   "file": "dl/opus/C0349632100R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632100R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "e2a4324cf247383f78a8a9cd86d223b471e68beddc39d4f1fb44a452374fb3af"
+  },
+  {
+   "file": "dl/opus/C0349632100R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632100R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f975c184322fc4c054189efe28e53fdf400a637d30b4c83d570acefbe63b979b"
+  },
+  {
+   "file": "dl/opus/C0349632122R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632122R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1a4657fbc31bd8c8d40f110abff774ab6fe371193f6e8f7290c001c5aee1456c"
+  },
+  {
+   "file": "dl/opus/C0349632122R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632122R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "0164d94c49165273320cc7ff1dadcabfbf90552f845a44c4f0612c32016bb759"
+  },
+  {
+   "file": "dl/opus/C0349632145R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632145R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2c9a1b1f537173a44d41dbca8ff7066d2018c5ab3f199865f71095952affddb0"
+  },
+  {
+   "file": "dl/opus/C0349632145R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632145R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "998e9fc8790dc77fc1f2cbb131b41c9009198fd18f78062d4986231f7c975550"
+  },
+  {
+   "file": "dl/opus/C0349632200R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632200R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b8f9d08160c2a02c26dff31637bdc58a6d1ba834ddeaf191ebda3107bf3ac75e"
+  },
+  {
+   "file": "dl/opus/C0349632200R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/GANYMEDE/C0349632200R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ff5a792c60403030de3bf97dcf918b9edb2973acbe122c62154c4bdbbf27cebf"
+  },
+  {
+   "file": "dl/opus/C0383768868R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768868R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a4a4e75f693ce877fe13b8c102a56b04bd33df612e1e327371acbb8525d317e9"
+  },
+  {
+   "file": "dl/opus/C0383768868R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768868R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "cb5ceedb3f523ae86525fb0701b2c8a93073da8f48ff193e05822974b783e9bf"
+  },
+  {
+   "file": "dl/opus/C0383768869R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768869R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f9932e6712b32210c86575e81f594a1eba3a8204c253478fd6efbcca4672548b"
+  },
+  {
+   "file": "dl/opus/C0383768869R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768869R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3b26271cdca2978b459d208d032c3888ffb57ac5d9cf4e201db00a4c43396f38"
+  },
+  {
+   "file": "dl/opus/C0383768900R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768900R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b4cd37316b492fd89d6ad848a42ee3f51ba9657b975d7c020969692b4a8b9ef9"
+  },
+  {
+   "file": "dl/opus/C0383768900R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768900R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "88c3db0662441592743ca55e2c8bae76b6e761eccc1b9b157db27ca7ee0160c1"
+  },
+  {
+   "file": "dl/opus/C0383768901R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768901R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "4781717b6874a289b1c3f4ef460ded60370f6f5920e6deccc796dcd0d3130a45"
+  },
+  {
+   "file": "dl/opus/C0383768901R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768901R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "dff6b7db95e3ee695a4afe0730b7d885a6a199771d4a5fe20edd3973a8091ad1"
+  },
+  {
+   "file": "dl/opus/C0383768922R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768922R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7ce290102eebcce3e26ac0288152001d2eef3c1150414516fcd7b50d520bcd19"
+  },
+  {
+   "file": "dl/opus/C0383768922R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768922R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7493179bee3b4e512b4e148a7e1444f2dfa143b40fecf07ea6f516675a8e185c"
+  },
+  {
+   "file": "dl/opus/C0383768945R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768945R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a72fd834e5d7f2814e06c553c00f7974c52fc6e58a45be9b5d8e8de70eb746f2"
+  },
+  {
+   "file": "dl/opus/C0383768945R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768945R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "06612d6c61fdd122eac75b7f4c590e29a204c5bfea4e3fcbc87999560edd2549"
+  },
+  {
+   "file": "dl/opus/C0383768946R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768946R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8e1178db8debbe313c892f4ded97608f0d255b68f4aaf3f5c142486f8fab32b5"
+  },
+  {
+   "file": "dl/opus/C0383768946R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/GANYMEDE/C0383768946R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "817da668c4a688da1adeadefc4e724e1035c0a54e5ab0a1fbcb14e1d9ae08ac0"
+  },
+  {
+   "file": "dl/opus/C0441013078R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013078R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3e5d4922967210a4f7a9ed5ef5ab07bf2564fce9c909d121ec2550b3d9fd0393"
+  },
+  {
+   "file": "dl/opus/C0441013078R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013078R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "6e34f42b91f3e946b024ec395242f9ada6ed5c61693cc0dfb780bf615a4875e0"
+  },
+  {
+   "file": "dl/opus/C0441013145R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013145R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ca85577d4868ad5b3a63a63ee8b8a623b68cee1ec9d7aade4125da4633d25451"
+  },
+  {
+   "file": "dl/opus/C0441013145R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013145R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "43a01c13c8177564102d23a4b439eb558c6d2a0b8a2360a2738c4542ee28ec7f"
+  },
+  {
+   "file": "dl/opus/C0441013146R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013146R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a82fa61b6165e183897e06a8e44c200a80fb0acea8076e0ed1a6bc11399693c3"
+  },
+  {
+   "file": "dl/opus/C0441013146R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013146R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9a2279c1345b087717c4bda34fc86a5a972d5324af11de9e853f8bb68d5c7c2d"
+  },
+  {
+   "file": "dl/opus/C0441013168R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013168R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1eff3979eb48d938318ac0a4ccba7cfc6bab4f1f5cdfd4286f89431d39c00942"
+  },
+  {
+   "file": "dl/opus/C0441013168R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013168R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c8d99bb9e04550abb2a83a2379a8bcbe7d249c54335c79ce52b05f8bd2b982dd"
+  },
+  {
+   "file": "dl/opus/C0441013169R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013169R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7d640a54c3c8ad48c8354814719642eb73355130f29e7a220e3cbde436b3af16"
+  },
+  {
+   "file": "dl/opus/C0441013169R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E14/GANYMEDE/C0441013169R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "914c88fb9c33002b5283f7a73bc7a82fd054e071a51ab3ec242ce8ddfa365055"
+  },
+  {
+   "file": "dl/opus/C1635651_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16356XX/C1635651_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a9e9302e53da18bbc4d9bccaadf28af8772bcf488bb30f9dd9d29c64ab3d3d80"
+  },
+  {
+   "file": "dl/opus/C1635651_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16356XX/C1635651_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "e897e8c32735e5d2a02d6de5975ecc922a7eadcc7ec6977acbbb719d56a697ae"
+  },
+  {
+   "file": "dl/opus/C1635657_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16356XX/C1635657_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "af3a9451fc472926d6efb5a068f24cf65a8a0c74649b2bc60e8790ce128c2173"
+  },
+  {
+   "file": "dl/opus/C1635657_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16356XX/C1635657_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "91626ea87722fcc56cbb78924dcc1471b86179a0bffb001fefd6222a383a74bb"
+  },
+  {
+   "file": "dl/opus/C1635659_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16356XX/C1635659_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8e9eb30cdc072f2e3f6e1f901e4cd8017d6f6cb748016c78eb76ed26499c89e8"
+  },
+  {
+   "file": "dl/opus/C1635659_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16356XX/C1635659_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "0152156b39d6c07d92b720ceb009aadca9145e524cc072ba78d9835d9dacdeed"
+  },
+  {
+   "file": "dl/opus/C1635701_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16357XX/C1635701_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a2e69f820a2e3bb85bdc50460cd68aba2340a893fb74643a6392084dc53ed1a5"
+  },
+  {
+   "file": "dl/opus/C1635701_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16357XX/C1635701_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c81d96a979e1dcf74beda7335bbc1f7bd747de126e18cf25ef24f66515e1313b"
+  },
+  {
+   "file": "dl/opus/C2058252_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20582XX/C2058252_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d53189f1128b023bc1fd3134320b2af63b744e4fc1aa664c33bed59fa7f82cd6"
+  },
+  {
+   "file": "dl/opus/C2058252_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20582XX/C2058252_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "09b662283f815c2fcd1321fff1ac1de087078ce1ef8ded7f0bba24a22e83565c"
+  },
+  {
+   "file": "dl/opus/C2058254_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20582XX/C2058254_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "0c11f6b3aae4a366d675e799338e066aa05debda66cd8fc471bd586ea5934f84"
+  },
+  {
+   "file": "dl/opus/C2058254_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20582XX/C2058254_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ba4469a518175aed7ef1df2683ef9978f0fbd7b24ddefdeb829338d3978ce386"
+  },
+  {
+   "file": "dl/opus/C2058256_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20582XX/C2058256_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8de1ce527c33d8fd0720f7c27311c4b7220768a875d1db97266629d807fa3941"
+  },
+  {
+   "file": "dl/opus/C2058256_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20582XX/C2058256_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "98bbf72e22f175af5c452a5b556242998079c4eb42a8c61e4d1441fea2545e0f"
+  },
+  {
+   "file": "dl/opus/C2058300_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058300_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "fddd6caadf5b4ecce9a5931a6fa4100799b3f81ee3c8b44bf9d22d853ac68941"
+  },
+  {
+   "file": "dl/opus/C2058300_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058300_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "dad93ef042bc9566d5bd13481738217e81b3c5f3deb40bfa5d6a6e7dc028bba0"
+  },
+  {
+   "file": "dl/opus/C2058302_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058302_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ef1a959757d3009a1bbfde2d9f61f7efdd366c268103d29c009134f52ff9d67f"
+  },
+  {
+   "file": "dl/opus/C2058302_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058302_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "6947fcebd3100b3d597fcfed550d0a756f2da1bb731270b72d4442188bbc76c5"
+  },
+  {
+   "file": "dl/opus/C2058304_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058304_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a4bf9a017f02b0d56ddd16afdd1ecc6552495da993151f900fad75ed356500da"
+  },
+  {
+   "file": "dl/opus/C2058304_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058304_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "255e791bd45f3d4ba63d0fdb3ccb730618e7e7b307fccb057e0deadeda3887e7"
+  },
+  {
+   "file": "dl/opus/C2058306_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058306_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "69eb515470a3cf8eace65e6f5224f05a568ffae6620f6808f4924aad4e88acd4"
+  },
+  {
+   "file": "dl/opus/C2058306_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058306_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f5cc3b7426702e74cd8e9cddec8a25ebded67d06c8e79eebc41f9cf9d25d689d"
+  },
+  {
+   "file": "dl/opus/C2058308_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058308_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "56659d8fbe43e565cf500a9943406bfe5724e252376077354cbcc3b8500b6e09"
+  },
+  {
+   "file": "dl/opus/C2058308_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5212/DATA/C20583XX/C2058308_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "73544a3414c6cb8ae806446f9394c4c72f9d0f7397f4d57ce53d7c91fc513979"
+  },
+  {
+   "file": "dl/opus/C2060827_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060827_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9aebb35e694e49628476e44179e8a22ef6c52b57829639041b23a2db82e79053"
+  },
+  {
+   "file": "dl/opus/C2060827_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060827_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "db1605e9f287521537a11b4a7aebe3fc1cd25b2d389f7df23dbd37d207c0f36b"
+  },
+  {
+   "file": "dl/opus/C2060831_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060831_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8f78ae2de7fbb39a0c83133c7e1a58599530340f955edda9c4e9327f5be00a6a"
+  },
+  {
+   "file": "dl/opus/C2060831_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060831_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3fb0f119883eb0edfe8dec009baea93b1c1d150300eadae62f753101ba00f75e"
+  },
+  {
+   "file": "dl/opus/C2060835_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060835_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "55cacda6c0a037c7eb28f1e9b6c7651a0af9319ee0f7ae1eb985e1d7fa16aaa3"
+  },
+  {
+   "file": "dl/opus/C2060835_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060835_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a6770811f01e363ed5400a4966ad586234269951f830a2d910e787d56cc68764"
+  },
+  {
+   "file": "dl/opus/C2060843_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060843_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5f81c8f517269b458332565cb11bfaffa1643cd3cbe66bd86ad134d2f348e8f1"
+  },
+  {
+   "file": "dl/opus/C2060843_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060843_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8753c2f7264e258a3f512e6de0cf6cd1100d3d6e50b71141d8fb5c2dccea59e1"
+  },
+  {
+   "file": "dl/opus/C2060847_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060847_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "cb96acf183870d756b4770b394c7b26a295a155418229e59c850290922a63818"
+  },
+  {
+   "file": "dl/opus/C2060847_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20608XX/C2060847_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "74ebeaab0a6927f5fe5fa33376f4a94d880ad90f9c2c6525e934cf0d34cc0cae"
+  },
+  {
+   "file": "dl/opus/C2063108_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063108_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d3dcca390c23a64e65c4ae0d2e737378d08dcdfad1af3cd3bc498f2e86bc36f6"
+  },
+  {
+   "file": "dl/opus/C2063108_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063108_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ad8e1d74f909341398e7d0ba906c5903c3c90efccd2382ba872b7200db1dc5e9"
+  },
+  {
+   "file": "dl/opus/C2063116_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063116_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3d359fe40da06185ce1233ee5fab9fa4373ecd68465dc99add03b195a1c95b57"
+  },
+  {
+   "file": "dl/opus/C2063116_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063116_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "957e40632f636b2e3b73bc6359d8dec29eb73ca70cdeee169aad725d5ad2a8cd"
+  },
+  {
+   "file": "dl/opus/C2063120_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063120_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "fffb54f1d64ff7e7ed4d7e2ac4eb1d45ed3209cc4157b31f20ff255f6db119e8"
+  },
+  {
+   "file": "dl/opus/C2063120_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063120_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c244f8ef1b5ca310cfddcc0f8106a593df258d4541a09452497b023fc299c3f5"
+  },
+  {
+   "file": "dl/opus/C2063124_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063124_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "08ddd093fa3f3b00cc85326ee88b6932fa363f06acf9f14c9b0dedc40205b9fe"
+  },
+  {
+   "file": "dl/opus/C2063124_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5213/DATA/C20631XX/C2063124_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2bbd4d6c10c50f9c004217e739baabea26c4d411f5bb698d14a5f55433c04ef2"
+  },
+  {
+   "file": "dl/opus/C1634225_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5115/DATA/C16342XX/C1634225_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "038829a87923b78c3916720777ff7952ca76b3278744d6c94e892fbc03aebe53"
+  },
+  {
+   "file": "dl/opus/C1634225_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5115/DATA/C16342XX/C1634225_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "87614fcb6270bbc84013200d5108bd8b1e12475ff91436e35f806c0cadbf49bc"
+  },
+  {
+   "file": "dl/opus/C1634231_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5115/DATA/C16342XX/C1634231_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1259e9039a2cf6b8a13517583f054495a533997fed6a07e07b36137643bd7687"
+  },
+  {
+   "file": "dl/opus/C1634231_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5115/DATA/C16342XX/C1634231_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8dc7d624304b9a9538e5a6ba0f8698ef63a19f9fa86a659067072373d4f6108c"
+  },
+  {
+   "file": "dl/opus/C1634235_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5115/DATA/C16342XX/C1634235_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "14d024c4594a1244e6cf2695b48fac36ac826f99519fd215863245e0e4f79415"
+  },
+  {
+   "file": "dl/opus/C1634235_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5115/DATA/C16342XX/C1634235_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8a5b445292fa555e70108b1aaeae01d398c65e9c0ed9415eec50e54c04f31aaf"
+  },
+  {
+   "file": "dl/opus/C1621300_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621300_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "36236803faa9d35ac26ccfa84f88a002720cab3623a0372cc8e408d8ef214dcf"
+  },
+  {
+   "file": "dl/opus/C1621300_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621300_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "afc919baec49c323f626ad1bcca1574870f724407d70cd7fa7236fb83342e282"
+  },
+  {
+   "file": "dl/opus/C1621303_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621303_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "86447879ae879b1731b4f46eb85d3d43bafa4582fb98b7d5cf0803ebf699468a"
+  },
+  {
+   "file": "dl/opus/C1621303_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621303_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "92ca14e8c95125b20211fb6910edca4a3f6a101b0460cbadb94e72be108c0d3b"
+  },
+  {
+   "file": "dl/opus/C1621306_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621306_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a781fd416ae67a2c0a1ab9289114afe603b6e5aaf759e1d05723594d3ca380d6"
+  },
+  {
+   "file": "dl/opus/C1621306_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621306_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "dde6414583ad27008935e35e47193135f3fe909a000a5cf473ed80fabe83201f"
+  },
+  {
+   "file": "dl/opus/C1621309_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621309_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ade34c6b8351c3f110363c69087d204bcb4f0a2a2fa55b1dc7bed2a96160d328"
+  },
+  {
+   "file": "dl/opus/C1621309_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5113/DATA/C16213XX/C1621309_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "cac789ac0c25cb2eda73b1e6768ab114ff07f8441567005f28340e0b81b8f535"
+  },
+  {
+   "file": "dl/opus/C1637536_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637536_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5b30847fd3c00926d3ad79e74f524731a66a5dbb3a25a8493983e3fc430cc4c7"
+  },
+  {
+   "file": "dl/opus/C1637536_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637536_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9cfa2b72c1bf4f43a5972ce93c9d6f3b62f4f869c3dae93cf0ba250ecb5335b5"
+  },
+  {
+   "file": "dl/opus/C1637538_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637538_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3df947baac326602f23423eb0eb7eee937933a1ef201729201d9d791e0aaa870"
+  },
+  {
+   "file": "dl/opus/C1637538_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637538_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c276c18c87f698b6405b01b15aba863fb8b6909bcd9dc5d9471e79394f11e6ee"
+  },
+  {
+   "file": "dl/opus/C1637540_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637540_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "89614464e65f27b36b3ea26fc55b61c6d030d827128634b313c6266b0ad39859"
+  },
+  {
+   "file": "dl/opus/C1637540_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637540_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f39b4a1b9cc097bf33a2e769f695b65d04705bc6aab3fe37e22d53ae3ef1dd93"
+  },
+  {
+   "file": "dl/opus/C1637542_GEOMED.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637542_GEOMED.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "0d5a06627eae776c9921e840f03ef88db0b7d95086828c85c5a8945c5876758f"
+  },
+  {
+   "file": "dl/opus/C1637542_GEOMED.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/VGISS_5xxx/VGISS_5116/DATA/C16375XX/C1637542_GEOMED.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "33a5ef7e592589281f355af8e55fb8fd51ae8c85bda4e80c52506e60a02c7c04"
+  },
+  {
+   "file": "dl/opus/C0374575845R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E4/IO/C0374575845R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d6218f322888dd2f08b3fb8cd277092c1987139378f9486943e839a7d488297a"
+  },
+  {
+   "file": "dl/opus/C0374575845R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E4/IO/C0374575845R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "eda965ac46c65d27feb26d15fc9fe58a11957f9d857a4c7a98b1164bfad9e21b"
+  },
+  {
+   "file": "dl/opus/C0374575922R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E4/IO/C0374575922R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a51b56cad0d8a97a3f8b05f8d176c0cf938eb260f8cb69a404279b73d9038e51"
+  },
+  {
+   "file": "dl/opus/C0374575922R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E4/IO/C0374575922R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "cc43191d4ceb7ccdbed4c3e2eb931202edd7f5a4fa700de76c22bd9c2e8f3330"
+  },
+  {
+   "file": "dl/opus/C0374575945R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E4/IO/C0374575945R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a134c440391b745d0556a3c9fdd95e7bbafc898164dd8b73faf29e211609d111"
+  },
+  {
+   "file": "dl/opus/C0374575945R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E4/IO/C0374575945R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "0a8e174d10a1973953121d8305128bdc53a9dbdf05eef9631d4b08fd32826704"
+  },
+  {
+   "file": "dl/opus/C0383655100R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383655100R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7eb00ee0b89c247f7fe5a55763d984a624376767ca81c99b20b533fc7d3aabe0"
+  },
+  {
+   "file": "dl/opus/C0383655100R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383655100R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "e6e7939d8fbbcf6d221451377770cafb72cf9835036a2604e1aa1043e0b143e5"
+  },
+  {
+   "file": "dl/opus/C0383655104R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383655104R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "88107a38f4668184c401203d0b6afd2f300dd3110fdf707df2e3bf0ce9d15614"
+  },
+  {
+   "file": "dl/opus/C0383655104R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383655104R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ab6c59e59fc37b7b46dd59ee07680b9741c96c633eebf0ca2ee3a21580f99299"
+  },
+  {
+   "file": "dl/opus/C0383655107R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383655107R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d74c8b4bfaab264e57a7302f8dbe0352b5deab20ccca4936c1a6418e6d38fcb7"
+  },
+  {
+   "file": "dl/opus/C0383655107R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383655107R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "691374c0e772b354f7b7be311c583723b4966a84a8325c3ce65ba50926230f7f"
+  },
+  {
+   "file": "dl/opus/C0383655111R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/REDO/E6/IO/C0383655111R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5fdfc3fd4a75b212166f472d1be16257c8af4b82d8d0f3b82d12dbfdd8dacde4"
+  },
+  {
+   "file": "dl/opus/C0383655111R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/REDO/E6/IO/C0383655111R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "73ec60cb2f1ea08c7d6a43e5b6e4694bc559c3ff5fb1335723d24dc0e48cde5f"
+  },
+  {
+   "file": "dl/opus/C0584333978R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584333978R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c21ea95d1e5f7c7538862419cae52190cc61b14f60bf4b808fade007f1cfef8d"
+  },
+  {
+   "file": "dl/opus/C0584333978R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584333978R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "4f56e9aed3904c87089dbdb802de36a9388874a42cdfe2f92fd7d8c0f860f203"
+  },
+  {
+   "file": "dl/opus/C0584333985R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584333985R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b20099f4220afe570438399cbe262c598b6eae03c3187f792a16e8e26e48286b"
+  },
+  {
+   "file": "dl/opus/C0584333985R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584333985R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b9aca4064d88de8801f7522a58c57811d3ccc325bb6f26250ec9795726529fc1"
+  },
+  {
+   "file": "dl/opus/C0584334178R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584334178R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "ef64cc909c2d207781045ad4d9df3e809c04c3721bc4e59f9a40387d850fd3c9"
+  },
+  {
+   "file": "dl/opus/C0584334178R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584334178R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c317c228fe23992123fd8993e75b84893d80f6ae38019d9d9da6c7ef49cd6c90"
+  },
+  {
+   "file": "dl/opus/C0584334185R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584334185R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "693b2e734d6858d73514bafca647644d934f0805f89868bf2c5bbe32c7fead19"
+  },
+  {
+   "file": "dl/opus/C0584334185R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584334185R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "78817eacce7cae64058b29829fac5d146ff06b2805e8405a83aac5003f782173"
+  },
+  {
+   "file": "dl/opus/C0506501100R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0021/C21/IO/C0506501100R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "102350b8def29e3016fabb017a7312a0733163165bfa121c531adb4bdee8c980"
+  },
+  {
+   "file": "dl/opus/C0506501100R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0021/C21/IO/C0506501100R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "25245a9870412d68222cba2ec41738614d0c10829967e64a5cf45e10eaba42ff"
+  },
+  {
+   "file": "dl/opus/C0506501104R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0021/C21/IO/C0506501104R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "cbd9af5724120bfddb449bbad5f7d771b4d9c91e1cbb169f4b27802f16159376"
+  },
+  {
+   "file": "dl/opus/C0506501104R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0021/C21/IO/C0506501104R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "478b03670815b0df71085bc5f31c84c7d9f95f0e64fb11c7c750deff222351f7"
+  },
+  {
+   "file": "dl/opus/C0506501107R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0021/C21/IO/C0506501107R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "621d95b6fb764d2b236dd54569a97bd8f4d0dd7e0bf780cccc3940cac63cae90"
+  },
+  {
+   "file": "dl/opus/C0506501107R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0021/C21/IO/C0506501107R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "85ccc9bf46a2f597d694f319c6402b30722b68c9a49a460a4adab141fca30f1d"
+  },
+  {
+   "file": "dl/opus/C0584396678R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396678R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1157bc5a9bd6e36db1240388dd906c7c19035fb2d79b46a6865fbbb0b5a2f98d"
+  },
+  {
+   "file": "dl/opus/C0584396678R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396678R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "07dff11e4143b6c64ebdb02e36dcaa46ef31e3eac04186011a08d8424a061e32"
+  },
+  {
+   "file": "dl/opus/C0584396685R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396685R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "8ea3fe82f3e5e7dcf4eac0c4a6b489004c60c80c75c85b6dab770dea4feb47b6"
+  },
+  {
+   "file": "dl/opus/C0584396685R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396685R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "4c8a33617dfcf2566f06c7deec69b96ac42a4564f07fcebf002f48f30e53d355"
+  },
+  {
+   "file": "dl/opus/C0584396878R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396878R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b1515a320d38f3b1aec367a6ee0e6d36edbc61280e2963836af76a486515dc5c"
+  },
+  {
+   "file": "dl/opus/C0584396878R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396878R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3334cef5a79eec4eeaccfb0e27b716c53d7fa30fb08631e45126d5b7ea7cd5a1"
+  },
+  {
+   "file": "dl/opus/C0584396885R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396885R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "44e907161f83742bca2846b3ab19516d97faecea486babce3fdfc18389ffb48d"
+  },
+  {
+   "file": "dl/opus/C0584396885R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/G29/IO/C0584396885R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "09706c1b0e9ba87398a235e31c37035de85a800a0c7696d65980b92ed45b9154"
+  },
+  {
+   "file": "dl/opus/C0615693246R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/I31/IO/C0615693246R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "92980700d6177d2515321db8e9e28dc96bd6745e6be7fde782b3e2b71e54fe09"
+  },
+  {
+   "file": "dl/opus/C0615693246R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/I31/IO/C0615693246R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "4502e22f2d8a4f1c3ab411bc4e4753b9623f3be61a65a7a0bd2b5565693654a1"
+  },
+  {
+   "file": "dl/opus/C0615693301R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/I31/IO/C0615693301R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "67172aec6ae0f281cfedacd3a63ceaee8e1dd8d1afafa71b6529984429d0e83f"
+  },
+  {
+   "file": "dl/opus/C0615693301R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/I31/IO/C0615693301R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "fe29ee48a4ee817dcaded4769b3131b675fc3e8f40367e080519261b4659e405"
+  },
+  {
+   "file": "dl/opus/C0615693324R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/I31/IO/C0615693324R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c7f308e9e63b0ed87b0476a65943029dd8aed18c320e2488b8b36587bf6e14c9"
+  },
+  {
+   "file": "dl/opus/C0615693324R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0023/I31/IO/C0615693324R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d905680ff698bb0aef777191d3610571d57f506dc4f71392fa6639cf23ce9c34"
+  },
+  {
+   "file": "dl/opus/C0349746300R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746300R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7212dfdf2d13bfbe17e24ae4b50e3e69f6784ff4e2369bf7ccb06b5700ddb9d0"
+  },
+  {
+   "file": "dl/opus/C0349746300R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746300R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b6e9fd6083b31d751f575367f2e17c66fad28ba878705147b561860768ad1de3"
+  },
+  {
+   "file": "dl/opus/C0349746313R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746313R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "112b6b1e2b8f4bc652ebddf4db07dc4857c4d512020578fb303acdca5dd3fc83"
+  },
+  {
+   "file": "dl/opus/C0349746313R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746313R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "770ba090d172e0ccf5f44741afeadd1b95de93a12dd352a7471a1c84f6ceb5c4"
+  },
+  {
+   "file": "dl/opus/C0349746326R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746326R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7ce88dbbcbe06d0c15598f99226b830ab3a6546771bc803c5a12444fa6009dcf"
+  },
+  {
+   "file": "dl/opus/C0349746326R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746326R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c2789316f2692d96b7abd51a72586643ea163440a011583a93252ebbc7cdd7b2"
+  },
+  {
+   "file": "dl/opus/C0349746336R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746336R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "d6c4aeb0c37e036400f38d67dc03e600e612f7daee69efa4b96558d7e0b37266"
+  },
+  {
+   "file": "dl/opus/C0349746336R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0017/G1/IO/C0349746336R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c9cb6a3dfa38b027351cd34af4cb5a73987bf2ce8fa2cf6abf0d3b7b7b1f2d0a"
+  },
+  {
+   "file": "dl/opus/C0413570400R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570400R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2077ac08c473ed4a51ecdc7d5bfbe9b63e3eeba22f7748dd0ed03e03eb917453"
+  },
+  {
+   "file": "dl/opus/C0413570400R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570400R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f08a11571706c72266b5183020aef8881cecb8dc09409ef7dc6d88722f6df8a6"
+  },
+  {
+   "file": "dl/opus/C0413570407R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570407R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "35d104b2fd2cdd3c061da0f9edd90aed3cba0413cf8addac7159bbaf9ac15923"
+  },
+  {
+   "file": "dl/opus/C0413570407R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570407R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "31973b7151562100e9c2d0d77808084ee95aa8a9b6f0b17af4437c245ea4b2c1"
+  },
+  {
+   "file": "dl/opus/C0413570900R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570900R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9db54e3f2b8b20b6a8ccfae58b9269ea3a089a18440506649ef66e5313f8fb67"
+  },
+  {
+   "file": "dl/opus/C0413570900R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570900R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b1a9ac9f151df45a67211f08830e34a4c17d4979878145ce7e3b3a247b93495d"
+  },
+  {
+   "file": "dl/opus/C0413570907R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570907R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "03cfc574d19651c0888c9dc64a731edf3e7aaad9dd61c27d4fbc2596d733a39c"
+  },
+  {
+   "file": "dl/opus/C0413570907R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C10/IO/C0413570907R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f7c91e6c8321580b53bd38c10a683cd5f2d380765a955b728c904fe69f11ad7a"
+  },
+  {
+   "file": "dl/opus/C0383600801R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383600801R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "855b3e5265bc3ce531742a910ea51ed95fb0ff7a1538953fb9e719ebdd85f8a2"
+  },
+  {
+   "file": "dl/opus/C0383600801R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383600801R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9bb2ea20bd083f9fc79fd7b59ea5211489fba579a5477af3252f6362c6f68542"
+  },
+  {
+   "file": "dl/opus/C0383600826R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383600826R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "002f10d039c20a669193ec9eb7213d219e1bb69629ce5adef079d136067696bc"
+  },
+  {
+   "file": "dl/opus/C0383600826R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383600826R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "c6995bd557ad2007524c4f9d37ad925fb27659413922f9c21e78fa49deb0ac35"
+  },
+  {
+   "file": "dl/opus/C0383600833R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383600833R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5dc68381cf355853c56979d5ced86352f54ebf3c0ff7b62178c733a9dcd6ad11"
+  },
+  {
+   "file": "dl/opus/C0383600833R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383600833R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "444c0fc4df921800527c6c829cd1754c7f64deccbe1472dc09880c957deab61a"
+  },
+  {
+   "file": "dl/opus/C0520873426R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873426R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "168ac84046b9b851c9a66b4e4a8f30ab86cbafdadd210084c6ce65d7b8037ae2"
+  },
+  {
+   "file": "dl/opus/C0520873426R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873426R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "779f86f3207e54479544eb13dee421fc05679b2bb679653ed3ced151fed47961"
+  },
+  {
+   "file": "dl/opus/C0520873439R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873439R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "aeaaa5345c6f889c6c4d9d06e07dffe2f6f52c0baffe630f41d46c5d17253557"
+  },
+  {
+   "file": "dl/opus/C0520873439R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873439R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "f5a3d5e3cd49db358d1b79c191420aad3960368d5131cde9bc390f805e13b7d1"
+  },
+  {
+   "file": "dl/opus/C0520873452R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873452R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a200abcc645ba48e3753017b0ba2a1bed04aaeb31a3a42601808da10cd00e51c"
+  },
+  {
+   "file": "dl/opus/C0520873452R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873452R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1156a39824bda44389b180d045144d5b94c22107c80a5887b32033c545df9684"
+  },
+  {
+   "file": "dl/opus/C0520873465R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873465R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "160db80720fe62eadbe70988edc73202707d987cad510b20740e7816fcc5e297"
+  },
+  {
+   "file": "dl/opus/C0520873465R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0022/I24/IO/C0520873465R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "97d4bca1066fa09eaf3b6e3375102f8e8ea45f6a2b882733f7e21590b422b55e"
+  },
+  {
+   "file": "dl/opus/C0420626378R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626378R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "9ef872880442fad435b21e12da937627b71e46c5d64ea8cb1d16c5b0bbc65c14"
+  },
+  {
+   "file": "dl/opus/C0420626378R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626378R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "327814e923cad132cde54de275c27c13882c63881093e6840e9c977e9cc2d32b"
+  },
+  {
+   "file": "dl/opus/C0420626400R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626400R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a437cc7f56235e8e1877023b574c37286725c8a4d23328927c67f004c6b5a07b"
+  },
+  {
+   "file": "dl/opus/C0420626400R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626400R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "e1d957bc0fd8429f1b1baf9a7d90111db9bfabea9a29dc994b742bf49e751d2b"
+  },
+  {
+   "file": "dl/opus/C0420626404R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626404R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7237b2b666ebe4b0f119a1f481054359ef94d48986f6cd42b5935b7c6ef513ef"
+  },
+  {
+   "file": "dl/opus/C0420626404R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626404R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5bf8cf859428e2c746821be5b049e1cf065f48f43662d6d41d5d5a64d41895bb"
+  },
+  {
+   "file": "dl/opus/C0420626407R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626407R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3ec9268bf8ae9c1e29b0e2e450c60e6b46949328adace33ff71e8c30d9817646"
+  },
+  {
+   "file": "dl/opus/C0420626407R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0020/E11/IO/C0420626407R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "6454cf58a95b9d693a2fc6b7e8ea0405a5af6f357c24c97ca06122a4627aa618"
+  },
+  {
+   "file": "dl/opus/C0401740700R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740700R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "b5b4e6ccd353517ce44ee14235a6ec902bb36c75fefd027e41f3ba8de6040691"
+  },
+  {
+   "file": "dl/opus/C0401740700R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740700R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "7873a69a659709df15843a85e7a9b493d947e1e0a9458d872ac82983993b6638"
+  },
+  {
+   "file": "dl/opus/C0401740704R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740704R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "64db0dcf35b1046fcbb32836c5875288cb27e6d8f65b6878c7bf93a39d5cccc2"
+  },
+  {
+   "file": "dl/opus/C0401740704R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740704R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "85b4ada5f2eb8cfabe37553b04f783a4269e38d582216f25f254d91383d2d2de"
+  },
+  {
+   "file": "dl/opus/C0401740707R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740707R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2dd72bafbcae1024a0ba3720f7b302880a2a31370afdffa42c0efd5a62422dc8"
+  },
+  {
+   "file": "dl/opus/C0401740707R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740707R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "a7162128d102660e3de88fefda4ee2b95687c2a708f876c48df3879eb4e9aa0c"
+  },
+  {
+   "file": "dl/opus/C0401740711R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740711R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "858c7721b63b273f721bd2437141987b0278e1271ce0030ae8b031a181b6b485"
+  },
+  {
+   "file": "dl/opus/C0401740711R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0019/C9/IO/C0401740711R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "781b2292d530e0cde040b626d77809ae03148466a8237379ac48d5b40a5f3b1e"
+  },
+  {
+   "file": "dl/opus/C0383758500R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758500R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "3bf0f32c9dc88c684cf3bbc1114c052401ade2e82d0538426c9701b2f4f72846"
+  },
+  {
+   "file": "dl/opus/C0383758500R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758500R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2f78d0d775d5284b65154c86f3315b2a65502530b7d567671bd782fce93b67d4"
+  },
+  {
+   "file": "dl/opus/C0383758504R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758504R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "1d465cf9dd38fe670c0e764dee0dabd8d208dd90c65c7c0f442719092dc0429a"
+  },
+  {
+   "file": "dl/opus/C0383758504R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758504R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "57eadd6357e7b08d3a1bb27e25bd78d682e86ddf2971a29168921516c705389c"
+  },
+  {
+   "file": "dl/opus/C0383758507R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758507R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "5e03ce1ac2f89fb992a0e2d39b3b8bb59c492ac36a1b835ab1db10ee6d6416ca"
+  },
+  {
+   "file": "dl/opus/C0383758507R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758507R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "6b3b32c83162a621653a5e3be563882a9c2c3bd5f408b53046adb8df1e68b4c0"
+  },
+  {
+   "file": "dl/opus/C0383758511R.IMG",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758511R.IMG",
+   "license": "public domain (NASA PDS)",
+   "sha256": "2d948a3ea1cad32628fdadd0a03294b05371ce01dbe6d5cf9fe2e5af09bbde83"
+  },
+  {
+   "file": "dl/opus/C0383758511R.LBL",
+   "url": "https://opus.pds-rings.seti.org/holdings/volumes/GO_0xxx/GO_0018/E6/IO/C0383758511R.LBL",
+   "license": "public domain (NASA PDS)",
+   "sha256": "bb96b7d8858c1df7e5a1eccce54d3a4d7d69071200f4fa6dc94f4b4d0b186dd8"
+  }
+ ]
+}

@@ -16,7 +16,8 @@ import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { DRAWN_RADII, drawnRadiusKm, drawnRadiusQuery, sceneRadius, MARKER_BODIES, isMarkerBody } from '../src/body-radii.mjs';
+import { parseKernel } from './pck-kernel.mjs';
+import { DRAWN_RADII, drawnRadiusKm, drawnRadiusQuery, sceneRadius, MARKER_BODIES, isMarkerBody, MOON_AXES, shapeEllipsoid } from '../src/body-radii.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const AU_KM = 149597870.7;
@@ -156,6 +157,23 @@ await check('Phobos and Deimos models match the Horizons semi-axes within 15%, w
     ext.forEach((e, i) => assert.ok(Math.abs(e / diam[i] - 1) < 0.15, `${row.name} axis ${i}: ${e.toFixed(2)} km vs ${diam[i]} km`));
     console.log(`       ${row.name}: model ${ext.map((e) => e.toFixed(1)).join(' x ')} km, Horizons ${diam.join(' x ')} km`);
   }
+});
+
+console.log('\n4. Io and Europa as three-axis bodies (issue #244)');
+await check('the axes are those of pck00011, keep the volume, and every point stays in its direction', async () => {
+  const kernel = parseKernel(await readFile(join(ROOT, 'test', 'fixtures', 'orientation', 'pck00011.tpc'), 'utf8'));
+  for (const [name, id] of [['Io', 501], ['Europa', 502], ['Ganymede', 503], ['Callisto', 504]]) {
+    const axes = kernel[`BODY${id}_RADII`], mean = drawnRadiusKm(name);
+    if (!MOON_AXES[name]) { assert.ok(axes.every((a) => a === axes[0]), `${name} is a sphere in the kernel`); continue; }
+    assert.deepEqual(MOON_AXES[name], axes, name);
+    assert.ok(Math.abs(Math.cbrt(axes[0] * axes[1] * axes[2]) / mean - 1) < 1e-4, `${name}: volume`);
+    const h = Math.SQRT1_2, dirs = [1, 0, 0, 0, 0, 1, 0, 1, 0, h, h, 0], p = dirs.slice(), n = dirs.slice();
+    shapeEllipsoid(p, n, 1, axes, mean);
+    [axes[0], axes[1], axes[2]].forEach((a, i) => assert.ok(Math.abs(Math.hypot(...p.slice(3 * i, 3 * i + 3)) * mean - a) < 1e-6, `${name} axis ${i}`));
+    assert.ok(Math.abs(p[9] - p[10]) < 1e-12 && n[10] > n[9], `${name}: direction kept, normal turned to the short axis`);
+  }
+  const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
+  assert.ok(/shapeEllipsoid\(geometryPlanet/.test(src), 'the scene code draws them so');
 });
 
 if (failures) { console.log(`\n${failures} check(s) failed`); process.exit(1); }
