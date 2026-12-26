@@ -260,6 +260,29 @@ Checks: `scripts/verify-assets.mjs` (the recorded file; lights at eight cities, 
 
 Compared by eye with the astronaut photograph [ISS025-E-9858](https://science.nasa.gov/earth/earth-observatory/nile-river-delta-at-night-46820/) (2010-10-28) from about the same place: the Nile, its delta, the Faiyum oasis, Suez and the coast of Israel have the same shapes, and Cairo is brighter than the delta and the valley in both. The photograph is sharper, its cities whiter and its towns separate points, and also shows moonlit ground, clouds and green airglow.
 
+### Native-resolution pilot
+
+The 2024 Zenodo file is range-read by `scripts/fetch-city-tiles.py` with Python isolated mode and NumPy. The manifest records source, CC BY 4.0 credit and SHA-256 digests. The pilot covers approximately 11° W–5° E, 34.34–45.00° N and 92° W–76° W, 23.07–38.00° N. Its 375 nonempty files and index occupy 5,267,728 bytes. Each independent 256² file covers 1, 2, 4 or 8 times the width of a native tile. Coarsening uses exact spherical row areas. Four gutter cells come from the same raster level. Round(4096 × ln(1 + radiance)) is stored in gzip-compressed uint16. Quantization plus GPU conversion stays below 0.19% for radiance at least 0.1 nW/cm²/sr. The native data retain radiance above 400.
+
+Selection projects native-cell displacements to find the footprint axes. The tree refines groups of siblings on visible terrain against max(minor axis, major axis / 4). Each parent remains visible until its children are resident, then blends to the children over 300 ms. The parent stays cached while its descendants are active. The shader blends finer edges toward coarser neighbors, tapers to the global texture at the region perimeter, and samples four equal-weight taps along the major axis. During transitions it also samples the parent or coarser neighbor. Coarsest views and unavailable tiles can use the global texture. Clouds and clear-air haze sample only the global texture. No browser validation was performed for this revision. The maintainer measured 0.3 ms per frame at 1920 × 1080 in Spain with the preceding pilot. Current timing remains unmeasured.
+
+The resident plus pending compressed budget is 8 MB. Evicting a tile releases that budget immediately and aborts its request. A fixed 114-layer half-float atlas plus the page texture fit in 15,898,880 GPU bytes. The Spain and southeastern US camera plans use 87 and 114 layers and 1.31 and 2.19 MB, respectively. At 1920 × 1080 with the 24 mm lens and 36.0 × 23.9 mm sensor, Madrid, Barcelona, Lisbon, Atlanta and Jacksonville choose 2×, 4×, 1×, 2× and 1× native spacing. Miami is outside the documented southeastern camera aim. Panning to Miami with the same orbit point, lens and sensor chooses native spacing with 62 layers and 0.78 MB. When more refinement would exceed the resident limits, the planner keeps coarser coverage. The previous pilot's local P99/airglow predictions with resident tiles were 50.1 and 90.7. Those estimates remain specific to its filtering and did not use photo brightness.
+
+### Global JPEG noise gate
+
+The original decoder subtracted 0.02 from every stored sRGB code before conversion. For the revised decoder, multiply the unbiased linear decode by smoothstep between codes 1 and 4 out of 255. Codes 4 and above retain their original linear values. Raw-zero cells in Pacific (165–130° W, 20° S–20° N), Sahara (10–25° E, 20–27° N), and Arabian desert (44–54° E, 18–23° N) have JPEG P99 codes 0, 1 and 2, and P99.9 codes 0, 4.4 and 6. Isolated larger excursions overlap real faint lights. The gate suppresses the low-code population without subtracting from all lights. The same decoder serves ground, cloud glow and clear-air haze.
+
+The raw comparison bins native cell centers into the 8192 × 4096 global grid exactly as the JPEG generator does, before its clipping and compression. Means use spherical area weights and 1:10m Natural Earth land-cell centers. The two regional columns refer to the requested rectangles (11° W–5° E, 35–45° N and 92° W–76° W, 24–38° N). Units are nW/cm²/sr.
+
+| Area | Raw | Old decoder | New decoder |
+| --- | ---: | ---: | ---: |
+| Iberia | 0.84218 | 0.60388 | 0.83768 |
+| Southeastern USA | 1.02538 | 0.74870 | 1.01290 |
+| World land | 0.35973 | 0.25414 | 0.34693 |
+| World sea | 0.006959 | 0.005173 | 0.007190 |
+
+The measured regional biases are −0.53% and −1.22%, within the 5% requirement. The existing JPEG file therefore serves the pilot. A global pyramid would require static object storage with a spatial index. The previous pilot's compression estimate was 93–96 MB; the new regional payload is about 11% smaller, suggesting 83–86 MB before the index if global shrinkage is similar.
+
 ## Moonlight
 
 Issue #213. On Earth's night side, land, sea and clouds are lit by the Moon, where it is above the horizon.

@@ -480,8 +480,8 @@ float seaGlint( vec3 up, vec3 view, vec3 source ) {
     return fresnel * exp( - ( 1.0 - c2 ) / c2 / ${f(SEA_SLOPE2)} ) / ( ${f(4 * SEA_SLOPE2)} * c2 * c2 * mv ) / ( 1.0 / seaSeen( mv ) + 1.0 / seaSeen( ms ) - 1.0 );
 }
 // sea: 1 on water, 0 on land and clouds.
-// A value of the city lights' map as light; up to 0.02 is noise of the compressed picture.
-vec3 airLampLight( vec3 value ) { return airToLinear( max( value - 0.02, 0.0 ) / 0.98 ); }
+// The JPEG dark-code noise gate leaves codes 4 and above unchanged (docs/lighting.md).
+vec3 airLampLight( vec3 value ) { return airToLinear( value ) * smoothstep( vec3( 1.0 / 255.0 ), vec3( 4.0 / 255.0 ), value ); }
 // Isotropic single-scattering source for a locally uniform Lambertian ground.
 vec3 airCityHaze( vec3 p, vec3 through ) {
     vec3 haze = vec3( 0.0 );

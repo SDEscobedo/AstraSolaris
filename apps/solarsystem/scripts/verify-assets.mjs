@@ -87,7 +87,11 @@ for (const f of loaded) {
 }
 ok(`all ${loaded.length} textures and meshes the model loads have a source and a licence in docs/assets.md (gaps listed with their issue)`);
 
-const onDisk = [...walk(join(APP, 'textures')), ...walk(join(APP, 'models'))].filter((f) => !/(LICENSE\.txt|README\.md)$/.test(f));
+const cityManifest = 'textures/city-tiles/manifest.json';
+const cityFiles = JSON.parse(readFileSync(join(APP, cityManifest), 'utf8')).tiles;
+const cityAssets = new Set(cityFiles.map(tile => 'textures/city-tiles/' + tile.file));
+const onDisk = [...walk(join(APP, 'textures')), ...walk(join(APP, 'models'))]
+  .filter((f) => !/(LICENSE\.txt|README\.md)$/.test(f) && !cityAssets.has(f));
 for (const f of onDisk) assert.ok(rows.has(f), 'docs/assets.md lists ' + f);
 for (const f of rows.keys()) assert.ok(onDisk.includes(f), 'docs/assets.md lists ' + f + ', which is not in app/');
 ok(`docs/assets.md lists every one of the ${onDisk.length} files under app/textures and app/models, and no other`);
