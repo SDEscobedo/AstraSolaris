@@ -20,7 +20,7 @@ import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opa
 import { groundRegion, GROUND_HOLE, GROUND_HOLE_PARS } from './ground-region.js';
 import { createCityTiles, CITY_TILE_GLSL } from './city-tiles.mjs';
 import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, moonlight } from './atmosphere.mjs';
-import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES } from './body-radii.mjs';
+import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES, MOON_AXES, shapeEllipsoid, drawnRadiusKm } from './body-radii.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
 import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
@@ -718,6 +718,11 @@ else{
         const mean = GIANT_RADII.Jupiter.km;
         const equator = JUPITER_AXES.equatorialKm / mean;
         geometryPlanet.scale(equator, JUPITER_AXES.polarKm / mean, equator);
+    }
+    // Io and Europa are longer toward Jupiter (issue #244); Jupiter's tide pulls them out.
+    if (MOON_AXES[Name]) {
+        shapeEllipsoid(geometryPlanet.attributes.position.array, geometryPlanet.attributes.normal.array, Radius, MOON_AXES[Name], drawnRadiusKm(Name));
+        geometryPlanet.computeBoundingSphere();
     }
     if (PlanetMaterial.isMeshStandardMaterial) GiveAlbedo(PlanetMaterial, Name);
     InstallJupiterShadowShader(PlanetMaterial, Name);

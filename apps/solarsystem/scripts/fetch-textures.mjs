@@ -8,7 +8,7 @@
 //                                                the Solar System Scope files kept in app/textures/
 //   node scripts/fetch-textures.mjs --night      rebuild Earth's city lights (64 MB download, or a local copy: --night FILE)
 //   node scripts/fetch-textures.mjs --alignment  write the small grey previews that the alignment
-//                                                check compares (test/fixtures/textures/)
+//                                                check compares (test/fixtures/textures/); --alignment io europa: only these
 //
 // --derive, --night and --alignment need ImageMagick (`convert`); the plain download needs only Node.
 //
@@ -32,14 +32,11 @@ const SOURCES = join(FIXTURES, 'sources.json');
 const WMS = 'https://planetarymaps.usgs.gov/cgi-bin/mapserv';
 
 // Replacement maps (issue #115): measured mosaics from spacecraft data, with longitude 0 at the
-// centre. `replaces` names the file that the model loaded before.
+// centre. The maps of Io, Europa, Ganymede and Callisto are made by scripts/moon-maps/ (issue #244).
+// `replaces` names the file that the model loaded before.
 export const MAPS = [
   { file: 'ceres_dawn_fc_usgs.jpg', body: 'Ceres', map: '/maps/asteroid_belt/ceres_simp_cyl.map', layer: 'Ceres_FC_global', width: 4096, replaces: '4k_ceres_fictional.jpg' },
   { file: 'venus_magellan_usgs.jpg', body: 'Venus', map: '/maps/venus/venus_simp_cyl.map', layer: 'MAGELLAN_color', width: 4096, replaces: '8k_venus_surface.jpg' },
-  { file: 'io_galileo_voyager_usgs.jpg', body: 'Io', map: '/maps/jupiter/io_simp_cyl.map', layer: 'SSI_VGR_color', width: 2048, replaces: 'io_corrected.jpg' },
-  { file: 'europa_galileo_voyager_usgs.jpg', body: 'Europa', map: '/maps/jupiter/europa_simp_cyl.map', layer: 'GALILEO_VOYAGER', width: 2048, replaces: 'europa.jpg' },
-  { file: 'ganymede_galileo_voyager_usgs.jpg', body: 'Ganymede', map: '/maps/jupiter/ganymede_simp_cyl.map', layer: 'GALILEO_VOYAGER', width: 4096, replaces: 'ganymede.jpg' },
-  { file: 'callisto_galileo_voyager_usgs.jpg', body: 'Callisto', map: '/maps/jupiter/callisto_simp_cyl.map', layer: 'GALILEO_VOYAGER', width: 2048, replaces: 'callisto.jpg' },
   { file: 'tethys_cassini_usgs.jpg', body: 'Tethys', map: '/maps/saturn/tethys_simp_cyl.map', layer: 'CASSINI', width: 2048, replaces: 'tethys.jpg' },
   { file: 'pluto_new_horizons_usgs.jpg', body: 'Pluto', map: '/maps/pluto/pluto_simp_cyl.map', layer: 'NEWHORIZONS_PLUTO_MOSAIC', width: 2048, replaces: 'pluto.jpg' },
 ];
@@ -97,6 +94,8 @@ function averageTiff(b, width) {
 // 360x180 grey pixels (1 degree each). verify-assets.mjs finds the longitude shift that best
 // matches them. `reference: null` keeps only the texture (Earth, checked with land and sea points, and its city lights, checked with cities).
 export const ALIGNMENT = [
+  ...['io', 'europa', 'ganymede', 'callisto'].map((name) => ({ name, texture: name + '_natural.jpg',
+    reference: { map: `/maps/jupiter/${name}_simp_cyl.map`, layer: name === 'io' ? 'SSI_VGR_color' : 'GALILEO_VOYAGER' } })),
   { name: 'earth-night', texture: 'earth_night_lights_2024.jpg', reference: null },
   { name: 'mercury', texture: '8k_mercury.jpg', reference: { map: '/maps/mercury/mercury_simp_cyl.map', layer: 'MESSENGER' } },
   { name: 'mars', texture: 'mars.jpg', reference: { map: '/maps/mars/mars_simp_cyl.map', layer: 'MDIM21_color' } },
@@ -182,8 +181,9 @@ if (process.argv.includes('--derive')) {
   sources.moon = { ...MOON, retrieved: new Date().toISOString().slice(0, 10), command: 'node scripts/fetch-textures.mjs --moon', sha256: sha256(await readFile(join(TEXTURES, MOON.file))) };
   console.log('Moon', MOON.file);
 } else if (process.argv.includes('--alignment')) {
-  sources.alignment = [];
+  const names = process.argv.slice(process.argv.indexOf('--alignment') + 1);
   for (const a of ALIGNMENT) {
+    if (names.length && !names.includes(a.name)) continue;
     const tex = join(TEXTURES, a.texture);
     const out = { name: a.name, texture: a.texture, textureSha256: sha256(await readFile(tex)), retrieved: new Date().toISOString() };
     convert([tex, '-colorspace', 'Gray', '-filter', 'Box', '-resize', '360x180!', '-depth', '8', join(FIXTURES, a.name + '-texture.pgm')]);
@@ -194,7 +194,7 @@ if (process.argv.includes('--derive')) {
       convert([png, '-colorspace', 'Gray', '-depth', '8', join(FIXTURES, a.name + '-reference.pgm')]);
       execFileSync('rm', ['-f', png]);
     }
-    sources.alignment.push(out);
+    sources.alignment = [...sources.alignment.filter((x) => x.name !== a.name), out];
     console.log('alignment preview', a.name);
   }
 } else {

@@ -529,7 +529,10 @@ lighting model. The texture follows the mesh's parametric latitudes.
 Io, Europa, Ganymede and Callisto can each cast an umbra and penumbra on Jupiter’s
 drawn spheroid. The shadow is evaluated at the surface in physical coordinates,
 so the System II map offset does not turn it. The direct light uses the finite
-uniform solar disk and each moon’s mean radius. Simultaneous covers are added and
+uniform solar disk and each moon’s mean radius (Io and Europa are drawn as
+three-axis bodies since issue #244. Along the long axes, the projected edges
+can differ by about 6 and 1.3 km. The radius bounds for arbitrary viewing
+directions are 7.91 and 1.80 km). Simultaneous covers are added and
 capped at full coverage, as for Saturn. This approximates coverage when the
 moons’ silhouettes overlap as seen from the same surface point.
 
