@@ -199,7 +199,7 @@ await check('moonlight: full at its mean distance is 1, falls with phase and dis
 await check('the shader uses the same values, on the surface, the clouds and the shell', async () => {
   const src = await readFile(join(ROOT, 'src', 'model_constructor.js'), 'utf8');
   for (const v of [...A.RAYLEIGH_PER_KM, ...A.OZONE_PER_KM, A.MIE_EXT_PER_KM, A.MIE_SCA_PER_KM, R, TOP]) assert.ok(A.AIR_GLSL.includes(v.toPrecision(9)), 'missing ' + v);
-  for (const line of ['InstallAirShader(earth, kmPerUnit);', 'InstallAirShader(clouds, kmPerUnit);', 'body.add(CreateAir(Name, Radius));', 'UpdateAtmosphere(scene, camera);']) assert.ok(src.includes(line), line);
+  for (const line of ['InstallAirShader(earth, kmPerUnit);', 'InstallAirShader(clouds, kmPerUnit);', 'body.add(CreateAir(Name, Radius));', 'UpdateAtmosphere(scene, camera, sim.jdTdb);']) assert.ok(src.includes(line), line);
 });
 
 console.log(failures ? `${failures} atmosphere check(s) failed` : 'All atmosphere checks passed');

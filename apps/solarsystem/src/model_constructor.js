@@ -1,3 +1,4 @@
+import { CITY_REGION_WIDTH, CITY_REGION_HEIGHT, cityRegionNames, cityMapRGB, decodeCityRegions } from './city-color.mjs';
 import { jupiterMapOffset } from './jupiter-spot.mjs';
 //import { XRHitTestTrackableType } from 'three';
 import * as THREE from 'three';
@@ -1073,6 +1074,51 @@ function HalfFloatTexture(values, width, height){
     return texture;
 }
 
+const airCityColor = { value: null };
+let cityRegions = null;
+let cityRegionRequest = false;
+let cityColorDay = -Infinity;
+
+// Precolor the low-resolution index grid on the CPU. Hardware linear filtering blends borders.
+function UpdateCityColor(jd, nearby){
+    if (nearby && !cityRegionRequest){
+        cityRegionRequest = true;
+        fetch('./../app/textures/city-regions.bin')
+            .then(response => {
+                if (!response.ok) throw new Error('City region map unavailable');
+                return response.arrayBuffer();
+            })
+            .then(buffer => {
+                cityRegions = decodeCityRegions(buffer);
+                cityColorDay = -Infinity;
+            })
+            .catch(() => {}); // The one-pixel world texture remains usable.
+    }
+    const day = Math.max(0, Math.min(22 * 365.25, jd - 2451910.5));
+    if (Math.abs(cityColorDay - day) < 10 && day !== 0 && day !== 22 * 365.25) return;
+    if (cityColorDay === day) return;
+    cityColorDay = day;
+    const year = 2001 + day / 365.25;
+    const colors = cityRegionNames.map(region => cityMapRGB(region, year)
+        .map(value => THREE.DataUtils.toHalfFloat(value)));
+    const width = cityRegions ? CITY_REGION_WIDTH : 1;
+    const height = cityRegions ? CITY_REGION_HEIGHT : 1;
+    const current = airCityColor.value;
+    if (!current || current.image.width !== width){
+        if (current) current.dispose();
+        airCityColor.value = HalfFloatTexture(new Float32Array(width * height * 4), width, height);
+        airCityColor.value.wrapS = THREE.RepeatWrapping;
+    }
+    const values = airCityColor.value.image.data;
+    for (let i = 0; i < width * height; i++){
+        const color = colors[cityRegions ? cityRegions[i] : 0];
+        values[i * 4] = color[0];
+        values[i * 4 + 1] = color[1];
+        values[i * 4 + 2] = color[2];
+    }
+    airCityColor.value.needsUpdate = true;
+}
+
 function AirTables(){
     if (!airTables){
         const sunlight = buildTransmittanceTable(), multi = buildMultiTable(sunlight);
@@ -1098,6 +1144,7 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
         airSun: { value: new THREE.Vector3(1, 0, 0) },
         airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
         airLamps: { value: null },
+        airCityColor: airCityColor,
         airglowDiffuse: { value: new THREE.Vector3() },
         airMoon: { value: new THREE.Vector4(1, 0, 0, 0) },
         airExposure: airExposure,
@@ -1204,7 +1251,7 @@ function InstallAirShader(mesh, kmPerUnit){
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + AIR_GLSL + (detail ? CITY_TILE_GLSL : ''))
             // The roughness map is 0 on water, which alone would be a perfect mirror.
-            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = airLampLight( texture2D( airLamps, vUv ).rgb );\n' + (detail ? 'airCity = cityDetail( vUv, airCity );\n' : '') + 'airSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#elif defined( USE_ALPHAMAP )\ndiffuseColor.a = 1.0 - pow( 1.0 - min( diffuseColor.a, 1.0 ), ' + CLOUD_DEPTH.toFixed(2) + ' );\nairCity = airGlow( vUv, diffuseColor.a );\n#endif')
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = airLampLight( texture2D( airLamps, vUv ).rgb );\n' + (detail ? 'airCity = cityDetail( vUv, airCity );\n' : '') + 'airCity *= texture2D( airCityColor, vUv ).rgb;\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#elif defined( USE_ALPHAMAP )\ndiffuseColor.a = 1.0 - pow( 1.0 - min( diffuseColor.a, 1.0 ), ' + CLOUD_DEPTH.toFixed(2) + ' );\nairCity = airGlow( vUv, diffuseColor.a );\n#endif')
             .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-6 ) ) / airExposure.x, reflectedLight.directSpecular / airExposure.x, eclLight, airSea, airCity );\n#include <tonemapping_fragment>');
     };
     material.needsUpdate = true;
@@ -1237,7 +1284,7 @@ export function EarthSunlight(at, sun){
 }
 
 /** Updates the Sun's position for Earth's air, and the Sun's glare. Runs after UpdateEclipseShadows. */
-export function UpdateAtmosphere(scene, camera){
+export function UpdateAtmosphere(scene, camera, jd){
     const sun = scene ? scene.getObjectByName("Sun") : undefined;
     const earth = scene ? scene.getObjectByName("Earth") : undefined;
     airReady = !!(sun && earth);
@@ -1249,6 +1296,8 @@ export function UpdateAtmosphere(scene, camera){
     const clouds = earth.getObjectByName("Earth atmosphere");
     if (clouds) InstallAirShader(clouds, kmPerUnit);
     earth.getWorldPosition(_airEarth);
+    camera.getWorldPosition(_airV);
+    UpdateCityColor(jd, _airV.distanceTo(_airEarth) * kmPerUnit < 100000);
     airExposure.value.set(exposureUniform.value * Math.pow(SceneUA / _airEarth.distanceTo(airSunWorld), 2), exposureUniform.value);
     UpdateMoonlight(scene, earth, kmPerUnit);
     UpdateSunGlare(scene, camera, earth, kmPerUnit);
@@ -1703,7 +1752,7 @@ export function SolarSystemUpdate(scene, camera, sim){
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     if (sim && sim.jdTdb !== undefined){
         UpdateEclipseShadows(sim.jdTdb, scene, camera);
-        UpdateAtmosphere(scene, camera);
+        UpdateAtmosphere(scene, camera, sim.jdTdb);
         const aurora = scene.getObjectByName("Earth aurora");
         if (aurora) aurora.userData.setTime(sim.ms);
         UpdateBodyOrientations(sim.jdTdb, scene);
