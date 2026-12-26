@@ -71,6 +71,7 @@ under Open gaps.
 | `textures/io_galileo_voyager_usgs.jpg` | Not loaded (replaced by `io_natural.jpg`, issue #244) | Measured mosaic, 2048x1024 | USGS WMS layer SSI_VGR_color: Galileo SSI and Voyager colour mosaic by USGS | USGS: NASA mission data, cite the authors | WMS georeference |
 | `textures/europa_natural.jpg` | Model: Europa | Natural color map made here from measurements, 4096x2048 | Color and brightness: USGS controlled, calibrated Galileo and Voyager images (Bland et al. 2021; 2026). Detail: USGS Voyager/Galileo mosaic, 500 m. Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | USGS: CC0 1.0 and public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. 0.5 % without data shows the local mean |
 | `textures/europa_galileo_voyager_usgs.jpg` | Not loaded (replaced by `europa_natural.jpg`, issue #244) | Measured mosaic, 2048x1024 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
+| `models/glTF/mimas_weirich.glb` | Model: Mimas | Measured shape and embedded color | [Weirich et al. 2025, NASA PDS](https://sbn.psi.edu/pds/resource/weirichmimasshape.html) | NASA PDS: public domain | IAU axis conversion and planetocentric east longitude, same as Phobos |
 | `textures/ganymede_natural.jpg` | Model: Ganymede | Natural color map made here from measurements, 4096x2048 | Color and brightness: Galileo SSI and Voyager ISS images (NASA PDS). Detail: USGS mosaic, 1 km. Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | NASA PDS and USGS: public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. 0.4 % without data shows the local mean |
 | `textures/ganymede_galileo_voyager_usgs.jpg` | Not loaded (replaced by `ganymede_natural.jpg`, issue #244) | Measured mosaic, 4096x2048 | USGS WMS layer GALILEO_VOYAGER: Galileo SSI and Voyager 1 and 2 mosaic by USGS (ISIS) | USGS: NASA mission data, cite the authors | WMS georeference. Black near the south pole: no data |
 | `textures/callisto_natural.jpg` | Model: Callisto | Natural color map made here from measurements, 4096x2048 | Color and brightness: Galileo SSI and Voyager ISS images (NASA PDS). Detail: USGS mosaic, 1 km. Made by `scripts/moon-maps/`; see [below](#natural-color-maps-of-jupiters-large-moons-issue-244) | NASA PDS and USGS: public domain; mean spectra: Madden and Kaltenegger 2018, CC BY 4.0 | Checked against the USGS mosaic: see Alignment results. 0.9 % without data shows the local mean |
@@ -323,3 +324,27 @@ interpolation gives 290.42° W in System III. The model's interpolation accuracy
 varies with measurement spacing and changes in drift. The held-out check does
 not establish a global error bound. Forecast uncertainty grows with time, and
 the model uses geometric scene time without an observer light-time correction.
+
+### Mimas mesh preview
+
+Weirich, J. R., Gaskell, R., Palmer, E. E., and Domingue, D. L. (2025),
+*Mimas SPC Shape Models and Assessment Products V1.0*, NASA Planetary Data
+System. [Archive and citation](https://sbn.psi.edu/pds/resource/weirichmimasshape.html).
+
+The mesh adds the filtered SPC radius residual to the PCK reference ellipsoid.
+The residual was low-pass filtered before resampling to a 1° grid. The same
+grid mesher and glTF writer used for Phobos and Deimos create the vertices,
+smooth normals and UVs. The embedded JPEG is the SPC relative albedo with the
+preview's broad brightness estimate. The terrain relief is geometric.
+
+The preview also includes a regional Cassini ISS BL1/GRN correction at half
+the fitted amplitude. Seven registered visible-filter sequences were compared
+in planetocentric coordinates. Only overlapping tracks with repeatable
+blue-to-green differences contributed, and their weights fade at the
+coverage boundaries. The four independently testable held-out sequences
+showed 21–54% less blue-to-green residual variance on the overlapping
+footprints. The stronger-support area covers about 16% of Mimas. The
+correction is at most about 2.1% in the linear blue-to-green ratio before
+JPEG encoding. BL1/GRN is used as a visible chromaticity proxy. Red-to-green
+and brightness fits did not generalize consistently and were omitted.
+The existing luminance is preserved before encoding.
