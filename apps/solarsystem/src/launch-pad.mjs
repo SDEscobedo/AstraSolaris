@@ -68,8 +68,12 @@ export const PIPES = [
 /** A slender mast northeast of the pad (the thing itself is not identified). */
 const MASTS = [[215, 147, 1.9, 32]];
 
-/** Where the axis of the rocket stands: from the pedestals and the photograph of 2019-11-30 (NAIP), within 1 m. */
-export const LAUNCHER_AT = [-2.5, -6.8, DECK];
+/**
+ * Where the axis of the rocket stands, within about 0.5 m. y: from the pedestals and the photograph of 2019-11-30 (NAIP). x: in
+ * NASA's photograph KSC-20220318-PH-KLS03_0091, taken from the middle of the trench, the axis is over the middle of the trench
+ * (lidar: x = -1.6), within 0.3 m; the pedestals' tops in the lidar gave -2.4.
+ */
+export const LAUNCHER_AT = [-1.7, -6.8, DECK];
 
 /**
  * The lightning protection's wires. NASA gives a "catenary wire system" between the three masts and nine conductors down
@@ -248,30 +252,45 @@ const NASA = 'https://www.nasa.gov/', PICTURE = 'https://images.nasa.gov/details
 /**
  * When mobile launcher 1 stood on the pad: from its arrival to its first motion away, UTC, with NASA's pages for both.
  * precise: false where NASA gives only the day; then it is noon at the pad.
+ * rocket: the one that stood on it. liftoff: from NASA, to the minute, with its page in LIFTOFF_SOURCES; after it the launcher
+ * stands alone.
  */
 export const LAUNCHER_VISITS = [
   { from: '2018-08-31T16:00Z', to: '2018-09-07T16:00Z', precise: false, why: 'first tests at the pad', sources: [PICTURE + 'KSC-20180831-PH_CSH01_0034', PICTURE + 'KSC-20180907-PH_CSH02_0038'] },
   { from: '2019-06-27T16:00Z', to: '2019-08-30T16:00Z', precise: false, why: 'tests', sources: [NASA + 'feature/nasa-s-mobile-launcher-on-a-roll', PICTURE + 'KSC-20190830-PH_JBS01_0007'] },
   { from: '2019-09-10T16:00Z', to: '2019-12-19T17:00Z', precise: false, why: 'tests', sources: [PICTURE + 'KSC-20190910-PH_JBS02_0007', NASA + 'image-article/mobile-launcher-back-pad-39b/'] },
   { from: '2020-10-20T14:35Z', to: '2020-10-30T16:00Z', precise: false, why: 'tests for Artemis I', sources: [NASA + 'blogs/missions/2020/10/20/mobile-launcher-arrives-at-launch-pad-39b-for-tests-preps-for-artemis-i', PICTURE + 'KSC-20201030-PH-KLS01_0008'] },
-  { from: '2022-03-18T08:15Z', to: '2022-04-25T23:54Z', precise: true, why: 'Artemis I', sources: [NASA + 'blogs/missions/2022/03/18/', NASA + 'blogs/missions/2022/04/26/'] },
-  { from: '2022-06-06T14:00Z', to: '2022-07-02T08:12Z', precise: false, why: 'Artemis I', sources: [NASA + 'blogs/missions/2022/06/06/', NASA + 'blogs/missions/2022/07/02/'] },
-  { from: '2022-08-17T11:30Z', to: '2022-09-27T03:21Z', precise: true, why: 'Artemis I', sources: [NASA + 'blogs/missions/2022/08/17/', NASA + 'blogs/missions/2022/09/26/'] },
-  { from: '2022-11-04T12:30Z', to: '2022-12-08T11:40Z', precise: true, why: 'Artemis I, launched on 2022-11-16', sources: [NASA + 'blogs/missions/2022/11/04/', PICTURE + 'KSC-20221208-PH-ILW01_0001'] },
+  { from: '2022-03-18T08:15Z', to: '2022-04-25T23:54Z', precise: true, why: 'Artemis I', rocket: 'Artemis I', sources: [NASA + 'blogs/missions/2022/03/18/', NASA + 'blogs/missions/2022/04/26/'] },
+  { from: '2022-06-06T14:00Z', to: '2022-07-02T08:12Z', precise: false, why: 'Artemis I', rocket: 'Artemis I', sources: [NASA + 'blogs/missions/2022/06/06/', NASA + 'blogs/missions/2022/07/02/'] },
+  { from: '2022-08-17T11:30Z', to: '2022-09-27T03:21Z', precise: true, why: 'Artemis I', rocket: 'Artemis I', sources: [NASA + 'blogs/missions/2022/08/17/', NASA + 'blogs/missions/2022/09/26/'] },
+  { from: '2022-11-04T12:30Z', to: '2022-12-08T11:40Z', precise: true, why: 'Artemis I', rocket: 'Artemis I', liftoff: '2022-11-16T06:47Z', sources: [NASA + 'blogs/missions/2022/11/04/', PICTURE + 'KSC-20221208-PH-ILW01_0001'] },
   { from: '2023-08-17T16:00Z', to: '2024-10-03T04:09Z', precise: false, why: 'tests for Artemis II', sources: [NASA + 'blogs/missions/2023/08/17/mobile-launcher-arrives-at-launch-pad-39b-for-artemis-ll-preps/', NASA + 'blogs/missions/2024/10/03/nasas-mobile-launcher-rolls-ahead-of-artemis-ii-preparation/'] },
-  { from: '2026-01-17T23:42Z', to: '2026-02-25T14:38Z', precise: true, why: 'Artemis II', sources: [NASA + 'blogs/missions/2026/01/17/', NASA + 'blogs/missions/2026/02/25/nasa-artemis-ii-rocket-rolls-back-to-vehicle-assembly-building'] },
-  { from: '2026-03-20T15:21Z', to: '2026-04-16T12:11Z', precise: true, why: 'Artemis II, launched on 2026-04-01', sources: [NASA + 'blogs/missions/2026/03/20/nasas-artemis-ii-rocket-arrives-at-launch-pad-39b/', NASA + 'blogs/missions/2026/04/16/nasas-mobile-launcher-rolls-ahead-of-artemis-iii-preparation/'] }
-].map((v) => Object.assign(v, { fromMs: Date.parse(v.from), toMs: Date.parse(v.to) }));
+  { from: '2026-01-17T23:42Z', to: '2026-02-25T14:38Z', precise: true, why: 'Artemis II', rocket: 'Artemis II', sources: [NASA + 'blogs/missions/2026/01/17/', NASA + 'blogs/missions/2026/02/25/nasa-artemis-ii-rocket-rolls-back-to-vehicle-assembly-building'] },
+  { from: '2026-03-20T15:21Z', to: '2026-04-16T12:11Z', precise: true, why: 'Artemis II', rocket: 'Artemis II', liftoff: '2026-04-01T22:35Z', sources: [NASA + 'blogs/missions/2026/03/20/nasas-artemis-ii-rocket-arrives-at-launch-pad-39b/', NASA + 'blogs/missions/2026/04/16/nasas-mobile-launcher-rolls-ahead-of-artemis-iii-preparation/'] }
+].map((v) => Object.assign(v, { fromMs: Date.parse(v.from), toMs: Date.parse(v.to), liftoffMs: v.liftoff ? Date.parse(v.liftoff) : null }));
+export const LIFTOFF_SOURCES = { 'Artemis I': NASA + 'blogs/missions/2022/11/16/artemis-i-liftoff/', 'Artemis II': NASA + 'news-release/liftoff-nasa-launches-astronauts-on-historic-artemis-moon-mission/' };
 /** Until when the list was checked: later dates are not known. */
 export const VISITS_KNOWN_TO = Date.parse('2026-12-26T00:00Z');
 
 /** The visit at an instant (UTC, milliseconds), or null when the pad was empty. */
 export const launcherVisit = (ms) => LAUNCHER_VISITS.find((v) => ms >= v.fromMs && ms < v.toMs) || null;
 
-/** Text of the scientific panel. */
-export function describeLaunchPad(ms) {
-  const visit = launcherVisit(ms), day = (t) => new Date(t).toISOString().slice(0, 10), future = ms >= VISITS_KNOWN_TO;
-  return (visit ? 'At this date: mobile launcher 1 is at the pad (' + visit.why + ', ' + day(visit.fromMs) + ' to ' + day(visit.toMs) + '); its rocket is not drawn.'
+/** The rocket on the launcher at an instant, 'Artemis I' or 'Artemis II', or null. */
+export function rocketAt(ms) {
+  const visit = launcherVisit(ms);
+  return visit && visit.rocket && (visit.liftoffMs === null || ms < visit.liftoffMs) ? visit.rocket : null;
+}
+
+/** Height at which NASA's model of the rocket is put, m: the boosters' skirts, at 1.95 in the model, stand on the launcher's posts at 16.5. */
+export const ROCKET = { foot: 14.55 };
+
+/** Text of the scientific panel. missing: the rocket's model could not be loaded. */
+export function describeLaunchPad(ms, missing = false) {
+  const visit = launcherVisit(ms), rocket = missing ? null : rocketAt(ms), day = (t) => new Date(t).toISOString().slice(0, 10), future = ms >= VISITS_KNOWN_TO;
+  const load = !visit ? '' : rocket ? ' with the ' + rocket + ' rocket' + (visit.liftoffMs === null ? ', not launched during this stay' : ', liftoff ' + visit.liftoff.replace('T', ' ').replace('Z', ' UTC'))
+    : missing && rocketAt(ms) ? '; what stood on it is not shown, because its model could not be loaded'
+    : visit.rocket ? ' alone: ' + visit.rocket + ' lifted off on ' + visit.liftoff.replace('T', ' ').replace('Z', ' UTC') : ' without a rocket (' + visit.why + ')';
+  return (visit ? 'At this date: mobile launcher 1 is at the pad (' + day(visit.fromMs) + ' to ' + day(visit.toMs) + ')' + load + '.'
     : future ? 'At this date: the pad is shown empty; when the mobile launcher will be there is not known yet.' : 'At this date: the pad is empty, without the mobile launcher.') +
-    ' Structures: places and heights from lidar of 2019-02-07 and photographs, as they are in 2025, at every date; details, colors and wires are partly estimated. Launcher: NASA model.';
+    ' Structures: places and heights from lidar of 2019-02-07 and photographs, as they are in 2025, at every date; details, colors and wires are partly estimated. Launcher' + (rocket ? ' and rocket: NASA models; the markings of the rocket are those of the model, the same for both flights, and differ from the real ones; its colors and shine are estimated, the white and the orange from photographs.' : ': NASA model.');
 }

@@ -964,7 +964,7 @@ function UpdateSimPanel(ms, t){
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Earth center (from TEME, IAU 1976 precession and main nutation terms) · units: km, km/s · time scale: UTC";
     } else if (followed != null && followed === groundView.object){
         if (el("sim_light")) el("sim_light").textContent = DescribeIllumination("Earth", t);
-        el("sim_body_data").textContent = describeGround(ms);
+        el("sim_body_data").textContent = describeGround(ms, ground.rocketMissing());
         el("sim_frame").textContent = DescribeBodyFrame("Earth");
     } else {
         if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);

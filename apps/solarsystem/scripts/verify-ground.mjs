@@ -193,6 +193,18 @@ for (const v of L.LAUNCHER_VISITS) {
 }
 const at39 = (date) => L.launcherVisit(Date.parse(date + 'T18:00Z')) !== null;
 assert.ok(last < L.VISITS_KNOWN_TO && at39('2022-11-15') && at39('2026-04-01') && !at39('2026-04-20') && !at39('2019-02-07') && !at39('2025-07-30') && !at39('2026-12-29'));
+const rocket = (date) => L.rocketAt(Date.parse(date));
+for (const [before, after, name] of [['2022-11-16T06:46Z', '2022-11-16T06:48Z', 'Artemis I'], ['2026-04-01T22:34Z', '2026-04-01T22:36Z', 'Artemis II']]) {
+  assert.ok(rocket(before) === name && rocket(after) === null && L.launcherVisit(Date.parse(after)) !== null, name + ' leaves the launcher alone');
+}
+assert.ok(rocket('2022-04-10T16:00Z') === 'Artemis I' && rocket('2026-02-10T16:00Z') === 'Artemis II' && ['2019-07-20', '2020-10-25', '2024-05-01', '2026-03-10', '2026-12-29'].every((d) => rocket(d + 'T16:00Z') === null));
+ok('the rockets stand on the launcher during their visits, until their liftoffs');
+const model = readFileSync(new URL('../app/models/glTF/sls_block1_nasa.glb', import.meta.url)), glb = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12)));
+assert.ok(model.length < 5e6 && glb.images.length === 9 && glb.images.every((i) => i.mimeType === 'image/webp'), 'the rocket is small, with three sets of three pictures');
+assert.ok(glb.materials.filter((m) => m.normalTexture && m.occlusionTexture.index === m.pbrMetallicRoughness.metallicRoughnessTexture.index).length === 3);
+const triangles = glb.meshes.reduce((sum, m) => sum + glb.accessors[m.primitives[0].indices].count / 3, 0);
+assert.ok(triangles < 100000 && /not shown/.test(L.describeLaunchPad(Date.parse('2026-02-10T16:00Z'), true)) && !/Artemis/.test(L.describeLaunchPad(Date.parse('2026-02-10T16:00Z'), true)), 'without its model the rocket is not named');
+ok(`the rocket has ${triangles} triangles and ${model.length} bytes`);
 ok(`${corners / 3} triangles of fixed structures, ${top.toFixed(1)} m high; the flight stays ${nearest.toFixed(0)} m away; ${L.LAUNCHER_VISITS.length} visits of the launcher, each with its sources`);
 
 // 7 -------------------------------------------------------------------------------------------- the code

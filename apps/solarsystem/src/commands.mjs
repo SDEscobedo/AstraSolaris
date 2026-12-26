@@ -427,7 +427,7 @@ export function createController(ctx) {
 
     /** Added to goto/jump/target answers for an imported trajectory; empty for every other object. */
     function importedNote(object, transition = false) {
-        if (isGround(object)) return ", Kennedy Space Center: " + (transition ? "a flight of about a minute from where the camera is. Drag or scroll to stop it" : "355 m south of the pad") + ". Ground and structures of 2018 to 2026; the mobile launcher only at the dates when it was there; no rocket";
+        if (isGround(object)) return ", Kennedy Space Center: " + (transition ? "a flight of about a minute from where the camera is. Drag or scroll to stop it" : "355 m south of the pad") + ". Ground and structures of 2018 to 2026; the mobile launcher and the Artemis rockets only at the dates when they were there";
         if (isStation(object)) {
             const status = object.UserData.status();
             return status === 'shown' ? "" : status === 'loading' ? " (its orbit data are still loading)"
