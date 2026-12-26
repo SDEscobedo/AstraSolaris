@@ -14,7 +14,6 @@
 // Approximations: multiple scattering as above; three wavelengths; a spherical Earth of its mean
 // radius; the same clear air everywhere; no refraction. The Sun is white, as in the rest of the model.
 
-import { LAMP_MAP_LIGHT } from './photometry.mjs';
 import { MEAN_RADII } from './body-radii.mjs';
 
 export const EARTH_RADIUS_KM = MEAN_RADII.Earth.km;
@@ -289,8 +288,6 @@ export const LAMPS_ON = -Math.sin(6 * Math.PI / 180);
 export const LAMP_SAT_RGB = [0.0069878015858, 0.00217260332184, 0.000213879563847];
 /** Ground/VIIRS factors from the clear-air transfer averaged across the ground swath. */
 export const LAMP_GROUND_GAIN = [1.09176675, 1.12032634, 1.21684503];
-const LAMP_MAP_RGB = LAMP_SAT_RGB.map((value, channel) =>
-  LAMP_MAP_LIGHT * value * LAMP_GROUND_GAIN[channel] / dot(LAMP_SAT_RGB, [0.2126, 0.7152, 0.0722]));
 /** Fraction of direct ground radiance scattered into the sightline by the city haze approximation. */
 export const cityHazeFraction = (through, rayleigh) =>
   0.5 * (rayleigh + MIE_SCA_PER_KM) / (rayleigh + MIE_EXT_PER_KM) * (1 - through);
@@ -365,6 +362,7 @@ uniform vec3 airCam;
 uniform vec3 airSun;
 uniform vec4 airSunSeen;
 uniform highp sampler2D airLamps;
+uniform highp sampler2D airCityColor;
 uniform vec3 airglowDiffuse;
 uniform vec4 airMoon;
 uniform vec2 airExposure;   // of sunlight at Earth's distance, and of other light
@@ -486,13 +484,12 @@ vec3 airLampLight( vec3 value ) { return airToLinear( value ) * smoothstep( vec3
 vec3 airCityHaze( vec3 p, vec3 through ) {
     vec3 haze = vec3( 0.0 );
 #if __VERSION__ >= 300
-    const vec3 lamp = ${vec3(LAMP_MAP_RGB)};
-    if ( airExposure.y * lamp.r <= 0.5 / 255.0 / 12.92 ) return haze;
+    if ( airExposure.y * 0.0003 <= 0.5 / 255.0 / 12.92 ) return haze;
     vec3 up = normalize( p );
     float night = smoothstep( 0.0, 1.0, dot( up, airSun ) / ${f(LAMPS_ON)} );
     if ( night <= 0.0 ) return haze;
     vec2 uv = vec2( atan( -up.z, up.x ) / ( 2.0 * PI ) + 0.5, asin( clamp( up.y, -1.0, 1.0 ) ) / PI + 0.5 );
-    vec3 city = airLampLight( textureLod( airLamps, uv, 2.0 ).rgb ) * lamp * night;
+    vec3 city = airLampLight( textureLod( airLamps, uv, 2.0 ).rgb ) * texture2D( airCityColor, uv ).rgb * night;
     float h = max( 0.0, length( p ) - AIR_R );
     vec3 ray = AIR_RAY * exp( -h / ${f(RAYLEIGH_H_KM)} );
     float mie = exp( -h / ${f(MIE_H_KM)} );
@@ -516,7 +513,7 @@ vec3 airGlow( vec2 uv, float opacity ) {
         sum += ${f(GLOW_WEIGHTS[2] / 6)} * airLampLight( textureLod( airLamps, vec2( fract( uv.x + to.x ), uv.y + to.y ), 1.0 ).rgb );
     }
 #endif
-    return sum * ( 1.0 - ${f(1 - CLOUD_THROUGH)} * opacity );
+    return sum * texture2D( airCityColor, uv ).rgb * ( 1.0 - ${f(1 - CLOUD_THROUGH)} * opacity );
 }
 // lamps: city lights (airLampLight, airGlow); radiance inferred at the ground from the satellite composite.
 vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea, vec3 lamps ) {
@@ -537,7 +534,7 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
     vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
     vec3 ground = picture * lit + gloss * ( 1.0 - sea );
     vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ), airSun ) ) : vec3( 0.0 );
-    vec3 cities = lamps * ${vec3(LAMP_MAP_RGB)} * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
+    vec3 cities = lamps * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
     // Moonlight. airMoon: direction, and the light of a white surface facing it.
     vec3 moon = vec3( 0.0 ); vec3 at = normalize( p ); float moonUp = dot( at, airMoon.xyz );
     if ( airMoon.w > 0.0 && moonUp > 0.0 ) {
