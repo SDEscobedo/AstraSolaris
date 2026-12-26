@@ -468,6 +468,8 @@ export function createGround(renderer) {
         stats: stats,
         /** True when a view from here has all the tiles it needs, or none can come. */
         settled: function () { return !supported || state === 'failed' || (state === 'ready' && stats.waiting === 0 && uploads.length === 0 && pad.settled()); },
+        /** The model of the rocket at the pad could not be loaded. */
+        rocketMissing: function () { return pad !== null && pad.rocketMissing(); },
         available: function () { return supported && state !== 'failed'; }
     };
 }

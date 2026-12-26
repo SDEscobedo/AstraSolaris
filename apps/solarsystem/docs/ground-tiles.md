@@ -69,6 +69,8 @@ Measured on 25 and 26 December 2026 with an RTX 3060, Chrome, 1920 × 1080, 2699
 
 With the structures and the mobile launcher (10 April 2026, one descent each, about 2485 frames): none over 25 ms at normal speed; six times slower, 3 (0.12 %), the longest 67 ms, when the structures are made at a height of 1,600 km.
 
+With NASA's rocket (25 March 2026, three descents of about 2487 frames, files on the same computer): none over 25 ms at normal speed, the longest 16.8 ms. Six times slower, 81 (3.4 %), the longest 67 ms; but other programs used the processor then: minutes later, one descent with the rocket had 318 and one without it, on 1 July 2025, had 287. So this does not say what the rocket costs a slow processor.
+
 A weaker graphics card has not been measured.
 
 ## Limits

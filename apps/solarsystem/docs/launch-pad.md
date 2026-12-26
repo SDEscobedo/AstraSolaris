@@ -1,12 +1,13 @@
 # Launch Complex 39B: the structures
 
-The structures on the ground of [ground-tiles.md](ground-tiles.md) (issue #241): the fixed ones of the pad, and mobile launcher 1 at the dates when it was there. No rocket and no crawler-transporter yet.
+The structures on the ground of [ground-tiles.md](ground-tiles.md) (issue #241): the fixed ones of the pad, and mobile launcher 1 and the Artemis rockets (issue #243) at the dates when they were there. No launch, flame, crawler-transporter or floodlights.
 
 | Part | File |
 | --- | --- |
 | Places, sizes, shapes and dates (plain numbers) | [src/launch-pad.mjs](../src/launch-pad.mjs) |
 | Drawing, light, shadow and loading | [src/pad-layer.js](../src/pad-layer.js) |
 | NASA's model of the launcher, converted | `app/models/glTF/mobile_launcher_nasa.glb`, by [scripts/build-launcher-model.mjs](../scripts/build-launcher-model.mjs) |
+| NASA's model of the rocket, simplified, with its detail in pictures | `app/models/glTF/sls_block1_nasa.glb`, by the four steps in [scripts/rocket-model](../scripts/rocket-model) |
 
 ## Places and sizes
 
@@ -33,7 +34,7 @@ Colors are estimated from photographs. The structures are those of 2019 to 2025 
 NASA's model "Mobile Launcher (assembled)" ([NASA-3D-Resources](https://github.com/nasa/NASA-3D-Resources), free and without copyright).
 
 - **Scale.** The file has no unit. Its floors are 12.2 units apart and its tower is 24.4 wide; the [fact sheet](https://www.nasa.gov/wp-content/uploads/2021/04/final_-_mobile_launcher_1_fact_sheet.pdf) gives 20 and 40 feet, so one unit is 0.5 m. The rest then agrees: height 123 m (about 400 feet), deck at 14.7 m (47 feet), base 49.5 by 42 m (165 by 135 feet).
-- **Place.** The tower is north of the rocket and the crew access arm on its east side, as in NASA's aerial photographs of 28 June 2019 and the NAIP photograph of 30 November 2019. The axis of the rocket is 2.5 m west and 6.8 m south of the origin, from the pedestals in the lidar and the outline in that photograph, within about 1 m.
+- **Place.** The tower is north of the rocket and the crew access arm on its east side, as in NASA's aerial photographs of 28 June 2019 and the NAIP photograph of 30 November 2019. The axis of the rocket is 1.7 m west and 6.8 m south of the origin, within about 0.5 m. South: from the pedestals in the lidar and the outline in that photograph. West: in NASA's photograph [KSC-20220318-PH-KLS03_0091](https://images.nasa.gov/details/KSC-20220318-PH-KLS03_0091), taken from the middle of the flame trench, the axis is over the middle of the trench (1.6 m west in the lidar). The pedestals alone gave 2.4 m, used until issue #243.
 - **Color.** The file's picture has five plain dark colors. They are replaced by a dark gray base and light gray steel, by eye from the photographs of 2019.
 - **Left out.** The railings, and everything that NASA's model leaves out: pipes, cables, most of the umbilicals, flags and signs.
 
@@ -50,15 +51,66 @@ From arrival to first motion away. Where NASA gives only the day, noon at the pa
 | 2023-08-17 to 2024-10-03 04:09 | Tests for Artemis II |
 | 2026-01-17 23:42 to 2026-02-25 14:38, 2026-03-20 15:21 to 2026-04-16 12:11 | Artemis II, launched on 2026-04-01 |
 
-At other dates the pad is empty. NASA plans to take the Artemis III short stack to the pad from 28 December 2026: a plan is not shown, and the panel says that later dates are not known. The list must be updated when it happens.
+The list also says which visits had a rocket: those for Artemis I and Artemis II, until the liftoffs below. At other dates the pad is empty. NASA plans to take the Artemis III short stack to the pad from 28 December 2026: a plan is not shown, and the panel says that later dates are not known. The list must be updated when it happens.
+
+## The rocket
+
+Space Launch System, Block 1, with Orion: a simple shape, with NASA's detail in its pictures. 79,313 triangles instead of 12 million, and 1.43 MB.
+
+**Source.** [NASA-3D-Resources](https://github.com/nasa/NASA-3D-Resources), "3D Models/Space Launch System Block 1/Block 1 (GNC markings scanline).7z.001" and ".002" (free and without copyright), retrieved 2026-12-26. Its 3ds Max scene is complete, with colors and markings; the 14 MB archive beside it is a poorer export, without the tanks, the booster cases and the abort tower. The original is not in the repository.
+
+| File | Bytes | SHA-256 |
+| --- | --- | --- |
+| `.7z.001` | 41,943,040 | `1bc56a750515f7b6796442f4e5a798b0b4bf0ce84967afce9746aaa5c0d4b8ba` |
+| `.7z.002` | 32,450,432 | `b5e5714df0b4b1e8bcb87dffbe25852e4145ab3f7b36dc90e720d6a203ae6b59` |
+
+**To make it again.** In an empty work folder: unpack the archive with 7z; unpack the `.max` file in it, also with 7z, into `streams/`; put its pictures in `textures/`. Then run the four steps in the order that their first lines give: `read_scene.py`, `bake_maps.py` (Blender 5.3; about 4 minutes with a graphics card), `make_maps.py`, `pack-model.mjs`.
+
+**What is shape and what is picture.** The core stage with Orion, and each booster, are bodies turned about their axes, with the profile of the original within 2 cm. What stands out by more than about 10 cm keeps its own shape, at most 1 cm off (2 cm at the engines): feed line, tunnels, struts, attachments, engines, nozzles, abort motors. Rings, seams, bolts, ribs and small boxes are in the pictures. The profile leaves out the intertank's ribs.
+
+| Part | Color and markings | Normals | Roughness, metalness | Occlusion |
+| --- | --- | --- | --- | --- |
+| Core stage, cone, Orion and its adapters, abort tower | Picture, 1.1 to 2 cm per pixel | Picture, the same | Picture, half as fine | Picture, half as fine |
+| Boosters | Picture, 2 cm per pixel | Picture, the same | Picture, half as fine | Picture, half as fine |
+| Parts that keep their shape | One color each | From the shape | One value for foam, one for paint, one for metal | None |
+
+There are three sets: color and normals of 2048 × 2048 pixels, and one picture of 1024 × 1024 with occlusion, roughness and metalness in red, green and blue, as glTF has them. They take about 145 MB on the graphics card. The normals lean to the right and up as seen from outside, so the file needs no tangents.
+
+| Size | Model | NASA |
+| --- | --- | --- |
+| Height, from the nozzles to the tip | 96.5 m, 1.8 % short, not stretched | [322.4 feet](https://www.nasa.gov/wp-content/uploads/2022/03/sls-reference-guide-2022-v2-508-0.pdf) (98.3 m) |
+| Booster: height | 53.4 m | 177 feet (54.1 m) |
+
+**On the launcher.** The boosters' skirts stand on the launcher's posts, 16.5 m above the pad. The boosters are east and west, the tower north. The crew access arm then reaches the crew module's level by itself. It is drawn against the rocket at every date; when the arm was really swung away is not followed.
+
+**Markings.** Those of NASA's model, of a design before the flights: flags, round NASA emblems and black and white targets. The same rocket is shown for both flights, and it is **exactly neither**:
+
+| | Artemis I | Artemis II | Model |
+| --- | --- | --- | --- |
+| Red NASA name on the boosters | Faces away from the core, east and west | Turned toward the south | None |
+| "America 250" on the boosters | No | Yes | None |
+| Foam at the top of the core and below the intertank | Nearly white | Yellow | Yellow |
+| Round emblems on the cone | Yes | Gray discs | None |
+| [Strakes](https://ntrs.nasa.gov/citations/20260004348) beside the forward supports | No | Yes | None |
+| Photographs | [KSC-20220318-PH-KLS03_0079](https://images.nasa.gov/details/KSC-20220318-PH-KLS03_0079), [KSC-20220421-PH-JBS01_0035](https://images.nasa.gov/details/KSC-20220421-PH-JBS01_0035) | [KSC-20260225-PH-CSH01-0039](https://images.nasa.gov/details/KSC-20260225-PH-CSH01-0039), [KSC-20260210-PH-JBS01-0115](https://images.nasa.gov/details/KSC-20260210-PH-JBS01-0115) | |
+
+**Color.** White paint is assumed to reflect 0.78. The orange of the core (0.34, 0.10, 0.04 in red, green and blue), the yellow of the cone and that of the lighter foam are their ratios to it in the daylight photograph of 25 February 2026 listed above, which NASA may have processed: an estimate. Other parts keep the model's colors, scaled to the same white.
+
+**Corrected from photographs.** NASA's model has deep yellow ribs between the tanks. In the daylight photograph KSC-20260210-PH-JBS01-0115 the intertank is nearly smooth and orange, 0.90, 0.85 and 0.90 of the tanks' red, green and blue, with a yellow band under it and one over it. So it is drawn; the bands' heights (43.1 to 44.5 m and 50.9 to 52.2 m above the model's zero) are read from the photographs, within about 0.5 m, and the ribs keep an eighth of their relief (estimated). The fine level lines of the sprayed foam are seen in the same photograph; their depth is estimated and their places are random.
+
+**Shine.** The Sun's highlight (GGX) and the reflection of the sky and the ground are added to the pad's light for the rocket only. Paint reflects 0.04 straight on, the usual value for a refractive index of 1.5; bare metal has the reflectance of iron (0.56, 0.57, 0.58). The roughness values are estimated from how the photographs look, not measured: foam 0.95, booster paint 0.5, dark and colored parts 0.7, Orion and its adapters 0.4, metal 0.45. Foam has almost no mirror reflection (estimated). Metal is only the nozzles and some fittings: in the photographs Orion and its adapters are white, so they are paint. Windows are not in the model. Occlusion dims only the light of the sky, the ground and the night, never the Sun. Where a pixel holds many bumps the surface becomes rougher, so that highlights do not flicker far away.
+
+**Liftoffs.** Artemis I: [2022-11-16, 1:47 a.m. EST](https://www.nasa.gov/blogs/missions/2022/11/16/artemis-i-liftoff/), 06:47 UTC. Artemis II: [2026-04-01, 6:35 p.m. EDT](https://www.nasa.gov/news-release/liftoff-nasa-launches-astronauts-on-historic-artemis-moon-mission/), 22:35 UTC. NASA gives the minute; the rocket disappears at its first second. After it the launcher stands alone, without the damage and soot of the launch.
+
+**Against the photographs** the real rocket also has seams and patches in the foam and vertical bands on the cone.
 
 ## Light
 
 The structures use the formulas of the ground: sunlight through the air, eclipses, moonlight, the glow of the night sky, the air between them and the camera, and one exposure. Skylight is half of what the air takes from the beam, as on the ground, from the part of the sky that a surface faces; a direct sum over the model's own sky agrees within 0.02 of full sunlight. The ground below reflects a quarter of its light (estimated). The pad's floodlights are not known and not drawn: at night the structures have moonlight, the glow of the sky, and the city lights of the globe's map, sent back by the ground below them. The map's 460 m pixels do not show single lamps, so the ground glows evenly.
 
-Shadows come from the Sun's real direction: one picture of 4096 × 4096, 0.24 m per pixel, drawn again only when the Sun has moved by 0.05° or the launcher comes or goes. The ground and the structures both read it. Its edges are about 0.5 m wide everywhere; real ones grow with the distance, to about 1.5 m under the masts.
+Shadows come from the Sun's real direction: one picture of 4096 × 4096, 0.24 m per pixel, drawn again only when the Sun has moved by 0.05° or the launcher or its rocket comes or goes. The ground and the structures both read it. Its edges are about 0.5 m wide everywhere; real ones grow with the distance, to about 1.5 m under the masts.
 
-The fixed structures are made from the numbers when the camera comes within 1,600 km, and the launcher's file (0.16 MB) is loaded then. Nothing is drawn above 60 km. The programs, the shadow's memory and the shapes are sent to the graphics card one per frame, while the pad is still too small to be seen.
+The fixed structures are made from the numbers when the camera comes within 1,600 km, and the files of the launcher (0.16 MB) and of the rocket (1.43 MB) are loaded then, one after the other. The browser decodes the rocket's pictures outside the page's main thread, one after the other, and they are sent to the graphics card in strips of 256 rows, one per frame; then its shaders are prepared, one per frame, and its shadow is drawn once unseen. If the rocket's file is missing, the launcher stands alone and the panel says so without naming the rocket. Nothing is drawn above 60 km. The programs, the shadow's memory and the shapes are sent to the graphics card one per frame, while the pad is still too small to be seen.
 
 ## Known defects
 

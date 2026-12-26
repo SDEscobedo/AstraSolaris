@@ -218,7 +218,7 @@ export function heightIn(heights, manifest, group, lat, lon) {
 }
 
 /** Text of the scientific panel. */
-export function describeGround(ms) {
+export function describeGround(ms, rocketMissing = false) {
   return 'Launch Complex 39B, Kennedy Space Center (' + PAD.lat.toFixed(4) + ' N, ' + (-PAD.lon).toFixed(4) + ' W): bare ground measured by lidar in 2018 to 2020 (USGS 3DEP), aerial photographs of ' +
-    '2025, and of 2023 and 2022 under the towers (USDA NAIP), and a satellite image of 2026-02-06 (modified Copernicus Sentinel data). Trees and buildings farther away are flat; the ground looks the same at every date. ' + describeLaunchPad(ms);
+    '2025, and of 2023 and 2022 under the towers (USDA NAIP), and a satellite image of 2026-02-06 (modified Copernicus Sentinel data). Trees and buildings farther away are flat; the ground looks the same at every date. ' + describeLaunchPad(ms, rocketMissing);
 }
