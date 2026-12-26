@@ -10,7 +10,7 @@
 //   2. The drawn radius in scene units is that radius in km on the scale of the distances
 //      (UA scene units per au, astra.js), and the scene code draws every sphere, the Sun and the
 //      3D models on it.
-//   3. The 3D models of Phobos and Deimos are in km: their extents match the Horizons semi-axes.
+//   3. The 3D moon models are in km: their extents match the cited semi-axes.
 
 import assert from 'node:assert/strict';
 import { readFile } from 'node:fs/promises';
@@ -147,15 +147,17 @@ function glbExtents(buf) {
   const acc = json.accessors[json.meshes[node.mesh].primitives[0].attributes.POSITION];
   return acc.max.map((v, i) => v - acc.min[i]);
 }
-await check('Phobos and Deimos models match the Horizons semi-axes within 15%, with ModelScale 1 km per unit', async () => {
+await check('Moon models match their reference semi-axes within 15%, with ModelScale 1 km per unit', async () => {
+  const kernel = parseKernel(await readFile(join(ROOT, 'test', 'fixtures', 'orientation', 'pck00011.tpc'), 'utf8'));
   for (const row of rows.filter((r) => r.model)) {
     const r = DRAWN_RADII[row.name];
-    assert.equal(r.source, 'triaxial', `${row.name}: a model needs triaxial axes to check against`);
+    const axes = row.name === 'Mimas' ? kernel.BODY601_RADII : r.source === 'triaxial' && r.axes;
+    assert.equal(axes?.length, 3, `${row.name}: a model needs three reference axes`);
     assert.equal(row.modelScale, 1, `${row.name}: ModelScale must be 1 km per model unit`);
     const ext = glbExtents(await readFile(join(ROOT, 'app', row.model))).sort((a, b) => b - a);
-    const diam = r.axes.map((a) => 2 * a).sort((a, b) => b - a);
+    const diam = axes.map((a) => 2 * a).sort((a, b) => b - a);
     ext.forEach((e, i) => assert.ok(Math.abs(e / diam[i] - 1) < 0.15, `${row.name} axis ${i}: ${e.toFixed(2)} km vs ${diam[i]} km`));
-    console.log(`       ${row.name}: model ${ext.map((e) => e.toFixed(1)).join(' x ')} km, Horizons ${diam.join(' x ')} km`);
+    console.log(`       ${row.name}: model ${ext.map((e) => e.toFixed(1)).join(' x ')} km, reference ${diam.join(' x ')} km`);
   }
 });
 
