@@ -404,6 +404,16 @@ vec3 airFrontLight( float muV, float muS, float azimuth ) {
     vec3 c = mix( airFrontSlice( u, slice ), airFrontSlice( u, slice + 1.0 ), z - slice );
     return c * c;
 }
+#ifdef GROUND_TILE
+// Near the ground, 32-bit positions from Earth's center are too coarse (0.5 m): the way to the point is measured
+// from the camera (vViewPosition) and heights follow from the camera's own (docs/ground-tiles.md).
+uniform float groundCameraKm;
+uniform mat3 groundToEarth;
+float groundHeight( vec3 d, float t ) {
+    float q = groundCameraKm * ( 2.0 * AIR_R + groundCameraKm ) + t * ( 2.0 * dot( airCam, d ) + t );
+    return max( 0.0, q / ( AIR_R + sqrt( max( 0.0, AIR_R * AIR_R + q ) ) ) );
+}
+#endif
 void airPart( vec3 p, vec3 d, float a, float b, bool lowAtEnd, vec2 phase, inout vec3 tau, inout vec3 light ) {
     float L = b - a;
     if ( L <= 0.0 ) return;
@@ -413,7 +423,11 @@ void airPart( vec3 p, vec3 d, float a, float b, bool lowAtEnd, vec2 phase, inout
         float s1 = lowAtEnd ? 1.0 - ( 1.0 - u1 ) * ( 1.0 - u1 ) : u1 * u1;
         float dt = L * ( s1 - s0 );
         vec3 x = p + d * ( a + L * 0.5 * ( s0 + s1 ) );
+#ifdef GROUND_TILE
+        float h = groundHeight( d, a + L * 0.5 * ( s0 + s1 ) ); float r = AIR_R + h;
+#else
         float r = max( length( x ), AIR_R ); float h = r - AIR_R;
+#endif
         float dr = exp( - h / ${f(RAYLEIGH_H_KM)} ); float dm = exp( - h / ${f(MIE_H_KM)} );
         vec3 half_ = 0.5 * dt * ( AIR_RAY * dr + ${f(MIE_EXT_PER_KM)} * dm + AIR_O3 * max( 0.0, 1.0 - abs( h - 25.0 ) / 15.0 ) );
         tau += half_;
@@ -428,12 +442,22 @@ void airPart( vec3 p, vec3 d, float a, float b, bool lowAtEnd, vec2 phase, inout
 // edge-on are far off. hit returns it.
 void airAlong( vec3 p, bool toSurface, out vec3 light, out vec3 through, out vec3 hit ) {
     light = vec3( 0.0 ); through = vec3( 1.0 ); hit = p;
-    vec3 toP = p - airCam; float camDist = length( toP ); vec3 d = toP / camDist;
+#ifdef GROUND_TILE
+    vec3 toP = groundToEarth * ( - vViewPosition ) * airKmPerUnit;
+#else
+    vec3 toP = p - airCam;
+#endif
+    float camDist = length( toP ); vec3 d = toP / camDist;
     float b = dot( p, d ); vec3 nearest = p - b * d; float n2 = dot( nearest, nearest );
     float q = AIR_TOP * AIR_TOP - n2;
     if ( q <= 0.0 ) return;
+#ifdef GROUND_TILE
+    // From the camera, which is in the air, to the ground.
+    p = airCam; float t0 = 0.0, t1 = camDist; b = dot( airCam, d );
+#else
     float t0 = max( - camDist, - b - sqrt( q ) );
     float t1 = - b + ( toSurface ? - sqrt( max( 0.0, airSurface * airSurface - n2 ) ) : sqrt( q ) );
+#endif
     hit = p + d * t1;
     float low = clamp( - b, t0, max( t0, t1 ) );
     float nu = dot( d, airSun ); const float g = ${f(MIE_G)};
@@ -463,6 +487,9 @@ vec3 airOverSky( vec3 through, vec3 d ) {
 vec3 airLightHere( vec3 light, vec3 through, vec3 d ) {
     return airExposure.x * ( airOnSun( d ) ? light * max( 0.0, 1.0 - airSunBrightness( through ) ) : light );
 }
+#ifdef GROUND_TILE
+float airShade = 1.0;      // part of the Sun's own light that nothing stands in the way of
+#endif
 // A lit surface under the air, in linear light. picture: the color of its map; lit: the sunlight on it, 1
 // when it faces the Sun; gloss: its reflection of the Sun.
 // The Sun on the sea: seaGlint.
@@ -531,19 +558,31 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
         float azimuth = ab > 1e-6 ? acos( clamp( dot( a, b ) / ab, -1.0, 1.0 ) ) / PI : 0.5;
         light = airFrontLight( muV, muS, azimuth ); through = airToTop( r, muV );
     }
-    vec3 direct = airToTop( r, max( 0.0, muS ) ); vec3 under = direct; under += 0.5 * ( 1.0 - under );
-    vec3 ground = picture * lit + gloss * ( 1.0 - sea );
-    vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), normalize( airCam - p ), airSun ) ) : vec3( 0.0 );
+#ifdef GROUND_TILE
+    vec3 toEye = normalize( groundToEarth * vViewPosition );
+#else
+    vec3 toEye = normalize( airCam - p );
+#endif
+    vec3 direct = airToTop( r, max( 0.0, muS ) );
+    vec3 glint = sea > 0.0 ? direct * ( sea * sunlit * seaGlint( normalize( p ), toEye, airSun ) ) : vec3( 0.0 );
+#ifdef GROUND_TILE
+    // The Sun's own light and that of the sky apart: a shadow, and a steep slope turned away from the Sun, keep the second.
+    vec3 sky = 0.5 * ( 1.0 - direct ); direct *= airShade; glint *= airShade;
+    vec3 ground = picture * ( lit * direct + max( lit, vec3( 0.5 * sunlit * max( 0.0, muS ) ) ) * sky ) + gloss * ( 1.0 - sea ) * ( direct + sky );
+#else
+    vec3 under = direct; under += 0.5 * ( 1.0 - under );
+    vec3 ground = ( picture * lit + gloss * ( 1.0 - sea ) ) * under;
+#endif
     vec3 cities = lamps * smoothstep( 0.0, 1.0, muS / ${f(LAMPS_ON)} );
     // Moonlight. airMoon: direction, and the light of a white surface facing it.
     vec3 moon = vec3( 0.0 ); vec3 at = normalize( p ); float moonUp = dot( at, airMoon.xyz );
     if ( airMoon.w > 0.0 && moonUp > 0.0 ) {
         moon = picture * moonUp;
-        if ( sea > 0.0 ) moon += sea * seaGlint( at, normalize( airCam - p ), airMoon.xyz );
+        if ( sea > 0.0 ) moon += sea * seaGlint( at, toEye, airMoon.xyz );
         moon *= airToTop( r, moonUp ) * airMoon.w;
     }
     vec3 glow = airglowDiffuse.r * airExposure.y > 0.5 / 255.0 / 12.92 ? picture * airglowDiffuse : vec3( 0.0 );
-    return airExposure.x * ( ( ground * under + glint ) * through + light * sunlit ) + airExposure.y * ( ( cities + moon + glow ) * through + airCityHaze( p, through ) );
+    return airExposure.x * ( ( ground + glint ) * through + light * sunlit ) + airExposure.y * ( ( cities + moon + glow ) * through + airCityHaze( p, through ) );
 }
 `;
 

@@ -23,10 +23,26 @@ const OUTPUT = `
     gl_FragColor.rgb = clamp( gl_FragColor.rgb, 0.0, ${MOST_LIGHT.toFixed(1)} );
 `;
 
+// Depth. three.js writes log2( 1 + w ) for a distance w: fine steps where w is much more than 1 scene unit (1,276 km), but
+// below that the steps stay as large as at 1 unit, 1.7 m of 24 bits next to a launch pad. Written as log2( 1 + w * DEPTH_SCALE )
+// the steps are a two-millionth of the distance from about 1 m to the farthest star; there they are 1.6 times as large as
+// three.js's own (docs/ground-tiles.md, "Depth"). Every material uses these lines, so all agree about what is in front.
+const DEPTH_SCALE = 1e6;
+function installFineDepth(chunk) {
+    const change = function (name, from, to) {
+        if (chunk[name].indexOf(from) < 0) throw new Error('three.js: ' + name + ' changed');
+        chunk[name] = chunk[name].replace(from, to);
+    };
+    change('logdepthbuf_vertex', 'vFragDepth = 1.0 + gl_Position.w;', 'vFragDepth = 1.0 + gl_Position.w * ' + DEPTH_SCALE.toFixed(1) + ';');
+    // 2 / logDepthBufFC is log2( far + 1 ).
+    change('logdepthbuf_fragment', 'log2( vFragDepth ) * logDepthBufFC * 0.5', 'log2( vFragDepth ) / ( 2.0 / logDepthBufFC + ' + Math.log2(DEPTH_SCALE).toFixed(8) + ' )');
+}
+
 /** Changes three.js's shaders for this page; before anything is drawn. */
 export function installRealLight() {
     const chunk = THREE.ShaderChunk;
     if (chunk.encodings_fragment.indexOf('SCREEN_COLOR') >= 0) return;
+    if (window.WebGL2RenderingContext) installFineDepth(chunk);
     chunk.encodings_fragment = OUTPUT + chunk.encodings_fragment;
     // Sunlight weakens with the square of the distance: `decay` holds the distance at which the light is 1.
     const falloff = 'directLight.color *= punctualLightIntensityToIrradianceFactor( lightDistance, pointLight.distance, pointLight.decay );';

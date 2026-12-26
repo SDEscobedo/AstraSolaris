@@ -66,5 +66,16 @@ export default [{
 		}
 	],
 	plugins: [ resolve(), terser() ]
+},
+{
+	// The worker that decodes the ground tiles (src/ground-layer.js); not loaded by a page.
+	input: 'src/ground-worker.js',
+	output: [
+		{
+			format: 'iife',
+			file: 'build/ground-worker.js'
+		}
+	],
+	plugins: [ resolve(), terser() ]
 }
 ];
