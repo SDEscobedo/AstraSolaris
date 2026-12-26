@@ -17,7 +17,7 @@
 //
 // Pure data and arithmetic: no DOM, shared by the app and the Node checks.
 import { AU_KM, circleOverlapArea } from './eclipse.mjs';
-import { drawnRadiusKm, JUPITER_AXES, MOON_AXES } from './body-radii.mjs';
+import { drawnRadiusKm, JUPITER_AXES } from './body-radii.mjs';
 import { heliocentricState } from './illumination.mjs';
 import { toScene, poleSceneAxis } from './ephemeris.mjs';
 import { SATURN_EQUATOR_KM, SATURN_POLE_KM, SUN_RADIUS_KM, stretchAlong } from './saturn-shadow.mjs';
@@ -187,7 +187,7 @@ function planetMoonShadows(eph, jdTdb, planet, names, axes) {
     const st = body.stateAt(jdTdb); // relative to the planet's center (500@699)
     const r = st.r.map((v) => v * AU_KM), radius = shadowRadiusKm(name);
     moons.push({ name: name, r: r, radius: radius, mode: st.mode, reaches: moonShadowReaches(sun, r, radius, pole, axes),
-      eclipsed: planet === 'Jupiter' && jupiterShadowReaches(sun, r, MOON_AXES[name] ? MOON_AXES[name][0] : radius, pole) });
+      eclipsed: planet === 'Jupiter' && jupiterShadowReaches(sun, r, radius, pole) });
   }
   return { sun: sun, pole: pole, moons: moons };
 }

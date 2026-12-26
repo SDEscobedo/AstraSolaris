@@ -244,7 +244,8 @@ toward Jupiter (`MOON_AXES` in `src/body-radii.mjs`, from NAIF pck00011). Ganyme
 The maps are planetocentric, so every vertex moves along its own direction. Shadows on Jupiter still use the sphere of the mean
 radius. Compared with the ellipsoid viewed along its long axis, the projected edge can differ by about 6 km (Io)
 and 1.3 km (Europa). For any viewing direction the corresponding radius bounds are 7.91 km and 1.80 km.
-Jupiter's eclipse shading follows the drawn surface, and its eclipse reach test uses the longest semi-axis.
+Jupiter's eclipse shading follows the drawn surface, and its eclipse reach test uses the mean radius: the longest
+axis points almost along the shadow, and across it Io and Europa measure 1819.7 and 1560.3 km at the contacts, less than the mean.
 Camera framing and the nominal size readouts use the mean radius.
 
 **Enhanced map of Io, for a future camera filter.** `textures/io_galileo_voyager_usgs.jpg` is kept and not loaded. It is the USGS
