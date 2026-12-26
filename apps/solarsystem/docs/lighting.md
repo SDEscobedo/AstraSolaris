@@ -167,6 +167,8 @@ Issue #206. Earth has a thin blue rim by day, orange and red at sunset, and a ha
 - **Sunlight on Earth.** On Earth only, the angle of the Sun is applied to light rather than to screen values, so land and clouds under a low Sun are brighter than before, as in photographs. Sunlight reaching the ground is dimmed by the air, and half of what the air scatters out of the beam is returned as skylight. During a solar eclipse, the haze over the Moon's shadow is dimmed with the ground.
 - **Approximations** (also in the Scientific skin): the same clear air everywhere; no weather, dust or volcanic layers; no refraction, so the Sun is not flattened or lifted at the horizon; a spherical Earth. The clouds are a fixed picture. Without WebGL 2, Earth is drawn as before, with no atmosphere.
 
+The ground tiles around Launch Complex 39B use this same shader, with the path through the air measured from the camera's height ([ground-tiles.md](ground-tiles.md)).
+
 ### Checks: `pnpm test` ([scripts/verify-atmosphere.mjs](../scripts/verify-atmosphere.mjs))
 
 - The coefficients against the source, and the three wavelengths against the full spectrum: differences of 0.028, 0.003 and 0.005 (red, green, blue; screen scale 0 to 1).

@@ -20,6 +20,7 @@
 //   positionStatus(name)              optional: data status of a body's position at the current
 //                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   ephemerides()                     optional: loadEphemerides() result, or null while loading
+//   goToGround(descend)               optional: the camera to the selected place on Earth (LC-39B)
 //   sceneUnitsPerAu                   scene units per au (the scene's scale), for imported trajectories
 //   trajectorySource: { pick(), fetch(url) }   optional: where trajectory files come from (#71).
 //                                     pick() opens a file picker; both resolve to {name, text}
@@ -107,6 +108,12 @@ export function createController(ctx) {
             else if (view) ctx.cameraControls.setLookAt(view.position.x, view.position.y, view.position.z, view.target.x, view.target.y, view.target.z, false);
             return;
         }
+        // A place on the ground: a descent from space, or at once at its end, 355 m from the pad (src/ground-view.js).
+        if (isGround(object)) {
+            ctx.follow(object);
+            ctx.goToGround(transition);
+            return;
+        }
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
         ctx.follow(object);
@@ -119,6 +126,7 @@ export function createController(ctx) {
 
     /** Aim the camera at an object and select it, without moving closer (target). */
     function setTarget(object) {
+        if (isGround(object)) return goPlanet(object, false);     // it is behind Earth from most places
         if (isImported(object)) updateTrajectory();
         if (isStation(object) && object.UserData.status() !== 'shown') return ctx.follow(object);
         const pos = new THREE.Vector3();
@@ -216,6 +224,9 @@ export function createController(ctx) {
 
     /** The International Space Station (issue #211, src/station.js). */
     function isStation(object) { return !!(object && object.UserData && object.UserData.station); }
+
+    /** Launch Complex 39B on Earth (issue #241, src/ground-view.js). */
+    function isGround(object) { return !!(object && object.UserData && object.UserData.ground); }
 
     function simJdTdb() {
         const e = eph();
@@ -415,7 +426,8 @@ export function createController(ctx) {
     function unavailable(name) { return "\r\n " + name + " is not available here."; }
 
     /** Added to goto/jump/target answers for an imported trajectory; empty for every other object. */
-    function importedNote(object) {
+    function importedNote(object, transition = false) {
+        if (isGround(object)) return ", Kennedy Space Center: " + (transition ? "a flight of about a minute from where the camera is. Drag or scroll to stop it" : "355 m south of the pad") + ". Ground and structures of 2018 to 2026; the mobile launcher only at the dates when it was there; no rocket";
         if (isStation(object)) {
             const status = object.UserData.status();
             return status === 'shown' ? "" : status === 'loading' ? " (its orbit data are still loading)"
@@ -466,6 +478,7 @@ export function createController(ctx) {
             Object3D = named(SplitArray[3]);
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
+            if (isGround(Target) || isGround(Object3D)) return "\r\n LC-39B is a place on Earth, not a body to view: use goto LC-39B.";
             const absent = [Target, Object3D].filter(function (o) { return isStation(o) && o.UserData.status() !== 'shown'; })[0];
             if (absent) return "\r\n " + absent.name + " cannot be used" + importedNote(absent) + ".";
             if (isImported(Target))
@@ -504,7 +517,7 @@ export function createController(ctx) {
             SplitArray = COMMAND.split(" ");
             if (SplitArray.length > 1) {
                 Target = goToName(SplitArray[1], true);
-                response = Target ? "\r\n Traveling to " + Target.name + importedNote(Target) : "\r\n Object not found.";
+                response = Target ? "\r\n Traveling to " + Target.name + importedNote(Target, true) : "\r\n Object not found.";
             }
 
         } else if (COMMAND.match(/jump to .*/)) {

@@ -90,6 +90,8 @@ ok(`all ${loaded.length} textures and meshes the model loads have a source and a
 const cityManifest = 'textures/city-tiles/manifest.json';
 const cityFiles = JSON.parse(readFileSync(join(APP, cityManifest), 'utf8')).tiles;
 const cityAssets = new Set(cityFiles.map(tile => 'textures/city-tiles/' + tile.file));
+// The ground tiles are listed in their manifest, with one digest for all (scripts/verify-ground.mjs).
+for (const [level, x, y] of JSON.parse(readFileSync(join(APP, 'textures/ground-tiles/manifest.json'), 'utf8')).groups) cityAssets.add(`textures/ground-tiles/${level}-${x}-${y}.bin`);
 const onDisk = [...walk(join(APP, 'textures')), ...walk(join(APP, 'models'))]
   .filter((f) => !/(LICENSE\.txt|README\.md)$/.test(f) && !cityAssets.has(f));
 for (const f of onDisk) assert.ok(rows.has(f), 'docs/assets.md lists ' + f);

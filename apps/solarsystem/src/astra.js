@@ -19,6 +19,9 @@ import { createStation } from './station.js';
 import { installRealLight, createCamera } from './camera-exposure.js';
 import { createExposure } from './exposure-control.js';
 import { createFlight } from './station-flight.mjs';
+import { createGround } from './ground-layer.js';
+import { createGroundView } from './ground-view.js';
+import { describeGround } from './ground-tiles.mjs';
 import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
@@ -79,6 +82,7 @@ const _ft = new THREE.Vector3();
 
 function follow(object){
     flight = null;
+    if (groundView && object !== groundView.object) groundView.leave();
     followed = object;
     object.getWorldPosition(followLast);
     selectedName = object.name;
@@ -92,6 +96,7 @@ function follow(object){
 /** Deselect (the selected imported trajectory was removed); the camera stays where it is. */
 function clearFollow(){
     flight = null;
+    groundView.leave();
     followed = null;
     selectedName = null;
     const label = document.getElementById("sel_body");
@@ -107,6 +112,7 @@ function SelectedLabel(){
         const note = { loading: "stationLoading", offline: "stationOffline", date: "stationDate", before: "stationBefore" }[status];
         return T("stationName") + (note ? ". " + T(note) : "");
     }
+    if (followed.UserData && followed.UserData.ground) return T("groundName");
     return followed.UserData && followed.UserData.imported ? followed.UserData.label : bodyName(followed.name, LANG);
 }
 
@@ -138,6 +144,11 @@ function updateFlight(delta){
 
 function updateFollow(delta){
     if (followed == null) return;
+    if (followed === groundView.object){
+        groundView.update(delta);
+        followed.getWorldPosition(followLast);
+        return;
+    }
     followed.getWorldPosition(_fv);
     if (flight){
         updateFlight(delta);
@@ -160,6 +171,7 @@ function updateFollow(delta){
 }
 
 let station = null;   // the International Space Station (src/station.js)
+let ground = null, groundView = null;   // the ground at Launch Complex 39B and the camera there (src/ground-layer.js, src/ground-view.js)
 let darkroom = null, exposure = null;   // the camera (src/camera-exposure.js) and its exposure (src/exposure-control.js)
 let camera, scene, renderer, cameraControls, controller,
 escala, UA;
@@ -358,8 +370,10 @@ class App {
         cameraControls.dampingFactor = 0.05;
         cameraControls.draggingDampingFactor=0.25;
         cameraControls.verticalDragToForward = true;
+        ground = createGround(renderer);
+        groundView = createGroundView(scene, camera, cameraControls);
         ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
-            renderer.domElement.addEventListener(type, function () { flight = null; }, { passive: true });
+            renderer.domElement.addEventListener(type, function () { flight = null; groundView.stop(); }, { passive: true });
         });
 
         
@@ -372,6 +386,7 @@ class App {
             escala: escala,
             follow: follow,
             flyToStation: FlyToStation,
+            goToGround: function (descend) { groundView.start(descend); },
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
@@ -459,6 +474,11 @@ class App {
         return controller.sceneState();
     }
 
+    /** The descent to Launch Complex 39B: seconds since it began to move (null: not moving), and the tiles drawn and loaded (scripts/measure-descent.mjs). */
+    GroundState(){
+        return Object.assign({ time: groundView.time(), flying: groundView.flying() }, ground.stats);
+    }
+
     /** Run a terminal command in the page; returns the text to print. */
     CommandExecute(COMMAND){
         return controller.execute(COMMAND);
@@ -478,7 +498,9 @@ function animate() {
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
         station.update(ms);
+        groundView.prepare();
         updateFollow(delta);
+        ground.update(scene, camera, delta, groundView.ahead, ms);
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
@@ -577,7 +599,7 @@ function TrackCameraRest(){
     const distance = Math.max(_rt.distanceTo(camera.position), 1e-9);
     const moved = camera.position.distanceTo(lastCameraPosition) / distance;
     const zoomed = Math.abs(camera.zoom - lastCameraZoom) / Math.max(camera.zoom, 1e-9);
-    cameraQuietFrames = (!flight && moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
+    cameraQuietFrames = (!flight && !groundView.flying() && moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
     lastCameraPosition.copy(camera.position);
     lastCameraZoom = camera.zoom;
     frameNumber++;
@@ -940,6 +962,10 @@ function UpdateSimPanel(ms, t){
         if (el("sim_light")) el("sim_light").textContent = "Lighting: sunlight through Earth's air at the edge of its shadow, and daylight reflected by Earth; in the dark the station is black.";
         el("sim_body_data").textContent = describeStation(station.elements, station.state, ms, station.sunlight());
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Earth center (from TEME, IAU 1976 precession and main nutation terms) · units: km, km/s · time scale: UTC";
+    } else if (followed != null && followed === groundView.object){
+        if (el("sim_light")) el("sim_light").textContent = DescribeIllumination("Earth", t);
+        el("sim_body_data").textContent = describeGround(ms);
+        el("sim_frame").textContent = DescribeBodyFrame("Earth");
     } else {
         if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
         el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
