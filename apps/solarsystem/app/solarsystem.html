@@ -28,7 +28,7 @@
   <link type="text/css" rel="stylesheet" href="../css/main.css">
 	<link rel="stylesheet" href="../css/xterm.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xterm/3.14.5/xterm.min.js"></script> 
-	<script src="../build/astra.js"></script>
+	<script src="../build/astra.js?v=artemis-launch-ready"></script>
 
   <style>
   button {
@@ -228,6 +228,11 @@
 <div id="sim_panel" data-state="loading" aria-live="polite">
   <div><span class="sim-label">Simulation time</span> <span id="sim_time">…</span></div>
   <div class="sim-selected">Selected <span id="sel_body">none</span></div>
+  <div id="artemis_status" role="status" hidden>
+    <span data-artemis-state="loading">Loading Artemis II ascent…</span>
+    <span data-artemis-state="ready">NASA AROW ascent samples. Estimated initial lift and pitch. The launch stack is shown as one model.</span>
+    <span data-artemis-state="failed">Artemis II ascent could not be loaded.</span>
+  </div>
   <div id="sim_scale" class="sci-only"></div>
   <div id="sim_frame" class="sim-frame sci-only">Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB</div>
   <div class="sci-only sim-frame">Clock: <span id="sim_clock">running at 1 s per s</span> · scene: 1 au = 117,274 scene units (Earth mean radius = 4.99); sizes and distances share this scale</div>
@@ -241,14 +246,9 @@
     <button id="sim_copy_link" type="button" title="Copies a link that opens this mode, the simulation time (UTC), the selected body and the language. The camera position is not included.">Copy scene link</button>
   </div>
   <div class="sim-controls">
-    <a href="?date=2026-04-01T22:34:50Z&amp;body=LC-39B">Go to Artemis II launch</a>
+    <a href="?date=2026-04-01T22:34:50Z&amp;body=LC-39B&amp;launch=1">Go to Artemis II launch</a>
     <a href="?mode=scientific&amp;date=2026-04-01T22:44:34Z&amp;body=Earth&amp;trajectory=/data/trajectories/artemis-ii-early-orbit.csv">View early Earth orbit</a>
     <a href="?mode=scientific&amp;date=2026-04-02T01:58:22Z&amp;body=Earth&amp;trajectory=/data/trajectories/artemis-ii-orion.csv">View Orion trajectory</a>
-  </div>
-  <div id="artemis_status" role="status" hidden>
-    <span data-artemis-state="loading">Loading Artemis II ascent…</span>
-    <span data-artemis-state="ready">NASA AROW ascent samples. Estimated initial lift and pitch. The launch stack is shown as one model.</span>
-    <span data-artemis-state="failed">Artemis II ascent could not be loaded.</span>
   </div>
   <div id="sim_status" class="sci-only">Loading JPL Horizons ephemeris…</div>
   <div id="sim_status_brief" class="normal-only">Loading position data…</div>

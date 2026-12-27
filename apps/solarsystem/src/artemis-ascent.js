@@ -22,7 +22,7 @@ const PAD_RATE = 7.293849308465958e-5;
 export const nearArtemisLiftoff = (ms) => ms >= LIFTOFF - PRELOAD_MS && ms <= CORE_SEPARATION_MS;
 const MODEL_HEIGHT_M = 96.5; // docs/launch-pad.md, measured geometry of this glTF.
 const localFrame = frameAt(PAD.lat, PAD.lon);
-const zAxis = new THREE.Vector3(0, 0, 1);
+
 
 export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -48,6 +48,9 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
 
     const origin = new THREE.Vector3(), up = new THREE.Vector3(), archivalPad = new THREE.Vector3();
+    const east = new THREE.Vector3(), north = new THREE.Vector3();
+    const basis = new THREE.Matrix4(), padRotation = new THREE.Quaternion();
+    let flying = false;
     const padVector = new THREE.Vector3().fromArray(toScene(AROW_PAD_KM)).multiplyScalar(1000 * unitsPerM);
     const padCenter = new THREE.Vector3(), target = new THREE.Vector3(), direction = new THREE.Vector3();
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
@@ -58,16 +61,27 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         (LAUNCHER_AT[2] + ROCKET.foot + MODEL_HEIGHT_M / 2) * unitsPerM);
 
     function update(ms, jd) {
-        object.visible = ms >= LIFTOFF && ms <= CORE_SEPARATION_MS;
+        object.visible = nearArtemisLiftoff(ms);
+        flying = object.visible && ms >= LIFTOFF;
         if (!object.visible) return;
         earth.updateWorldMatrix(true, false);
+        padCenter.copy(ground).applyMatrix4(earth.matrixWorld);
+        east.fromArray(localFrame.east).transformDirection(earth.matrixWorld);
+        north.fromArray(localFrame.north).transformDirection(earth.matrixWorld);
+        up.fromArray(localFrame.up).transformDirection(earth.matrixWorld);
+        padRotation.setFromRotationMatrix(basis.makeBasis(east, north, up));
+        if (!flying) {
+            object.position.copy(padCenter);
+            object.quaternion.copy(padRotation);
+            object.updateMatrixWorld(true);
+            return;
+        }
         const evalJd = Math.max(jd, track.startJdTdb);
         const sample = track.stateAt(evalJd);
         if (!sample.r || !sample.v) { object.visible = false; return; }
         const earthState = eph.bodies.Earth.stateAt(evalJd);
         fromAu(sample.r.map((v, i) => v - earthState.r[i]), target);
         earth.getWorldPosition(origin);
-        padCenter.copy(ground).applyMatrix4(earth.matrixWorld);
         target.add(origin);
         // Align the tracked pad and the model's spherical pad through tower clearance.
         // Fade out this display offset by the nominal booster-separation milestone.
@@ -77,7 +91,6 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         archivalPad.add(origin).sub(padCenter);
         target.addScaledVector(archivalPad, -surfaceBlend);
 
-        up.fromArray(localFrame.up).transformDirection(earth.matrixWorld);
         // Before the first airborne point, estimate a smooth lift from the rendered LC-39B stack.
         const initial = THREE.MathUtils.clamp((ms - LIFTOFF) / (firstMs - LIFTOFF), 0, 1);
         object.position.copy(padCenter).lerp(target, initial * initial);
@@ -86,9 +99,9 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         fromAu(sample.v.map((v, i) => v - earthState.v[i]), direction).normalize();
         const pitch = THREE.MathUtils.smoothstep(ms - LIFTOFF, 9000, 45000);
         direction.lerpVectors(up, direction, pitch).normalize();
-        object.quaternion.setFromUnitVectors(zAxis, direction);
+        object.quaternion.setFromUnitVectors(up, direction).multiply(padRotation);
         object.updateMatrixWorld(true);
     }
 
-    return { object, update };
+    return { object, update, get flying() { return flying && object.visible; } };
 }

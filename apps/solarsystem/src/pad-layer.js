@@ -374,7 +374,7 @@ export function createPadLayer(renderer, uniforms, globe) {
     }
 
     /** Before each frame, after the ground's uniforms are set. km: height of the camera; ms: the date. */
-    function update(scene, view, km, ms) {
+    function update(scene, view, km, ms, separateRocket) {
         if (state === 'none') { if (km < PREPARE_KM) build(); return; }
         padShadow.padShadowOn.value = 0;
         root.visible = km < DRAW_KM;
@@ -383,6 +383,8 @@ export function createPadLayer(renderer, uniforms, globe) {
         if (!root.visible) return;
         const there = models[0].state === 'ready' && launcherVisit(ms) !== null, name = models[1].state === 'ready' && !steps.length ? rocketAt(ms) : null;
         if (name !== shownRocket) setRocket(name);
+        // The flight mesh sits at the same location before liftoff; keep the pad shadow caster.
+        rocket.visible = name !== null && !(name === "Artemis II" && separateRocket);
         if (there !== launcher.visible) { launcher.visible = there; stale = true; }
         renderer.getDrawingBufferSize(size);
         wire.uniforms.padPixel.value = 2 / (view.projectionMatrix.elements[5] * size.y);

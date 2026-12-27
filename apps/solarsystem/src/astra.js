@@ -44,9 +44,10 @@ let panelUpdatedAt = 0;
 let artemisAscent = null;
 let artemisLoadStarted = false;
 let artemisManualView = false;
+let artemisPreparing = false;
 
 function simNowMs(){
-    if (sim.held) return sim.baseMs;
+    if (sim.held || artemisPreparing) return sim.baseMs;
     return sim.baseMs + (performance.now() - sim.basePerf);
 }
 
@@ -59,6 +60,7 @@ function setSimHeld(held){
 }
 
 function setSimTime(ms){
+    artemisPreparing = false;
     sim.baseMs = ms;
     sim.basePerf = performance.now();
 }
@@ -85,6 +87,7 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
+    if (artemisPreparing && object !== groundView.object) setSimTime(sim.baseMs);
     flight = null;
     if (groundView && object !== groundView.object) groundView.leave();
     followed = object;
@@ -332,11 +335,15 @@ class App {
         MC.CreateSun(escala,scene,UA);
 
         // Simulation start: ?date=YYYY-MM-DD[THH:MM[:SS]] (UTC) in the page URL, otherwise now.
-        const startParam = new URLSearchParams(window.location.search).get('date');
+        const startupParams = new URLSearchParams(window.location.search);
+        const startParam = startupParams.get('date');
         if (startParam){
             const ms = parseUtc(startParam);
-            if (!isNaN(ms)) setSimTime(ms);
-            else console.warn("Ignoring invalid date parameter: " + startParam);
+            if (!isNaN(ms)) {
+                setSimTime(ms);
+                artemisPreparing = startupParams.get('launch') === '1'
+                    && startupParams.get('body') === 'LC-39B' && nearArtemisLiftoff(ms);
+            } else console.warn("Ignoring invalid date parameter: " + startParam);
         }
 
         // Body positions: JPL Horizons ephemerides (data/horizons/)
@@ -355,6 +362,7 @@ class App {
             trajectoryLoaded.then(StartScript, StartScript);
         }).catch(function (err) {
             ephemerisError = err;
+            if (artemisPreparing) setSimTime(sim.baseMs);
             console.error("Ephemeris data unavailable: " + err);
             StartScript();
         });
@@ -380,7 +388,7 @@ class App {
             renderer.domElement.addEventListener(type, function () {
                 flight = null;
                 groundView.stop();
-                if (artemisAscent && artemisAscent.object.visible && followed === groundView.object) {
+                if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
                     artemisManualView = true;
                     groundView.stopTracking(false);
                 }
@@ -504,9 +512,10 @@ async function LoadArtemisAscent(earth) {
     try {
         artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA);
         scene.add(artemisAscent.object);
-        status.dataset.state = 'ready';
+        status.dataset.state = artemisPreparing ? 'loading' : 'ready';
     } catch (error) {
         status.dataset.state = 'failed';
+        if (artemisPreparing) setSimTime(sim.baseMs);
         console.warn('Artemis II ascent could not be loaded:', error);
     }
 }
@@ -533,13 +542,18 @@ function animate() {
         station.update(ms);
         groundView.prepare();
         updateFollow(delta);
-        if (artemisAscent && artemisAscent.object.visible && followed === groundView.object) {
+        if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
             if (!artemisManualView) groundView.trackAscent(artemisAscent.object.position);
         } else {
             groundView.stopTracking(true);
-            if (!artemisAscent || !artemisAscent.object.visible) artemisManualView = false;
+            if (!artemisAscent || !artemisAscent.flying) artemisManualView = false;
         }
-        ground.update(scene, camera, delta, groundView.ahead, ms);
+        ground.update(scene, camera, delta, groundView.ahead, ms, artemisAscent && artemisAscent.object.visible);
+        if (artemisAscent && launchStatus.dataset.state === 'loading'
+            && (!artemisPreparing || (followed === groundView.object && ground.launchReady()))) {
+            if (artemisPreparing) setSimTime(ms);
+            launchStatus.dataset.state = 'ready';
+        }
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }

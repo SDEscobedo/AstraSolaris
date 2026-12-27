@@ -352,7 +352,7 @@ export function createGround(renderer) {
     /**
      * Before each frame. ahead(seconds): a camera at its place on the path then, or null; ms: the date.
      */
-    function update(scene, camera, delta, ahead, ms) {
+    function update(scene, camera, delta, ahead, ms, separateRocket) {
         if (!supported || state === 'failed') return;
         // Found once: the search goes through the whole scene.
         if (!globe || !globe.parent) globe = scene.getObjectByName('Earth');
@@ -411,7 +411,7 @@ export function createGround(renderer) {
         groundRegion.on.value = shown ? 1 : 0;
         // The near plane comes closer with the ground: 12.7 km elsewhere, and 2 m among the structures.
         setNear(camera, high < 2 ? 1.6e-6 : Math.min(NEAR, 0.15 * (high - PAD.highKm) * unitsPerKm));
-        pad.update(scene, camera, high, ms);
+        pad.update(scene, camera, high, ms, separateRocket);
         Object.assign(stats, { drawn: drawn.length, waiting: waiting.size + loading, detail: Math.min(detail, fit), wanted: wanted });
     }
     function setNear(camera, near) {
@@ -466,6 +466,10 @@ export function createGround(renderer) {
     return {
         update: update,
         stats: stats,
+        // Allow the launch clock to start once the lowest-detail ground and both pad models are ready.
+        launchReady: function () {
+            return !supported || state === 'failed' || (state === 'ready' && stats.drawn > 0 && pad.settled());
+        },
         /** True when a view from here has all the tiles it needs, or none can come. */
         settled: function () { return !supported || state === 'failed' || (state === 'ready' && stats.waiting === 0 && uploads.length === 0 && pad.settled()); },
         /** The model of the rocket at the pad could not be loaded. */
