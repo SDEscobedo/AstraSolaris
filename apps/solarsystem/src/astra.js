@@ -538,7 +538,7 @@ function animate() {
             const earth = scene.getObjectByName('Earth');
             if (earth && earth.isMesh) LoadArtemisAscent(earth);
         }
-        if (artemisAscent) artemisAscent.update(ms, t.jdTdb);
+        if (artemisAscent) artemisAscent.update(ms);
         station.update(ms);
         groundView.prepare();
         updateFollow(delta);

@@ -20,9 +20,20 @@ const AROW_PAD_KM = [304.0103849936, 6341.3128368111, 560.5785325048];
 const POLE = new THREE.Vector3().fromArray(toScene([0, 0.3977771559319137, 0.9174820620691818]));
 const PAD_RATE = 7.293849308465958e-5;
 export const nearArtemisLiftoff = (ms) => ms >= LIFTOFF - PRELOAD_MS && ms <= CORE_SEPARATION_MS;
+// NASA Artemis II press kit, p. 13: tower clear at T+9 s, 598 ft and 81 mph.
+const TOWER_CLEAR_MS = LIFTOFF + 9000;
+const TOWER_CLEAR_M = 598 * 0.3048;
+const TOWER_CLEAR_MPS = 81 * 0.44704;
+const TANGENT_STEP_MS = 50;
 const MODEL_HEIGHT_M = 96.5; // docs/launch-pad.md, measured geometry of this glTF.
 const localFrame = frameAt(PAD.lat, PAD.lon);
 
+/** Cubic interpolation with endpoint rates expressed in distance per millisecond. */
+function hermite(start, end, speed0, speed1, duration, elapsed) {
+    const u = elapsed / duration;
+    return start + u * (duration * speed0 + u * (3 * (end - start) - duration * (2 * speed0 + speed1)
+        + u * (2 * (start - end) + duration * (speed0 + speed1))));
+}
 
 export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -47,12 +58,16 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
 
-    const origin = new THREE.Vector3(), up = new THREE.Vector3(), archivalPad = new THREE.Vector3();
+    const origin = new THREE.Vector3(), up = new THREE.Vector3(), padOffset = new THREE.Vector3();
     const east = new THREE.Vector3(), north = new THREE.Vector3();
     const basis = new THREE.Matrix4(), padRotation = new THREE.Quaternion();
     let flying = false;
     const padVector = new THREE.Vector3().fromArray(toScene(AROW_PAD_KM)).multiplyScalar(1000 * unitsPerM);
-    const padCenter = new THREE.Vector3(), target = new THREE.Vector3(), direction = new THREE.Vector3();
+    const padCenter = new THREE.Vector3(), padRelative = new THREE.Vector3();
+    const first = new THREE.Vector3(), firstRate = new THREE.Vector3();
+    const before = new THREE.Vector3(), after = new THREE.Vector3(), direction = new THREE.Vector3();
+    const lift = TOWER_CLEAR_M * unitsPerM;
+    const liftRate = TOWER_CLEAR_MPS * unitsPerM / 1000;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
     const ground = new THREE.Vector3().fromArray(localFrame.up).multiplyScalar(earth.geometry.parameters.radius);
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.east), LAUNCHER_AT[0] * unitsPerM);
@@ -60,7 +75,37 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.up),
         (LAUNCHER_AT[2] + ROCKET.foot + MODEL_HEIGHT_M / 2) * unitsPerM);
 
-    function update(ms, jd) {
+    // Evaluate each point in the same instantaneous Earth-fixed axes when taking a tangent.
+    // Rotating both evaluations to frameMs removes Earth's spin from the pitch estimate.
+    function observed(sampleMs, frameMs, out) {
+        const jd = eph.timeScale.fromUnixMs(sampleMs).jdTdb;
+        const sample = track.at(jd);
+        const earthState = eph.bodies.Earth.stateAt(jd);
+        fromAu(sample.r.map((value, i) => value - earthState.r[i]), out);
+        out.applyAxisAngle(POLE, PAD_RATE * (frameMs - sampleMs) / 1000);
+        const blend = 1 - THREE.MathUtils.smoothstep(sampleMs - LIFTOFF, firstMs - LIFTOFF, 129000);
+        return out.addScaledVector(padOffset, blend);
+    }
+
+    function positionAt(sampleMs, frameMs, out) {
+        if (sampleMs >= firstMs) return observed(sampleMs, frameMs, out);
+        if (sampleMs <= TOWER_CLEAR_MS) {
+            const height = hermite(0, lift, 0, liftRate, TOWER_CLEAR_MS - LIFTOFF, sampleMs - LIFTOFF);
+            return out.copy(padRelative).addScaledVector(up, height);
+        }
+        const duration = firstMs - TOWER_CLEAR_MS;
+        const elapsed = sampleMs - TOWER_CLEAR_MS;
+        const u = elapsed / duration;
+        const u2 = u * u;
+        // Start the downrange motion at tower clearance with zero horizontal rate.
+        // Arrive at the first airborne point with the same position and tangent as the AROW track.
+        return out.copy(padRelative)
+            .addScaledVector(up, lift * (1 - 3 * u2 + 2 * u2 * u) + liftRate * duration * u * (1 - u) * (1 - u))
+            .addScaledVector(first, u2 * (3 - 2 * u))
+            .addScaledVector(firstRate, duration * u2 * (u - 1));
+    }
+
+    function update(ms) {
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
         if (!object.visible) return;
@@ -76,30 +121,25 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
             object.updateMatrixWorld(true);
             return;
         }
-        const evalJd = Math.max(jd, track.startJdTdb);
-        const sample = track.stateAt(evalJd);
-        if (!sample.r || !sample.v) { object.visible = false; return; }
-        const earthState = eph.bodies.Earth.stateAt(evalJd);
-        fromAu(sample.r.map((v, i) => v - earthState.r[i]), target);
-        earth.getWorldPosition(origin);
-        target.add(origin);
-        // Align the tracked pad and the model's spherical pad through tower clearance.
-        // Fade out this display offset by the nominal booster-separation milestone.
-        const surfaceBlend = 1 - THREE.MathUtils.smoothstep(ms - LIFTOFF, firstMs - LIFTOFF, 129000);
-        const baselineTime = Math.max(ms, firstMs);
-        archivalPad.copy(padVector).applyAxisAngle(POLE, PAD_RATE * (baselineTime - AROW_PAD_TIME) / 1000);
-        archivalPad.add(origin).sub(padCenter);
-        target.addScaledVector(archivalPad, -surfaceBlend);
 
-        // Before the first airborne point, estimate a smooth lift from the rendered LC-39B stack.
-        const initial = THREE.MathUtils.clamp((ms - LIFTOFF) / (firstMs - LIFTOFF), 0, 1);
-        object.position.copy(padCenter).lerp(target, initial * initial);
-        // Flight direction approximates pitch. The archived state here supplies position and
-        // velocity only; this display does not solve attitude or individual stage trajectories.
-        fromAu(sample.v.map((v, i) => v - earthState.v[i]), direction).normalize();
-        const pitch = THREE.MathUtils.smoothstep(ms - LIFTOFF, 9000, 45000);
-        direction.lerpVectors(up, direction, pitch).normalize();
-        object.quaternion.setFromUnitVectors(up, direction).multiply(padRotation);
+        earth.getWorldPosition(origin);
+        padRelative.copy(padCenter).sub(origin);
+        padOffset.copy(padVector).applyAxisAngle(POLE, PAD_RATE * (ms - AROW_PAD_TIME) / 1000);
+        padOffset.subVectors(padRelative, padOffset);
+        const beforeMs = Math.max(LIFTOFF, ms - TANGENT_STEP_MS);
+        const afterMs = Math.min(CORE_SEPARATION_MS, ms + TANGENT_STEP_MS);
+        if (beforeMs < firstMs && afterMs > TOWER_CLEAR_MS) {
+            observed(firstMs, ms, first);
+            observed(firstMs + TANGENT_STEP_MS, ms, firstRate).sub(first).divideScalar(TANGENT_STEP_MS);
+            first.sub(padRelative);
+        }
+
+        positionAt(ms, ms, object.position).add(origin);
+        positionAt(beforeMs, ms, before);
+        positionAt(afterMs, ms, after);
+        direction.subVectors(after, before);
+        if (ms <= TOWER_CLEAR_MS || direction.lengthSq() === 0) direction.copy(up);
+        object.quaternion.setFromUnitVectors(up, direction.normalize()).multiply(padRotation);
         object.updateMatrixWorld(true);
     }
 
