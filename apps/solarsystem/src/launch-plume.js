@@ -7,7 +7,7 @@ import * as THREE from 'three';
 const CORE_IGNITION_S = -6.36;
 const CORE_FULL_POWER_S = -1;
 // NASA Artemis II preliminary SLS flight report, NTRS 20260004347, p. 2.
-const BOOSTER_SEPARATION_S = 127;
+export const BOOSTER_SEPARATION_S = 127;
 const CORE_CUTOFF_S = 481;
 const counts = [12, 12, 12, 12, 24, 24];
 const coreInstances = counts.slice(0, 4).reduce((total, count) => total + count, 0);

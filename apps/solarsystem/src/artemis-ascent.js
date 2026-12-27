@@ -4,7 +4,8 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { toScene } from './ephemeris.mjs';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
-import { createLaunchPlume } from './launch-plume.js';
+import { createArtemisBoosters } from './artemis-boosters.js';
+import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
 
@@ -65,6 +66,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     object.name = 'Artemis II SLS';
     object.UserData = { Radius: MODEL_HEIGHT_M * unitsPerM / 2 };
     const model = rocket.scene;
+    const boosters = createArtemisBoosters(model, MODEL_HEIGHT_M / 2);
     object.add(model);
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
@@ -98,6 +100,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const first = new THREE.Vector3(), firstRate = new THREE.Vector3();
     const firstLateral = new THREE.Vector3(), lateralRate = new THREE.Vector3();
     const spin = new THREE.Quaternion();
+    const separationMs = LIFTOFF + 1000 * BOOSTER_SEPARATION_S;
+    const separationAttitude = attitudeAt(separationMs, new THREE.Quaternion());
     const lift = TOWER_CLEAR_M * unitsPerM;
     const liftRate = TOWER_CLEAR_MPS * unitsPerM / 1000;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
@@ -167,6 +171,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         if (!flying) {
             object.position.copy(padCenter);
             object.quaternion.copy(padRotation);
+            boosters.update(-1);
             object.updateMatrixWorld(true);
             return;
         }
@@ -191,6 +196,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
 
         positionAt(ms, ms, object.position).add(origin);
         attitudeAt(ms, object.quaternion);
+        boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude);
         object.updateMatrixWorld(true);
     }
 
