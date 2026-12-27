@@ -22,6 +22,7 @@ export function createGroundView(scene, camera, controls) {
     const before = new THREE.Matrix4(), back = new THREE.Matrix4(), toUp = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
     const direction = new THREE.Vector3(), pose = new THREE.Quaternion(), look = new THREE.Matrix4(), ONE = new THREE.Quaternion(), part = new THREE.Quaternion();
     let earth = null, flight = null, held = null, drift = 0, level = null;
+    let trackedTarget = null;
     object.name = PAD.name;
 
     /** Puts the place on the globe once Earth is there. */
@@ -116,8 +117,34 @@ export function createGroundView(scene, camera, controls) {
         flying() { return flight !== null; },
         /** Seconds since the descent began to move, or null: for scripts/measure-descent.mjs. */
         time() { return flight && flight.moving ? flight.t : null; },
+        /** Turn the pad camera toward the ascending rocket without moving the eye. */
+        trackAscent(point) {
+            if (!earth || !held || flight) return;
+            controls.getPosition(position);
+            controls.getTarget(target);
+            const distance = position.distanceTo(target);
+            if (!trackedTarget) trackedTarget = target.clone().applyMatrix4(back.copy(earth.matrixWorld).invert());
+            controls.maxPolarAngle = Math.PI;
+            direction.copy(point).sub(position).normalize();
+            target.copy(position).addScaledVector(direction, distance);
+            controls.setLookAt(position.x, position.y, position.z, target.x, target.y, target.z, false);
+            controls.update(0);
+        },
+        /** Restore the ground aim after the event, unless the viewer has taken the controls. */
+        stopTracking(restore) {
+            if (!trackedTarget) return;
+            if (restore) {
+                controls.getPosition(position);
+                target.copy(trackedTarget).applyMatrix4(earth.matrixWorld);
+                controls.maxPolarAngle = Math.max(LOWEST, position.clone().sub(target).angleTo(camera.up));
+                controls.setLookAt(position.x, position.y, position.z, target.x, target.y, target.z, false);
+                controls.update(0);
+            }
+            trackedTarget = null;
+        },
         /** Another body is selected: the camera is an ordinary one again. */
         leave() {
+            trackedTarget = null;
             flight = null;
             level = null;
             if (!held) return;

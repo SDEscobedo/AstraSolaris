@@ -43,6 +43,7 @@ let ephemerisError = null;       // set if the data could not be loaded
 let panelUpdatedAt = 0;
 let artemisAscent = null;
 let artemisLoadStarted = false;
+let artemisManualView = false;
 
 function simNowMs(){
     if (sim.held) return sim.baseMs;
@@ -376,7 +377,14 @@ class App {
         ground = createGround(renderer);
         groundView = createGroundView(scene, camera, cameraControls);
         ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
-            renderer.domElement.addEventListener(type, function () { flight = null; groundView.stop(); }, { passive: true });
+            renderer.domElement.addEventListener(type, function () {
+                flight = null;
+                groundView.stop();
+                if (artemisAscent && artemisAscent.object.visible && followed === groundView.object) {
+                    artemisManualView = true;
+                    groundView.stopTracking(false);
+                }
+            }, { passive: true });
         });
 
         
@@ -525,6 +533,12 @@ function animate() {
         station.update(ms);
         groundView.prepare();
         updateFollow(delta);
+        if (artemisAscent && artemisAscent.object.visible && followed === groundView.object) {
+            if (!artemisManualView) groundView.trackAscent(artemisAscent.object.position);
+        } else {
+            groundView.stopTracking(true);
+            if (!artemisAscent || !artemisAscent.object.visible) artemisManualView = false;
+        }
         ground.update(scene, camera, delta, groundView.ahead, ms);
         TrackCameraRest();
         const now = performance.now();
