@@ -12,6 +12,10 @@ const CORE_CUTOFF_S = 481;
 // NASA switched feed still shows luminous booster exhaust about ten seconds after release.
 const BOOSTER_RESIDUAL_S = 12;
 
+export function boosterTailoff(secondsSinceRelease) {
+    return 1 - THREE.MathUtils.smoothstep(secondsSinceRelease, 1, BOOSTER_RESIDUAL_S);
+}
+
 const coreJets = [
     [-1.45, -1.45, 0.25, 0], [-1.45, 1.45, 0.25, 0],
     [1.45, -1.45, 0.25, 0], [1.45, 1.45, 0.25, 0]
@@ -136,7 +140,7 @@ export function createLaunchPlume(model, boosterMounts) {
         update(elapsed) {
             core.plume.visible = elapsed >= CORE_IGNITION_S && elapsed < CORE_CUTOFF_S;
             core.intensity.value = THREE.MathUtils.smoothstep(elapsed, CORE_IGNITION_S, CORE_FULL_POWER_S);
-            const boosterGlow = 1 - THREE.MathUtils.smoothstep(elapsed - BOOSTER_SEPARATION_S, 1, BOOSTER_RESIDUAL_S);
+            const boosterGlow = boosterTailoff(elapsed - BOOSTER_SEPARATION_S);
             for (const { plume, intensity } of boosters) {
                 plume.visible = elapsed >= 0 && boosterGlow > 0;
                 intensity.value = boosterGlow;

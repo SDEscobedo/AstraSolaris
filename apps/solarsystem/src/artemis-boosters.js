@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { boosterTailoff } from './launch-plume.js';
 
 // Split the existing glTF at the gaps beside the 4.2 m core radius. Its
 // materials are shared across the three bodies, so the split is by triangle.
@@ -6,11 +7,17 @@ const CORE_EDGE_M = 4.22;
 const BOOSTER_TOP_M = 55;
 const BOOSTER_AXES_M = [-6.17, 6.21];
 const PIVOT_HEIGHT_M = 27;
+const BOOSTER_RADIUS_M = 1.85;
+const BOOSTER_HALF_LENGTH_M = BOOSTER_TOP_M - PIVOT_HEIGHT_M;
+const CLEARANCE_BLEND_M = 20;
 // Approximate forces in SI units. NASA's Artemis II Reference Guide (p. 50)
 // gives eight 89 kN separation motors per booster and a burn just under 1 s.
 const SEPARATION_BURN_S = 0.9;
 const SEPARATION_THRUST_N = 8 * 89000;
 const SPENT_MASS_KG = 100000;
+// Illustrative residual main-motor thrust: 1% of NASA's 16 MN nominal peak.
+// The visible flame sets the fade window, not a measured thrust curve.
+const RESIDUAL_THRUST_N = 160000;
 const AFT_CANT_RAD = THREE.MathUtils.degToRad(15);
 const EARTH_MU = 3.986004418e14;
 const SEA_LEVEL_DENSITY = 1.225;
@@ -53,30 +60,32 @@ function subset(source, indexes) {
 }
 
 // Integrate in inertial Earth-centered axes. Air corotates with the model Earth.
-export function propagateBooster(position, velocity, thrustAxis, seaRadius, earthSpin) {
+export function propagateBooster(position, velocity, separationAxis, noseAxis, seaRadius, earthSpin) {
     const path = [{ position: position.clone(), velocity: velocity.clone() }];
     const airVelocity = new THREE.Vector3(), acceleration = new THREE.Vector3();
     const middlePosition = new THREE.Vector3(), middleVelocity = new THREE.Vector3();
     const contactRadius = seaRadius + CONTACT_CENTER_M;
 
-    function forces(point, speed, motorAcceleration) {
+    function forces(point, speed, separationAcceleration, residualAcceleration) {
         const radius = point.length();
         const altitude = Math.max(0, radius - seaRadius);
         const density = SEA_LEVEL_DENSITY * Math.exp(-altitude / DENSITY_SCALE_HEIGHT_M);
         airVelocity.crossVectors(earthSpin, point).negate().add(speed);
         return acceleration.copy(point).multiplyScalar(-EARTH_MU / (radius ** 3))
             .addScaledVector(airVelocity, -0.5 * density * EFFECTIVE_DRAG_AREA_M2 * airVelocity.length() / SPENT_MASS_KG)
-            .addScaledVector(thrustAxis, motorAcceleration);
+            .addScaledVector(separationAxis, separationAcceleration)
+            .addScaledVector(noseAxis, residualAcceleration);
     }
 
     let impactTime = Infinity;
     for (let i = 0; i < 600 / STEP_S; i++) {
-        const motorAcceleration = i < Math.round(SEPARATION_BURN_S / STEP_S)
+        const separationAcceleration = i < Math.round(SEPARATION_BURN_S / STEP_S)
             ? SEPARATION_THRUST_N / SPENT_MASS_KG : 0;
+        const residualAcceleration = RESIDUAL_THRUST_N / SPENT_MASS_KG * boosterTailoff((i + 0.5) * STEP_S);
         middlePosition.copy(position).addScaledVector(velocity, STEP_S / 2);
-        middleVelocity.copy(velocity).addScaledVector(forces(position, velocity, motorAcceleration), STEP_S / 2);
+        middleVelocity.copy(velocity).addScaledVector(forces(position, velocity, separationAcceleration, residualAcceleration), STEP_S / 2);
         position.addScaledVector(middleVelocity, STEP_S);
-        velocity.addScaledVector(forces(middlePosition, middleVelocity, motorAcceleration), STEP_S);
+        velocity.addScaledVector(forces(middlePosition, middleVelocity, separationAcceleration, residualAcceleration), STEP_S);
         path.push({ position: position.clone(), velocity: velocity.clone() });
         const radius = position.length();
         if (radius <= contactRadius && impactTime === Infinity) {
@@ -86,6 +95,23 @@ export function propagateBooster(position, velocity, thrustAxis, seaRadius, eart
         if (radius < seaRadius - CONTACT_CENTER_M) break;
     }
     return { path, impactTime };
+}
+
+// The archived stack samples do not resolve the clearance transient. Preserve
+// each booster's own side while their axial extents overlap the core. Ease out
+// the lateral correction once the entire booster has passed the core nozzles.
+export function preserveBoosterClearance(position, axis, attachedX, coreHeightM) {
+    const side = Math.sign(attachedX);
+    const forwardReach = BOOSTER_HALF_LENGTH_M * Math.abs(axis.z)
+        + BOOSTER_RADIUS_M * Math.hypot(axis.x, axis.y);
+    const lateralReach = BOOSTER_HALF_LENGTH_M * Math.abs(axis.x)
+        + BOOSTER_RADIUS_M * Math.hypot(axis.y, axis.z);
+    const clearance = Math.max(Math.abs(attachedX), CORE_EDGE_M + lateralReach);
+    const overlap = THREE.MathUtils.smoothstep(position.z + forwardReach, -CLEARANCE_BLEND_M, 0);
+    const beyondNose = 1 - THREE.MathUtils.smoothstep(
+        position.z - forwardReach, coreHeightM, coreHeightM + CLEARANCE_BLEND_M
+    );
+    position.x += side * Math.max(0, clearance - side * position.x) * overlap * beyondNose;
 }
 
 export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
@@ -128,13 +154,16 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
     const radial = new THREE.Vector3(), world = new THREE.Vector3();
     const cameraTarget = new THREE.Vector3(), cameraSide = new THREE.Vector3();
     const cameraUp = new THREE.Vector3(), otherBooster = new THREE.Vector3();
+    const releaseViewSide = new THREE.Vector3(), boosterOrientation = new THREE.Quaternion();
     const startNose = new THREE.Vector3(), flightNose = new THREE.Vector3();
     const velocity = new THREE.Vector3(), airVelocity = new THREE.Vector3();
+    const localNose = new THREE.Vector3();
     const worldPose = new THREE.Quaternion(), inverse = new THREE.Quaternion();
     const descentCamera = new THREE.PerspectiveCamera(48, 1, unitsPerM);
-    let cameraAvailable = false;
+    let cameraAvailable = false, releaseViewWeight = 0;
 
     function initialize(release, releaseAttitude) {
+        const noseAxis = NOSE.clone().applyQuaternion(releaseAttitude);
         for (const stage of stages) {
             const offset = stage.pivot.clone().sub(modelCenter).applyQuaternion(releaseAttitude);
             const position = release.anchor.clone().divideScalar(unitsPerM).add(offset);
@@ -142,14 +171,15 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
                 .add(new THREE.Vector3().crossVectors(release.bodySpin, offset));
             // Model the rated motor impulse in a symmetric outward-and-aft direction.
             // Individual motor vectors and the actual impulse are unavailable.
-            const thrustAxis = new THREE.Vector3(stage.sign * Math.cos(AFT_CANT_RAD), 0, -Math.sin(AFT_CANT_RAD))
+            const separationAxis = new THREE.Vector3(stage.sign * Math.cos(AFT_CANT_RAD), 0, -Math.sin(AFT_CANT_RAD))
                 .applyQuaternion(releaseAttitude);
-            stage.trajectory = propagateBooster(position, speed, thrustAxis, release.seaRadius / unitsPerM, release.earthSpin);
+            stage.trajectory = propagateBooster(position, speed, separationAxis, noseAxis, release.seaRadius / unitsPerM, release.earthSpin);
         }
     }
 
     function update(elapsed, currentAttitude, releaseAttitude, release) {
         cameraAvailable = false;
+        releaseViewWeight = 1 - THREE.MathUtils.smoothstep(elapsed, 1, 5);
         for (const { ripple } of stages) ripple.visible = false;
         if (elapsed < 0) {
             for (const { group, pivot } of stages) {
@@ -162,7 +192,7 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
         if (!stages[0].trajectory) initialize(release, releaseAttitude);
         inverse.copy(currentAttitude).invert();
         startNose.copy(NOSE).applyQuaternion(releaseAttitude);
-        for (const { group, ripple, trajectory } of stages) {
+        for (const { group, pivot, ripple, trajectory } of stages) {
             const { path, impactTime } = trajectory;
             const sample = Math.min(elapsed / STEP_S, path.length - 1);
             const index = Math.floor(sample);
@@ -181,6 +211,8 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
             const alignment = THREE.MathUtils.smoothstep(elapsed, 4, 100);
             worldPose.setFromUnitVectors(startNose, flightNose).multiply(releaseAttitude);
             group.quaternion.copy(releaseAttitude).slerp(worldPose, alignment).premultiply(inverse);
+            localNose.copy(NOSE).applyQuaternion(group.quaternion);
+            preserveBoosterClearance(group.position, localNose, pivot.x, 2 * modelCenterM);
             group.visible = radius >= release.seaRadius - CONTACT_CENTER_M * unitsPerM;
             cameraAvailable = cameraAvailable || group.visible || elapsed < impactTime + VIEW_AFTER_CONTACT_S;
             const impactAge = (elapsed - impactTime) / VIEW_AFTER_CONTACT_S;
@@ -208,7 +240,13 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
         cameraSide.addScaledVector(cameraUp, -cameraSide.dot(cameraUp));
         if (cameraSide.lengthSq() < 1e-8) cameraSide.set(0, 1, 0).cross(cameraUp);
         cameraSide.normalize();
-        descentCamera.position.copy(cameraTarget).addScaledVector(cameraUp, 100 * unitsPerM)
+        // Look across the separation plane at jettison so the core cannot
+        // obscure one booster in this view. Blend into the ocean-following view.
+        stages[0].group.getWorldQuaternion(boosterOrientation);
+        releaseViewSide.copy(NOSE).applyQuaternion(boosterOrientation).cross(otherBooster).normalize();
+        if (releaseViewSide.dot(cameraSide) < 0) releaseViewSide.negate();
+        cameraSide.lerp(releaseViewSide, releaseViewWeight).normalize();
+        descentCamera.position.copy(cameraTarget).addScaledVector(cameraUp, 100 * unitsPerM * (1 - releaseViewWeight))
             .addScaledVector(cameraSide, Math.max(125 * unitsPerM, 2.1 * spacing / Math.min(1, reference.aspect)));
         descentCamera.up.copy(cameraUp);
         descentCamera.lookAt(cameraTarget);
