@@ -29,7 +29,7 @@ This document is the reference of exactly what the terminal accepts, so that the
 
 Not supported: the `space`, `observer` and `output` blocks, declarations, universe actions other than the date, observer positions and other settings, steps, sets, systems, functions, comments and products. The terminal reports such a line as an unknown command.
 
-Extensions of the model, not part of Astra: `mode`, `link`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `sunspot filter`, `exposure`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
+Extensions of the model, not part of Astra: `mode`, `link`, `camera`, `view … from …`, `approach`, `away`, `-around`, `post processor`, `filters`, `solar filter`, `sunspot filter`, `exposure`, `create spline`, `close spline editor`, `create reference sphere`, `load xyz`, `unload`, `closest` and `clear`. The extended forms of `show` and `hide` (`venus atmosphere`, `lens flares`, `orbits` and `<category> orbits`) are extensions too.
 
 The rest of this document gives the exact form of each terminal line, which is stricter than Astra 1.1 in places: keywords are lower case and exact, and words are separated by exactly one space.
 
@@ -74,7 +74,8 @@ travel-command    = "goto" , sp , name
                   | "jump to" , sp , name
                   | "target" , sp , name ;
 view-command      = "view" , sp , name , sp , "from" , sp , name ;
-camera-command    = "approach" | "away" | "zoom" | "-zoom" | "around" | "-around" ;
+camera-command    = "camera" | "camera onboard" | "camera pad" | "camera free"
+                  | "approach" | "away" | "zoom" | "-zoom" | "around" | "-around" ;
 
 display-command   = "post processor on" | "post processor off"
                   | "filters" | "solar filter on" | "solar filter off"
@@ -114,6 +115,10 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `jump to <object>` | travel-command | object name (one token) |
 | `target <object>` | travel-command | object name (one token) |
 | `view <object> from <object>` | view-command | target name, observer name (one token each) |
+| `camera` | camera-command | none |
+| `camera onboard` | camera-command | none |
+| `camera pad` | camera-command | none |
+| `camera free` | camera-command | none |
 | `approach` | camera-command | none |
 | `away` | camera-command | none |
 | `zoom` | camera-command | none |
@@ -174,6 +179,10 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `goto <object>` | selected body; the camera target moves to the object and the camera moves close to it, with a smooth transition. `LC-39B` (Launch Complex 39B, Kennedy Space Center) is a place on Earth: the camera flies from where it is to 355 m south of the pad in about a minute; a drag or the wheel stops it | `Traveling to <object>`, for `LC-39B` followed by a note |
 | `jump to <object>` | as `goto`, without the transition (`LC-39B`: at once 355 m south of the pad) | `Jumping to <object>` |
 | `target <object>` | selected body; the camera turns to the object without moving closer (`LC-39B`: as `jump to`) | `Target set to <object>` |
+| `camera` | list named cameras | `Cameras: camera onboard, camera pad, camera free.` |
+| `camera onboard` | select the aft-facing SLS camera within the Artemis II replay window | `Camera: Artemis II onboard.` |
+| `camera pad` | switch to the LC-39B camera | `Camera: LC-39B pad.` |
+| `camera free` | restore the external camera and manual control | `Camera: free view.` |
 | `view <target> from <observer>` | selected body (the target); the camera is placed just above the observer's surface on the line to the target, aimed at it and zoomed so the target fills about half of the view height | `Viewing <target> from <observer>. Phase angle <a> deg, <f> % of the disk lit, ` followed by the data status of the two positions (Horizons tables, validated or approximate). A target at the Sun's center has no phase: `… It is at the Sun's center, the light source: no phase.` With a loaded trajectory as the observer the camera is at the trajectory's position (no lift): `Viewing <target> from <name> <kind note>, the camera at the trajectory's position.` then `Phase angle <a> deg, <f> % of the disk lit; <target>: ` and the target's data status. |
 | `approach` | camera moves toward the target by one sixth of its distance | `Apporaching target.` (sic) |
 | `away` | camera moves away from the target by one sixth of its distance | `Away from target.` |
@@ -232,7 +241,7 @@ Errors change nothing: the scene, camera, selected body, clock, mode and loaded 
 
 ## 5. Matching in the terminal
 
-A conforming terminal line matches one form of section 2 exactly. The terminal in `commands.mjs` is more permissive than the grammar, and a compiler need not reproduce that: it should report a line outside the grammar as an error. For the record, the terminal tries the forms in this order and runs the first that matches: `mode`, `link`, `date`, `view … from …`, `closest`, then any line containing `goto `, then `jump to `, then `target `, then the fixed forms (`approach` … `show lens flares`), `clear`, `hide orbits`, `show orbits`, then `hide <category> orbits` and `show <category> orbits`, where the terminal also accepts the plural of the category (`hide asteroids orbits`, `show dwarf planets orbits`), then any line containing `hide ` or `show `, then `load xyz`, `unload`. For the lines found by "containing", the object is taken from the space-separated words (`goto`: the second word, `jump to`: the third, `target`: the second; `hide` and `show`: everything after the first word). Anything else is an unknown command.
+A conforming terminal line matches one form of section 2 exactly. The terminal in `commands.mjs` is more permissive than the grammar, and a compiler need not reproduce that: it should report a line outside the grammar as an error. For the record, the terminal tries the forms in this order and runs the first that matches: `mode`, `link`, `date`, `camera`, `view … from …`, `closest`, then any line containing `goto `, then `jump to `, then `target `, then the fixed forms (`approach` … `show lens flares`), `clear`, `hide orbits`, `show orbits`, then `hide <category> orbits` and `show <category> orbits`, where the terminal also accepts the plural of the category (`hide asteroids orbits`, `show dwarf planets orbits`), then any line containing `hide ` or `show `, then `load xyz`, `unload`. For the lines found by "containing", the object is taken from the space-separated words (`goto`: the second word, `jump to`: the third, `target`: the second; `hide` and `show`: everything after the first word). Anything else is an unknown command.
 
 ## 6. Scripts
 

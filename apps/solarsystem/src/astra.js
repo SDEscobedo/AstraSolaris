@@ -45,6 +45,7 @@ let artemisAscent = null;
 let artemisLoadStarted = false;
 let artemisManualView = false;
 let artemisPreparing = false;
+let artemisOnboard = false;
 
 function simNowMs(){
     if (sim.held || artemisPreparing) return sim.baseMs;
@@ -87,6 +88,7 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
+    artemisOnboard = false;
     if (artemisPreparing && object !== groundView.object) setSimTime(sim.baseMs);
     flight = null;
     if (groundView && object !== groundView.object) groundView.leave();
@@ -406,6 +408,7 @@ class App {
             follow: follow,
             flyToStation: FlyToStation,
             goToGround: function (descend) { groundView.start(descend); },
+            launchCamera: SelectArtemisCamera,
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
@@ -505,6 +508,24 @@ class App {
 }
     
 
+function SelectArtemisCamera(name) {
+    if (name === 'onboard') {
+        if (!nearArtemisLiftoff(simNowMs())) return "\r\n The Artemis II onboard camera is available near the launch on 2026-04-01 at 22:35 UTC.";
+        if (!artemisAscent) return "\r\n The Artemis II rocket is still loading. Try camera onboard when the launch is ready.";
+        artemisOnboard = true;
+        return "\r\n Camera: Artemis II onboard.";
+    }
+    artemisOnboard = false;
+    if (name === 'pad') {
+        artemisManualView = false;
+        if (controller.goToName('LC-39B', false) == null) return "\r\n Launch Complex 39B is still loading.";
+        return "\r\n Camera: LC-39B pad.";
+    }
+    artemisManualView = true;
+    groundView.stopTracking(false);
+    return "\r\n Camera: free view.";
+}
+
 async function LoadArtemisAscent(earth) {
     artemisLoadStarted = true;
     const status = document.getElementById('artemis_status');
@@ -548,7 +569,15 @@ function animate() {
             groundView.stopTracking(true);
             if (!artemisAscent || !artemisAscent.flying) artemisManualView = false;
         }
-        ground.update(scene, camera, delta, groundView.ahead, ms, artemisAscent && artemisAscent.object.visible);
+        if (artemisOnboard && !nearArtemisLiftoff(ms)) artemisOnboard = false;
+        const onboard = artemisOnboard && !artemisPreparing && artemisAscent && artemisAscent.object.visible;
+        const view = onboard ? artemisAscent.onboardCamera(camera) : camera;
+        ground.update(scene, view, delta, onboard ? null : groundView.ahead, ms, artemisAscent && artemisAscent.object.visible);
+        // Ground sets its normal near plane. The mounted lens needs to see nearby rocket hardware.
+        if (onboard) {
+            artemisAscent.onboardCamera(camera);
+            MC.UpdateAtmosphere(scene, view, t.jdTdb);
+        }
         if (artemisAscent && launchStatus.dataset.state === 'loading'
             && (!artemisPreparing || (followed === groundView.object && ground.launchReady()))) {
             if (artemisPreparing) setSimTime(ms);
@@ -559,15 +588,15 @@ function animate() {
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
         if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
-        station.prepare(camera, renderer.domElement.height);
+        station.prepare(view, renderer.domElement.height);
         exposure.update(delta, now, EPHEMERIS !== null);
         MC.UpdateExposure(scene);
         const flares = scene.getObjectByName("LensFlare");
         // Lens flares and the effects read the screen, so the scene is drawn straight to it.
         darkroom.take(function (target) {
-            if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
-            else renderer.render(scene, camera);
-            station.render(renderer, camera, target);
+            if (Postprocess === true) UpdatePostProcessingEffect(scene,view);
+            else renderer.render(scene, view);
+            station.render(renderer, view, target);
         }, Postprocess === true || !!(flares && flares.visible));
         
 }

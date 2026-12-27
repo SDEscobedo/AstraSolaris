@@ -68,6 +68,25 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
 
+    // Approximate a core-side camera looking aft, from the bTV Artemis II footage.
+    // The mount and aim are in model meters, with the nozzles at model z = 0.
+    const lensNear = 0.08 * unitsPerM;
+    const onboard = new THREE.PerspectiveCamera(76, 1, lensNear);
+    onboard.position.set(3.65, 3.2, 44 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
+    onboard.lookAt(new THREE.Vector3(6, 0.4, -22 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM));
+    object.add(onboard);
+
+    function onboardCamera(reference) {
+        if (onboard.aspect !== reference.aspect || onboard.far !== reference.far || onboard.near !== lensNear) {
+            onboard.aspect = reference.aspect;
+            onboard.far = reference.far;
+            onboard.near = lensNear;
+            onboard.updateProjectionMatrix();
+        }
+        return onboard;
+    }
+
+
     const origin = new THREE.Vector3(), up = new THREE.Vector3(), padOffset = new THREE.Vector3();
     const east = new THREE.Vector3(), north = new THREE.Vector3();
     const basis = new THREE.Matrix4(), padRotation = new THREE.Quaternion();
@@ -172,5 +191,5 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         object.updateMatrixWorld(true);
     }
 
-    return { object, update, get flying() { return flying && object.visible; } };
+    return { object, update, onboardCamera, get flying() { return flying && object.visible; } };
 }

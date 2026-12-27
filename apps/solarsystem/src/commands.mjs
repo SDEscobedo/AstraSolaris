@@ -11,6 +11,7 @@
 // context = {
 //   scene, camera, cameraControls     THREE scene / camera and a CameraControls-like object
 //   escala                            scene scale (Earth radius in scene units)
+//   launchCamera(name)                select a named Artemis II camera
 //   follow(object)                    remember the selected body (keeps it in view while it moves)
 //   followed()                        the selected body or null
 //   mode: { get(), set(name) }        interface skin; set returns the new mode or null if unknown
@@ -67,6 +68,7 @@ export const COMMANDS = [
     'mode', 'mode normal', 'mode scientific',
     'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]', 'link',
     'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
+    'camera', 'camera onboard', 'camera pad', 'camera free',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
     'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
@@ -470,6 +472,10 @@ export function createController(ctx) {
             }
             response = "\r\n " + ctx.clock.describe(ctx.clock.now());
 
+        } else if (COMMAND === 'camera') {
+            response = "\r\n Cameras: camera onboard, camera pad, camera free.";
+        } else if (/^camera (onboard|pad|free)$/.test(COMMAND)) {
+            response = ctx.launchCamera ? ctx.launchCamera(COMMAND.slice(7)) : unavailable("camera");
         } else if (COMMAND.match(/^view \S+ from \S+$/)) {
 
             // view <object> from <object>: the phase of a body as seen from another one
