@@ -26,6 +26,7 @@ import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
+import { createArtemisAscent, nearArtemisLiftoff } from './artemis-ascent.js';
 import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
 import { localizeStatic, message as modelMessage, briefText, bodyName, joinNames } from './model-i18n.mjs';
 import { SUNSPOT_DATA_BASE, listFor, yearsFor, drawSunspotMap, describeSunspots } from './sunspots.mjs';
@@ -40,6 +41,8 @@ const sim = { baseMs: Date.now(), basePerf: performance.now(), held: false };
 let EPHEMERIS = null;            // result of MC.LoadEphemerides()
 let ephemerisError = null;       // set if the data could not be loaded
 let panelUpdatedAt = 0;
+let artemisAscent = null;
+let artemisLoadStarted = false;
 
 function simNowMs(){
     if (sim.held) return sim.baseMs;
@@ -486,6 +489,20 @@ class App {
 }
     
 
+async function LoadArtemisAscent(earth) {
+    artemisLoadStarted = true;
+    const status = document.getElementById('artemis_status');
+    status.dataset.state = 'loading';
+    try {
+        artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA);
+        scene.add(artemisAscent.object);
+        status.dataset.state = 'ready';
+    } catch (error) {
+        status.dataset.state = 'failed';
+        console.warn('Artemis II ascent could not be loaded:', error);
+    }
+}
+
 function animate() {
 
         const delta = clock.getDelta();
@@ -497,6 +514,14 @@ function animate() {
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
+        const launchWindow = t && nearArtemisLiftoff(ms);
+        const launchStatus = document.getElementById('artemis_status');
+        if (launchStatus.hidden === Boolean(launchWindow)) launchStatus.hidden = !launchWindow;
+        if (launchWindow && !artemisLoadStarted) {
+            const earth = scene.getObjectByName('Earth');
+            if (earth && earth.isMesh) LoadArtemisAscent(earth);
+        }
+        if (artemisAscent) artemisAscent.update(ms, t.jdTdb);
         station.update(ms);
         groundView.prepare();
         updateFollow(delta);
@@ -956,6 +981,10 @@ function UpdateSimPanel(ms, t){
         if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an " + (tr.propagated ? "orbit propagated from elements" : "imported trajectory") + " point (no disk or phase).";
         el("sim_body_data").textContent = tr.label + ": " + kind + " trajectory, not a model body. " + tr.now + " Details under Trajectory below.";
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Sun center (file origin " + tr.originText + ", converted with the model's ephemeris) · units: au · time scale: TDB";
+    } else if (artemisAscent && followed === artemisAscent.object) {
+        el("sim_body_data").textContent = "Artemis II SLS: NASA AROW flight positions and velocities. Initial lift and pitch are estimated. The SLS stack is shown as one model until core separation.";
+        el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · source origin: Earth center · units: km, km/s · time scale: UTC";
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: direct sunlight in the Solar System scene.";
     } else if (followed != null && followed === station.object){
         const label = el("sel_body"), text = SelectedLabel();
         if (label && label.textContent !== text) label.textContent = text;
