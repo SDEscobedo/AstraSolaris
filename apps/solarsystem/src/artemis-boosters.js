@@ -240,6 +240,8 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
         cameraSide.addScaledVector(cameraUp, -cameraSide.dot(cameraUp));
         if (cameraSide.lengthSq() < 1e-8) cameraSide.set(0, 1, 0).cross(cameraUp);
         cameraSide.normalize();
+        // Choose the cross-track view on the sunlit side of the vehicles.
+        if (cameraSide.dot(cameraTarget) > 0) cameraSide.negate();
         // Look across the separation plane at jettison so the core cannot
         // obscure one booster in this view. Blend into the ocean-following view.
         stages[0].group.getWorldQuaternion(boosterOrientation);
