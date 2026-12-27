@@ -37,17 +37,27 @@ function hermite(start, end, speed0, speed1, duration, elapsed) {
 
 export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
-    const [table, rocket] = await Promise.all([
-        fetch('../data/trajectories/artemis-ii-ascent.csv').then((response) => {
-            if (!response.ok) throw new Error('AROW trajectory HTTP ' + response.status);
-            return response.text();
-        }),
+    const files = '../data/trajectories/';
+    const get = async (name) => {
+        const response = await fetch(files + name);
+        if (!response.ok) throw new Error(name + ': HTTP ' + response.status);
+        return response;
+    };
+    const [table, attitudeFile, rocket] = await Promise.all([
+        get('artemis-ii-ascent.csv').then((response) => response.text()),
+        get('artemis-ii-ascent-attitude.json').then((response) => response.json()),
         loader.loadAsync('models/glTF/sls_block1_nasa.glb'),
     ]);
     const result = prepareTrajectory(parseTrajectory(table), eph);
     if (result.errors.length) throw new Error(result.errors[0].message);
     const track = result.trajectory;
+    const attitude = attitudeFile.samples.map(([time, ...q]) => ({ ms: Date.parse(time), q: new THREE.Quaternion().fromArray(q).normalize() }));
+    if (attitude.length !== track.samples.length || attitude.some((sample, index) => Math.abs(sample.ms - Date.parse(track.samples[index].timeText)) > 50)) {
+        throw new Error('AROW attitude and trajectory snapshots do not match');
+    }
     const firstMs = Date.parse(track.samples[0].timeText);
+    const secondMs = Date.parse(track.samples[1].timeText);
+    const firstAttitudeMs = attitude[0].ms;
     const unitsPerM = earth.geometry.parameters.radius / (1000 * GROUND_RADIUS_KM);
     const object = new THREE.Group();
     object.visible = false;
@@ -65,7 +75,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const padVector = new THREE.Vector3().fromArray(toScene(AROW_PAD_KM)).multiplyScalar(1000 * unitsPerM);
     const padCenter = new THREE.Vector3(), padRelative = new THREE.Vector3();
     const first = new THREE.Vector3(), firstRate = new THREE.Vector3();
-    const before = new THREE.Vector3(), after = new THREE.Vector3(), direction = new THREE.Vector3();
+    const firstLateral = new THREE.Vector3(), lateralRate = new THREE.Vector3();
+    const spin = new THREE.Quaternion();
     const lift = TOWER_CLEAR_M * unitsPerM;
     const liftRate = TOWER_CLEAR_MPS * unitsPerM / 1000;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
@@ -88,7 +99,10 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     }
 
     function positionAt(sampleMs, frameMs, out) {
-        if (sampleMs >= firstMs) return observed(sampleMs, frameMs, out);
+        if (sampleMs >= firstMs) {
+            return observed(sampleMs, frameMs, out).addScaledVector(firstLateral,
+                THREE.MathUtils.smoothstep(sampleMs, firstMs, secondMs) - 1);
+        }
         if (sampleMs <= TOWER_CLEAR_MS) {
             const height = hermite(0, lift, 0, liftRate, TOWER_CLEAR_MS - LIFTOFF, sampleMs - LIFTOFF);
             return out.copy(padRelative).addScaledVector(up, height);
@@ -103,6 +117,19 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
             .addScaledVector(up, lift * (1 - 3 * u2 + 2 * u2 * u) + liftRate * duration * u * (1 - u) * (1 - u))
             .addScaledVector(first, u2 * (3 - 2 * u))
             .addScaledVector(firstRate, duration * u2 * (u - 1));
+    }
+
+    function attitudeAt(ms, out) {
+        if (ms <= TOWER_CLEAR_MS) return out.copy(padRotation);
+        if (ms < firstAttitudeMs) {
+            // Begin with the vertical stack and ease into the first recorded body attitude.
+            spin.setFromAxisAngle(POLE, PAD_RATE * (ms - firstAttitudeMs) / 1000).multiply(attitude[0].q);
+            return out.copy(padRotation).slerp(spin, THREE.MathUtils.smoothstep(ms, TOWER_CLEAR_MS, firstAttitudeMs));
+        }
+        const end = attitude.findIndex((sample) => sample.ms > ms);
+        if (end < 0) return out.copy(attitude[attitude.length - 1].q);
+        const left = attitude[end - 1], right = attitude[end];
+        return out.copy(left.q).slerp(right.q, (ms - left.ms) / (right.ms - left.ms));
     }
 
     function update(ms) {
@@ -126,20 +153,22 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         padRelative.copy(padCenter).sub(origin);
         padOffset.copy(padVector).applyAxisAngle(POLE, PAD_RATE * (ms - AROW_PAD_TIME) / 1000);
         padOffset.subVectors(padRelative, padOffset);
-        const beforeMs = Math.max(LIFTOFF, ms - TANGENT_STEP_MS);
-        const afterMs = Math.min(CORE_SEPARATION_MS, ms + TANGENT_STEP_MS);
-        if (beforeMs < firstMs && afterMs > TOWER_CLEAR_MS) {
+        firstLateral.set(0, 0, 0);
+        if (ms > TOWER_CLEAR_MS && ms < secondMs) {
             observed(firstMs, ms, first);
             observed(firstMs + TANGENT_STEP_MS, ms, firstRate).sub(first).divideScalar(TANGENT_STEP_MS);
             first.sub(padRelative);
+            // A straight fit to the first archived lateral position gives a sharp, unsupported
+            // early turn. Use the first measured lateral rate to bridge from tower clearance
+            // and remove this positional correction smoothly by the second snapshot.
+            lateralRate.copy(firstRate).addScaledVector(up, -up.dot(firstRate));
+            firstLateral.copy(first).addScaledVector(up, -up.dot(first));
+            firstLateral.addScaledVector(lateralRate, -(firstMs - TOWER_CLEAR_MS) / 2);
+            first.sub(firstLateral);
         }
 
         positionAt(ms, ms, object.position).add(origin);
-        positionAt(beforeMs, ms, before);
-        positionAt(afterMs, ms, after);
-        direction.subVectors(after, before);
-        if (ms <= TOWER_CLEAR_MS || direction.lengthSq() === 0) direction.copy(up);
-        object.quaternion.setFromUnitVectors(up, direction.normalize()).multiply(padRotation);
+        attitudeAt(ms, object.quaternion);
         object.updateMatrixWorld(true);
     }
 

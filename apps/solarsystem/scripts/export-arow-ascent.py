@@ -1,8 +1,9 @@
-"""Export position/velocity fields from archived NASA AROW launch snapshots."""
+"""Export position, velocity, and optional attitude from archived NASA AROW launch snapshots."""
+import argparse
 import csv
+import json
 from datetime import datetime, timezone
 from pathlib import Path
-import sys
 
 import spiceypy as spice
 
@@ -14,8 +15,8 @@ LAST_ORBIT = datetime.fromisoformat("2026-04-01T23:13:56+00:00")
 LAST = datetime.fromisoformat("2026-04-01T22:43:35+00:00")
 FEET_TO_KM = 0.0003048
 
-def export(directory, output, early_orbit=False):
-    import json
+def export(directory, output, early_orbit=False, attitude_output=None):
+    attitudes = []
 
     start, stop = (FIRST_ORBIT, LAST_ORBIT) if early_orbit else (FIRST, LAST)
     name = "OrionICPS" if early_orbit else "ArtemisII"
@@ -49,8 +50,31 @@ def export(directory, output, early_orbit=False):
                 raise ValueError(f"Inconsistent state vector in {path}")
             state = [float(field["Value"]) * FEET_TO_KM for field in fields]
             rotated = [*spice.mxv(rotation, state[:3]), *spice.mxv(rotation, state[3:])]
-            writer.writerow([instant.isoformat(timespec="milliseconds").replace("+00:00", "Z"), *(f"{v:.10f}" for v in rotated)])
+            timestamp = instant.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+            writer.writerow([timestamp, *(f"{v:.10f}" for v in rotated)])
+            if attitude_output:
+                fields_q = [record[f"Parameter_{key}"] for key in range(2012, 2016)]
+                if any(field["Status"] != "Good" or field["Time"] != fields_q[0]["Time"] for field in fields_q):
+                    raise ValueError(f"Inconsistent attitude sample in {path}")
+                attitude_time = datetime.strptime(fields_q[0]["Time"], "%Y:%j:%H:%M:%S.%f").replace(tzinfo=timezone.utc)
+                attitude_timestamp = attitude_time.isoformat(timespec="milliseconds").replace("+00:00", "Z")
+                q = [float(field["Value"]) for field in fields_q]
+                # AROW scalar-first quaternion maps body (+X forward) to J2000.
+                # The SLS glTF uses +Z forward, +X along body +Y and +Y along body +Z.
+                q = spice.qxq(scene_from_j2000, spice.qxq(q, body_from_model))
+                attitudes.append([attitude_timestamp, *(round(float(value), 12) for value in [*q[1:], q[0]])])
+    if attitude_output:
+        attitude_output.write_text(json.dumps({"source": SOURCE, "samples": attitudes}, indent=2) + "\n")
 
 rotation = spice.pxform("J2000", "ECLIPJ2000", 0)
+scene_from_j2000 = spice.m2q([[-value for value in rotation[0]], rotation[2], rotation[1]])
+body_from_model = spice.m2q([[0, 0, 1], [1, 0, 0], [0, 1, 0]])
+
 if __name__ == "__main__":
-    export(Path(sys.argv[1]), Path(sys.argv[2]), "--early-orbit" in sys.argv[3:])
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("directory", type=Path)
+    parser.add_argument("output", type=Path)
+    parser.add_argument("--early-orbit", action="store_true")
+    parser.add_argument("--attitude", type=Path)
+    args = parser.parse_args()
+    export(args.directory, args.output, args.early_orbit, args.attitude)

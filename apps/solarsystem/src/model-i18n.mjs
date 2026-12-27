@@ -74,7 +74,7 @@ export const STATIC_ES = {
   'View early Earth orbit': 'Ver la órbita terrestre inicial',
   'View Orion trajectory': 'Ver la trayectoria de Orion',
   'Loading Artemis II ascent…': 'Cargando el ascenso de Artemis II…',
-  'NASA AROW ascent samples. Estimated initial lift and pitch. The launch stack is shown as one model.': 'Muestras del ascenso de NASA AROW. Elevación inicial y cabeceo estimados. El conjunto de lanzamiento se muestra como un solo modelo.',
+  'NASA AROW position and attitude samples. Estimated tower departure. The launch stack is shown as one model.': 'Muestras de posición y orientación de NASA AROW. Salida de la torre estimada. El conjunto de lanzamiento se muestra como un solo modelo.',
   'Artemis II ascent could not be loaded.': 'No se pudo cargar el ascenso de Artemis II.',
   'Load example': 'Cargar ejemplo',
   'Load file…': 'Cargar archivo…',
