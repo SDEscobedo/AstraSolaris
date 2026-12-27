@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { toScene } from './ephemeris.mjs';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
-import { BOOSTER_SPLASHDOWN_S, createArtemisBoosters } from './artemis-boosters.js';
+import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
@@ -66,20 +66,18 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     object.name = 'Artemis II SLS';
     object.UserData = { Radius: MODEL_HEIGHT_M * unitsPerM / 2 };
     const model = rocket.scene;
-    const boosters = createArtemisBoosters(model, MODEL_HEIGHT_M / 2, unitsPerM, BOOSTER_SEPARATION_S);
+    const boosters = createArtemisBoosters(model, MODEL_HEIGHT_M / 2, unitsPerM);
     object.add(model);
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
     const plume = createLaunchPlume(model, boosters.plumeMounts);
 
-    // Approximate a core-side camera looking aft, from the bTV Artemis II footage.
-    // The mount and aim are in model meters, with the nozzles at model z = 0.
+    // Opposite-side core mount, looking aft. The switched onboard footage
+    // shows the sky toward the left and the core in the foreground at right.
     const lensNear = 0.08 * unitsPerM;
-    const onboard = new THREE.PerspectiveCamera(76, 1, lensNear);
-    onboard.position.set(3.65, 3.2, 44 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
-    onboard.lookAt(new THREE.Vector3(6, 0.4, -22 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM));
-    // Match the roll of the S1A5I1A core-side camera in NASA’s switched feed.
-    onboard.rotateZ(THREE.MathUtils.degToRad(-135));
+    const onboard = new THREE.PerspectiveCamera(56, 1, lensNear);
+    onboard.position.set(-3.65, 3.2, 44 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
+    onboard.lookAt(new THREE.Vector3(-6, 0.4, -22 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM));
     object.add(onboard);
 
     function onboardCamera(reference) {
@@ -104,11 +102,14 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const spin = new THREE.Quaternion();
     const separationMs = LIFTOFF + 1000 * BOOSTER_SEPARATION_S;
     const separationAttitude = attitudeAt(separationMs, new THREE.Quaternion());
-    const descentJoinMs = separationMs + boosters.joinSeconds * 1000;
-    const descent = {
+    const release = {
         seaRadius: earth.geometry.parameters.radius, origin, stackPosition: object.position,
-        anchor: new THREE.Vector3(), velocity: new THREE.Vector3()
+        anchor: new THREE.Vector3(), velocity: new THREE.Vector3(),
+        earthSpin: POLE.clone().multiplyScalar(PAD_RATE), bodySpin: new THREE.Vector3()
     };
+    const previousReleasePosition = new THREE.Vector3();
+    const releaseOffset = new THREE.Vector3();
+    let releaseReady = false;
     const lift = TOWER_CLEAR_M * unitsPerM;
     const liftRate = TOWER_CLEAR_MPS * unitsPerM / 1000;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
@@ -164,6 +165,34 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         return out.copy(left.q).slerp(right.q, (ms - left.ms) / (right.ms - left.ms));
     }
 
+    // Set roll from the local vertical at separation and the reference image's
+    // limb angle. The camera remains rigidly mounted throughout the replay.
+    const cameraVertical = observed(separationMs, separationMs, new THREE.Vector3())
+        .applyQuaternion(separationAttitude.clone().invert())
+        .applyQuaternion(onboard.quaternion.clone().invert());
+    onboard.rotateZ(Math.atan2(cameraVertical.y, cameraVertical.x) - THREE.MathUtils.degToRad(160));
+
+    function prepareRelease(ms) {
+        // Evaluate positions in one release-time frame, then add back Earth's
+        // rotation to recover inertial velocity from the finite difference.
+        const frameAngle = PAD_RATE * (separationMs - ms) / 1000;
+        releaseOffset.copy(padOffset);
+        padOffset.applyAxisAngle(POLE, frameAngle);
+        positionAt(separationMs, separationMs, release.anchor);
+        positionAt(separationMs - TANGENT_STEP_MS, separationMs, previousReleasePosition);
+        positionAt(separationMs + TANGENT_STEP_MS, separationMs, release.velocity)
+            .sub(previousReleasePosition).multiplyScalar(1000 / (2 * TANGENT_STEP_MS))
+            .add(new THREE.Vector3().crossVectors(release.earthSpin, release.anchor));
+        padOffset.copy(releaseOffset);
+
+        const start = attitudeAt(separationMs - TANGENT_STEP_MS, new THREE.Quaternion());
+        const end = attitudeAt(separationMs + TANGENT_STEP_MS, new THREE.Quaternion());
+        end.multiply(start.invert());
+        release.bodySpin.set(end.x, end.y, end.z)
+            .multiplyScalar(Math.sign(end.w) * 1000 / TANGENT_STEP_MS);
+        releaseReady = true;
+    }
+
     function update(ms) {
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
@@ -203,11 +232,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
 
         positionAt(ms, ms, object.position).add(origin);
         attitudeAt(ms, object.quaternion);
-        if (ms >= descentJoinMs && ms <= LIFTOFF + 1000 * (BOOSTER_SPLASHDOWN_S + 2)) {
-            observed(descentJoinMs, ms, descent.anchor);
-            observed(descentJoinMs + 1000, ms, descent.velocity).sub(descent.anchor);
-        }
-        boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude, descent);
+        if (!releaseReady && ms >= separationMs) prepareRelease(ms);
+        boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude, release);
         object.updateMatrixWorld(true);
     }
 
