@@ -9,20 +9,19 @@ const CORE_FULL_POWER_S = -1;
 // NASA Artemis II preliminary SLS flight report, NTRS 20260004347, p. 2.
 export const BOOSTER_SEPARATION_S = 127;
 const CORE_CUTOFF_S = 481;
-const counts = [12, 12, 12, 12, 24, 24];
-const coreInstances = counts.slice(0, 4).reduce((total, count) => total + count, 0);
+// NASA switched feed still shows luminous booster exhaust about ten seconds after release.
+const BOOSTER_RESIDUAL_S = 12;
 
-const jets = [
+const coreJets = [
     [-1.45, -1.45, 0.25, 0], [-1.45, 1.45, 0.25, 0],
-    [1.45, -1.45, 0.25, 0], [1.45, 1.45, 0.25, 0],
-    [-6.17, 0, 1.97, 1], [6.21, 0, 2.1, 1]
+    [1.45, -1.45, 0.25, 0], [1.45, 1.45, 0.25, 0]
 ];
 
 const vertex = `
 attribute vec4 emitter;
 attribute vec4 seed;
 uniform float seconds;
-uniform float coreRamp;
+uniform float intensity;
 varying vec2 shape;
 varying vec3 variation;
 #include <common>
@@ -32,7 +31,7 @@ void main() {
     shape = uv * 2.0 - 1.0;
     float age = fract(seed.x + seconds / mix(0.29, 0.43, seed.y));
     float booster = emitter.w;
-    float distanceDown = age * mix(25.0 * mix(0.1, 1.0, coreRamp), 47.0, booster);
+    float distanceDown = age * mix(25.0, 47.0, booster) * mix(0.1, 1.0, intensity);
     float angle = seed.z * 6.2831853 + age * 2.4;
     float spread = mix(0.34, 0.72, booster) + age * age * mix(2.1, 5.1, booster);
     vec3 center = emitter.xyz + vec3(cos(angle) * spread, sin(angle) * spread, -distanceDown);
@@ -52,7 +51,7 @@ void main() {
 
 const fragment = `
 uniform float seconds;
-uniform float coreRamp;
+uniform float intensity;
 varying vec2 shape;
 varying vec3 variation;
 #include <common>
@@ -75,7 +74,7 @@ void main() {
     vec3 orange = mix(vec3(0.89, 0.26, 0.055), vec3(1.0, 0.36, 0.045), variation.z);
     vec3 shade = mix(orange, vec3(1.0, 0.98, 0.84), hot);
     float alpha = envelope * mix(0.55, 1.0, density)
-                * (1.0 - smoothstep(0.65, 1.0, age)) * mix(coreRamp, 1.0, variation.z) * 0.87;
+                * (1.0 - smoothstep(0.65, 1.0, age)) * intensity * 0.87;
     #include <logdepthbuf_fragment>
     gl_FragColor = vec4(shade, alpha);
     #include <encodings_fragment>
@@ -83,20 +82,9 @@ void main() {
 `;
 
 
-export function createLaunchPlume(model) {
-    const seconds = { value: 0 };
-    const coreRamp = { value: 0 };
-    const texels = new Uint8Array(16 * 16 * 4);
-    let textureSeed = 95327;
-    for (let i = 0; i < texels.length; i += 4) {
-        textureSeed = (Math.imul(textureSeed, 1664525) + 1013904223) >>> 0;
-        texels[i] = textureSeed >>> 24;
-    }
-    const texture = new THREE.DataTexture(texels, 16, 16, THREE.RGBAFormat);
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.minFilter = texture.magFilter = THREE.LinearFilter;
-    texture.needsUpdate = true;
-    const uniforms = { seconds, coreRamp, turbulence: { value: texture } };
+function makePlume(parent, jets, count, seconds, turbulence) {
+    const intensity = { value: 0 };
+    const uniforms = { seconds, intensity, turbulence };
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
     geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0], 3));
@@ -107,15 +95,15 @@ export function createLaunchPlume(model) {
         state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
         return state / 4294967296;
     }
-    for (const [i, emitter] of jets.entries()) {
-        for (let j = 0; j < counts[i]; j++) {
+    for (const emitter of jets) {
+        for (let j = 0; j < count; j++) {
             origins.push(...emitter);
-            seeds.push((j + random()) / counts[i], random(), random(), random());
+            seeds.push((j + random()) / count, random(), random(), random());
         }
     }
     geometry.setAttribute('emitter', new THREE.InstancedBufferAttribute(new Float32Array(origins), 4));
     geometry.setAttribute('seed', new THREE.InstancedBufferAttribute(new Float32Array(seeds), 4));
-    const total = seeds.length / 4;
+    geometry.instanceCount = seeds.length / 4;
     const material = new THREE.ShaderMaterial({
         name: 'SLS nozzle plume', uniforms, vertexShader: vertex, fragmentShader: fragment,
         transparent: true, depthWrite: false
@@ -124,13 +112,35 @@ export function createLaunchPlume(model) {
     plume.frustumCulled = false;
     plume.renderOrder = 2;
     plume.visible = false;
-    model.add(plume);
+    parent.add(plume);
 
+    return { plume, intensity };
+}
+
+export function createLaunchPlume(model, boosterMounts) {
+    const seconds = { value: 0 };
+    const texels = new Uint8Array(16 * 16 * 4);
+    let textureSeed = 95327;
+    for (let i = 0; i < texels.length; i += 4) {
+        textureSeed = (Math.imul(textureSeed, 1664525) + 1013904223) >>> 0;
+        texels[i] = textureSeed >>> 24;
+    }
+    const texture = new THREE.DataTexture(texels, 16, 16, THREE.RGBAFormat);
+    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    texture.needsUpdate = true;
+    const turbulence = { value: texture };
+    const core = makePlume(model, coreJets, 12, seconds, turbulence);
+    const boosters = boosterMounts.map(({ group, nozzleZ }) => makePlume(group, [[0, 0, nozzleZ, 1]], 24, seconds, turbulence));
     return {
         update(elapsed) {
-            plume.visible = elapsed >= CORE_IGNITION_S && elapsed < CORE_CUTOFF_S;
-            geometry.instanceCount = elapsed >= 0 && elapsed < BOOSTER_SEPARATION_S ? total : coreInstances;
-            coreRamp.value = THREE.MathUtils.smoothstep(elapsed, CORE_IGNITION_S, CORE_FULL_POWER_S);
+            core.plume.visible = elapsed >= CORE_IGNITION_S && elapsed < CORE_CUTOFF_S;
+            core.intensity.value = THREE.MathUtils.smoothstep(elapsed, CORE_IGNITION_S, CORE_FULL_POWER_S);
+            const boosterGlow = 1 - THREE.MathUtils.smoothstep(elapsed - BOOSTER_SEPARATION_S, 1, BOOSTER_RESIDUAL_S);
+            for (const { plume, intensity } of boosters) {
+                plume.visible = elapsed >= 0 && boosterGlow > 0;
+                intensity.value = boosterGlow;
+            }
             seconds.value = Math.max(0, elapsed - CORE_IGNITION_S);
         }
     };

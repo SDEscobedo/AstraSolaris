@@ -70,7 +70,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     object.add(model);
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
-    const plume = createLaunchPlume(model);
+    const plume = createLaunchPlume(model, boosters.plumeMounts);
 
     // Approximate a core-side camera looking aft, from the bTV Artemis II footage.
     // The mount and aim are in model meters, with the nozzles at model z = 0.
@@ -78,6 +78,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const onboard = new THREE.PerspectiveCamera(76, 1, lensNear);
     onboard.position.set(3.65, 3.2, 44 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
     onboard.lookAt(new THREE.Vector3(6, 0.4, -22 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM));
+    // Match the roll of the S1A5I1A core-side camera in NASA’s switched feed.
+    onboard.rotateZ(THREE.MathUtils.degToRad(-135));
     object.add(onboard);
 
     function onboardCamera(reference) {

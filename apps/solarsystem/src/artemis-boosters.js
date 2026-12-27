@@ -6,18 +6,26 @@ const CORE_EDGE_M = 4.22;
 const BOOSTER_TOP_M = 55;
 const BOOSTER_AXES_M = [-6.17, 6.21];
 const PIVOT_HEIGHT_M = 27;
-// Time after separation, outward displacement (m), aft displacement (m),
-// and outward tilt (deg). These are presentation keys fit by eye to the
-// receding silhouettes in NASA's SLS switched camera feed about T+127–137.
-// They describe a short view relative to the tracked SLS, not falling trajectories.
+// Time after separation, nozzle offset (m), and nose direction in stack axes.
+// Near-side image positions and visible body lengths from NASA's SLS switched feed
+// around T+127–137 are fitted to the estimated onboard lens. Depth before the nose
+// enters the frame and the opposite booster are visual estimates. The last two
+// keys extend the observed recession into the separately estimated ocean descent.
 const DEPARTURE = [
-    [0, 0, 0, 0],
-    [1, 3, 4, 1],
-    [2, 9, 15, 2.5],
-    [4, 22, 50, 5],
-    [7, 45, 130, 8],
-    [10, 70, 235, 10],
-    [14, 110, 420, 12]
+    [0, 0, 0, 0, 0, 0, 1],
+    [0.5, 1.3, -0.2, -2, -0.012, 0.025, 1],
+    [1, 5, -0.1, -6, -0.025, 0.051, 0.998],
+    [2, 19.5, -0.2, -15, -0.05, 0.102, 0.994],
+    [3, 29.3, -2.8, -24, -0.075, 0.153, 0.985],
+    [4, 47.8, -2.4, -34, -0.1, 0.203, 0.974],
+    [5, 57.4, -1.1, -41, -0.124, 0.253, 0.959],
+    [6, 64.7, 1, -46.7, -0.148, 0.301, 0.942],
+    [7, 77.1, 3.4, -59.5, -0.202, 0.324, 0.924],
+    [8, 84.7, 5.9, -68.7, -0.246, 0.33, 0.911],
+    [9, 96.2, 10.7, -83.5, -0.262, 0.319, 0.911],
+    [10, 120.5, 18.1, -114.5, -0.243, 0.301, 0.922],
+    [12, 154, 26, -158, -0.24, 0.3, 0.923],
+    [14, 190, 34, -205, -0.23, 0.3, 0.926]
 ];
 const JOIN = DEPARTURE[DEPARTURE.length - 1][0];
 // Nominal label in NASA's preflight SLS flight profile (p. 8). This is an
@@ -28,7 +36,7 @@ const DISPLAY_RANGE_KM = 420;
 const DISPLAY_ENTRY_SPEED_KM_S = 0.45;
 const CONTACT_CENTER_M = 27;
 const NOSE = new THREE.Vector3(0, 0, 1);
-const TILT_AXIS = new THREE.Vector3(0, 1, 0);
+const NOZZLE_HEIGHTS_M = [1.97, 2.1];
 
 function splitIndexes(mesh) {
     const position = mesh.geometry.getAttribute('position');
@@ -69,13 +77,14 @@ function cubic(start, finish, startRate, finishRate, duration, elapsed) {
 export function createArtemisBoosters(model, modelCenterM, unitsPerM, separationS) {
     model.updateMatrixWorld(true);
     const rippleShape = new THREE.RingGeometry(0.76, 1, 48);
-    const stages = BOOSTER_AXES_M.map((x) => {
+    const stages = BOOSTER_AXES_M.map((x, index) => {
         const pivot = new THREE.Vector3(x, 0, PIVOT_HEIGHT_M);
         const ripple = new THREE.Mesh(rippleShape, new THREE.MeshBasicMaterial({
             color: 0xb9e3f6, transparent: true, opacity: 0, depthWrite: false, side: THREE.DoubleSide
         }));
         ripple.visible = false;
-        return { pivot, group: new THREE.Group(), ripple };
+        return { pivot, group: new THREE.Group(), ripple,
+            sign: index === 0 ? -1 : 1, nozzleZ: NOZZLE_HEIGHTS_M[index] - PIVOT_HEIGHT_M };
     });
     const meshes = [];
     model.traverse((child) => { if (child.isMesh) meshes.push(child); });
@@ -101,7 +110,9 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM, separation
         model.add(group, ripple);
     }
 
-    const relative = new THREE.Quaternion(), tilt = new THREE.Quaternion();
+    const relative = new THREE.Quaternion(), fittedRotation = new THREE.Quaternion();
+    const offset = new THREE.Vector3(), previousOffset = new THREE.Vector3(), fittedNose = new THREE.Vector3();
+    const fit = new Float64Array(DEPARTURE[0].length);
     const modelCenter = new THREE.Vector3(0, 0, modelCenterM);
     const anchor = new THREE.Vector3(), velocity = new THREE.Vector3();
     const radial = new THREE.Vector3(), trackAxis = new THREE.Vector3(), tangent = new THREE.Vector3();
@@ -111,6 +122,15 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM, separation
     const descentCamera = new THREE.PerspectiveCamera(48, 1, unitsPerM);
     const splashElapsed = BOOSTER_SPLASHDOWN_S - separationS;
     let cameraAvailable = false;
+
+    function fitPose(stage, sample, position, rotation) {
+        const { sign, nozzleZ } = stage;
+        fittedNose.set(sign * sample[4], sample[5], sample[6]).normalize();
+        position.set(sign * sample[1], sample[2], sample[3])
+            .addScaledVector(fittedNose, -nozzleZ);
+        position.z += nozzleZ;
+        rotation.setFromUnitVectors(NOSE, fittedNose);
+    }
 
     function update(elapsed, currentAttitude, releaseAttitude, descent) {
         cameraAvailable = elapsed >= 0 && elapsed < splashElapsed + VIEW_AFTER_CONTACT_S;
@@ -134,24 +154,23 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM, separation
         const right = DEPARTURE.findIndex(([time]) => time > elapsed);
         const a = DEPARTURE[right - 1], b = DEPARTURE[right];
         const fraction = (elapsed - a[0]) / (b[0] - a[0]);
-        const outward = THREE.MathUtils.lerp(a[1], b[1], fraction);
-        const aft = THREE.MathUtils.lerp(a[2], b[2], fraction);
-        const angle = THREE.MathUtils.degToRad(THREE.MathUtils.lerp(a[3], b[3], fraction));
+        for (let component = 1; component < fit.length; component++) {
+            fit[component] = THREE.MathUtils.lerp(a[component], b[component], fraction);
+        }
         relative.copy(currentAttitude).invert().multiply(releaseAttitude);
-        for (const [i, { group, pivot }] of stages.entries()) {
-            const sign = i === 0 ? -1 : 1;
+        for (const stage of stages) {
+            const { group, pivot } = stage;
+            fitPose(stage, fit, offset, fittedRotation);
             group.visible = true;
-            group.position.copy(pivot).sub(modelCenter);
-            group.position.x += sign * outward;
-            group.position.z -= aft;
-            group.position.applyQuaternion(relative).add(modelCenter);
-            group.quaternion.copy(relative).multiply(tilt.setFromAxisAngle(TILT_AXIS, sign * angle));
+            group.position.copy(pivot).sub(modelCenter).add(offset)
+                .applyQuaternion(relative).add(modelCenter);
+            group.quaternion.copy(relative).multiply(fittedRotation);
         }
     }
 
     function updateDescent(elapsed, currentAttitude, releaseAttitude, descent) {
-        const [endTime, endOut, endAft, endTilt] = DEPARTURE[DEPARTURE.length - 1];
-        const [prevTime, prevOut, prevAft] = DEPARTURE[DEPARTURE.length - 2];
+        const end = DEPARTURE[DEPARTURE.length - 1];
+        const previous = DEPARTURE[DEPARTURE.length - 2];
         const duration = splashElapsed - JOIN;
         const time = Math.min(elapsed - JOIN, duration);
         const seaRadius = descent.seaRadius;
@@ -159,15 +178,14 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM, separation
         const entryRate = -DISPLAY_ENTRY_SPEED_KM_S * 1000 * unitsPerM;
         inverse.copy(currentAttitude).invert();
 
-        for (const [i, { group, pivot, ripple }] of stages.entries()) {
-            const sign = i === 0 ? -1 : 1;
-            // Join exactly at the last short-separation key and continue in an Earth-centered
-            // arc independently of the current SLS position. The endpoint is out over water.
-            anchor.copy(pivot).sub(modelCenter);
-            anchor.x += sign * endOut;
-            anchor.z -= endAft;
-            anchor.applyQuaternion(releaseAttitude).multiplyScalar(unitsPerM).add(descent.anchor);
-            velocity.set(sign * (endOut - prevOut), 0, -(endAft - prevAft)).divideScalar(endTime - prevTime)
+        for (const stage of stages) {
+            const { group, pivot, ripple } = stage;
+            // Continue from the last footage-based key in an independent Earth-centered arc.
+            fitPose(stage, previous, previousOffset, fittedRotation);
+            fitPose(stage, end, offset, fittedRotation);
+            anchor.copy(pivot).sub(modelCenter).add(offset)
+                .applyQuaternion(releaseAttitude).multiplyScalar(unitsPerM).add(descent.anchor);
+            velocity.subVectors(offset, previousOffset).divideScalar(end[0] - previous[0])
                 .applyQuaternion(releaseAttitude).multiplyScalar(unitsPerM).add(descent.velocity);
             const startRadius = anchor.length();
             radial.copy(anchor).divideScalar(startRadius);
@@ -182,7 +200,7 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM, separation
             radial.applyAxisAngle(trackAxis, angle);
             world.copy(radial).multiplyScalar(radius).add(descent.origin);
             group.position.copy(world).sub(descent.stackPosition).applyQuaternion(inverse).divideScalar(unitsPerM).add(modelCenter);
-            joinPose.copy(releaseAttitude).multiply(tilt.setFromAxisAngle(TILT_AXIS, sign * THREE.MathUtils.degToRad(endTilt)));
+            joinPose.copy(releaseAttitude).multiply(fittedRotation);
             startNose.copy(NOSE).applyQuaternion(joinPose);
             landingNose.copy(radial).negate();
             worldPose.setFromUnitVectors(startNose, landingNose).multiply(joinPose);
@@ -224,5 +242,5 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM, separation
         return descentCamera;
     }
 
-    return { update, camera, joinSeconds: JOIN };
+    return { update, camera, joinSeconds: JOIN, plumeMounts: stages.map(({ group, nozzleZ }) => ({ group, nozzleZ })) };
 }
