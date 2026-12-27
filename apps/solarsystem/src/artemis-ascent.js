@@ -4,6 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { toScene } from './ephemeris.mjs';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
+import { createLaunchPlume } from './launch-plume.js';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
 
@@ -67,6 +68,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     object.add(model);
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
+    const plume = createLaunchPlume(model);
 
     // Approximate a core-side camera looking aft, from the bTV Artemis II footage.
     // The mount and aim are in model meters, with the nozzles at model z = 0.
@@ -154,6 +156,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     function update(ms) {
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
+        plume.update((ms - LIFTOFF) / 1000);
         if (!object.visible) return;
         earth.updateWorldMatrix(true, false);
         padCenter.copy(ground).applyMatrix4(earth.matrixWorld);
