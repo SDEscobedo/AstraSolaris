@@ -2,6 +2,10 @@
 // Positions and sprite sizes are in meters in the display model's nozzle frame.
 import * as THREE from 'three';
 
+// NASA Artemis II press kit countdown: RS-25 startup at T−6.36 s, boosters at T+0.
+// The reference guide puts full rated core power about one second before liftoff.
+const CORE_IGNITION_S = -6.36;
+const CORE_FULL_POWER_S = -1;
 // NASA Artemis II preliminary SLS flight report, NTRS 20260004347, p. 2.
 const BOOSTER_SEPARATION_S = 127;
 const CORE_CUTOFF_S = 481;
@@ -18,6 +22,7 @@ const vertex = `
 attribute vec4 emitter;
 attribute vec4 seed;
 uniform float seconds;
+uniform float coreRamp;
 varying vec2 shape;
 varying vec3 variation;
 #include <common>
@@ -27,7 +32,7 @@ void main() {
     shape = uv * 2.0 - 1.0;
     float age = fract(seed.x + seconds / mix(0.29, 0.43, seed.y));
     float booster = emitter.w;
-    float distanceDown = age * mix(25.0, 47.0, booster);
+    float distanceDown = age * mix(25.0 * mix(0.1, 1.0, coreRamp), 47.0, booster);
     float angle = seed.z * 6.2831853 + age * 2.4;
     float spread = mix(0.34, 0.72, booster) + age * age * mix(2.1, 5.1, booster);
     vec3 center = emitter.xyz + vec3(cos(angle) * spread, sin(angle) * spread, -distanceDown);
@@ -47,6 +52,7 @@ void main() {
 
 const fragment = `
 uniform float seconds;
+uniform float coreRamp;
 varying vec2 shape;
 varying vec3 variation;
 #include <common>
@@ -69,7 +75,7 @@ void main() {
     vec3 orange = mix(vec3(0.89, 0.26, 0.055), vec3(1.0, 0.36, 0.045), variation.z);
     vec3 shade = mix(orange, vec3(1.0, 0.98, 0.84), hot);
     float alpha = envelope * mix(0.55, 1.0, density)
-                * (1.0 - smoothstep(0.65, 1.0, age)) * 0.87;
+                * (1.0 - smoothstep(0.65, 1.0, age)) * mix(coreRamp, 1.0, variation.z) * 0.87;
     #include <logdepthbuf_fragment>
     gl_FragColor = vec4(shade, alpha);
     #include <encodings_fragment>
@@ -79,6 +85,7 @@ void main() {
 
 export function createLaunchPlume(model) {
     const seconds = { value: 0 };
+    const coreRamp = { value: 0 };
     const texels = new Uint8Array(16 * 16 * 4);
     let textureSeed = 95327;
     for (let i = 0; i < texels.length; i += 4) {
@@ -89,7 +96,7 @@ export function createLaunchPlume(model) {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
     texture.minFilter = texture.magFilter = THREE.LinearFilter;
     texture.needsUpdate = true;
-    const uniforms = { seconds, turbulence: { value: texture } };
+    const uniforms = { seconds, coreRamp, turbulence: { value: texture } };
     const geometry = new THREE.InstancedBufferGeometry();
     geometry.setIndex([0, 1, 2, 0, 2, 3]);
     geometry.setAttribute('position', new THREE.Float32BufferAttribute([-1,-1,0, 1,-1,0, 1,1,0, -1,1,0], 3));
@@ -121,9 +128,10 @@ export function createLaunchPlume(model) {
 
     return {
         update(elapsed) {
-            plume.visible = elapsed >= 0 && elapsed < CORE_CUTOFF_S;
-            geometry.instanceCount = elapsed < BOOSTER_SEPARATION_S ? total : coreInstances;
-            seconds.value = elapsed;
+            plume.visible = elapsed >= CORE_IGNITION_S && elapsed < CORE_CUTOFF_S;
+            geometry.instanceCount = elapsed >= 0 && elapsed < BOOSTER_SEPARATION_S ? total : coreInstances;
+            coreRamp.value = THREE.MathUtils.smoothstep(elapsed, CORE_IGNITION_S, CORE_FULL_POWER_S);
+            seconds.value = Math.max(0, elapsed - CORE_IGNITION_S);
         }
     };
 }
