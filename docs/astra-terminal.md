@@ -74,7 +74,7 @@ travel-command    = "goto" , sp , name
                   | "jump to" , sp , name
                   | "target" , sp , name ;
 view-command      = "view" , sp , name , sp , "from" , sp , name ;
-camera-command    = "camera" | "camera onboard" | "camera pad" | "camera free"
+camera-command    = "camera" | "camera onboard" | "camera boosters" | "camera pad" | "camera free"
                   | "approach" | "away" | "zoom" | "-zoom" | "around" | "-around" ;
 
 display-command   = "post processor on" | "post processor off"
@@ -117,6 +117,7 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `view <object> from <object>` | view-command | target name, observer name (one token each) |
 | `camera` | camera-command | none |
 | `camera onboard` | camera-command | none |
+| `camera boosters` | camera-command | none |
 | `camera pad` | camera-command | none |
 | `camera free` | camera-command | none |
 | `approach` | camera-command | none |
@@ -179,8 +180,9 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `goto <object>` | selected body; the camera target moves to the object and the camera moves close to it, with a smooth transition. `LC-39B` (Launch Complex 39B, Kennedy Space Center) is a place on Earth: the camera flies from where it is to 355 m south of the pad in about a minute; a drag or the wheel stops it | `Traveling to <object>`, for `LC-39B` followed by a note |
 | `jump to <object>` | as `goto`, without the transition (`LC-39B`: at once 355 m south of the pad) | `Jumping to <object>` |
 | `target <object>` | selected body; the camera turns to the object without moving closer (`LC-39B`: as `jump to`) | `Target set to <object>` |
-| `camera` | list named cameras | `Cameras: camera onboard, camera pad, camera free.` |
+| `camera` | list named cameras | `Cameras: camera onboard, camera boosters, camera pad, camera free.` |
 | `camera onboard` | select the aft-facing SLS camera within the Artemis II replay window | `Camera: Artemis II onboard.` |
+| `camera boosters` | follow the detached booster through the estimated descent | `Camera: Artemis II boosters, beginning at separation.` |
 | `camera pad` | switch to the LC-39B camera | `Camera: LC-39B pad.` |
 | `camera free` | restore the external camera and manual control | `Camera: free view.` |
 | `view <target> from <observer>` | selected body (the target); the camera is placed just above the observer's surface on the line to the target, aimed at it and zoomed so the target fills about half of the view height | `Viewing <target> from <observer>. Phase angle <a> deg, <f> % of the disk lit, ` followed by the data status of the two positions (Horizons tables, validated or approximate). A target at the Sun's center has no phase: `… It is at the Sun's center, the light source: no phase.` With a loaded trajectory as the observer the camera is at the trajectory's position (no lift): `Viewing <target> from <name> <kind note>, the camera at the trajectory's position.` then `Phase angle <a> deg, <f> % of the disk lit; <target>: ` and the target's data status. |

@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { toScene } from './ephemeris.mjs';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
-import { createArtemisBoosters } from './artemis-boosters.js';
+import { BOOSTER_SPLASHDOWN_S, createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
@@ -66,7 +66,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     object.name = 'Artemis II SLS';
     object.UserData = { Radius: MODEL_HEIGHT_M * unitsPerM / 2 };
     const model = rocket.scene;
-    const boosters = createArtemisBoosters(model, MODEL_HEIGHT_M / 2);
+    const boosters = createArtemisBoosters(model, MODEL_HEIGHT_M / 2, unitsPerM, BOOSTER_SEPARATION_S);
     object.add(model);
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
@@ -102,6 +102,11 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const spin = new THREE.Quaternion();
     const separationMs = LIFTOFF + 1000 * BOOSTER_SEPARATION_S;
     const separationAttitude = attitudeAt(separationMs, new THREE.Quaternion());
+    const descentJoinMs = separationMs + boosters.joinSeconds * 1000;
+    const descent = {
+        seaRadius: earth.geometry.parameters.radius, origin, stackPosition: object.position,
+        anchor: new THREE.Vector3(), velocity: new THREE.Vector3()
+    };
     const lift = TOWER_CLEAR_M * unitsPerM;
     const liftRate = TOWER_CLEAR_MPS * unitsPerM / 1000;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
@@ -196,9 +201,13 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
 
         positionAt(ms, ms, object.position).add(origin);
         attitudeAt(ms, object.quaternion);
-        boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude);
+        if (ms >= descentJoinMs && ms <= LIFTOFF + 1000 * (BOOSTER_SPLASHDOWN_S + 2)) {
+            observed(descentJoinMs, ms, descent.anchor);
+            observed(descentJoinMs + 1000, ms, descent.velocity).sub(descent.anchor);
+        }
+        boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude, descent);
         object.updateMatrixWorld(true);
     }
 
-    return { object, update, onboardCamera, get flying() { return flying && object.visible; } };
+    return { object, update, onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
 }

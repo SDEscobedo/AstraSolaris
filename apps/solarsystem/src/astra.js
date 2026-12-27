@@ -45,7 +45,7 @@ let artemisAscent = null;
 let artemisLoadStarted = false;
 let artemisManualView = false;
 let artemisPreparing = false;
-let artemisOnboard = false;
+let artemisCamera = null;
 
 function simNowMs(){
     if (sim.held || artemisPreparing) return sim.baseMs;
@@ -88,7 +88,7 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
-    artemisOnboard = false;
+    artemisCamera = null;
     if (artemisPreparing && object !== groundView.object) setSimTime(sim.baseMs);
     flight = null;
     if (groundView && object !== groundView.object) groundView.leave();
@@ -509,13 +509,13 @@ class App {
     
 
 function SelectArtemisCamera(name) {
-    if (name === 'onboard') {
+    if (name === 'onboard' || name === 'boosters') {
         if (!nearArtemisLiftoff(simNowMs())) return "\r\n The Artemis II onboard camera is available near the launch on 2026-04-01 at 22:35 UTC.";
         if (!artemisAscent) return "\r\n The Artemis II rocket is still loading. Try camera onboard when the launch is ready.";
-        artemisOnboard = true;
-        return "\r\n Camera: Artemis II onboard.";
+        artemisCamera = name;
+        return name === "boosters" ? "\r\n Camera: Artemis II boosters, beginning at separation." : "\r\n Camera: Artemis II onboard.";
     }
-    artemisOnboard = false;
+    artemisCamera = null;
     if (name === 'pad') {
         artemisManualView = false;
         if (controller.goToName('LC-39B', false) == null) return "\r\n Launch Complex 39B is still loading.";
@@ -569,13 +569,15 @@ function animate() {
             groundView.stopTracking(true);
             if (!artemisAscent || !artemisAscent.flying) artemisManualView = false;
         }
-        if (artemisOnboard && !nearArtemisLiftoff(ms)) artemisOnboard = false;
-        const onboard = artemisOnboard && !artemisPreparing && artemisAscent && artemisAscent.object.visible;
-        const view = onboard ? artemisAscent.onboardCamera(camera) : camera;
-        ground.update(scene, view, delta, onboard ? null : groundView.ahead, ms, artemisAscent && artemisAscent.object.visible);
-        // Ground sets its normal near plane. The mounted lens needs to see nearby rocket hardware.
-        if (onboard) {
-            artemisAscent.onboardCamera(camera);
+        if (artemisCamera && !nearArtemisLiftoff(ms)) artemisCamera = null;
+        const flightView = artemisCamera && !artemisPreparing && artemisAscent && artemisAscent.object.visible
+            ? artemisCamera === 'onboard' ? artemisAscent.onboardCamera : artemisAscent.boosterCamera
+            : null;
+        const view = (flightView && flightView(camera)) || camera;
+        ground.update(scene, view, delta, view === camera ? groundView.ahead : null, ms, artemisAscent && artemisAscent.object.visible);
+        // Ground sets its normal near plane. Restore the flight camera's close-focus plane.
+        if (view !== camera) {
+            flightView(camera);
             MC.UpdateAtmosphere(scene, view, t.jdTdb);
         }
         if (artemisAscent && launchStatus.dataset.state === 'loading'

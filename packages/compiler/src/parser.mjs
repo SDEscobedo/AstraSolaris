@@ -34,6 +34,7 @@ export const FORMS = [
     ['view <object> from <object>', 'view-command'],
     ['camera', 'camera-command'],
     ['camera onboard', 'camera-command'],
+    ['camera boosters', 'camera-command'],
     ['camera pad', 'camera-command'],
     ['camera free', 'camera-command'],
     ['approach', 'camera-command'],
@@ -85,7 +86,7 @@ FORMS.forEach(function (f) { PRODUCTION[f.form] = f.production; });
 
 /** Forms written as a fixed text, matched exactly (no surrounding spaces). */
 const FIXED = [
-    'camera', 'camera onboard', 'camera pad', 'camera free',
+    'camera', 'camera onboard', 'camera boosters', 'camera pad', 'camera free',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
     'exposure', 'exposure auto', 'exposure lock',
