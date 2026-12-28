@@ -11,6 +11,7 @@ import { LAUNCHER_AT, WIRES, fixedStructures, shadowBodies, wires, launcherVisit
 import { AIR_GLSL, LAMPS_ON } from './atmosphere.mjs';
 import { CITY_TILE_GLSL } from './city-tiles.mjs';
 import { ECLIPSE_GLSL } from './model_constructor.js';
+import { FLAME_LIGHT_GLSL, flameLight } from './launch-plume.js';
 
 const LAUNCHER_URL = 'models/glTF/mobile_launcher_nasa.glb', ROCKET_URL = 'models/glTF/sls_block1_nasa.glb';
 const PREPARE_KM = 1600;            // height of the camera under which everything is made ready, long before it can be seen
@@ -103,6 +104,7 @@ ${AIR_GLSL}
 ${CITY_TILE_GLSL}
 ${ECLIPSE_GLSL.replace('varying vec3 vEclWorld;', 'uniform vec3 padFromCenter;').split('( vEclWorld - eclCenter )').join('padFromCenter')}
 ${PAD_SHADOW_GLSL}
+${FLAME_LIGHT_GLSL}
 void main() {
     #include <logdepthbuf_fragment>
     vec3 paint = vPadColor;
@@ -153,6 +155,7 @@ void main() {
     // The city lights of the map leave the ground evenly (docs/lighting.md); a surface gives back what it sees of the ground.
     vec2 uv = vec2( atan( -padUp.z, padUp.x ) / ( 2.0 * PI ) + 0.5, asin( padUp.y ) / PI + 0.5 );
     night += cityDetail( uv, airLampLight( textureLod( airLamps, uv, 0.0 ).rgb ) ) * texture2D( airCityColor, uv ).rgb * smoothstep( 0.0, 1.0, muS / ${LAMPS_ON.toFixed(6)} ) * ( 1.0 - up );
+    night += flameLit( - vViewPosition, n );
     night *= open;
     gl_FragColor = vec4( airExposure.x * eclSunlight() * ( given * through + light ) + airExposure.y * paint * night * through, 1.0 );
     #include <encodings_fragment>
@@ -178,7 +181,7 @@ export function createPadLayer(renderer, uniforms, globe) {
     // The globe's own uniforms: air, Sun, Moon and exposure stay the same objects.
     const shared = { uniforms: {}, vertexShader: '', fragmentShader: '' };
     globe.material.onBeforeCompile(shared);
-    const own = Object.assign({}, shared.uniforms, uniforms, padShadow, { padUp: { value: new THREE.Vector3().fromArray(u) }, padFromCenter: fromCenter });
+    const own = Object.assign({}, shared.uniforms, uniforms, padShadow, flameLight, { padUp: { value: new THREE.Vector3().fromArray(u) }, padFromCenter: fromCenter });
     const material = new THREE.ShaderMaterial({ name: 'launch pad', uniforms: own, vertexShader: VERTEX, fragmentShader: FRAGMENT,
         side: THREE.DoubleSide, defines: { GROUND_TILE: '', PAD_BOUNCE: '0.25' } });
     // A wire is far thinner than a pixel: it is a line whose strength is the part of the pixel that it covers.

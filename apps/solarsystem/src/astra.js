@@ -375,7 +375,7 @@ class App {
         //Add dwarf planets with natural satellites
         MC.CreatePlanets(escala,UA,scene,"./../data/dwarf_planets_run.csv", 0x5E4E4E);
         station = createStation(scene, UA, CreateLabel);
-        exposure = createExposure(scene, camera, UA);
+        exposure = createExposure(scene, UA);
         
         
 
@@ -590,8 +590,10 @@ function animate() {
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
         if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
+        const plumeLight = artemisAscent ? artemisAscent.prepareLight(view) : 0;
+        const flame = artemisAscent && artemisAscent.object.visible ? plumeLight : null;
         station.prepare(view, renderer.domElement.height);
-        exposure.update(delta, now, EPHEMERIS !== null);
+        exposure.update(delta, now, EPHEMERIS !== null, view, flame);
         MC.UpdateExposure(scene);
         const flares = scene.getObjectByName("LensFlare");
         // Lens flares and the effects read the screen, so the scene is drawn straight to it.

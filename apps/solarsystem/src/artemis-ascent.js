@@ -193,6 +193,11 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         releaseReady = true;
     }
 
+    function lightPlume() {
+        earth.getWorldPosition(origin);
+        plume.light(origin, earth.geometry.parameters.radius, padCenter.distanceTo(origin) - MODEL_HEIGHT_M / 2 * unitsPerM, unitsPerM);
+    }
+
     function update(ms) {
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
@@ -209,6 +214,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
             object.quaternion.copy(padRotation);
             boosters.update(-1);
             object.updateMatrixWorld(true);
+            lightPlume();
             return;
         }
 
@@ -235,7 +241,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         if (!releaseReady && ms >= separationMs) prepareRelease(ms);
         boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude, release);
         object.updateMatrixWorld(true);
+        lightPlume();
     }
 
-    return { object, update, onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
+    return { object, update, prepareLight: (view) => plume.prepare(view, object.visible), onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
 }

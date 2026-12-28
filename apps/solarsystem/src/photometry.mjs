@@ -67,6 +67,7 @@ const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 export function dayExposure(view, bodies) {
   let sum = 0, all = 0;
   for (const b of bodies) {
+    if (!(b.sun > 0)) continue;        // not placed yet
     const d = Math.hypot(...b.r), size = Math.asin(Math.min(1, b.radius / Math.max(d, 1e-30)));
     const off = d <= b.radius ? 0 : Math.acos(Math.max(-1, Math.min(1, dot(b.r, view.forward) / d))) - size;
     const seen = Math.min(1, Math.max(0, 1.25 - off / view.angle) / 0.5);      // fades out around the corners

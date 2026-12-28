@@ -7,6 +7,7 @@
 import * as THREE from 'three';
 import { GROUPS, FADE_SECONDS, MORPH_START, GROUND_RADIUS_KM, groundTree, selectTiles, levelRange, nextDetail, nextFit, PAD } from './ground-tiles.mjs';
 import { groundRegion } from './ground-region.js';
+import { FLAME_LIGHT_GLSL, flameLight } from './launch-plume.js';
 import { createPadLayer, padShadow, PAD_SHADOW_GLSL } from './pad-layer.js';
 
 const DIRECTORY = './../app/textures/ground-tiles/', WORKER = './../build/ground-worker.js';
@@ -129,6 +130,7 @@ const FRAGMENT_NORMAL = `
     gTilt.xy *= normalScale * ( 1.0 - gPart );
     normal = normalize( vGroundEast * gTilt.x + cross( normal, vGroundEast ) * gTilt.y + normal * gTilt.z );
     airShade = padSunlight( - vViewPosition + normal * padMeters * 0.35 );
+    flameGround = flameLit( - vViewPosition, normal );
 `;
 
 function replaced(source, from, to) {
@@ -144,7 +146,7 @@ function groundMaterial(globe, manifest, uniforms) {
         GROUND_SCALE: (manifest.size / width).toFixed(9), GROUND_SHIFT: (manifest.gutter / width).toFixed(9) });
     material.onBeforeCompile = function (shader) {
         globe.onBeforeCompile(shader);
-        Object.assign(shader.uniforms, uniforms, padShadow);
+        Object.assign(shader.uniforms, uniforms, padShadow, flameLight);
         let v = shader.vertexShader, f = shader.fragmentShader;
         v = replaced(v, '#include <common>', '#include <common>\nvarying vec3 vGroundEast;\n' + VERTEX_PARS);
         v = replaced(v, '#include <uv_vertex>', VERTEX);
@@ -154,7 +156,8 @@ function groundMaterial(globe, manifest, uniforms) {
         // Seen from Earth's center: the scene's own positions are too coarse in 32 bits.
         v = replaced(v, 'vEclWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;', 'vEclWorld = mat3( modelMatrix ) * transformed;');
         while (f.indexOf('( vEclWorld - eclCenter )') >= 0) f = f.replace('( vEclWorld - eclCenter )', 'vEclWorld');
-        f = replaced(f, '#include <common>', '#include <common>\nvarying vec3 vGroundEast;\n' + FRAGMENT_PARS + PAD_SHADOW_GLSL);
+        f = replaced(f, '#include <common>', '#include <common>\nvarying vec3 vGroundEast;\n' + FRAGMENT_PARS + PAD_SHADOW_GLSL + FLAME_LIGHT_GLSL + 'vec3 flameGround = vec3( 0.0 );\n');
+        f = replaced(f, '( cities + moon + glow )', '( cities + moon + glow + picture * flameGround )');
         f = replaced(f, '#include <map_fragment>', FRAGMENT_MAP);
         f = replaced(f, 'airSea = 1.0 - texelRoughness.g;', 'airSea = mix( 1.0 - texelRoughness.g, gColor.a, gPart ); roughnessFactor = roughness * ( 1.0 - airSea );');
         // The skirt is only for what no tile covers: behind the tiles, by 0.4 % of the distance.
