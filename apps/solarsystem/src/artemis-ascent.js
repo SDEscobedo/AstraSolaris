@@ -6,6 +6,7 @@ import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
 import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
+import { createLaunchCloud } from './launch-cloud.js';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
 
@@ -71,6 +72,13 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
     const plume = createLaunchPlume(model, boosters.plumeMounts);
+
+    // The pad's axes, east, north and up in meters, on the turning Earth.
+    const pad = new THREE.Group(), axes = [localFrame.east, localFrame.north, localFrame.up].map((v) => new THREE.Vector3().fromArray(v));
+    pad.matrixAutoUpdate = false;
+    pad.matrix.makeBasis(...axes).scale(new THREE.Vector3(unitsPerM, unitsPerM, unitsPerM)).setPosition(axes[2].clone().multiplyScalar(earth.geometry.parameters.radius));
+    earth.add(pad);
+    const cloud = createLaunchCloud(pad);
 
     // Opposite-side core mount, looking aft. The switched onboard footage
     // shows the sky toward the left and the core in the foreground at right.
@@ -196,12 +204,15 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     function lightPlume() {
         earth.getWorldPosition(origin);
         plume.light(origin, earth.geometry.parameters.radius, padCenter.distanceTo(origin) - MODEL_HEIGHT_M / 2 * unitsPerM, unitsPerM);
+        const { lamps, clear } = plume.summary();
+        cloud.light(lamps, clear);
     }
 
     function update(ms) {
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
         plume.update((ms - LIFTOFF) / 1000);
+        cloud.update((ms - LIFTOFF) / 1000, object.visible);
         if (!object.visible) return;
         earth.updateWorldMatrix(true, false);
         padCenter.copy(ground).applyMatrix4(earth.matrixWorld);
@@ -244,5 +255,5 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         lightPlume();
     }
 
-    return { object, update, prepareLight: (view) => plume.prepare(view, object.visible), onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
+    return { object, update, prepareLight: (view) => { cloud.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
 }

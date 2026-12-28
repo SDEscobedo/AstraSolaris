@@ -298,6 +298,8 @@ export function createLaunchPlume(model, boosterMounts) {
     model.traverse((node) => { if (node.isMesh && node.material.isMeshStandardMaterial) receiveFlameLight(node.material); });
 
     const nozzle = new THREE.Vector3(), down = new THREE.Vector3(), eye = new THREE.Vector3(), back = new THREE.Matrix4();
+    const summed = [0, 1].map(() => ({ at: new THREE.Vector3(), strength: 0 }));
+    let clear = 1;
     /** Part of a lamp that the eye sees past the core stage; both in the model's meters. The core's axis is x = y = 0. */
     function pastCore(from, to) {
         const dx = to.x - from.x, dy = to.y - from.y, flat = dx * dx + dy * dy;
@@ -329,7 +331,8 @@ export function createLaunchPlume(model, boosterMounts) {
                 plume.getWorldPosition(nozzle);
                 down.set(0, 0, -1).transformDirection(plume.matrixWorld);
                 const radius = nozzle.distanceTo(center), falling = -down.dot(nozzle) / radius + down.dot(center) / radius;
-                const clear = Math.max(1, (radius - deckRadius) / meters), reach = falling > 0.01 ? clear / falling : Infinity;
+                clear = Math.max(1, (radius - deckRadius) / meters);
+                const reach = falling > 0.01 ? clear / falling : Infinity;
                 const parts = plumeLamps(reach, expansion.value, PARTS);
                 // Uneven burning, some per cent.
                 const s = seconds.value, power = material.uniforms.intensity.value ** 2 * (1 + 0.06 * Math.sin(53 * s) + 0.05 * Math.sin(89 * s + 1) + 0.04 * Math.sin(131 * s + 2));
@@ -339,6 +342,16 @@ export function createLaunchPlume(model, boosterMounts) {
                 });
                 glare.uniforms.glareEnd.value = Math.min(reach, 0.6 * BOOSTER.length);
             }
+        },
+        /** Each booster's plume as one lamp, and how high the nozzles stand over the deck, m. */
+        summary() {
+            return { clear, lamps: boosters.map(({ lamps }, i) => {
+                const one = summed[i];
+                one.at.set(0, 0, 0); one.strength = 0;
+                lamps.forEach(({ at, strength }) => { one.strength += strength; one.at.addScaledVector(at, strength); });
+                if (one.strength > 0) one.at.divideScalar(one.strength);
+                return one;
+            }) };
         },
         /** For the camera that draws the frame. Returns the plumes' light on a white surface there that faces them. */
         prepare(view, shown) {

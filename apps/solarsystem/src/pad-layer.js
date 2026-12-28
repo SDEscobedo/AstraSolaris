@@ -28,7 +28,15 @@ export const padShadow = {
     /** Scene units in a meter. */
     padMeters: { value: 1e-6 },
     /** From the camera's axes (scene units) to the shadow's picture and depth, 0 to 1. */
-    padShadowMatrix: { value: new THREE.Matrix4() }
+    padShadowMatrix: { value: new THREE.Matrix4() },
+    /** The launch cloud's shadow (src/launch-cloud.js): on; two times of it and the part of the second; their places, m; from the camera's axes to the pad's, m; the Sun. */
+    cloudShadeOn: { value: 0 },
+    cloudShadeA: { value: null },
+    cloudShadeB: { value: null },
+    cloudShadeAt: { value: [new THREE.Vector4(), new THREE.Vector4()] },
+    cloudShadeMix: { value: 0 },
+    cloudShadeMatrix: { value: new THREE.Matrix4() },
+    cloudShadeSun: { value: new THREE.Vector3(0, 0, 1) }
 };
 export const PAD_SHADOW_GLSL = `
 uniform float padShadowOn;
@@ -36,8 +44,28 @@ uniform highp sampler2D padShadowMap;
 uniform mat4 padShadowMatrix;
 uniform float padMeters;
 float padLit( vec2 at, float z ) { return step( z, texture2D( padShadowMap, at ).r ); }
-// Part of the sunlight that the structures let through at a point (camera's axes).
-float padSunlight( vec3 view ) {
+uniform float cloudShadeOn, cloudShadeMix;
+uniform sampler2D cloudShadeA, cloudShadeB;
+uniform vec4 cloudShadeAt[ 2 ];
+uniform mat4 cloudShadeMatrix;
+uniform vec3 cloudShadeSun;
+float cloudShadeOf( sampler2D map, vec4 place, vec2 at ) {
+    vec2 uv = ( at - place.xy ) / place.zw;
+    vec2 rim = smoothstep( vec2( 0.0 ), vec2( 0.03 ), uv ) * smoothstep( vec2( 0.0 ), vec2( 0.03 ), 1.0 - uv );
+    return mix( 1.0, texture2D( map, uv ).r, rim.x * rim.y );
+}
+float cloudSunlight( vec3 view ) {
+    if ( cloudShadeOn < 0.5 ) return 1.0;
+    vec3 p = ( cloudShadeMatrix * vec4( view / padMeters, 1.0 ) ).xyz;
+    // Along the Sun's rays to the ground, where the shadow is known.
+    vec2 at = p.xy - cloudShadeSun.xy * ( p.z / cloudShadeSun.z );
+    float light = mix( cloudShadeOf( cloudShadeA, cloudShadeAt[ 0 ], at ), cloudShadeOf( cloudShadeB, cloudShadeAt[ 1 ], at ), cloudShadeMix );
+    return mix( light, 1.0, smoothstep( 60.0, 170.0, p.z ) );
+}
+// Part of the sunlight that the structures and the launch cloud let through at a point (camera's axes).
+float padStructures( vec3 view );
+float padSunlight( vec3 view ) { return cloudSunlight( view ) * padStructures( view ); }
+float padStructures( vec3 view ) {
     if ( padShadowOn < 0.5 ) return 1.0;
     vec3 p = ( padShadowMatrix * vec4( view, 1.0 ) ).xyz;
     if ( p.x <= 0.001 || p.y <= 0.001 || p.x >= 0.999 || p.y >= 0.999 ) return 1.0;
