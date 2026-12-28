@@ -52,7 +52,7 @@ vec4 cloud( vec3 p ) {
 // Lumps on lumps, 1 on their tops. They swell with the cloud: a size that has become too large fades out, a small one comes in.
 float detail( vec3 p, bool fine ) {
     float level = log2( growth ), whole = floor( level ), part = level - whole;
-    vec3 q = p / growth * exp2( whole ) / 150.0;
+    vec3 q = p / growth * exp2( whole ) / 95.0;
     float sum = ( 1.0 - part ) * texture( lumps, q + 0.37 * whole ).r + 0.5 * ( 1.0 + part ) * texture( lumps, q * 2.0 + 0.37 * ( whole + 1.0 ) ).r;
     float all = 1.5 - 0.5 * part;
     if ( fine ) {
@@ -73,11 +73,11 @@ void main() {
     vec3 light = vec3( 0.0 );
     float until = -1.0;         // up to here in small steps
     t += wide * dither;
-    for ( int i = 0; i < 150; i ++ ) {
+    for ( int i = 0; i < 170; i ++ ) {
         if ( t > end || through < 0.02 ) break;
         vec3 p = vEye + ray * t;
         vec4 c = cloud( p );
-        float fine = clamp( 0.004 * t, 2.5, 9.0 );
+        float fine = clamp( 0.004 * t, 2.5, 5.0 );
         if ( c.r <= 0.004 ) { t += t < until ? fine : wide; continue; }
         // The first point inside: back to where the last one was outside.
         if ( t >= until ) { until = t + wide; t -= wide - fine * dither; continue; }
@@ -242,7 +242,7 @@ export function createLaunchCloud(parent) {
                 power = Math.max(power, strength > 0 ? 1 : 0);
             });
             // The part of the plumes in the trench shines out of its north end.
-            u.lamps.value[2].set(LAUNCHER_AT[0], TRENCH.north - 6, 9, 2500 * power * Math.max(0, 1 - clear / 70));
+            u.lamps.value[2].set(LAUNCHER_AT[0], TRENCH.north - 6, 9, 900 * power * Math.max(0, 1 - clear / 70));
         }
     };
 }

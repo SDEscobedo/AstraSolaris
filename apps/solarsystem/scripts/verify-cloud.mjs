@@ -16,9 +16,18 @@ for (let t = CLOUD_FROM_S; t < CLOUD_TO_S; t += 0.5) {
 }
 assert.ok(Math.max(0, ...billowsAt(CLOUD_TO_S).map((b) => b[4])) < 0.03, 'gone at the end');
 
+// Two frames of the launch film, its camera found from the lightning towers: the rocket 25 m and 71 m up, which the
+// replay reaches at these times; visible edges of the cloud on the trench's line, m: north, south and top.
+for (const [t, ...film] of [[3.13, 360, -120, 97], [5.4, 474, -151, 131]]) {
+  const all = billowsAt(t), edge = (f) => Math.max(...all.map(f));
+  const here = [edge((b) => b[1] + 0.75 * b[3]), -edge((b) => 0.75 * b[3] - b[1]), edge((b) => b[2] + 0.75 * b[3])];
+  here.forEach((v, i) => assert.ok(Math.abs(v - film[i]) < 45, `T+${t} s: ${here.map(Math.round)} m, in the film ${film}`));
+}
+assert.ok(Math.max(...billowsAt(0).map((b) => b[1])) > TRENCH.north + 100, 'a large bank before the rocket moves');
+
 const sun = [-0.95, 0.17, 0.23].map((v, i, all) => v / Math.hypot(...all)), grid = cloudGrid(24, sun), [nx, ny, nz] = GRID;
 const north = grid.high[1] - TRENCH.north, south = TRENCH.south - grid.low[1];
-assert.ok(north > 600 && north < 1100 && south > 300 && south < 0.8 * north, `reach at 24 s: ${north} m north, ${south} m south`);
+assert.ok(north > 600 && north < 1100 && south > 200 && south < 0.8 * north, `reach at 24 s: ${north} m north, ${south} m south`);
 // The side of the Sun is lit, the other one is not; above it is brighter than below.
 let west = 0, east = 0, seen = 0;
 for (let k = 1; k < nz; k++) for (let j = 0; j < ny; j++) {

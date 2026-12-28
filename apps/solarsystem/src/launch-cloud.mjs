@@ -1,10 +1,10 @@
 // The exhaust cloud of the flame trench at an Artemis launch (docs/launch-pad.md, "Exhaust cloud"): billows whose place
 // and size follow from the time since liftoff alone, gathered into a grid with the sunlight that reaches each cell.
 // Pure functions: no three.js. Meters east, north and up of the pad (src/launch-pad.mjs); seconds from liftoff.
-// Its reach, speeds and growth are estimated from launch footage: a larger bank north, a smaller one south.
+// Its reach in the first seconds is measured in two frames of the Artemis II launch film, the rest is estimated.
 import { DECK, LAUNCHER_AT, TRENCH } from './launch-pad.mjs';
 
-export const CLOUD_FROM_S = -5.5, CLOUD_TO_S = 260;
+export const CLOUD_FROM_S = -6, CLOUD_TO_S = 260;
 const X = LAUNCHER_AT[0];
 /** Drift of the air, m/s east and north: estimated. */
 const WIND = [-2.2, 1.2];
@@ -16,16 +16,17 @@ function billows() {
   const add = (count, from, to, make) => {
     for (let i = 0; i < count; i++) made.push(Object.assign({ born: from + (to - from) * (i + random()) / count, size: 0.6 + 0.85 * random() ** 1.6, lift: random() ** 2 }, make(2 * random() - 1, random())));
   };
-  // The core's engines alone: steam of the water in the trench.
-  add(16, CLOUD_FROM_S, 0, (side, u) => ({ x: X + 5 * side, y: TRENCH.north + 4, z: 8, east: 10 * side, reach: 90 + 60 * u, slow: 7, grown: 26 }));
+  // The core's engines alone: steam of the water in the trench, a large bank before the rocket moves. The boosters then drive it on.
+  add(56, CLOUD_FROM_S, 0, (side, u) => ({ x: X + 6 * side, y: TRENCH.north + 4, z: 9, east: 26 * side, reach: 50 + 135 * u, slow: 3.5, grown: 18 + 24 * u, swell: 4.5, rise: 4 + 24 * u, settle: 12, push: 120 + 520 * u, eastPush: 80 * side }));
+  add(12, CLOUD_FROM_S + 2, 0, (side) => ({ x: X + 6 * side, y: TRENCH.south - 2, z: 8, east: 12 * side, reach: -6, slow: 4, grown: 14, swell: 5, push: -55, eastPush: 60 * side }));
   // North, along the trench, from the boosters' ignition until the rocket is too high to feed it.
-  add(120, 0, 13, (side, u) => ({ x: X + 7 * side, y: TRENCH.north + 6, z: 10, east: 210 * side * (0.35 + 0.65 * u), reach: 1350 * (0.16 + 0.84 * u), slow: 30, grown: 60 }));
+  add(120, 0, 13, (side, u) => ({ x: X + 7 * side, y: TRENCH.north + 6, z: 10, east: 170 * side * (0.35 + 0.65 * u), reach: 1250 * (0.14 + 0.86 * u), slow: 24, grown: 60, swell: 13 }));
   // South, through the other end.
-  add(64, 0.2, 12, (side, u) => ({ x: X + 7 * side, y: TRENCH.south - 6, z: 10, east: 170 * side * (0.4 + 0.6 * u), reach: -540 * (0.16 + 0.84 * u), slow: 12, grown: 52 }));
+  add(64, 0.2, 12, (side, u) => ({ x: X + 7 * side, y: TRENCH.south - 6, z: 10, east: 170 * side * (0.4 + 0.6 * u), reach: -400 * (0.1 + 0.9 * u), slow: 26, grown: 50 }));
   // Around the launcher, when the plume washes over the deck.
-  add(40, 1.5, 11, (side, u) => {
-    const a = Math.PI * 2 * u, far = 60 + 90 * Math.abs(side);
-    return { x: X + 22 * Math.cos(a), y: LAUNCHER_AT[1] + 26 * Math.sin(a), z: DECK - 4, east: far * Math.cos(a), reach: far * Math.sin(a), slow: 9, grown: 30 };
+  add(84, 2.2, 11, (side, u) => {
+    const a = Math.PI * 2 * u, far = 20 + 125 * Math.abs(side);
+    return { x: X + 22 * Math.cos(a), y: LAUNCHER_AT[1] + 26 * Math.sin(a), z: DECK, east: far * Math.cos(a), reach: far * Math.sin(a), slow: 8, grown: 31, swell: 3 };
   });
   return made;
 }
@@ -37,12 +38,13 @@ export function billowsAt(seconds) {
   for (const b of BILLOWS) {
     const age = seconds - b.born;
     if (age <= 0) continue;
-    const gone = 1 - Math.exp(-age / b.slow), radius = b.size * (9 + b.grown * (1 - Math.exp(-age / 9)) + 0.3 * age) * Math.min(1, 0.35 + age);
+    const gone = 1 - Math.exp(-age / b.slow), radius = b.size * (9 + b.grown * (1 - Math.exp(-age / (b.swell || 9))) + 0.3 * age) * Math.min(1, 0.35 + age);
     const thick = Math.min(1, 3 * age) * Math.exp(-Math.max(0, age - 35) / 55);
     if (thick < 0.02) continue;
     const drift = age * age / (age + 25);      // the air takes it over
-    out.push([b.x + b.east * gone + WIND[0] * drift, b.y + b.reach * gone + WIND[1] * drift,
-      b.z * Math.exp(-age / 3) + 0.42 * radius + (3.4 * b.lift * gone + 0.06 * Math.max(0, age - 25)) * age * Math.exp(-age / 90), radius, thick]);
+    const pushed = b.push && seconds > 0 ? 1 - Math.exp(-seconds * seconds / (seconds + 1) / 12) : 0;
+    out.push([b.x + b.east * gone + (pushed && b.eastPush * pushed) + WIND[0] * drift, b.y + b.reach * gone + (pushed && b.push * pushed) + WIND[1] * drift,
+      b.z * Math.exp(-age / 3) + 0.42 * radius + (b.rise || 3.4) * b.lift * gone * age * Math.exp(-age / (b.settle || 90)) + 0.06 * Math.max(0, age - 25) * age * Math.exp(-age / 90), radius, thick]);
   }
   return out;
 }
