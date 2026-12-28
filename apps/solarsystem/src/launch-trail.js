@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { exposureUniform } from './camera-exposure.js';
 import { transmittanceToTop, EARTH_RADIUS_KM } from './atmosphere.mjs';
-import { ALUMINA_COLOR } from './plume-light.mjs';
+import { STEAM_GLOW } from './plume-light.mjs';
 import { trailAt, trailPath } from './smoke-trail.mjs';
 
 const MOST = 200, FLOATS = 28, LIGHT_KM = 2, LIGHT_STEPS = 32;
@@ -92,7 +92,7 @@ void main() {
                 vec3 given = vSun.rgb * exp( - min( taken * 0.5, 2.2 / radius ) * shade ) * relief * open + vSun.a * vec3( 0.20, 0.27, 0.40 ) * open;
                 vec3 to = lamp.xyz - p;
                 float d2 = dot( to, to ) + 400.0;
-                given += 0.45 * lamp.w / d2 * ( 0.35 + 0.65 * max( 0.0, dot( out_ / max( off, 0.1 ), to ) / sqrt( d2 ) ) ) * open * vec3( ${ALUMINA_COLOR.map((v) => v.toFixed(3)).join(', ')} );
+                given += 0.45 * lamp.w / d2 * ( 0.35 + 0.65 * max( 0.0, dot( out_ / max( off, 0.1 ), to ) / sqrt( d2 ) ) ) * open * vec3( ${STEAM_GLOW.map((v) => v.toFixed(3)).join(', ')} );
                 light += through * some * vec3( 0.88, 0.86, 0.83 ) * given;
                 seen += through * some; seenAt += through * some * t;
                 through *= 1.0 - some;
@@ -131,8 +131,8 @@ export function createLaunchTrail(parent, lumps) {
     return {
         get ready() { return path !== null; },
         setPath(samples) { path = trailPath(samples); },
-        /** Before each frame. toSun: in the pad's axes. */
-        update(seconds, inWindow, toSun) {
+        /** Before each frame. toSun and down, the way the nozzles point: in the pad's axes. */
+        update(seconds, inWindow, toSun, down) {
             mesh.visible = false;
             pieces = [];
             if (!inWindow || seconds <= 0 || !path || !lumps.value) return;
@@ -145,7 +145,7 @@ export function createLaunchTrail(parent, lumps) {
                     return toSun.z > limb ? transmittanceToTop(r, toSun.z, 120) : [0, 0, 0];
                 });
             }
-            const nodes = trailAt(seconds, path);
+            const nodes = trailAt(seconds, path, down.toArray());
             if (!nodes.length) return;
             const points = nodes.map(({ p, shift }) => [p[0] + shift[0], p[1] + shift[1], p[2]]);
             const ways = points.slice(1).map((p, i) => { const d = p.map((x, k) => x - points[i][k]), l = Math.hypot(...d) || 1; return d.map((x) => x / l); });

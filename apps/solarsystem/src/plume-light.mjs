@@ -10,6 +10,8 @@ const ALUMINA_LIGHT = 66.6, LIGHT_SLOPE_K = 24910;
 export const EMISSIVITY = 0.8;
 /** Color of that light in linear sRGB, of luminance 1. */
 export const ALUMINA_COLOR = [2.17, 0.744, 0.095];
+/** The same light on steam and smoke, nearly white as the launch film shows it: estimated, of luminance 1. */
+export const STEAM_GLOW = [1.3, 0.94, 0.72];
 
 export const BOOSTER = {
   exit: 1.9,          // radius of the plume at the nozzle, fitted to the model

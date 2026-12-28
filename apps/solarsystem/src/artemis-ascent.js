@@ -9,6 +9,7 @@ import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
 import { createLaunchCloud } from './launch-cloud.js';
 import { createLaunchTrail } from './launch-trail.js';
 import { TRAIL_TO_S } from './smoke-trail.mjs';
+import { EARTH_RATE as PAD_RATE, POLE as POLE_OF_DATE, ascentPath, fromPad } from './ascent-path.mjs';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
 
@@ -20,10 +21,7 @@ const PRELOAD_MS = 120000;
 // AROW's 22:30:31.875 prelaunch state (fields 2003–2005 and 2009–2011).
 // Position and J2000 north were rotated into ECLIPJ2000 with the exporter's SPICE transform.
 // Pad rate is (x*vy - y*vx)/(x*x + y*y) from the same snapshot's J2000 state.
-const AROW_PAD_TIME = Date.parse('2026-04-01T22:30:31.875Z');
-const AROW_PAD_KM = [304.0103849936, 6341.3128368111, 560.5785325048];
-const POLE = new THREE.Vector3().fromArray(toScene([0, 0.3977771559319137, 0.9174820620691818]));
-const PAD_RATE = 7.293849308465958e-5;
+const POLE = new THREE.Vector3().fromArray(toScene(POLE_OF_DATE));
 export const nearArtemisLiftoff = (ms) => ms >= LIFTOFF - PRELOAD_MS && ms <= CORE_SEPARATION_MS;
 // NASA Artemis II press kit, p. 13: tower clear at T+9 s, 598 ft and 81 mph.
 const TOWER_CLEAR_MS = LIFTOFF + 9000;
@@ -32,13 +30,6 @@ const TOWER_CLEAR_MPS = 81 * 0.44704;
 const TANGENT_STEP_MS = 50;
 const MODEL_HEIGHT_M = 96.5; // docs/launch-pad.md, measured geometry of this glTF.
 const localFrame = frameAt(PAD.lat, PAD.lon);
-
-/** Cubic interpolation with endpoint rates expressed in distance per millisecond. */
-function hermite(start, end, speed0, speed1, duration, elapsed) {
-    const u = elapsed / duration;
-    return start + u * (duration * speed0 + u * (3 * (end - start) - duration * (2 * speed0 + speed1)
-        + u * (2 * (start - end) + duration * (speed0 + speed1))));
-}
 
 export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -101,14 +92,11 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     }
 
 
-    const origin = new THREE.Vector3(), up = new THREE.Vector3(), padOffset = new THREE.Vector3();
+    const origin = new THREE.Vector3(), up = new THREE.Vector3();
     const east = new THREE.Vector3(), north = new THREE.Vector3();
     const basis = new THREE.Matrix4(), padRotation = new THREE.Quaternion();
     let flying = false;
-    const padVector = new THREE.Vector3().fromArray(toScene(AROW_PAD_KM)).multiplyScalar(1000 * unitsPerM);
     const padCenter = new THREE.Vector3(), padRelative = new THREE.Vector3();
-    const first = new THREE.Vector3(), firstRate = new THREE.Vector3();
-    const firstLateral = new THREE.Vector3(), lateralRate = new THREE.Vector3();
     const spin = new THREE.Quaternion();
     const separationMs = LIFTOFF + 1000 * BOOSTER_SEPARATION_S;
     const separationAttitude = attitudeAt(separationMs, new THREE.Quaternion());
@@ -118,10 +106,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         earthSpin: POLE.clone().multiplyScalar(PAD_RATE), bodySpin: new THREE.Vector3()
     };
     const previousReleasePosition = new THREE.Vector3();
-    const releaseOffset = new THREE.Vector3();
     let releaseReady = false;
-    const lift = TOWER_CLEAR_M * unitsPerM;
-    const liftRate = TOWER_CLEAR_MPS * unitsPerM / 1000;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
     const ground = new THREE.Vector3().fromArray(localFrame.up).multiplyScalar(earth.geometry.parameters.radius);
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.east), LAUNCHER_AT[0] * unitsPerM);
@@ -129,37 +114,30 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.up),
         (LAUNCHER_AT[2] + ROCKET.foot + MODEL_HEIGHT_M / 2) * unitsPerM);
 
-    // Evaluate each point in the same instantaneous Earth-fixed axes when taking a tangent.
-    // Rotating both evaluations to frameMs removes Earth's spin from the pitch estimate.
-    function observed(sampleMs, frameMs, out) {
-        const jd = eph.timeScale.fromUnixMs(sampleMs).jdTdb;
-        const sample = track.at(jd);
-        const earthState = eph.bodies.Earth.stateAt(jd);
-        fromAu(sample.r.map((value, i) => value - earthState.r[i]), out);
-        out.applyAxisAngle(POLE, PAD_RATE * (frameMs - sampleMs) / 1000);
-        const blend = 1 - THREE.MathUtils.smoothstep(sampleMs - LIFTOFF, firstMs - LIFTOFF, 129000);
-        return out.addScaledVector(padOffset, blend);
-    }
+    // On the pad, clear of the tower, then NASA's snapshots.
+    const place = ascentPath([
+        { ms: LIFTOFF, p: [0, 0, 0], v: [0, 0, 0] },
+        { ms: TOWER_CLEAR_MS, p: [0, 0, TOWER_CLEAR_M], v: [0, 0, TOWER_CLEAR_MPS] },
+        ...table.split('\n').filter((line) => /^\d/.test(line)).map((line) => {
+            const [time, ...n] = line.split(',');
+            return fromPad({ ms: Date.parse(time), r: n.slice(0, 3).map(Number), v: n.slice(3, 6).map(Number) });
+        })
+    ]);
+    const down = new THREE.Vector3(), padBack = new THREE.Matrix4();
 
+    /**
+     * Place from the Earth's center at a time, on the Earth as it stands at frameMs, the time of the pad's axes.
+     * The model's Earth is a sphere, on which the pad is 18 km from its place on the flattened Earth. The path keeps to
+     * the pad until a minute after the boosters leave; the 18 km go afterwards, before the orbit's own track takes over.
+     */
     function positionAt(sampleMs, frameMs, out) {
-        if (sampleMs >= firstMs) {
-            return observed(sampleMs, frameMs, out).addScaledVector(firstLateral,
-                THREE.MathUtils.smoothstep(sampleMs, firstMs, secondMs) - 1);
+        const [x, y, z] = place(sampleMs);
+        out.copy(padRelative).addScaledVector(east, x * unitsPerM).addScaledVector(north, y * unitsPerM).addScaledVector(up, z * unitsPerM);
+        const part = THREE.MathUtils.smoothstep(sampleMs, separationMs + 60000, CORE_SEPARATION_MS);
+        if (part > 0) {
+            out.lerp(verticalAt(sampleMs).applyAxisAngle(POLE, PAD_RATE * (frameMs - sampleMs) / 1000), part);
         }
-        if (sampleMs <= TOWER_CLEAR_MS) {
-            const height = hermite(0, lift, 0, liftRate, TOWER_CLEAR_MS - LIFTOFF, sampleMs - LIFTOFF);
-            return out.copy(padRelative).addScaledVector(up, height);
-        }
-        const duration = firstMs - TOWER_CLEAR_MS;
-        const elapsed = sampleMs - TOWER_CLEAR_MS;
-        const u = elapsed / duration;
-        const u2 = u * u;
-        // Start the downrange motion at tower clearance with zero horizontal rate.
-        // Arrive at the first airborne point with the same position and tangent as the AROW track.
-        return out.copy(padRelative)
-            .addScaledVector(up, lift * (1 - 3 * u2 + 2 * u2 * u) + liftRate * duration * u * (1 - u) * (1 - u))
-            .addScaledVector(first, u2 * (3 - 2 * u))
-            .addScaledVector(firstRate, duration * u2 * (u - 1));
+        return out;
     }
 
     function attitudeAt(ms, out) {
@@ -175,25 +153,28 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         return out.copy(left.q).slerp(right.q, (ms - left.ms) / (right.ms - left.ms));
     }
 
+    /** From the Earth's center to the archived place. */
+    function verticalAt(ms) {
+        const jd = eph.timeScale.fromUnixMs(ms).jdTdb, center = eph.bodies.Earth.stateAt(jd).r;
+        return fromAu(track.at(jd).r.map((value, i) => value - center[i]), new THREE.Vector3());
+    }
     // Set roll from the local vertical at separation and the reference image's
     // limb angle. The camera remains rigidly mounted throughout the replay.
-    const cameraVertical = observed(separationMs, separationMs, new THREE.Vector3())
+    const cameraVertical = verticalAt(separationMs)
         .applyQuaternion(separationAttitude.clone().invert())
         .applyQuaternion(onboard.quaternion.clone().invert());
     onboard.rotateZ(Math.atan2(cameraVertical.y, cameraVertical.x) - THREE.MathUtils.degToRad(160));
 
     function prepareRelease(ms) {
-        // Evaluate positions in one release-time frame, then add back Earth's
-        // rotation to recover inertial velocity from the finite difference.
+        // Places on the Earth as it stands now, turned back to the release; then its
+        // rotation is added to recover inertial velocity from the finite difference.
         const frameAngle = PAD_RATE * (separationMs - ms) / 1000;
-        releaseOffset.copy(padOffset);
-        padOffset.applyAxisAngle(POLE, frameAngle);
-        positionAt(separationMs, separationMs, release.anchor);
-        positionAt(separationMs - TANGENT_STEP_MS, separationMs, previousReleasePosition);
-        positionAt(separationMs + TANGENT_STEP_MS, separationMs, release.velocity)
+        const at = (sampleMs, out) => positionAt(sampleMs, ms, out).applyAxisAngle(POLE, frameAngle);
+        at(separationMs, release.anchor);
+        at(separationMs - TANGENT_STEP_MS, previousReleasePosition);
+        at(separationMs + TANGENT_STEP_MS, release.velocity)
             .sub(previousReleasePosition).multiplyScalar(1000 / (2 * TANGENT_STEP_MS))
             .add(new THREE.Vector3().crossVectors(release.earthSpin, release.anchor));
-        padOffset.copy(releaseOffset);
 
         const start = attitudeAt(separationMs - TANGENT_STEP_MS, new THREE.Quaternion());
         const end = attitudeAt(separationMs + TANGENT_STEP_MS, new THREE.Quaternion());
@@ -249,27 +230,10 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
 
         earth.getWorldPosition(origin);
         padRelative.copy(padCenter).sub(origin);
-        padOffset.copy(padVector).applyAxisAngle(POLE, PAD_RATE * (ms - AROW_PAD_TIME) / 1000);
-        padOffset.subVectors(padRelative, padOffset);
-        firstLateral.set(0, 0, 0);
-        const drawTrail = !trail.ready;
-        if (drawTrail || (ms > TOWER_CLEAR_MS && ms < secondMs)) {
-            observed(firstMs, ms, first);
-            observed(firstMs + TANGENT_STEP_MS, ms, firstRate).sub(first).divideScalar(TANGENT_STEP_MS);
-            first.sub(padRelative);
-            // A straight fit to the first archived lateral position gives a sharp, unsupported
-            // early turn. Use the first measured lateral rate to bridge from tower clearance
-            // and remove this positional correction smoothly by the second snapshot.
-            lateralRate.copy(firstRate).addScaledVector(up, -up.dot(firstRate));
-            firstLateral.copy(first).addScaledVector(up, -up.dot(first));
-            firstLateral.addScaledVector(lateralRate, -(firstMs - TOWER_CLEAR_MS) / 2);
-            first.sub(firstLateral);
-        }
-
-        if (drawTrail) trail.setPath(trailSamples(ms));
-        trail.update((ms - LIFTOFF) / 1000, true, cloud.toSun);
+        if (!trail.ready) trail.setPath(trailSamples(ms));
         positionAt(ms, ms, object.position).add(origin);
         attitudeAt(ms, object.quaternion);
+        trail.update((ms - LIFTOFF) / 1000, true, cloud.toSun, down.set(0, 0, -1).applyQuaternion(object.quaternion).transformDirection(padBack.copy(pad.matrixWorld).invert()));
         if (!releaseReady && ms >= separationMs) prepareRelease(ms);
         boosters.update((ms - separationMs) / 1000, object.quaternion, separationAttitude, release);
         object.updateMatrixWorld(true);

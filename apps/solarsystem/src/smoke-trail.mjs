@@ -36,11 +36,12 @@ function at(path, key, value) {
 const BEHIND = [0, 25, 45, 60, 75, 90, 105, 120, 135, 150, 165, 200, 250, 320, 420, 560, 740, 980, 1300, 1700, 2200];
 /**
  * The trail at a time, from the pad up, as places along it: { p, shift (by the wind, m), radius, taken (part of the light
- * taken in a meter), height, way }. Away from the nozzle the places stay the same, so nothing slides along the trail.
+ * taken in a meter), height, way }. down: where the nozzles point; the smoke begins along the flame, which leans from the path by the angle of attack.
+ * Away from the nozzle the places stay the same, so nothing slides along the trail.
  */
-export function trailAt(seconds, path) {
+export function trailAt(seconds, path, down = null) {
   if (seconds <= 0) return [];
-  const head = at(path, 't', seconds).way, end = at(path, 't', Math.min(seconds, TRAIL_TO_S)).way, ways = [];
+  const nozzle = at(path, 't', seconds), head = nozzle.way, end = at(path, 't', Math.min(seconds, TRAIL_TO_S)).way, ways = [];
   for (let way = 0; way < end; way += 60 + 0.025 * way) ways.push(way);
   for (const d of BEHIND) if (head - d > 0 && head - d <= end) ways.push(head - d);
   ways.push(end);
@@ -48,10 +49,11 @@ export function trailAt(seconds, path) {
   const places = ways.filter((way, i) => i === 0 || way - ways[i - 1] > 0.5);
   return places.length < 2 ? [] : places.map((way) => {
     const { t, p, speed } = at(path, 'way', way), age = Math.max(0, seconds - t), height = p[2], radius = smokeRadius(age, height), wind = windAt(height);
-    const behind = head - way, ramp = Math.min(1, Math.max(0, (behind / BOOSTER.length - 0.3) / 0.8));
+    const behind = head - way, join = Math.min(1, Math.max(0, (behind - 120) / 380)), flame = down ? 1 - join * join * (3 - 2 * join) : 0;
+    const ramp = Math.min(1, Math.max(0, (behind / BOOSTER.length - 0.3) / 0.8));
     // Thick smoke hides all behind it, so it comes in by its logarithm. The last seconds of thrust and the air that thins the smoke out.
     const left = ramp * Math.exp(-8 * (1 - ramp)) * Math.min(1, (TRAIL_TO_S - t) / 8) * Math.exp(-age / 130);
-    return { p, shift: wind.map((v) => v * age * age / (age + 4)), radius, height, way,
+    return { p: flame > 0 ? p.map((v, k) => v + flame * (nozzle.p[k] + behind * down[k] - v)) : p, shift: wind.map((v) => v * age * age / (age + 4)), radius, height, way,
       taken: Math.max(0, TAKEN_M2_KG * ALUMINA_KG_S * left / (Math.max(20, speed) * Math.PI * radius * radius)) };
   });
 }

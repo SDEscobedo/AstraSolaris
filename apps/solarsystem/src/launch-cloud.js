@@ -6,7 +6,7 @@ import { transmittanceToTop, EARTH_RADIUS_KM } from './atmosphere.mjs';
 import { CLOUD_FROM_S, CLOUD_TO_S, GRID, SHADE, cloudGrowth } from './launch-cloud.mjs';
 import { LAUNCHER_AT, TRENCH } from './launch-pad.mjs';
 import { padShadow } from './pad-layer.js';
-import { ALUMINA_COLOR } from './plume-light.mjs';
+import { STEAM_GLOW } from './plume-light.mjs';
 
 const WORKER = './../build/cloud-worker.js';
 const KEY_S = 0.5, KEPT = 8;
@@ -101,7 +101,7 @@ void main() {
             for ( int k = 0; k < ${LAMPS}; k ++ ) {
                 vec3 to = lamps[ k ].xyz - p;
                 float d2 = dot( to, to ) + 300.0;
-                given += lit * lamps[ k ].w / d2 * ( 0.3 + 0.7 * max( 0.0, dot( out_, to ) / sqrt( d2 ) ) ) * open * exp( - 4.0 * max( 0.0, c.r - hollow - 0.05 ) ) * vec3( ${ALUMINA_COLOR.map((v) => v.toFixed(3)).join(', ')} );
+                given += lit * lamps[ k ].w / d2 * ( 0.3 + 0.7 * max( 0.0, dot( out_, to ) / sqrt( d2 ) ) ) * open * exp( - 4.0 * max( 0.0, c.r - hollow - 0.05 ) ) * vec3( ${STEAM_GLOW.map((v) => v.toFixed(3)).join(', ')} );
             }
             // Water droplets, and the brown dust that the boosters sweep out of the trench.
             light += through * taken * mix( vec3( 0.90, 0.875, 0.84 ), vec3( 0.34, 0.262, 0.215 ), smoothstep( 0.05, 0.75, dust + 0.5 * ( lump - 0.6 ) * step( 0.02, dust ) ) ) * given;
