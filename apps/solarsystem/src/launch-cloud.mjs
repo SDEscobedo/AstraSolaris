@@ -17,12 +17,15 @@ function billows() {
     for (let i = 0; i < count; i++) made.push(Object.assign({ born: from + (to - from) * (i + random()) / count, size: 0.6 + 0.85 * random() ** 1.6, lift: random() ** 2 }, make(2 * random() - 1, random())));
   };
   // The core's engines alone: steam of the water in the trench, a large bank before the rocket moves. The boosters then drive it on.
-  add(56, CLOUD_FROM_S, 0, (side, u) => ({ x: X + 6 * side, y: TRENCH.north + 4, z: 9, east: 26 * side, reach: 50 + 135 * u, slow: 3.5, grown: 18 + 24 * u, swell: 4.5, rise: 4 + 24 * u, settle: 12, push: 120 + 520 * u, eastPush: 80 * side }));
-  add(12, CLOUD_FROM_S + 2, 0, (side) => ({ x: X + 6 * side, y: TRENCH.south - 2, z: 8, east: 12 * side, reach: -6, slow: 4, grown: 14, swell: 5, push: -55, eastPush: 60 * side }));
+  add(56, CLOUD_FROM_S, 0, (side, u) => ({ x: X + 6 * side, y: TRENCH.north + 4, z: 9, east: 26 * side, reach: 35 + 125 * u, slow: 3.5, grown: 14 + 20 * u, swell: 4.5, rise: 2 + 8 * u, settle: 12, push: 150 + 600 * u, eastPush: 80 * side, upPush: 270 * u }));
+  add(12, CLOUD_FROM_S + 2, 0, (side) => ({ x: X + 6 * side, y: TRENCH.south + 9, z: 8, east: 12 * side, reach: -4, slow: 4, grown: 9, swell: 5, push: -60, eastPush: 60 * side }));
+  add(10, CLOUD_FROM_S + 2, 0, (side) => ({ x: X + 14 * side, y: LAUNCHER_AT[1] - 16, z: DECK - 3, east: 6 * side, reach: -14, slow: 4, grown: 5, swell: 5 }));
+  // Brown dust, swept out of the trench and off the ground by the first blast.
+  add(34, 0, 3.2, (side, u) => ({ x: X + 10 * side, y: TRENCH.north + 4, z: 9, east: 46 * side, reach: 25 + 125 * u, slow: 3, grown: 24, swell: 4, rise: 7, settle: 12, dust: 0.75 + 0.25 * u }));
   // North, along the trench, from the boosters' ignition until the rocket is too high to feed it.
   add(120, 0, 13, (side, u) => ({ x: X + 7 * side, y: TRENCH.north + 6, z: 10, east: 170 * side * (0.35 + 0.65 * u), reach: 1250 * (0.14 + 0.86 * u), slow: 24, grown: 60, swell: 13 }));
   // South, through the other end.
-  add(64, 0.2, 12, (side, u) => ({ x: X + 7 * side, y: TRENCH.south - 6, z: 10, east: 170 * side * (0.4 + 0.6 * u), reach: -400 * (0.1 + 0.9 * u), slow: 26, grown: 50 }));
+  add(64, 0.2, 12, (side, u) => ({ x: X + 7 * side, y: TRENCH.south - 6, z: 10, east: 170 * side * (0.4 + 0.6 * u), reach: -460 * (0.08 + 0.92 * u), slow: 38, grown: 50 }));
   // Around the launcher, when the plume washes over the deck.
   add(84, 2.2, 11, (side, u) => {
     const a = Math.PI * 2 * u, far = 20 + 125 * Math.abs(side);
@@ -32,7 +35,7 @@ function billows() {
 }
 export const BILLOWS = billows();
 
-/** The billows at a time: [east, north, up, radius, thickness 0 to 1] of each. */
+/** The billows at a time: [east, north, up, radius, thickness 0 to 1, dust 0 to 1] of each. */
 export function billowsAt(seconds) {
   const out = [];
   for (const b of BILLOWS) {
@@ -44,7 +47,7 @@ export function billowsAt(seconds) {
     const drift = age * age / (age + 25);      // the air takes it over
     const pushed = b.push && seconds > 0 ? 1 - Math.exp(-seconds * seconds / (seconds + 1) / 12) : 0;
     out.push([b.x + b.east * gone + (pushed && b.eastPush * pushed) + WIND[0] * drift, b.y + b.reach * gone + (pushed && b.push * pushed) + WIND[1] * drift,
-      b.z * Math.exp(-age / 3) + 0.42 * radius + (b.rise || 3.4) * b.lift * gone * age * Math.exp(-age / (b.settle || 90)) + 0.06 * Math.max(0, age - 25) * age * Math.exp(-age / 90), radius, thick]);
+      b.z * Math.exp(-age / 3) + 0.42 * radius + (pushed && (b.upPush || 0) * Math.min(0.55, b.lift) * pushed) + (b.rise || 3.4) * b.lift * gone * age * Math.exp(-age / (b.settle || 90)) + 0.06 * Math.max(0, age - 25) * age * Math.exp(-age / 90), radius, thick, (b.dust || 0) * Math.exp(-age / 28)]);
   }
   return out;
 }
@@ -57,7 +60,7 @@ export const GRID = [56, 128, 32];
 export const SHADE = [96, 144];
 /**
  * Grid of a time, for a sun direction (unit vector). data: four bytes a cell, x fastest: depth inside the billows (0 at their
- * surface to 1 in the middle), sunlight and sky light that get there, thickness. low, high: corners; shade: the
+ * surface to 1 in the middle), sunlight and sky light that get there, thickness; dust: its part in each cell. low, high: corners; shade: the
  * sunlight left at the ground, over shadeLow to shadeHigh; null without a cloud.
  */
 export function cloudGrid(seconds, sun, data = new Uint8Array(4 * GRID[0] * GRID[1] * GRID[2])) {
@@ -69,8 +72,8 @@ export function cloudGrid(seconds, sun, data = new Uint8Array(4 * GRID[0] * GRID
     low[1] = Math.min(low[1], y - r); high[1] = Math.max(high[1], y + r); high[2] = Math.max(high[2], z + r);
   }
   const cell = GRID.map((n, i) => { const c = (high[i] - low[i]) / (n - 4); low[i] -= i < 2 ? 2 * c : 0; high[i] = low[i] + n * c; return c; });
-  const depth = new Float32Array(nx * ny * nz), thick = new Float32Array(depth.length);
-  for (const [x, y, z, r, t] of list) {
+  const depth = new Float32Array(nx * ny * nz), thick = new Float32Array(depth.length), dust = new Uint8Array(depth.length);
+  for (const [x, y, z, r, t, d] of list) {
     const range = [x, y, z].map((c, i) => [Math.max(0, Math.ceil((c - r - low[i]) / cell[i] - 0.5)), Math.min(GRID[i] - 1, Math.floor((c + r - low[i]) / cell[i] - 0.5))]);
     for (let k = range[2][0]; k <= range[2][1]; k++) {
       const dz = (low[2] + (k + 0.5) * cell[2] - z) / r;
@@ -81,6 +84,8 @@ export function cloudGrid(seconds, sun, data = new Uint8Array(4 * GRID[0] * GRID
           const dx = (low[0] + (i + 0.5) * cell[0] - x) / r, s = q + dx * dx;
           if (s >= 1) continue;
           const inside = 1 - Math.sqrt(s);
+          // The dust of the billow that lies deepest here.
+          if (inside > depth[at]) dust[at] = 255 * d;
           // Billows that overlap stay lumps instead of melting into one.
           depth[at] = Math.max(depth[at], inside) + 0.12 * Math.min(depth[at], inside);
           thick[at] = Math.max(thick[at], t * Math.min(1, 4 * inside));
@@ -143,5 +148,5 @@ export function cloudGrid(seconds, sun, data = new Uint8Array(4 * GRID[0] * GRID
       shade[at] = 255 * light;
     }
   } else shade.fill(255);
-  return { low, high, data, shade, shadeLow, shadeHigh };
+  return { low, high, data, dust, shade, shadeLow, shadeHigh };
 }

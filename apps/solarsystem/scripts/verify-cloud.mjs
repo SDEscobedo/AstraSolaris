@@ -11,17 +11,17 @@ for (const b of BILLOWS) assert.ok(b.born >= CLOUD_FROM_S && b.born < 15);
 for (let t = CLOUD_FROM_S; t < CLOUD_TO_S; t += 0.5) {
   const all = billowsAt(t);
   for (const v of all.flat()) assert.ok(Number.isFinite(v));
-  assert.ok(all.every((b) => b[3] > 0 && b[2] > 0 && b[4] <= 1));
+  assert.ok(all.every((b) => b[3] > 0 && b[2] > 0 && b[4] <= 1 && b[5] >= 0 && b[5] <= 1));
   assert.ok(cloudGrowth(t + 0.5) >= cloudGrowth(t));
 }
 assert.ok(Math.max(0, ...billowsAt(CLOUD_TO_S).map((b) => b[4])) < 0.03, 'gone at the end');
 
-// Two frames of the launch film, its camera found from the lightning towers: the rocket 25 m and 71 m up, which the
+// Three frames of the launch film, its camera found from the lightning towers: the boosters' ignition, and the rocket 25 m and 71 m up, which the
 // replay reaches at these times; visible edges of the cloud on the trench's line, m: north, south and top.
-for (const [t, ...film] of [[3.13, 360, -120, 97], [5.4, 474, -151, 131]]) {
+for (const [t, ...film] of [[0, 196, -81, 52], [3.13, 360, -120, 97], [5.4, 474, -151, 131]]) {
   const all = billowsAt(t), edge = (f) => Math.max(...all.map(f));
   const here = [edge((b) => b[1] + 0.75 * b[3]), -edge((b) => 0.75 * b[3] - b[1]), edge((b) => b[2] + 0.75 * b[3])];
-  here.forEach((v, i) => assert.ok(Math.abs(v - film[i]) < 45, `T+${t} s: ${here.map(Math.round)} m, in the film ${film}`));
+  here.forEach((v, i) => assert.ok(Math.abs(v - film[i]) < 30, `T+${t} s: ${here.map(Math.round)} m, in the film ${film}`));
 }
 assert.ok(Math.max(...billowsAt(0).map((b) => b[1])) > TRENCH.north + 100, 'a large bank before the rocket moves');
 

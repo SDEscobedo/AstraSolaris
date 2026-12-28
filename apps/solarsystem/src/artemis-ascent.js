@@ -7,6 +7,8 @@ import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
 import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
 import { createLaunchCloud } from './launch-cloud.js';
+import { createLaunchTrail } from './launch-trail.js';
+import { TRAIL_TO_S } from './smoke-trail.mjs';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
 
@@ -78,7 +80,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     pad.matrixAutoUpdate = false;
     pad.matrix.makeBasis(...axes).scale(new THREE.Vector3(unitsPerM, unitsPerM, unitsPerM)).setPosition(axes[2].clone().multiplyScalar(earth.geometry.parameters.radius));
     earth.add(pad);
-    const cloud = createLaunchCloud(pad);
+    const cloud = createLaunchCloud(pad), trail = createLaunchTrail(pad, cloud.lumps);
 
     // Opposite-side core mount, looking aft. The switched onboard footage
     // shows the sky toward the left and the core in the foreground at right.
@@ -201,11 +203,26 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         releaseReady = true;
     }
 
+    /** The way of the nozzles in the pad's axes, m: the same at every time, so it is worked out once. */
+    function trailSamples(ms) {
+        const samples = [], back = new THREE.Matrix4().copy(pad.matrixWorld).invert(), turn = new THREE.Quaternion(), tail = new THREE.Vector3(), place = new THREE.Vector3();
+        for (let t = 0; t <= TRAIL_TO_S + 12; t += 0.25) {
+            const at = LIFTOFF + 1000 * t;
+            positionAt(at, ms, place);
+            attitudeAt(at, turn);
+            tail.set(0, 0, -MODEL_HEIGHT_M / 2 * unitsPerM).applyQuaternion(turn);
+            if (at >= firstAttitudeMs) tail.applyAxisAngle(POLE, PAD_RATE * (ms - at) / 1000);
+            samples.push([t, ...place.add(tail).add(origin).applyMatrix4(back).toArray()]);
+        }
+        return samples;
+    }
+
     function lightPlume() {
         earth.getWorldPosition(origin);
         plume.light(origin, earth.geometry.parameters.radius, padCenter.distanceTo(origin) - MODEL_HEIGHT_M / 2 * unitsPerM, unitsPerM);
         const { lamps, clear } = plume.summary();
         cloud.light(lamps, clear);
+        trail.light(lamps);
     }
 
     function update(ms) {
@@ -213,6 +230,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         flying = object.visible && ms >= LIFTOFF;
         plume.update((ms - LIFTOFF) / 1000);
         cloud.update((ms - LIFTOFF) / 1000, object.visible);
+        if (!flying) trail.update(-1, false);
         if (!object.visible) return;
         earth.updateWorldMatrix(true, false);
         padCenter.copy(ground).applyMatrix4(earth.matrixWorld);
@@ -234,7 +252,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         padOffset.copy(padVector).applyAxisAngle(POLE, PAD_RATE * (ms - AROW_PAD_TIME) / 1000);
         padOffset.subVectors(padRelative, padOffset);
         firstLateral.set(0, 0, 0);
-        if (ms > TOWER_CLEAR_MS && ms < secondMs) {
+        const drawTrail = !trail.ready;
+        if (drawTrail || (ms > TOWER_CLEAR_MS && ms < secondMs)) {
             observed(firstMs, ms, first);
             observed(firstMs + TANGENT_STEP_MS, ms, firstRate).sub(first).divideScalar(TANGENT_STEP_MS);
             first.sub(padRelative);
@@ -247,6 +266,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
             first.sub(firstLateral);
         }
 
+        if (drawTrail) trail.setPath(trailSamples(ms));
+        trail.update((ms - LIFTOFF) / 1000, true, cloud.toSun);
         positionAt(ms, ms, object.position).add(origin);
         attitudeAt(ms, object.quaternion);
         if (!releaseReady && ms >= separationMs) prepareRelease(ms);
@@ -255,5 +276,5 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         lightPlume();
     }
 
-    return { object, update, prepareLight: (view) => { cloud.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
+    return { object, update, prepareLight: (view) => { cloud.prepare(view); trail.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
 }

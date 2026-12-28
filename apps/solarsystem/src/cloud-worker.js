@@ -31,5 +31,5 @@ self.onmessage = function (event) {
         return;
     }
     const grid = cloudGrid(seconds, sun);
-    self.postMessage({ key, grid }, grid ? [grid.data.buffer, grid.shade.buffer] : []);
+    self.postMessage({ key, grid }, grid ? [grid.data.buffer, grid.dust.buffer, grid.shade.buffer] : []);
 };

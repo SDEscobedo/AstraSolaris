@@ -31,7 +31,7 @@ void main() {
 const FRAGMENT = `
 precision highp float;
 precision highp sampler3D;
-uniform sampler3D gridA, gridB, lumps;
+uniform sampler3D gridA, gridB, dustA, dustB, lumps;
 uniform vec3 lowA, sizeA, lowB, sizeB, boxLow, boxHigh;
 uniform float between, growth, old, exposure, logDepthBufFC;
 uniform vec3 toSun, sunlight, skylight;
@@ -66,7 +66,7 @@ void main() {
     vec3 ray = normalize( vAt - vEye );
     vec3 way = mix( vec3( -1.0 ), vec3( 1.0 ), step( 0.0, ray ) ) / max( abs( ray ), 1e-6 );
     vec3 a = ( boxLow - vEye ) * way, b = ( boxHigh - vEye ) * way, lo = min( a, b ), hi = max( a, b );
-    float t = max( 0.0, max( lo.x, max( lo.y, lo.z ) ) ), end = min( hi.x, min( hi.y, hi.z ) );
+    float t = max( 60.0, max( lo.x, max( lo.y, lo.z ) ) ), end = min( hi.x, min( hi.y, hi.z ) );
     if ( end <= t ) discard;
     float dither = fract( 52.9829189 * fract( dot( gl_FragCoord.xy, vec2( 0.06711056, 0.00583715 ) ) ) );
     float wide = max( 9.0, ( end - t ) / 70.0 ), through = 1.0, seen = 0.0, seenAt = 0.0;
@@ -82,6 +82,8 @@ void main() {
         // The first point inside: back to where the last one was outside.
         if ( t >= until ) { until = t + wide; t -= wide - fine * dither; continue; }
         until = max( until, t + wide );
+        // Near the camera, where the cloud parts, and deep in it a rough look is enough.
+        if ( t < 260.0 || through < 0.3 ) fine *= 1.8;
         float lump = detail( p, true ), hollow = mix( 0.62, 0.42, old ) * ( 1.0 - lump );
         // It parts around the camera, which would see nothing else once the cloud gets there.
         float dense = clamp( ( c.r - hollow ) / mix( 0.07, 0.42, old ), 0.0, 1.0 ) * c.a * c.a * smoothstep( 60.0, 260.0, t );
@@ -93,13 +95,16 @@ void main() {
             vec3 given = sunlight * ( smoothstep( 0.0, 0.85, c.g ) * relief * open ) + skylight * ( open * ( 0.25 + 0.75 * c.b ) );
             vec3 out_ = vec3( cloud( p + vec3( 9.0, 0.0, 0.0 ) ).r, cloud( p + vec3( 0.0, 9.0, 0.0 ) ).r, cloud( p + vec3( 0.0, 0.0, 9.0 ) ).r ) - c.r;
             out_ = - out_ / max( length( out_ ), 1e-3 );
+            float dust = mix( texture( dustA, ( p - lowA ) / sizeA ).r, texture( dustB, ( p - lowB ) / sizeB ).r, between );
+            // The flame shines on the dust from behind the steam.
+            float lit = 1.0 - 0.7 * smoothstep( 0.05, 0.6, dust );
             for ( int k = 0; k < ${LAMPS}; k ++ ) {
                 vec3 to = lamps[ k ].xyz - p;
                 float d2 = dot( to, to ) + 300.0;
-                given += lamps[ k ].w / d2 * ( 0.3 + 0.7 * max( 0.0, dot( out_, to ) / sqrt( d2 ) ) ) * open * exp( - 4.0 * max( 0.0, c.r - hollow - 0.05 ) ) * vec3( ${ALUMINA_COLOR.map((v) => v.toFixed(3)).join(', ')} );
+                given += lit * lamps[ k ].w / d2 * ( 0.3 + 0.7 * max( 0.0, dot( out_, to ) / sqrt( d2 ) ) ) * open * exp( - 4.0 * max( 0.0, c.r - hollow - 0.05 ) ) * vec3( ${ALUMINA_COLOR.map((v) => v.toFixed(3)).join(', ')} );
             }
-            // Water droplets, with a little of the boosters' dust.
-            light += through * taken * vec3( 0.90, 0.875, 0.84 ) * given;
+            // Water droplets, and the brown dust that the boosters sweep out of the trench.
+            light += through * taken * mix( vec3( 0.90, 0.875, 0.84 ), vec3( 0.34, 0.262, 0.215 ), smoothstep( 0.05, 0.75, dust + 0.5 * ( lump - 0.6 ) * step( 0.02, dust ) ) ) * given;
             through *= 1.0 - taken;
             seen += through * taken + 1e-4;
             seenAt += ( through * taken + 1e-4 ) * t;
@@ -127,6 +132,7 @@ function volume(data, size, format, internalFormat) {
 export function createLaunchCloud(parent) {
     const empty = new Uint8Array(4 * GRID[0] * GRID[1] * GRID[2]);
     const grids = [0, 1].map(() => volume(empty, GRID, THREE.RGBAFormat, 'RGBA8')), shown = [null, null];
+    const dusts = [0, 1].map(() => volume(new Uint8Array(GRID[0] * GRID[1] * GRID[2]), GRID, THREE.RedFormat, 'R8'));
     const shades = [0, 1].map(() => {
         const texture = new THREE.DataTexture(new Uint8Array(SHADE[0] * SHADE[1]), ...SHADE, THREE.RedFormat);
         texture.minFilter = texture.magFilter = THREE.LinearFilter;
@@ -135,7 +141,7 @@ export function createLaunchCloud(parent) {
     });
     padShadow.cloudShadeA.value = shades[0]; padShadow.cloudShadeB.value = shades[1];
     const vector = () => ({ value: new THREE.Vector3() });
-    const u = { gridA: { value: grids[0] }, gridB: { value: grids[1] }, lumps: { value: null }, lowA: vector(), sizeA: vector(), lowB: vector(), sizeB: vector(),
+    const u = { gridA: { value: grids[0] }, gridB: { value: grids[1] }, dustA: { value: dusts[0] }, dustB: { value: dusts[1] }, lumps: { value: null }, lowA: vector(), sizeA: vector(), lowB: vector(), sizeB: vector(),
         boxLow: vector(), boxHigh: vector(), between: { value: 0 }, growth: { value: 1 }, old: { value: 0 }, exposure: exposureUniform, toSun: vector(), sunlight: vector(), skylight: vector(),
         lamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) } };
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(1, 1, 1), new THREE.RawShaderMaterial({ name: 'Launch cloud', glslVersion: THREE.GLSL3, uniforms: u,
@@ -178,12 +184,17 @@ export function createLaunchCloud(parent) {
         if (!grid) return;
         grids[slot].image.data = grid.data;
         grids[slot].needsUpdate = true;
+        dusts[slot].image.data = grid.dust;
+        dusts[slot].needsUpdate = true;
         place.set(...grid.shadeLow, grid.shadeHigh[0] - grid.shadeLow[0], grid.shadeHigh[1] - grid.shadeLow[1]);
         low.value.fromArray(grid.low);
         size.value.fromArray(grid.high).sub(low.value);
     }
 
     return {
+        lumps: u.lumps,
+        /** Towards the Sun in the pad's axes. */
+        toSun: u.toSun.value,
         /** Before each frame. seconds: from liftoff. */
         update(seconds, inWindow) {
             mesh.visible = false;
@@ -224,6 +235,12 @@ export function createLaunchCloud(parent) {
         },
         /** For the camera that draws the frame. */
         prepare(view) {
+            if (mesh.visible) {
+                // A camera inside the cloud sees everything through it: it is then drawn after the plumes.
+                sun.setFromMatrixPosition(view.matrixWorld).applyMatrix4(back.copy(parent.matrixWorld).invert());
+                const low = u.boxLow.value, high = u.boxHigh.value;
+                mesh.renderOrder = sun.x > low.x && sun.x < high.x && sun.y > low.y && sun.y < high.y && sun.z < high.z ? 3 : 1.8;
+            }
             const on = mesh.visible && u.toSun.value.z > 0.02;
             padShadow.cloudShadeOn.value = on ? 1 : 0;
             if (!on) return;
