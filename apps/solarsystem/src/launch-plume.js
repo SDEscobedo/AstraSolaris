@@ -20,9 +20,10 @@ export function boosterTailoff(secondsSinceRelease) {
     return 1 - THREE.MathUtils.smoothstep(secondsSinceRelease, 1, BOOSTER_RESIDUAL_S);
 }
 
-const CORE_RADIUS_M = 4.2, CORE_TOP_M = 65;       // of the model's core stage
 const CORE_JETS = [[-1.45, -1.45, 0.25], [-1.45, 1.45, 0.25], [1.45, -1.45, 0.25], [1.45, 1.45, 0.25]];
 const CORE = { exit: 1.15, spread: 0.03, length: 34 };
+
+const CORE_RADIUS_M = 4.2, CORE_TOP_M = 62;       // of the model's core stage
 
 // ------------------------------------------------------------------ light on the surroundings
 const PARTS = 4, LAMPS = 2 * PARTS;
@@ -31,6 +32,8 @@ export const flameLight = {
     flameOn: { value: 0 },
     /** Scene units in a meter. */
     flameMeters: { value: 1e-9 },
+    /** From the camera's axes to those of the core stage and of each booster, m. */
+    flameBodies: { value: [new THREE.Matrix4(), new THREE.Matrix4(), new THREE.Matrix4()] },
     /** Place from the camera in its axes, m; strength, m². */
     flameLamps: { value: Array.from({ length: LAMPS }, () => new THREE.Vector4()) }
 };
@@ -38,7 +41,19 @@ export const FLAME_LIGHT_GLSL = `
 uniform float flameOn;
 uniform float flameMeters;
 uniform vec4 flameLamps[ ${LAMPS} ];
-// Light of the boosters' plumes on a white surface (camera's axes). No shadows.
+// Light of the boosters' plumes on a white surface (camera's axes). Only the rocket shades itself.
+#ifdef FLAME_SHADOWS
+uniform mat4 flameBodies[ 3 ];
+// Part of a lamp that a body of the rocket, a cylinder on its axis from low to high, leaves to a point.
+float flamePast( mat4 body, vec3 at, vec3 lamp, float low, float high, float radius ) {
+    vec3 a = ( body * vec4( at, 1.0 ) ).xyz, d = ( body * vec4( lamp, 1.0 ) ).xyz - a;
+    if ( abs( d.z ) < 1e-3 ) return 1.0;
+    vec2 t = clamp( ( vec2( low, high ) - a.z ) / d.z, 0.0, 1.0 );
+    if ( t.x == t.y ) return 1.0;
+    float near = clamp( - dot( a.xy, d.xy ) / max( dot( d.xy, d.xy ), 1e-4 ), min( t.x, t.y ), max( t.x, t.y ) );
+    return smoothstep( 0.72 * radius, 0.97 * radius, length( a.xy + near * d.xy ) );
+}
+#endif
 vec3 flameLit( vec3 view, vec3 n ) {
     if ( flameOn < 0.5 ) return vec3( 0.0 );
     vec3 at = view / flameMeters;
@@ -46,7 +61,16 @@ vec3 flameLit( vec3 view, vec3 n ) {
     for ( int i = 0; i < ${LAMPS}; i ++ ) {
         vec3 to = flameLamps[ i ].xyz - at;
         float d2 = dot( to, to ) + 16.0;        // a lamp is some meters wide
-        sum += flameLamps[ i ].w * max( 0.0, dot( n, to ) ) / ( d2 * sqrt( d2 ) );
+        float given = flameLamps[ i ].w * max( 0.0, dot( n, to ) ) / ( d2 * sqrt( d2 ) );
+#ifdef FLAME_SHADOWS
+        if ( given > 0.0 ) {
+            given *= flamePast( flameBodies[ 0 ], at, flameLamps[ i ].xyz, 2.0, CORE_TOP, CORE_RADIUS );
+            // The plume is wider than its booster: some of it is seen past the hull.
+            given *= 0.12 + 0.88 * flamePast( flameBodies[ 1 ], at, flameLamps[ i ].xyz, 0.0, BOOSTER_TOP, BOOSTER_RADIUS )
+                * flamePast( flameBodies[ 2 ], at, flameLamps[ i ].xyz, 0.0, BOOSTER_TOP, BOOSTER_RADIUS );
+        }
+#endif
+        sum += given;
     }
     return sum * vec3( ${ALUMINA_COLOR.map((c) => c.toFixed(3)).join(', ')} );
 }
@@ -56,7 +80,8 @@ export function receiveFlameLight(material) {
     material.onBeforeCompile = function (shader) {
         Object.assign(shader.uniforms, flameLight, { flameExposure: exposureUniform });
         shader.fragmentShader = shader.fragmentShader
-            .replace('#include <common>', '#include <common>\nuniform float flameExposure;\n' + FLAME_LIGHT_GLSL)
+            .replace('#include <common>', '#include <common>\nuniform float flameExposure;\n#define FLAME_SHADOWS\n#define CORE_TOP ' + CORE_TOP_M.toFixed(2) + '\n#define CORE_RADIUS ' + CORE_RADIUS_M.toFixed(2)
+                + '\n#define BOOSTER_TOP 53.0\n#define BOOSTER_RADIUS 1.85\n' + FLAME_LIGHT_GLSL)
             .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse += flameExposure * diffuseColor.rgb * flameLit( - vViewPosition, normal );');
     };
     material.customProgramCacheKey = function () { return 'flame lit'; };
@@ -134,11 +159,17 @@ void main() {
     for ( int i = 0; i < STEPS; i ++ ) {
         vec3 p = vEye + ray * t;
         float z = - p.z, r = radiusAt( z ), rho = length( p.xy ) / r, part = z / LENGTH;
+        // The jet whips and surges, more the farther from the nozzle.
+        float loose = smoothstep( 0.0, 0.55, part ) * r, gust = z / ( 9.0 * EXIT ) - seconds * 7.0;
+        vec2 sway = vec2( noise( vec3( gust, 3.5, seconds * 4.0 ) ), noise( vec3( gust, 61.5, seconds * 4.0 ) ) ) - 0.5;
+        float surge = 1.0 + 0.5 * smoothstep( 0.02, 0.5, part ) * ( noise( vec3( gust * 1.7, 131.5, seconds * 6.0 ) ) - 0.5 );
+        rho = length( p.xy - 0.55 * loose * sway ) / ( r * surge );
         if ( rho < 1.3 && z > 0.0 && part < 1.0 ) {
             // Eddies grow with the plume and travel down it; the jet leaves the nozzle smooth.
             float wide = EXIT * expansion;
-            vec3 q = vec3( p.xy / r * 1.7, log( 1.0 + SPREAD * z / wide ) / SPREAD * 0.8 - seconds * 11.0 + 400.0 );
-            float eddy = 0.62 * noise( q ) + 0.38 * noise( q * 2.6 + 7.3 );
+            vec3 q = vec3( p.xy / r * 1.7, log( 1.0 + SPREAD * z / wide ) / SPREAD * 0.8 - seconds * 27.0 );
+            // The small eddies are torn apart while the large ones pass: at 60 frames a second none is seen twice.
+            float eddy = 0.58 * noise( q ) + 0.42 * noise( vec3( q.xy * 2.6 + 7.3, q.z * 2.2 - seconds * 23.0 ) );
             float rough = smoothstep( 0.0, 16.0 * EXIT, z );
             float thin = EXIT * EXIT / ( r * r );
 #ifdef SOLID
@@ -301,7 +332,7 @@ export function createLaunchPlume(model, boosterMounts) {
                 const clear = Math.max(1, (radius - deckRadius) / meters), reach = falling > 0.01 ? clear / falling : Infinity;
                 const parts = plumeLamps(reach, expansion.value, PARTS);
                 // Uneven burning, some per cent.
-                const s = seconds.value, power = material.uniforms.intensity.value ** 2 * (1 + 0.04 * Math.sin(41 * s) + 0.03 * Math.sin(67 * s + 1));
+                const s = seconds.value, power = material.uniforms.intensity.value ** 2 * (1 + 0.06 * Math.sin(53 * s) + 0.05 * Math.sin(89 * s + 1) + 0.04 * Math.sin(131 * s + 2));
                 parts.forEach(({ z, strength }, i) => {
                     lamps[i].at.copy(nozzle).addScaledVector(down, z * meters);
                     lamps[i].strength = strength * power;
@@ -332,6 +363,11 @@ export function createLaunchPlume(model, boosterMounts) {
                 nozzle.copy(at).applyMatrix4(back).divideScalar(flameLight.flameMeters.value);
                 flameLight.flameLamps.value[b * PARTS + i].set(nozzle.x, nozzle.y, nozzle.z, strength);
             }));
+            // The bodies from the camera's axes, in meters: the large numbers cancel here, in 64 bits.
+            [model, boosters[0].plume, boosters[1].plume].forEach((body, i) => {
+                flameLight.flameBodies.value[i].copy(body.matrixWorld).invert().multiply(view.matrixWorld)
+                    .multiply(back.makeScale(flameLight.flameMeters.value, flameLight.flameMeters.value, flameLight.flameMeters.value));
+            });
             return there;
         }
     };
