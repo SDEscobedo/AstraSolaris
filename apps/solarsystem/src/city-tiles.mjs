@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import { TO_ROUND, placeOver } from './earth-shape.mjs';
+import { MEAN_RADII } from './body-radii.mjs';
 
 export const TILE_SIZE = 256;
 export const TILE_SLOTS = 114;
@@ -17,6 +19,9 @@ function point(lon, lat) {
   return new THREE.Vector3(Math.cos(lat) * Math.cos(lon), Math.sin(lat), -Math.cos(lat) * Math.sin(lon));
 }
 
+/** The place where the vertical is this unit vector. radius: Earth's mean radius, in the scene's units. */
+const place = (normal, radius) => new THREE.Vector3().fromArray(placeOver(normal.toArray())).multiplyScalar(radius / MEAN_RADII.Earth.km);
+
 export function cityTree(manifest, radius) {
   const index = new Map();
   const span = TILE_SIZE * manifest.resolution;
@@ -27,8 +32,9 @@ export function cityTree(manifest, radius) {
     const sizeY = Math.min(step, north - area.north + area.ny * span);
     const normal = point(west + sizeX / 2, north - sizeY / 2);
     const angular = Math.hypot(sizeX, sizeY) * radians / 2;
+    const center = place(normal, radius);
     index.set(key(tile.area,tile.lod,tile.x,tile.y), {
-      ...tile, children: [], normal, angular, sphere: new THREE.Sphere(normal.clone().multiplyScalar(radius), radius * angular)
+      ...tile, children: [], normal, angular, level: normal.dot(center), sphere: new THREE.Sphere(center, 1.01 * radius * angular)
     });
   }
   const roots = [], native = [];
@@ -43,9 +49,9 @@ export function cityTree(manifest, radius) {
 /** Project one-cell tangent displacements and invert their screen-space singular values. */
 export function cityFootprint(normal, radius, projection, screen, resolution) {
   const lon = Math.atan2(-normal.z, normal.x) / radians, lat = Math.asin(normal.y) / radians;
-  const center = normal.clone().multiplyScalar(radius).applyMatrix4(projection);
-  const east = point(lon + resolution, lat).multiplyScalar(radius).applyMatrix4(projection).sub(center);
-  const north = point(lon, lat + resolution).multiplyScalar(radius).applyMatrix4(projection).sub(center);
+  const center = place(normal, radius).applyMatrix4(projection);
+  const east = place(point(lon + resolution, lat), radius).applyMatrix4(projection).sub(center);
+  const north = place(point(lon, lat + resolution), radius).applyMatrix4(projection).sub(center);
   east.x *= screen.x / 2; east.y *= screen.y / 2;
   north.x *= screen.x / 2; north.y *= screen.y / 2;
   const a = east.x ** 2 + east.y ** 2, c = north.x ** 2 + north.y ** 2;
@@ -57,7 +63,7 @@ export function cityFootprint(normal, radius, projection, screen, resolution) {
 
 export function planCityTiles(tree, camera, sun, radius, project, screen) {
   const frustum = new THREE.Frustum().setFromProjectionMatrix(project);
-  const visible = tile => tile.normal.dot(camera) + camera.length() * tile.angular >= radius &&
+  const visible = tile => tile.normal.dot(camera) + camera.length() * tile.angular >= tile.level &&
     tile.normal.dot(sun) < tile.angular && frustum.intersectsSphere(tile.sphere);
   const demands = tree.areas.map(area => new Float32Array(area.nx * area.ny).fill(Infinity));
   for (const tile of tree.native) {
@@ -107,7 +113,7 @@ export function createCityTiles() {
     cityAtlas: { value: null }, cityPages: { value: null }, cityOn: { value: 0 },
     cityAreas: { value: [new THREE.Vector4(),new THREE.Vector4()] }, citySpan: { value: 1 }
   };
-  const cameraPoint = new THREE.Vector3(), screen = new THREE.Vector2(), viewProjection = new THREE.Matrix4();
+  const cameraPoint = new THREE.Vector3(), round = new THREE.Vector3(), screen = new THREE.Vector2(), viewProjection = new THREE.Matrix4();
   const resident = new Map();
   let manifest = null, tree = null, requested = false, data, viewBytes = 0;
 
@@ -145,10 +151,11 @@ export function createCityTiles() {
     renderer.getDrawingBufferSize(screen);
     cameraPoint.setFromMatrixPosition(camera.matrixWorld);
     mesh.worldToLocal(cameraPoint);
-    const distance = cameraPoint.length();
+    round.fromArray(TO_ROUND).multiply(cameraPoint);
+    const distance = round.length();
     const pixelAngle = 2 / (Math.abs(camera.projectionMatrix.elements[5]) * Math.max(1,screen.y));
     if ((distance-radius)*pixelAngle*6371/radius >= 5 ||
-        cameraPoint.dot(sun) >= Math.sqrt(Math.max(0,distance*distance-radius*radius))) {
+        round.dot(sun) >= Math.sqrt(Math.max(0,distance*distance-radius*radius))) {
       for (const [tile,slot] of resident) release(tile,slot);
       uniforms.cityOn.value = 0;
       return;

@@ -320,7 +320,7 @@ export function createLaunchPlume(model, boosterMounts) {
             seconds.value = Math.max(0, elapsed - CORE_IGNITION_S);
         },
         /**
-         * After the rocket is placed. center: Earth's center; seaRadius, deckRadius: scene units; meters: scene units in one.
+         * After the rocket is placed. center, seaRadius: the sphere that touches the sea at the pad; deckRadius: scene units; meters: scene units in one.
          * What of a plume is under the launcher's deck lights nothing around it.
          */
         light(center, seaRadius, deckRadius, meters) {

@@ -120,21 +120,24 @@ check('radiators stay neutral until the STS-116 cooling loop activations', () =>
 });
 
 check('station moonlight: Earth occultation, eclipse, full and new phases', () => {
-  const at = [6800, 0, 0], moon = [391200, 0, 0];
+  const at = [6800, 0, 0], moon = [391200, 0, 0], pole = [0, 0, 1];
   const full = [-149597870.7, 0, 0], fresh = [149597870.7, 0, 0];
-  const light = S.stationMoonlight(at, moon, full, 1);
+  const light = S.stationMoonlight(at, moon, full, 1, pole);
   assert.equal(light, FULL_MOON_LIGHT);
   assert.ok(Math.abs(light * 400000 - 1) < 0.01);
-  assert.equal(S.stationMoonlight([-6800, 0, 0], moon, full, 1), 0);
-  assert.equal(S.stationMoonlight(at, moon, full, 0.3), 0.3 * light);
-  assert.ok(S.stationMoonlight(at, moon, fresh, 1) < light / 3000);
+  assert.equal(S.stationMoonlight([-6800, 0, 0], moon, full, 1, pole), 0);
+  assert.equal(S.stationMoonlight(at, moon, full, 0.3, pole), 0.3 * light);
+  assert.ok(S.stationMoonlight(at, moon, fresh, 1, pole) < light / 3000);
 });
 
 check('Earth hides the station only when it is between', () => {
-  assert.equal(S.earthHides([20000, 0, 0], [-6800, 0, 0], 6371), true);
-  assert.equal(S.earthHides([20000, 0, 0], [6800, 0, 0], 6371), false);
-  assert.equal(S.earthHides([20000, 0, 0], [0, 6800, 0], 6371), false);
-  assert.equal(S.earthHides([6900, 0, 0], [6800, 0, 0], 6371), false);
+  assert.equal(S.earthHides([20000, 0, 0], [-6800, 0, 0], [0, 0, 1]), true);
+  assert.equal(S.earthHides([20000, 0, 0], [6800, 0, 0], [0, 0, 1]), false);
+  assert.equal(S.earthHides([20000, 0, 0], [0, 6800, 0], [0, 0, 1]), false);
+  assert.equal(S.earthHides([6900, 0, 0], [6800, 0, 0], [0, 0, 1]), false);
+  // A line 6365 km from the center passes over a pole and not over the equator.
+  assert.equal(S.earthHides([20000, 0, 6365], [-20000, 0, 6365], [0, 0, 1]), false);
+  assert.equal(S.earthHides([20000, 0, 6365], [-20000, 0, 6365], [0, 1, 0]), true);
 });
 
 check('light from Earth: most with the Sun overhead, none over the night side', () => {

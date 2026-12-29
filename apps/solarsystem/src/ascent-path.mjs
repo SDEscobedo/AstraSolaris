@@ -1,4 +1,5 @@
 // The path of Artemis II from its pad, from NASA AROW's snapshots (docs/launch-pad.md, "Artemis II flight replay").
+import { EARTH_E2 } from './earth-shape.mjs';
 // Pure functions: no three.js. In: Earth-centered positions and velocities, km and km/s, axes ECLIPJ2000. Out: meters
 // east, north and up of the vehicle's place on the pad, on the turning Earth.
 
@@ -6,7 +7,7 @@
 export const EARTH_RATE = 7.2921159e-5;
 /** AROW's last position on the pad. */
 const PAD_MS = Date.parse('2026-04-01T22:30:31.875Z'), PAD_KM = [304.0103849936, 6341.3128368111, 560.5785325048];
-const FLATTENING = 1 / 298.257223563, RAD = Math.PI / 180, OBLIQUITY = 23.4392911 * RAD;
+const RAD = Math.PI / 180, OBLIQUITY = 23.4392911 * RAD;
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
 const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
@@ -25,9 +26,9 @@ export const POLE = (() => {
   const x = Math.sin(theta) * Math.cos(zeta), y = -Math.sin(theta) * Math.sin(zeta), z = Math.cos(theta);
   return [x, y * Math.cos(OBLIQUITY) + z * Math.sin(OBLIQUITY), -y * Math.sin(OBLIQUITY) + z * Math.cos(OBLIQUITY)];
 })();
-/** Axes at the pad: up is square to the flattened Earth, as the model's up is to its sphere at the same latitude. */
+/** Axes at the pad: up is square to the flattened Earth. */
 const AXES = (() => {
-  const sine = dot(unit(PAD_KM), POLE), latitude = Math.atan(sine / Math.sqrt(1 - sine * sine) / (1 - FLATTENING) ** 2);
+  const sine = dot(unit(PAD_KM), POLE), latitude = Math.atan(sine / Math.sqrt(1 - sine * sine) / (1 - EARTH_E2));
   const out = unit(PAD_KM.map((v, i) => v - POLE[i] * dot(PAD_KM, POLE))), up = out.map((v, i) => Math.cos(latitude) * v + Math.sin(latitude) * POLE[i]);
   const east = unit(cross(POLE, up));
   return [east, cross(up, east), up];

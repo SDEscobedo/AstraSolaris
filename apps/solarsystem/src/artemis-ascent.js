@@ -3,6 +3,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { toScene } from './ephemeris.mjs';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
+import { placeAt, verticalAlong } from './earth-shape.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
 import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
@@ -66,10 +67,11 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
     const plume = createLaunchPlume(model, boosters.plumeMounts);
 
-    // The pad's axes, east, north and up in meters, on the turning Earth.
+    // The pad's axes, east, north and up in meters, on the turning Earth. sea: the sea level there, from the Earth's center.
+    const sea = new THREE.Vector3().fromArray(placeAt(PAD.lat, PAD.lon)).multiplyScalar(1000 * unitsPerM);
     const pad = new THREE.Group(), axes = [localFrame.east, localFrame.north, localFrame.up].map((v) => new THREE.Vector3().fromArray(v));
     pad.matrixAutoUpdate = false;
-    pad.matrix.makeBasis(...axes).scale(new THREE.Vector3(unitsPerM, unitsPerM, unitsPerM)).setPosition(axes[2].clone().multiplyScalar(earth.geometry.parameters.radius));
+    pad.matrix.makeBasis(...axes).scale(new THREE.Vector3(unitsPerM, unitsPerM, unitsPerM)).setPosition(sea);
     earth.add(pad);
     const cloud = createLaunchCloud(pad), trail = createLaunchTrail(pad, cloud.lumps);
 
@@ -92,7 +94,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     }
 
 
-    const origin = new THREE.Vector3(), up = new THREE.Vector3();
+    const origin = new THREE.Vector3(), center = new THREE.Vector3(), up = new THREE.Vector3();
     const east = new THREE.Vector3(), north = new THREE.Vector3();
     const basis = new THREE.Matrix4(), padRotation = new THREE.Quaternion();
     let flying = false;
@@ -101,14 +103,19 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const separationMs = LIFTOFF + 1000 * BOOSTER_SEPARATION_S;
     const separationAttitude = attitudeAt(separationMs, new THREE.Quaternion());
     const release = {
-        seaRadius: earth.geometry.parameters.radius, origin, stackPosition: object.position,
+        // The vertical, and the height above the sea in m, of a place in m from the Earth's center.
+        overSea(place) {
+            const { up, high } = verticalAlong([place.x / 1000, place.y / 1000, place.z / 1000], POLE.toArray());
+            return { up, high: 1000 * high };
+        },
+        origin, stackPosition: object.position,
         anchor: new THREE.Vector3(), velocity: new THREE.Vector3(),
         earthSpin: POLE.clone().multiplyScalar(PAD_RATE), bodySpin: new THREE.Vector3()
     };
     const previousReleasePosition = new THREE.Vector3();
     let releaseReady = false;
     const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
-    const ground = new THREE.Vector3().fromArray(localFrame.up).multiplyScalar(earth.geometry.parameters.radius);
+    const ground = sea.clone();
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.east), LAUNCHER_AT[0] * unitsPerM);
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.north), LAUNCHER_AT[1] * unitsPerM);
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.up),
@@ -126,18 +133,11 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     const down = new THREE.Vector3(), padBack = new THREE.Matrix4();
 
     /**
-     * Place from the Earth's center at a time, on the Earth as it stands at frameMs, the time of the pad's axes.
-     * The model's Earth is a sphere, on which the pad is 18 km from its place on the flattened Earth. The path keeps to
-     * the pad until a minute after the boosters leave; the 18 km go afterwards, before the orbit's own track takes over.
+     * Place from the Earth's center at a time, on the Earth as it stands now, the time of the pad's axes.
      */
-    function positionAt(sampleMs, frameMs, out) {
+    function positionAt(sampleMs, out) {
         const [x, y, z] = place(sampleMs);
-        out.copy(padRelative).addScaledVector(east, x * unitsPerM).addScaledVector(north, y * unitsPerM).addScaledVector(up, z * unitsPerM);
-        const part = THREE.MathUtils.smoothstep(sampleMs, separationMs + 60000, CORE_SEPARATION_MS);
-        if (part > 0) {
-            out.lerp(verticalAt(sampleMs).applyAxisAngle(POLE, PAD_RATE * (frameMs - sampleMs) / 1000), part);
-        }
-        return out;
+        return out.copy(padRelative).addScaledVector(east, x * unitsPerM).addScaledVector(north, y * unitsPerM).addScaledVector(up, z * unitsPerM);
     }
 
     function attitudeAt(ms, out) {
@@ -154,13 +154,13 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     }
 
     /** From the Earth's center to the archived place. */
-    function verticalAt(ms) {
+    function archivedAt(ms) {
         const jd = eph.timeScale.fromUnixMs(ms).jdTdb, center = eph.bodies.Earth.stateAt(jd).r;
         return fromAu(track.at(jd).r.map((value, i) => value - center[i]), new THREE.Vector3());
     }
     // Set roll from the local vertical at separation and the reference image's
     // limb angle. The camera remains rigidly mounted throughout the replay.
-    const cameraVertical = verticalAt(separationMs)
+    const cameraVertical = archivedAt(separationMs)
         .applyQuaternion(separationAttitude.clone().invert())
         .applyQuaternion(onboard.quaternion.clone().invert());
     onboard.rotateZ(Math.atan2(cameraVertical.y, cameraVertical.x) - THREE.MathUtils.degToRad(160));
@@ -169,7 +169,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         // Places on the Earth as it stands now, turned back to the release; then its
         // rotation is added to recover inertial velocity from the finite difference.
         const frameAngle = PAD_RATE * (separationMs - ms) / 1000;
-        const at = (sampleMs, out) => positionAt(sampleMs, ms, out).applyAxisAngle(POLE, frameAngle);
+        const at = (sampleMs, out) => positionAt(sampleMs, out).applyAxisAngle(POLE, frameAngle);
         at(separationMs, release.anchor);
         at(separationMs - TANGENT_STEP_MS, previousReleasePosition);
         at(separationMs + TANGENT_STEP_MS, release.velocity)
@@ -189,7 +189,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         const samples = [], back = new THREE.Matrix4().copy(pad.matrixWorld).invert(), turn = new THREE.Quaternion(), tail = new THREE.Vector3(), place = new THREE.Vector3();
         for (let t = 0; t <= TRAIL_TO_S + 12; t += 0.25) {
             const at = LIFTOFF + 1000 * t;
-            positionAt(at, ms, place);
+            positionAt(at, place);
             attitudeAt(at, turn);
             tail.set(0, 0, -MODEL_HEIGHT_M / 2 * unitsPerM).applyQuaternion(turn);
             if (at >= firstAttitudeMs) tail.applyAxisAngle(POLE, PAD_RATE * (ms - at) / 1000);
@@ -199,8 +199,9 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     }
 
     function lightPlume() {
-        earth.getWorldPosition(origin);
-        plume.light(origin, earth.geometry.parameters.radius, padCenter.distanceTo(origin) - MODEL_HEIGHT_M / 2 * unitsPerM, unitsPerM);
+        // The sphere that touches the sea at the pad, so that its vertical there is the pad's.
+        const radius = earth.geometry.parameters.radius;
+        plume.light(center.copy(sea).applyMatrix4(earth.matrixWorld).addScaledVector(up, -radius), radius, padCenter.distanceTo(center) - MODEL_HEIGHT_M / 2 * unitsPerM, unitsPerM);
         const { lamps, clear } = plume.summary();
         cloud.light(lamps, clear);
         trail.light(lamps);
@@ -231,7 +232,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         earth.getWorldPosition(origin);
         padRelative.copy(padCenter).sub(origin);
         if (!trail.ready) trail.setPath(trailSamples(ms));
-        positionAt(ms, ms, object.position).add(origin);
+        positionAt(ms, object.position).add(origin);
         attitudeAt(ms, object.quaternion);
         trail.update((ms - LIFTOFF) / 1000, true, cloud.toSun, down.set(0, 0, -1).applyQuaternion(object.quaternion).transformDirection(padBack.copy(pad.matrixWorld).invert()));
         if (!releaseReady && ms >= separationMs) prepareRelease(ms);

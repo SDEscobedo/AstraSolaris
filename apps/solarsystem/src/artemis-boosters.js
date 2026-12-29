@@ -62,15 +62,14 @@ function subset(source, indexes) {
 }
 
 // Integrate place and attitude in inertial Earth-centered axes. Air corotates with the model Earth.
-// separationAxis: of the motors' push; kickAxis: about which they turn the booster; spin: at release, rad/s.
-export function propagateBooster({ position, velocity, attitude, spin, separationAxis, kickAxis, seaRadius, earthSpin }) {
+// overSea(place): the vertical and the height above the sea there; separationAxis: of the motors' push; kickAxis: about which they turn the booster; spin: at release, rad/s.
+export function propagateBooster({ position, velocity, attitude, spin, separationAxis, kickAxis, overSea, earthSpin }) {
     position = position.clone(); velocity = velocity.clone();
     const turn = attitude.clone(), rate = spin.clone(), step = new THREE.Quaternion();
     const path = [{ position: position.clone(), velocity: velocity.clone(), attitude: turn.clone() }];
     const airVelocity = new THREE.Vector3(), acceleration = new THREE.Vector3(), torque = new THREE.Vector3(), nose = new THREE.Vector3();
     const middlePosition = new THREE.Vector3(), middleVelocity = new THREE.Vector3();
-    const contactRadius = seaRadius + CONTACT_CENTER_M;
-    const densityAt = (point) => SEA_LEVEL_DENSITY * Math.exp(-Math.max(0, point.length() - seaRadius) / DENSITY_SCALE_HEIGHT_M);
+    const densityAt = (point) => SEA_LEVEL_DENSITY * Math.exp(-Math.max(0, overSea(point).high) / DENSITY_SCALE_HEIGHT_M);
     const throughAir = (point, speed) => airVelocity.crossVectors(earthSpin, point).negate().add(speed);
 
     function forces(point, speed, separationAcceleration, residualAcceleration) {
@@ -81,7 +80,7 @@ export function propagateBooster({ position, velocity, attitude, spin, separatio
             .addScaledVector(nose, residualAcceleration);
     }
 
-    let impactTime = Infinity;
+    let impactTime = Infinity, before = overSea(position).high;
     for (let i = 0; i < 600 / STEP_S; i++) {
         const burning = i < Math.round(SEPARATION_BURN_S / STEP_S);
         const separationAcceleration = burning ? SEPARATION_THRUST_N / SPENT_MASS_KG : 0;
@@ -101,12 +100,10 @@ export function propagateBooster({ position, velocity, attitude, spin, separatio
         const angle = rate.length() * STEP_S;
         if (angle > 0) turn.premultiply(step.setFromAxisAngle(torque.copy(rate).normalize(), angle)).normalize();
         path.push({ position: position.clone(), velocity: velocity.clone(), attitude: turn.clone() });
-        const radius = position.length();
-        if (radius <= contactRadius && impactTime === Infinity) {
-            const previousRadius = path[i].position.length();
-            impactTime = (i + (previousRadius - contactRadius) / (previousRadius - radius)) * STEP_S;
-        }
-        if (radius < seaRadius - CONTACT_CENTER_M) break;
+        const { high } = overSea(position);
+        if (high <= CONTACT_CENTER_M && impactTime === Infinity) impactTime = (i + (before - CONTACT_CENTER_M) / (before - high)) * STEP_S;
+        if (high < -CONTACT_CENTER_M) break;
+        before = high;
     }
     return { path, impactTime };
 }
@@ -167,7 +164,7 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
             const separationAxis = new THREE.Vector3(stage.sign * Math.cos(AFT_CANT_RAD), 0, -Math.sin(AFT_CANT_RAD))
                 .applyQuaternion(releaseAttitude);
             stage.trajectory = propagateBooster({ position, velocity: speed, attitude: releaseAttitude, spin: release.bodySpin, separationAxis,
-                kickAxis: new THREE.Vector3(0, stage.sign, 0).applyQuaternion(releaseAttitude), seaRadius: release.seaRadius / unitsPerM, earthSpin: release.earthSpin });
+                kickAxis: new THREE.Vector3(0, stage.sign, 0).applyQuaternion(releaseAttitude), overSea: release.overSea, earthSpin: release.earthSpin });
         }
     }
 
@@ -191,20 +188,20 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
             const index = Math.floor(sample);
             const a = path[index], b = path[Math.min(index + 1, path.length - 1)];
             world.copy(a.position).lerp(b.position, sample - index);
-            const radius = world.length() * unitsPerM;
-            radial.copy(world).normalize();
+            const { up, high } = release.overSea(world);
+            radial.fromArray(up);
             group.position.copy(world).multiplyScalar(unitsPerM).add(release.origin)
                 .sub(release.stackPosition).applyQuaternion(inverse).divideScalar(unitsPerM).add(modelCenter);
 
             group.quaternion.copy(a.attitude).slerp(b.attitude, sample - index).premultiply(inverse);
-            group.visible = radius >= release.seaRadius - CONTACT_CENTER_M * unitsPerM;
+            group.visible = high >= -CONTACT_CENTER_M;
             cameraAvailable = cameraAvailable || group.visible || elapsed < impactTime + VIEW_AFTER_CONTACT_S;
             const impactAge = (elapsed - impactTime) / VIEW_AFTER_CONTACT_S;
             if (impactAge >= 0 && impactAge < 1) {
                 ripple.visible = true;
                 ripple.scale.setScalar(8 + 48 * impactAge);
                 ripple.material.opacity = 0.72 * (1 - impactAge);
-                world.copy(radial).multiplyScalar(release.seaRadius + unitsPerM).add(release.origin);
+                world.addScaledVector(radial, 1 - high).multiplyScalar(unitsPerM).add(release.origin);
                 ripple.position.copy(world).sub(release.stackPosition).applyQuaternion(inverse).divideScalar(unitsPerM).add(modelCenter);
                 ripple.quaternion.setFromUnitVectors(NOSE, radial).premultiply(inverse);
             }

@@ -8,6 +8,7 @@
 // Detail for Rendering Heightmaps", Journal of Graphics, GPU, and Game Tools 14(4)).
 
 import { MEAN_RADII } from './body-radii.mjs';
+import { LARGEST_CURVE_KM, kmPerDegree, placeAt, placeOver, toRound } from './earth-shape.mjs';
 import { describeLaunchPad } from './launch-pad.mjs';
 
 /**
@@ -17,6 +18,7 @@ import { describeLaunchPad } from './launch-pad.mjs';
 export const PAD = { name: 'LC-39B', lat: 28.62722222, lon: -80.62083333, highKm: 0.0155 };
 /** The point the camera looks at: 55 m above the pad, near the middle of the launcher and of the lightning towers. */
 export const AIM_KM = PAD.highKm + 0.055;
+/** The mean radius, which gives the scale of the scene. The surface itself is in src/earth-shape.mjs. */
 export const GROUND_RADIUS_KM = MEAN_RADII.Earth.km;
 const RAD = Math.PI / 180;
 const KM_PER_DEG = RAD * GROUND_RADIUS_KM;
@@ -32,8 +34,9 @@ export const GROUPS = [128, 64];
 export const FADE_SECONDS = 0.5;
 
 const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2];
+const unit = (a) => { const l = Math.sqrt(dot(a, a)); return a.map((x) => x / l); };
 
-/** Unit vectors at a place: up, east and north. */
+/** Unit vectors at a place: up (the vertical), east and north. */
 export function frameAt(lat, lon) {
   const a = Math.cos(lat * RAD), b = Math.sin(lat * RAD), c = Math.cos(lon * RAD), d = Math.sin(lon * RAD);
   return { up: [a * c, b, -a * d], east: [-d, 0, -c], north: [-b * c, a, b * d] };
@@ -57,13 +60,13 @@ export function groundTree(manifest) {
     for (let q = 0; q < 4; q++) {
       const x = 2 * gx + q % 2, y = 2 * gy + (q >> 1);
       const lon = west + (x + 0.5) * deg, lat = north - (y + 0.5) * deg, f = frameAt(lat, lon);
-      const halfN = deg / 2 * KM_PER_DEG, halfE = halfN * Math.cos(Math.max(0, Math.abs(lat) - deg / 2) * RAD);
-      const sag = (halfE * halfE + halfN * halfN) / (2 * GROUND_RADIUS_KM);
+      const halfN = deg / 2 * RAD * LARGEST_CURVE_KM, halfE = halfN * Math.cos(Math.max(0, Math.abs(lat) - deg / 2) * RAD);
+      const sag = 1.02 * (halfE * halfE + halfN * halfN) / (2 * GROUND_RADIUS_KM);
       const top = Math.max(0, high) / 1000, low = -sag - 0.45;     // the globe's flat facets go 0.36 km under the sphere
-      group.tiles.push({ level, x, y, q, lon, lat, deg, up: f.up, east: f.east, north: f.north, center: f.up.map((v) => v * GROUND_RADIUS_KM),
+      group.tiles.push({ level, x, y, q, lon, lat, deg, up: f.up, east: f.east, north: f.north, center: placeOver(f.up), roundUp: unit(toRound(placeOver(f.up))),
         halfE, halfN, low, top, radius: Math.hypot(halfE, halfN, Math.max(top, -low)), group, finer: null,
-        // Angle at Earth's center up to which its highest ground can be seen from sea level.
-        reach: Math.hypot(halfE, halfN) / GROUND_RADIUS_KM + Math.acos(GROUND_RADIUS_KM / (GROUND_RADIUS_KM + top)) });
+        // Angle at the round Earth's center up to which its highest ground can be seen from sea level.
+        reach: 1.01 * (Math.hypot(halfE, halfN) / GROUND_RADIUS_KM + Math.acos(GROUND_RADIUS_KM / (GROUND_RADIUS_KM + top))) });
     }
     groups.set(level + '/' + gx + '/' + gy, group);
   });
@@ -92,11 +95,11 @@ export function tileDistance(tile, at) {
  * be on the card, nearest to the globe first; ready(group) says if it is.
  */
 export function selectTiles(tree, at, planes, ranges, ready, draw, need) {
-  const far = Math.hypot(at[0], at[1], at[2]), horizon = Math.acos(Math.min(1, GROUND_RADIUS_KM / far));
+  const round = toRound(at), far = Math.hypot(round[0], round[1], round[2]), horizon = Math.acos(Math.min(1, GROUND_RADIUS_KM / far));
   const visible = (tile) => {
     // Behind Earth's curve.
     const angle = horizon + tile.reach;
-    if (angle < Math.PI && dot(tile.up, at) < far * Math.cos(angle)) return false;
+    if (angle < Math.PI && dot(tile.roundUp, round) < far * Math.cos(angle)) return false;
     if (!planes) return true;
     for (let i = 0; i < planes.length; i++) if (dot(planes[i], tile.center) + planes[i][3] < -tile.radius) return false;
     return true;
@@ -159,10 +162,11 @@ export function descentAt(seconds, path = DESCENT) {
   return { km: path.fromKm * (path.toKm / path.fromKm) ** part, elevation: path.fromElevation + (path.toElevation - path.fromElevation) * eased, done: x >= 1 };
 }
 
-/** Place of the camera (km, Earth's frame) at that distance and angle from a point `high` km above sea level. */
+/** Place of the camera (km, Earth's frame) at that distance and angle from a point `high` km above the pad's sea level. */
 export function descentPoint(at, frame, high) {
-  const c = Math.cos(at.elevation * RAD) * at.km, s = Math.sin(at.elevation * RAD) * at.km + GROUND_RADIUS_KM + high;
-  return [0, 1, 2].map((k) => s * frame.up[k] - c * frame.north[k]);
+  const from = placeAt(PAD.lat, PAD.lon, high);
+  const c = Math.cos(at.elevation * RAD) * at.km, s = Math.sin(at.elevation * RAD) * at.km;
+  return from.map((x, k) => x + s * frame.up[k] - c * frame.north[k]);
 }
 
 /** Reads a tile file: { packed, pictures } (docs/ground-tiles.md, "Files"). */
@@ -192,11 +196,11 @@ export function decodeHeights(unpacked, manifest, level, gy, target) {
       z[j * n + i] = (low + step * sum) / 1000;
     }
     const top = manifest.lat + manifest.span / 2 - (2 * gy + (q >> 1)) * tileDegrees(manifest, level);
-    for (let j = 0; j < n; j++) for (let i = 0; i < n; i++) {
+    for (let j = 0; j < n; j++) for (let i = 0, [east, north] = kmPerDegree(top - (j - 1) * cell); i < n; i++) {
       const w = Math.max(0, i - 1), e = Math.min(n - 1, i + 1), u = Math.max(0, j - 1), d = Math.min(n - 1, j + 1), at = 4 * ((q * n + j) * n + i);
       target[at] = z[j * n + i];
-      target[at + 1] = (z[j * n + e] - z[j * n + w]) / ((e - w) * cell * KM_PER_DEG * Math.cos((top - (j - 1) * cell) * RAD));
-      target[at + 2] = (z[u * n + i] - z[d * n + i]) / ((d - u) * cell * KM_PER_DEG);
+      target[at + 1] = (z[j * n + e] - z[j * n + w]) / ((e - w) * cell * east);
+      target[at + 2] = (z[u * n + i] - z[d * n + i]) / ((d - u) * cell * north);
       target[at + 3] = 0;
     }
   }

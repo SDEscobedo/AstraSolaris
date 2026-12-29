@@ -15,6 +15,7 @@
 // radius; the same clear air everywhere; no refraction. The Sun is white, as in the rest of the model.
 
 import { MEAN_RADII } from './body-radii.mjs';
+import { TO_ROUND } from './earth-shape.mjs';
 
 export const EARTH_RADIUS_KM = MEAN_RADII.Earth.km;
 /** Height above which the air is not computed (its density is below 4e-6 of the ground's). */
@@ -259,8 +260,8 @@ export function sunlightUnderAir(r, mu, steps) {
 
 /**
  * Part of the Sun's light that reaches the camera past Earth and through its air, for red, green and
- * blue: the mean over the Sun's disk, 1 where nothing is in the way. cam and sun: km from Earth's
- * center. No refraction.
+ * blue: the mean over the Sun's disk, 1 where nothing is in the way. cam and sun: round places, km from
+ * Earth's center (src/earth-shape.mjs). No refraction.
  */
 export function sunSeenThroughAir(table, cam, sun) {
   const to = sun.map((v, i) => v - cam[i]), D = Math.hypot(...to), w = to.map((v) => v / D), r = Math.hypot(...cam);
@@ -370,6 +371,8 @@ uniform float airKmPerUnit;
 uniform float airOn;
 uniform float airSurface;
 varying vec3 vAirLocal;
+// Every place and direction here is a round one (src/earth-shape.mjs): AIR_ROUND times that in the Earth's own axes.
+const vec3 AIR_ROUND = ${vec3(TO_ROUND)};
 const float AIR_R = ${f(EARTH_RADIUS_KM)};
 const float AIR_TOP = ${f(AIR_TOP_RADIUS_KM)};
 const float AIR_H = ${f(HORIZON_MAX)};
@@ -443,7 +446,7 @@ void airPart( vec3 p, vec3 d, float a, float b, bool lowAtEnd, vec2 phase, inout
 void airAlong( vec3 p, bool toSurface, out vec3 light, out vec3 through, out vec3 hit ) {
     light = vec3( 0.0 ); through = vec3( 1.0 ); hit = p;
 #ifdef GROUND_TILE
-    vec3 toP = groundToEarth * ( - vViewPosition ) * airKmPerUnit;
+    vec3 toP = groundToEarth * ( - vViewPosition ) * AIR_ROUND * airKmPerUnit;
 #else
     vec3 toP = p - airCam;
 #endif
@@ -515,7 +518,8 @@ vec3 airCityHaze( vec3 p, vec3 through ) {
     vec3 up = normalize( p );
     float night = smoothstep( 0.0, 1.0, dot( up, airSun ) / ${f(LAMPS_ON)} );
     if ( night <= 0.0 ) return haze;
-    vec2 uv = vec2( atan( -up.z, up.x ) / ( 2.0 * PI ) + 0.5, asin( clamp( up.y, -1.0, 1.0 ) ) / PI + 0.5 );
+    vec3 vertical = normalize( up * AIR_ROUND );
+    vec2 uv = vec2( atan( -vertical.z, vertical.x ) / ( 2.0 * PI ) + 0.5, asin( clamp( vertical.y, -1.0, 1.0 ) ) / PI + 0.5 );
     vec3 city = airLampLight( textureLod( airLamps, uv, 2.0 ).rgb ) * texture2D( airCityColor, uv ).rgb * night;
     float h = max( 0.0, length( p ) - AIR_R );
     vec3 ray = AIR_RAY * exp( -h / ${f(RAYLEIGH_H_KM)} );
@@ -559,7 +563,7 @@ vec3 airOverSurface( vec3 picture, vec3 lit, vec3 gloss, float sunlit, float sea
         light = airFrontLight( muV, muS, azimuth ); through = airToTop( r, muV );
     }
 #ifdef GROUND_TILE
-    vec3 toEye = normalize( groundToEarth * vViewPosition );
+    vec3 toEye = normalize( groundToEarth * vViewPosition * AIR_ROUND );
 #else
     vec3 toEye = normalize( airCam - p );
 #endif

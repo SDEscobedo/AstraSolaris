@@ -5,8 +5,8 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { parseKernel } from './pck-kernel.mjs';
-import { poleAt } from '../src/ephemeris.mjs';
-import { rotationAngles, bodyToIcrfMatrix, icrfToEcliptic, meshRotation, subPointIcrf } from '../src/orientation.mjs';
+import { createTimeScale, poleAt, tdbJdToUtcMs, unixMsToJd } from '../src/ephemeris.mjs';
+import { rotationAngles, bodyToIcrfMatrix, icrfToEcliptic, meshRotation, subPointIcrf, earthToIcrfMatrix } from '../src/orientation.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..');
 const readJson = async (p) => JSON.parse(await readFile(join(ROOT, p), 'utf8'));
@@ -22,6 +22,7 @@ const toScene = (v) => [-v[0], v[2], v[1]];
 const mul = (m, v) => [0, 1, 2].map((i) => m[i][0] * v[0] + m[i][1] * v[1] + m[i][2] * v[2]);
 
 const rot = await readJson('data/orientation/iau-rotation.json');
+const timeScale = createTimeScale(await readJson('data/horizons/time-scale.json'));
 const kernelText = await readFile(join(ROOT, rot.kernel), 'utf8');
 const kernel = parseKernel(kernelText);
 
@@ -79,13 +80,17 @@ await check('sub-observer points agree with JPL Horizons (15 bodies seen from Ea
     const radii = /: ([\d.]+), ([\d.]+), ([\d.]+) km/.exec(f.targetRadii);
     const a = Number(radii[1]), c = Number(radii[3]);
     // The Moon: Horizons uses the DE441 mean-Earth frame, which the IAU model approximates. Earth:
-    // Horizons uses the high-precision ITRF93 frame; the IAU model for Earth is a low-accuracy
-    // linear one in TDB (it ignores precession, nutation and the variable rotation, UT1).
-    const tol = name === 'Earth' ? 0.1 : name === 'Moon' ? 0.01 : 0.005;
+    // Horizons uses the high-precision ITRF93 frame, and the model the sidereal time and the pole of
+    // date (earthToIcrfMatrix), with UTC for UT1: at most 0.9 s, 0.004 degrees.
+    const tol = name === 'Earth' ? 0.004 : name === 'Moon' ? 0.01 : 0.005;
     for (const s of f.samples) {
       // Orientation at the time the light left the body; direction from the body to Earth's center.
-      const r = rotationAngles(rot.bodies[name], rot.systems, s.jdTdb - s.lightTimeS / 86400);
-      const p = subPointIcrf(r, [-s.r[0], -s.r[1], -s.r[2]]);
+      const jd = s.jdTdb - s.lightTimeS / 86400, r = rotationAngles(rot.bodies[name], rot.systems, jd), to = [-s.r[0], -s.r[1], -s.r[2]];
+      let p = subPointIcrf(r, to);
+      if (name === 'Earth') {
+        const m = earthToIcrfMatrix(jd, unixMsToJd(tdbJdToUtcMs(timeScale, jd))), b = [0, 1, 2].map((j) => m[0][j] * to[0] + m[1][j] * to[1] + m[2][j] * to[2]);
+        p = { lon: (Math.atan2(b[1], b[0]) / DEG + 360) % 360, lat: Math.asin(b[2] / Math.hypot(...b)) / DEG };
+      }
       const lon = west ? (360 - p.lon) % 360 : p.lon;
       const dLon = ((lon - s.subLonDeg + 540) % 360) - 180;
       assert.ok(Math.abs(dLon) <= tol, `${name} ${s.date}: longitude ${lon.toFixed(4)}, Horizons ${s.subLonDeg}`);
@@ -99,7 +104,7 @@ await check('sub-observer points agree with JPL Horizons (15 bodies seen from Ea
       if (name !== 'Earth') worstLat = Math.max(worstLat, Math.abs(lat - s.subLatDeg));
     }
   }
-  console.log(`       largest differences: longitude ${worstLon.toFixed(4)} deg (${worstName}), latitude ${worstLat.toFixed(4)} deg; Earth longitude ${earthLon.toFixed(3)} deg`);
+  console.log(`       largest differences: longitude ${worstLon.toFixed(4)} deg (${worstName}), latitude ${worstLat.toFixed(4)} deg; Earth longitude ${earthLon.toFixed(4)} deg`);
 });
 
 await check('a sphere mesh shows the body: the texture\'s longitude and latitude land on the body-fixed direction', () => {

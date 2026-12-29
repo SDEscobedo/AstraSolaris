@@ -4,6 +4,7 @@
 // of view; zoom) shrinks to nothing during the first seconds, while the descent gathers speed.
 import * as THREE from 'three';
 import { PAD, AIM_KM, DESCENT, GROUND_RADIUS_KM, frameAt, descentAt, descentPoint } from './ground-tiles.mjs';
+import { TO_ROUND, placeAt } from './earth-shape.mjs';
 
 // The descent begins during the way to the path, so that the camera does not pause between them. It does not wait
 // for tiles: coarser ones are drawn until the sharp ones arrive.
@@ -33,14 +34,16 @@ export function createGroundView(scene, camera, controls) {
         earth = body;
         const unitsPerKm = body.geometry.parameters.radius / GROUND_RADIUS_KM;
         object.UserData = { ground: true, Radius: 0, unitsPerKm: unitsPerKm };
-        object.position.copy(padUp).multiplyScalar((GROUND_RADIUS_KM + AIM_KM) * unitsPerKm);
+        object.position.copy(padPoint).multiplyScalar(unitsPerKm);
         body.add(object);
         return true;
     }
 
     /** On the path of the descent, in Earth's frame: the place (km), and the direction of view with the pad's north up. */
     const onPath = (t) => new THREE.Vector3().fromArray(descentPoint(descentAt(t), pad, AIM_KM));
-    const base = GROUND_RADIUS_KM + AIM_KM, padPoint = padUp.clone().multiplyScalar(base);
+    const padPoint = new THREE.Vector3().fromArray(placeAt(PAD.lat, PAD.lon, AIM_KM));
+    // Heights and angles around the Earth are those of round places (src/earth-shape.mjs), where it is a sphere.
+    const shape = new THREE.Vector3().fromArray(TO_ROUND), padRound = padPoint.clone().multiply(shape), base = padRound.length();
     // North and the vertical give the same picture on the path, but north also serves right above the pad.
     const facing = (from) => new THREE.Quaternion().setFromRotationMatrix(look.lookAt(from, padPoint, padNorth));
 
@@ -49,12 +52,12 @@ export function createGroundView(scene, camera, controls) {
         earth.updateWorldMatrix(true, false);
         camera.updateMatrixWorld();
         const from = camera.getWorldPosition(new THREE.Vector3()).applyMatrix4(back.copy(earth.matrixWorld).invert()).divideScalar(object.UserData.unitsPerKm);
-        const high = Math.max(LEAST_KM, from.length() - base), apart = from.angleTo(padUp);
+        const round = from.clone().multiply(shape), high = Math.max(LEAST_KM, round.length() - base), apart = round.angleTo(padRound);
         // From a low place far away, the flight rises first.
         const join = Math.max(high, Math.min(DESCENT.fromKm, 0.5 * apart * base));
         let t = JOIN;
-        while (t < DESCENT.seconds && onPath(t).length() - base > join) t += 0.05;
-        const start = onPath(t), way = start.clone().normalize(), here = from.clone().normalize();
+        while (t < DESCENT.seconds && onPath(t).multiply(shape).length() - base > join) t += 0.05;
+        const start = onPath(t).multiply(shape), way = start.clone().normalize(), here = round.clone().normalize();
         const axis = way.clone().cross(here), angle = Math.atan2(axis.length(), way.dot(here));
         if (axis.length() < 1e-12) axis.copy(padNorth);
         const factor = Math.log(high / (start.length() - base));
@@ -68,8 +71,8 @@ export function createGroundView(scene, camera, controls) {
         const from = flight.from, left = from ? 1 - smooth(clock / from.seconds) : 0;
         const p = onPath(t);
         if (left > 0) {
-            const high = (p.length() - base) * Math.exp(from.factor * left);
-            p.normalize().applyAxisAngle(from.axis, from.angle * left).multiplyScalar(base + high);
+            const high = (p.multiply(shape).length() - base) * Math.exp(from.factor * left);
+            p.normalize().applyAxisAngle(from.axis, from.angle * left).multiplyScalar(base + high).divide(shape);
         }
         position.copy(p).multiplyScalar(object.UserData.unitsPerKm).applyMatrix4(earth.matrixWorld);
         target.copy(object.position).applyMatrix4(earth.matrixWorld);

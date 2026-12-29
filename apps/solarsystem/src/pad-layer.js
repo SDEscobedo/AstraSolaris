@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
+import { TO_ROUND, placeAt, toRound } from './earth-shape.mjs';
 import { LAUNCHER_AT, WIRES, fixedStructures, shadowBodies, wires, launcherVisit, rocketAt, ROCKET } from './launch-pad.mjs';
 import { AIR_GLSL, LAMPS_ON } from './atmosphere.mjs';
 import { CITY_TILE_GLSL } from './city-tiles.mjs';
@@ -92,12 +93,13 @@ varying vec3 vViewPosition;
 varying vec3 vAirLocal;
 varying vec3 vPadNormal;
 varying vec3 vPadColor;
+const vec3 PAD_ROUND = vec3( ${TO_ROUND.map((x) => x.toFixed(9)).join(', ')} );
 #include <common>
 #include <logdepthbuf_pars_vertex>
 void main() {
     vec4 mvPosition = modelViewMatrix * vec4( position, 1.0 );
     vViewPosition = - mvPosition.xyz;
-    vAirLocal = groundCamera + groundToEarth * mvPosition.xyz;
+    vAirLocal = ( groundCamera + groundToEarth * mvPosition.xyz ) * PAD_ROUND;
     vPadNormal = normalize( normalMatrix * normal );
     vPadColor = color;
     #ifdef PAD_MAPS
@@ -128,6 +130,7 @@ vec3 padMirror( vec3 f0, float rough, float facingEye ) {
 }
 #endif
 uniform vec3 padUp;
+uniform vec3 padRoundUp;     // the way to the pad from the center of the round Earth, where the air is worked out
 ${AIR_GLSL}
 ${CITY_TILE_GLSL}
 ${ECLIPSE_GLSL.replace('varying vec3 vEclWorld;', 'uniform vec3 padFromCenter;').split('( vEclWorld - eclCenter )').join('padFromCenter')}
@@ -156,8 +159,8 @@ void main() {
     #endif
     vec3 facing = groundToEarth * n, light, through, hit;
     airAlong( vAirLocal * airKmPerUnit, true, light, through, hit );
-    float high = groundCameraKm - dot( groundToEarth * vViewPosition, padUp ) * airKmPerUnit;
-    float r = AIR_R + max( 0.0, high ), muS = dot( padUp, airSun ), day = max( 0.0, muS );
+    float high = groundCameraKm - dot( groundToEarth * vViewPosition * AIR_ROUND, padRoundUp ) * airKmPerUnit;
+    float r = AIR_R + max( 0.0, high ), muS = dot( padRoundUp, airSun ), day = max( 0.0, muS );
     vec3 full = airToTop( r, day );
     // As on the ground (airOverSurface): the light that the air takes from the Sun's comes half back from the whole sky.
     vec3 sky = 0.5 * ( 1.0 - full ) * day;
@@ -178,7 +181,7 @@ void main() {
     given = paint * ( 1.0 - metal ) * ( 1.0 - f0 ) * sun + beam * back * min( 40.0, a2 / ( d * d ) * seen ) + open * padMirror( f0, sqrt( a ), nv ) * mix( ground, sky, sees );
     #endif
     vec3 night = airglowDiffuse * up;
-    float moonUp = dot( padUp, airMoon.xyz );
+    float moonUp = dot( padRoundUp, airMoon.xyz );
     if ( airMoon.w > 0.0 && moonUp > 0.0 ) night += airToTop( r, moonUp ) * airMoon.w * ( max( 0.0, dot( facing, airMoon.xyz ) ) + PAD_BOUNCE * moonUp * ( 1.0 - up ) );
     // The city lights of the map leave the ground evenly (docs/lighting.md); a surface gives back what it sees of the ground.
     vec2 uv = vec2( atan( -padUp.z, padUp.x ) / ( 2.0 * PI ) + 0.5, asin( padUp.y ) / PI + 0.5 );
@@ -196,8 +199,8 @@ export function createPadLayer(renderer, uniforms, globe) {
     padShadow.padMeters.value = unitsPerKm / 1000;
     // Its axes are east, north and up, in meters, from sea level at the pad.
     root.matrixAutoUpdate = false;
-    const e = frame.east, n = frame.north, u = frame.up, s = unitsPerKm / 1000, high = GROUND_RADIUS_KM * unitsPerKm;
-    root.matrix.set(e[0] * s, n[0] * s, u[0] * s, u[0] * high, e[1] * s, n[1] * s, u[1] * s, u[1] * high, e[2] * s, n[2] * s, u[2] * s, u[2] * high, 0, 0, 0, 1);
+    const e = frame.east, n = frame.north, u = frame.up, s = unitsPerKm / 1000, sea = placeAt(PAD.lat, PAD.lon), o = sea.map(function (x) { return x * unitsPerKm; });
+    root.matrix.set(e[0] * s, n[0] * s, u[0] * s, o[0], e[1] * s, n[1] * s, u[1] * s, o[1], e[2] * s, n[2] * s, u[2] * s, o[2], 0, 0, 0, 1);
     root.name = 'Launch Complex 39B structures';
     root.visible = false;
     launcher.position.fromArray(LAUNCHER_AT);
@@ -209,7 +212,7 @@ export function createPadLayer(renderer, uniforms, globe) {
     // The globe's own uniforms: air, Sun, Moon and exposure stay the same objects.
     const shared = { uniforms: {}, vertexShader: '', fragmentShader: '' };
     globe.material.onBeforeCompile(shared);
-    const own = Object.assign({}, shared.uniforms, uniforms, padShadow, flameLight, { padUp: { value: new THREE.Vector3().fromArray(u) }, padFromCenter: fromCenter });
+    const own = Object.assign({}, shared.uniforms, uniforms, padShadow, flameLight, { padUp: { value: new THREE.Vector3().fromArray(u) }, padRoundUp: { value: new THREE.Vector3().fromArray(toRound(sea)).normalize() }, padFromCenter: fromCenter });
     const material = new THREE.ShaderMaterial({ name: 'launch pad', uniforms: own, vertexShader: VERTEX, fragmentShader: FRAGMENT,
         side: THREE.DoubleSide, defines: { GROUND_TILE: '', PAD_BOUNCE: '0.25' } });
     // A wire is far thinner than a pixel: it is a line whose strength is the part of the pixel that it covers.
@@ -421,7 +424,7 @@ export function createPadLayer(renderer, uniforms, globe) {
         wire.uniforms.padPixel.value = 2 / (view.projectionMatrix.elements[5] * size.y);
         root.updateWorldMatrix(true, true);
         toPad.copy(root.matrixWorld).invert();
-        fromCenter.value.setFromMatrixPosition(root.matrix).transformDirection(globe.matrixWorld).multiplyScalar(GROUND_RADIUS_KM * unitsPerKm);
+        fromCenter.value.setFromMatrixPosition(root.matrix).transformDirection(globe.matrixWorld).multiplyScalar(Math.hypot.apply(null, o));
         // The Sun is at the scene's origin.
         sun.setFromMatrixPosition(root.matrixWorld).negate().transformDirection(back.copy(toPad));
         if (sun.z < 0.01) return;        // it is setting: the ground's own light goes first

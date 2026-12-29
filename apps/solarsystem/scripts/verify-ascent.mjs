@@ -38,7 +38,7 @@ const { propagateBooster } = await import('../src/artemis-boosters.js');
 const SEA = 6371000, UP = new THREE.Vector3(0, 0, 1), spinAxis = new THREE.Vector3(...POLE);
 const fly = (sign) => propagateBooster({ position: new THREE.Vector3(6.2 * sign, 0, SEA + 48000), velocity: new THREE.Vector3(0, 1200, 700),
   attitude: new THREE.Quaternion().setFromUnitVectors(UP, new THREE.Vector3(0, 0.86, 0.5).normalize()), spin: new THREE.Vector3(),
-  separationAxis: new THREE.Vector3(sign, 0, 0), kickAxis: new THREE.Vector3(0, -0.5 * sign, 0.86 * sign).negate(), seaRadius: SEA, earthSpin: spinAxis.clone().multiplyScalar(0) });
+  separationAxis: new THREE.Vector3(sign, 0, 0), kickAxis: new THREE.Vector3(0, -0.5 * sign, 0.86 * sign).negate(), overSea: (p) => ({ high: p.length() - SEA }), earthSpin: spinAxis.clone().multiplyScalar(0) });
 const [left, right] = [fly(-1), fly(1)];
 assert.ok(left.impactTime > 120 && left.impactTime < 500, `falls ${left.impactTime} s`);
 left.path.forEach((a, i) => {

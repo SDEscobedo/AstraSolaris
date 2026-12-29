@@ -13,7 +13,8 @@ import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import { sgp4 } from 'satellite.js';
-import { parseElements, temeToEcliptic } from '../src/station-orbit.mjs';
+import { parseElements } from '../src/station-orbit.mjs';
+import { temeToEcliptic } from '../src/orientation.mjs';
 import { COLUMNS, setToTle } from '../src/station-history.mjs';
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '..'), OUT = join(ROOT, 'data/station/orbits.bin');

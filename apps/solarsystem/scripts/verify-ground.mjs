@@ -18,6 +18,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import * as G from '../src/ground-tiles.mjs';
+import { placeAt, placeOver, verticalAt } from '../src/earth-shape.mjs';
 import * as L from '../src/launch-pad.mjs';
 
 const ok = (text) => console.log('  ok  ' + text);
@@ -60,18 +61,19 @@ tree.groups.forEach((group) => group.tiles.forEach((t) => {
   }
 }));
 assert.ok(worst < 0.25, 'neighbors join: ' + worst);
-// The globe's mesh: flat triangles between points every 0.9 degrees on the sphere.
+// The globe's mesh: flat triangles between points every 0.9 degrees on the spheroid. The tiles' heights at the
+// edge were made for a sphere of the mean radius, whose facets lie up to 1.5 m higher or lower.
 const facet = (lon, lat) => {
   const dx = 360 / 400, dy = 180 / 200, w = Math.floor((lon + 180) / dx) * dx - 180, nn = 90 - Math.floor((90 - lat) / dy) * dy;
-  const p = (a, b) => new THREE.Vector3(...G.frameAt(b, a).up), P = p(lon, lat), B = p(w, nn), D = p(w + dx, nn - dy);
-  return (Math.min(...[p(w + dx, nn), p(w, nn - dy)].map((o) => { const m = D.clone().sub(B).cross(o.clone().sub(B)); return m.dot(B) / m.dot(P); })) - 1) * G.GROUND_RADIUS_KM * 1000;
+  const p = (a, b) => new THREE.Vector3(...placeAt(b, a)), P = p(lon, lat), B = p(w, nn), D = p(w + dx, nn - dy);
+  return (Math.min(...[p(w + dx, nn), p(w, nn - dy)].map((o) => { const m = D.clone().sub(B).cross(o.clone().sub(B)); return m.dot(B) / m.dot(P); })) - 1) * P.length() * 1000;
 };
 let outer = 0;
 for (let ty = 0; ty < 2; ty++) for (let k = 0; k <= cells; k++) {
   const lat = manifest.lat + manifest.span / 2 - (ty + k / cells) * G.tileDegrees(manifest, 0), lon = manifest.lon - manifest.span / 2;
   outer = Math.max(outer, Math.abs(at(0, 0, ty, 0, k) - facet(lon + 1e-9, lat - 1e-9)));
 }
-assert.ok(outer < 1, 'the outer edge is on the globe: ' + outer);
+assert.ok(outer < 2, 'the outer edge is on the globe: ' + outer);
 ok(`${edges} pairs of corners on common edges agree within ${worst.toFixed(3)} m; the outer edge follows the globe's facets within ${outer.toFixed(2)} m`);
 
 // 3 -------------------------------------------------------------------------------------------- the pad
@@ -128,7 +130,7 @@ ok("tiles of different levels show the same ground where they meet, also beyond 
 
 // 5 -------------------------------------------------------------------------------------------- the descent
 const frame = G.frameAt(G.PAD.lat, G.PAD.lon), place = (t) => G.descentPoint(G.descentAt(t), frame, G.AIM_KM);
-const high = (p) => Math.hypot(...p) - G.GROUND_RADIUS_KM - G.PAD.highKm;
+const high = (p) => verticalAt(p).high - G.PAD.highKm;
 const end = G.DESCENT.seconds;
 assert.ok(high(place(0)) > 1000 && Math.abs(high(place(end)) - 0.1175) < 0.002, 'from space to 118 m above the pad');
 let before = null, change = 0, fall = 0;
@@ -144,7 +146,7 @@ const views = (t, detail, need, draw) => {
   const p = place(t), camera = new THREE.PerspectiveCamera(60, 16 / 9, 1e-3, 1e6);
   camera.position.fromArray(p);
   camera.up.fromArray(frame.up);
-  camera.lookAt(new THREE.Vector3().fromArray(frame.up).multiplyScalar(G.GROUND_RADIUS_KM + G.AIM_KM));
+  camera.lookAt(new THREE.Vector3().fromArray(placeAt(G.PAD.lat, G.PAD.lon, G.AIM_KM)));
   camera.updateMatrixWorld();
   const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const planes = frustum.planes.slice(0, 4).map((q) => [...q.normal.toArray(), q.constant]);
@@ -180,7 +182,7 @@ assert.ok(Math.abs(2 * L.SPHERES[1].radius - 21.4) < 0.1, 'the old hydrogen sphe
 // The flight, against every corner and the launcher as a box, 25 m around its axis and 125 m high.
 let nearest = Infinity;
 for (let t = 0; t <= end; t += 1 / 20) {
-  const p = place(t), y = p.reduce((s, v, k) => s + v * frame.north[k], 0) * 1000, z = (Math.hypot(...p) - G.GROUND_RADIUS_KM) * 1000;
+  const p = place(t).map((v, k) => v - placeOver(frame.up)[k]), y = p.reduce((s, v, k) => s + v * frame.north[k], 0) * 1000, z = p.reduce((s, v, k) => s + v * frame.up[k], 0) * 1000;
   if (z > 3000) continue;
   for (let i = 0; i < corners; i += 3) nearest = Math.min(nearest, Math.hypot(fixed.position[3 * i], fixed.position[3 * i + 1] - y, fixed.position[3 * i + 2] - z));
   nearest = Math.min(nearest, Math.hypot(Math.max(0, Math.abs(y - L.LAUNCHER_AT[1]) - 36), Math.max(0, z - L.DECK - 125)));

@@ -9,7 +9,6 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { toScene } from './ephemeris.mjs';
 import { AU_KM } from './eclipse.mjs';
-import { EARTH_RADIUS_KM } from './atmosphere.mjs';
 import { EarthSunlight, MoonlightNow, MoonEclipseTransmission } from './model_constructor.js';
 import { FULL_MOON_LIGHT } from './photometry.mjs';
 import { exposureUniform } from './camera-exposure.js';
@@ -411,6 +410,14 @@ export function createStation(scene, unitsPerAu, createLabel) {
         return size / d * height * camera.zoom / (2 * Math.tan(camera.fov * Math.PI / 360));
     }
 
+    /** Unit vector to the Earth's north pole, along the scene's axes. */
+    const pole = new THREE.Vector3();
+    function earthPole() {
+        const body = scene.getObjectByName('Earth');
+        pole.set(0, 1, 0);
+        return (body ? pole.transformDirection(body.matrixWorld) : pole).toArray();
+    }
+
     /** Shows or hides the label and orbit line for the camera, before the main picture is drawn. */
     function prepare(camera, height) {
         _camera.copy(camera.position).sub(object.position);
@@ -418,7 +425,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
         const near = _camera.length() < NEAR_EARTH_UNITS;
         const tall = pixels(camera, height);
         const cameraKm = [0, 1, 2].map((i) => (camera.position.getComponent(i) - _earth.getComponent(i)) / unitsPerKm);
-        hidden = earthHides(cameraKm, toScene(state.r), EARTH_RADIUS_KM);
+        hidden = earthHides(cameraKm, toScene(state.r), earthPole());
         orbitFrame.visible = near;
         marker.visible = near && !hidden && !(modelState === 'ready' && tall > LABEL_PIXELS);
         if (tall > LOAD_PIXELS && object.visible) loadModel();
@@ -470,7 +477,7 @@ export function createStation(scene, unitsPerAu, createLabel) {
             moon.getWorldPosition(moonWorld);
             const moonKm = moonWorld.sub(_earth).multiplyScalar(1 / unitsPerKm).toArray();
             moonlight.position.fromArray(moonKm).sub(_sun.fromArray(at)).normalize();
-            moonlight.intensity = exposureUniform.value * stationMoonlight(at, moonKm, sun, MoonEclipseTransmission());
+            moonlight.intensity = exposureUniform.value * stationMoonlight(at, moonKm, sun, MoonEclipseTransmission(), earthPole());
             earthlight.intensity += exposureUniform.value * FULL_MOON_LIGHT * MoonlightNow() * earthshine(at, moonKm);
         }
 

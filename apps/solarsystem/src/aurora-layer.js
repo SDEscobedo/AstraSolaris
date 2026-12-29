@@ -6,6 +6,7 @@
 import * as THREE from 'three';
 import { AIRGLOW_BOUND, AIRGLOW_GLSL, AIRGLOW_TOP_KM, AIRGLOW_TABLE_WIDTH, AIRGLOW_TABLE_HEIGHT, buildAirglowTable, redMonth } from './airglow.mjs';
 import { EARTH_RADIUS_KM, AIR_GLSL } from './atmosphere.mjs';
+import { TO_ROUND } from './earth-shape.mjs';
 import { AIRGLOW_ALPHA, SCREEN_NOISE, exposureUniform } from './camera-exposure.js';
 import { AURORA_DATA_BASE, FLUX_SIZE, FLUX_COLATITUDE, MAP_ROWS, MAP_FROM, TYPICAL_KP, buildOvalTables, buildMagneticMap, noonLongitude, smoothKp, describeAurora, auroraShows, AURORA_LIGHT } from './aurora.mjs';
 
@@ -128,6 +129,7 @@ void main() {
     vec3 g = normalize( texture2D( auMap, vec2( lon + 0.5 + 0.5 / 72.0, ( row + 0.5 + south * ${f(MAP_ROWS)} ) / ${f(2 * MAP_ROWS)} ) ).xyz );
     vec3 transformed = vec3( g.x, g.z, - g.y ) * ( ${f(EARTH_RADIUS_KM)} + h ) / airKmPerUnit;
     vAirLocal = transformed;
+    transformed /= vec3( ${TO_ROUND.map(f).join(', ')} );
     #include <project_vertex>
     #include <logdepthbuf_vertex>
 }`;
@@ -267,10 +269,10 @@ export function CreateAurora(radius, helpers) {
         group.add(mesh);
     }
     // From near, the camera may be inside the layer: its far side is drawn. Nothing else can be in front of it then.
-    add(new THREE.SphereBufferGeometry(radius * (EARTH_RADIUS_KM + GLOW_TOP_KM * 1.02) / EARTH_RADIUS_KM, 128, 64), {
+    add(new THREE.SphereBufferGeometry(radius * (EARTH_RADIUS_KM + GLOW_TOP_KM * 1.02) / EARTH_RADIUS_KM, 128, 64).scale(1 / TO_ROUND[0], 1 / TO_ROUND[1], 1 / TO_ROUND[2]), {
         side: THREE.DoubleSide,
         blendEquationAlpha: THREE.MaxEquation,
-        vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vAirLocal;\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\nvAirLocal = transformed;\n#include <logdepthbuf_vertex>\n}',
+        vertexShader: '#include <common>\n#include <logdepthbuf_pars_vertex>\nvarying vec3 vAirLocal;\nvoid main() {\n#include <begin_vertex>\n#include <project_vertex>\nvAirLocal = transformed * vec3( ' + TO_ROUND.map(f).join(', ') + ' );\n#include <logdepthbuf_vertex>\n}',
         fragmentShader: '#include <common>\n#include <logdepthbuf_pars_fragment>\n' + AIR_GLSL + COMMON + AIRGLOW_GLSL + GLOW_FRAGMENT
     }, function (material, far) {
         const inside = far < EARTH_RADIUS_KM + 5 * TOP_KM;
