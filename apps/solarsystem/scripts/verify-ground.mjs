@@ -207,6 +207,11 @@ assert.ok(glb.materials.filter((m) => m.normalTexture && m.occlusionTexture.inde
 const triangles = glb.meshes.reduce((sum, m) => sum + glb.accessors[m.primitives[0].indices].count / 3, 0);
 assert.ok(triangles < 100000 && /not shown/.test(L.describeLaunchPad(Date.parse('2026-02-10T16:00Z'), true)) && !/Artemis/.test(L.describeLaunchPad(Date.parse('2026-02-10T16:00Z'), true)), 'without its model the rocket is not named');
 ok(`the rocket has ${triangles} triangles and ${model.length} bytes`);
+const close = ['booster-color', 'booster-normal', 'booster-surface', 'foam', 'strake-color', 'strake-normal'].map((name) => readFileSync(new URL(`../app/textures/launch/onboard-${name}.webp`, import.meta.url)));
+const closeSource = readFileSync(new URL('../src/onboard-close.js', import.meta.url), 'utf8'), bake = readFileSync(new URL('rocket-model/bake_close.py', import.meta.url), 'utf8');
+assert.ok(close.every((b) => b.toString('latin1', 8, 12) === 'WEBP') && close.reduce((sum, b) => sum + b.length, 0) < 1.5e6, 'the pictures for the onboard camera are small');
+assert.ok(closeSource.includes('degToRad(85), TO = THREE.MathUtils.degToRad(205), TOP = 53, LOW = 2.3, EYE = 54.2, NEAR = 0.3;') && bake.includes('math.radians(85),math.radians(205),53.0,2.3,54.2,.3'), 'the page lays the booster picture as it was baked');
+ok('the onboard camera has close pictures of its own');
 ok(`${corners / 3} triangles of fixed structures, ${top.toFixed(1)} m high; the flight stays ${nearest.toFixed(0)} m away; ${L.LAUNCHER_VISITS.length} visits of the launcher, each with its sources`);
 
 // 7 -------------------------------------------------------------------------------------------- the code

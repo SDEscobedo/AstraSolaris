@@ -91,7 +91,7 @@ There are three sets: color and normals of 2048 × 2048 pixels, and one picture 
 | "America 250" on the boosters | No | Yes | None |
 | Foam at the top of the core and below the intertank | Nearly white | Yellow | Yellow |
 | Round emblems on the cone | Yes | Gray discs | None |
-| [Strakes](https://ntrs.nasa.gov/citations/20260004348) beside the forward supports | No | Yes | None |
+| [Strakes](https://ntrs.nasa.gov/citations/20260004348) beside the forward supports | No | Yes | One, only in the onboard camera's view |
 | Photographs | [KSC-20220318-PH-KLS03_0079](https://images.nasa.gov/details/KSC-20220318-PH-KLS03_0079), [KSC-20220421-PH-JBS01_0035](https://images.nasa.gov/details/KSC-20220421-PH-JBS01_0035) | [KSC-20260225-PH-CSH01-0039](https://images.nasa.gov/details/KSC-20260225-PH-CSH01-0039), [KSC-20260210-PH-JBS01-0115](https://images.nasa.gov/details/KSC-20260210-PH-JBS01-0115) | |
 
 **Color.** White paint is assumed to reflect 0.78. The orange of the core (0.34, 0.10, 0.04 in red, green and blue), the yellow of the cone and that of the lighter foam are their ratios to it in the daylight photograph of 25 February 2026 listed above, which NASA may have processed: an estimate. Other parts keep the model's colors, scaled to the same white.
@@ -132,9 +132,23 @@ To regenerate the AROW files, download the pinned raw snapshots for the relevant
 
 ### Flight cameras
 
-In the Solar System terminal, `camera` lists the views. Use `camera onboard` during the Artemis II launch window to mount the rendering camera on the SLS mesh and look aft. The camera sits on the core beside a booster, with the sky at the left; its place, lens (32°) and aim are fitted to NASA's onboard film (see "Booster separation" below). The same feed was shown [by bTV](https://btvnovinite.bg/predavania/btv-svetat/balgarska-sleda-v-kosmosa-kameri-na-nash-inzhener-zasneha-kljuchovi-momenti-ot-artemis-2.html). The camera uses the replayed vehicle transform. The same simulated rocket, launcher, terrain and lighting appear in its view. Use `camera boosters` to see both boosters from across the separation plane, then follow them through their estimated ocean descent. Use `camera drone` for the drone camera (below). Use `camera pad` to return to LC-39B or `camera free` to resume the external camera without pad tracking. Camera changes leave the simulation clock in place.
+In the Solar System terminal, `camera` lists the views. Use `camera onboard` during the Artemis II launch window to mount the rendering camera on the SLS mesh and look aft. The camera sits on the core beside a booster, with the sky at the left; its place, lens (32°) and aim are fitted to NASA's onboard film (see "Booster separation" below), and its near surroundings have pictures of their own ("Close to the onboard camera"). The same feed was shown [by bTV](https://btvnovinite.bg/predavania/btv-svetat/balgarska-sleda-v-kosmosa-kameri-na-nash-inzhener-zasneha-kljuchovi-momenti-ot-artemis-2.html). The camera uses the replayed vehicle transform. The same simulated rocket, launcher, terrain and lighting appear in its view. Use `camera boosters` to see both boosters from across the separation plane, then follow them through their estimated ocean descent. Use `camera drone` for the drone camera (below). Use `camera pad` to return to LC-39B or `camera free` to resume the external camera without pad tracking. Camera changes leave the simulation clock in place.
 
 The visible nozzle plume uses the simulation clock. The four core plumes begin at the [NASA press kit](https://www.nasa.gov/wp-content/uploads/2026/01/artemis-ii-press-kit.pdf#page=12) nominal RS-25 startup time, T−6.36 s (22:35:05.640 UTC in this replay). They grow toward full intensity by T−1 s, following the approximate timing in the [Artemis II reference guide](https://www.nasa.gov/wp-content/uploads/2026/01/a2-reference-guide-012825.pdf#page=53). The ramp shape is a visual estimate. The stack stays on the launcher until T+0, when the booster flames appear and ascent begins. The booster flames travel with the departing meshes at T+2:07 and fade out over the next 12 seconds and the four core jets end at T+8:01, using the event times in the [NASA SLS flight report](https://ntrs.nasa.gov/citations/20260004347).
+
+#### Close to the onboard camera
+
+The lens is 5 cm over the core's foam: in the film the core's edge falls away 8.7° beside it, as a cylinder of this size does from that height. The rocket's own pictures, of 1 to 2 cm per pixel, are far too coarse there. `src/onboard-close.js` adds three surfaces with finer ones. They are fetched when `camera onboard` is first used and drawn in no other view; until they arrive, the rocket is seen as before.
+
+| Surface | Detail | From |
+| --- | --- | --- |
+| Side of the east booster that faces the camera | 2 to 2.5 mm per pixel at the top, coarser with distance as the camera sees it | NASA's model, baked again: bolts, joints, marks. Faint clouds and runs in the paint are estimated |
+| Sprayed foam of the core | 0.1 to 1 mm per pixel, one piece of foam repeated at four sizes | Made up after the film: brown foam, and smoother, lighter foam along the strake |
+| Strake beside the camera | 0.4 mm per pixel at the near end | Outline, seam and fasteners read off a film frame from before the launch, flattened with the fitted camera; relief and stains estimated |
+
+The strake measures 2.2 m on the film. NASA gives a length of approximately [seven feet five inches](https://www.nasa.gov/directorates/esdmd/common-exploration-systems-development-division/space-launch-system/from-supercomputers-to-wind-tunnels-nasas-road-to-artemis-ii/) (2.26 m), which the model takes. Only this one is drawn, and only in this view.
+
+To make the pictures again, after step 1 of the rocket's model: `blender -b --factory-startup --python bake_close.py -- <work folder>` (about a minute and a half with a graphics card), then `python3 -I make_close.py <work folder> ../../app/textures/launch`, both in `scripts/rocket-model`.
 
 #### Exhaust plumes
 
@@ -170,7 +184,7 @@ The sum takes about 2 ms and is only made again when the height or the Sun's ang
 
 At T+2:07.5 both boosters inherit the stack's position, inertial velocity and attitude. Each then flies its own way: a push of 0.9 s from its separation motors, the thrust left in the main motor, central gravity, and drag and turning torques in air that turns with the Earth. The [Artemis II reference guide](https://www.nasa.gov/wp-content/uploads/2026/01/a2-reference-guide-012825.pdf#page=56) gives eight motors per booster at about 89 kN each for just under a second. The spent mass (100 t), the drag area (75 m²), the inertia and the exponential air are estimates.
 
-The motion is fitted to [NASA's onboard camera film](https://images.nasa.gov/details/KSC-20260401-MH-AJN01-0001-Artemis_II_Launch_ISO_SLS_Launch_Vehicle_Camera_Switched_Feed_720p). The nose and nozzle of both boosters were read off 11 frames a second apart from T+2:08.8 and off frames half a second apart from T+2:19.4 to T+2:27.9; then one set of values for the camera, the core and the boosters was sought that puts them there. It does so within 10 pixels of the film's 1280 (root mean square):
+The motion is fitted to [NASA's onboard camera film](https://images.nasa.gov/details/KSC-20260401-MH-AJN01-0001-Artemis_II_Launch_ISO_SLS_Launch_Vehicle_Camera_Switched_Feed_720p). The nose and nozzle of both boosters were read off 11 frames a second apart from T+2:08.8 and off frames half a second apart from T+2:19.4 to T+2:27.9; then one set of values for the camera, the core and the boosters was sought that puts them there. It does so within 10 pixels of the film's 1280 (root mean square); lowering the lens by 19 cm afterwards, to 5 cm over the foam, moved the boosters by 0.7 pixel on average and 4.2 at most:
 
 - The motors push each booster outward, aft and mostly toward the sky, and leave it turning nose toward the sky at 4.6° a second. Unstable nose first, it turns faster in the thin air: side-on to the core some 8.5 s after separation, tail first after 13 s.
 - The main motors still give 540 kN each, 3% of their peak, along the nose; this fades to nothing in the 12 s of the flame.

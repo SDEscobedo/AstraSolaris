@@ -7,6 +7,7 @@ import { placeAt, verticalAlong } from './earth-shape.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
 import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
+import { CORE_RADIUS_M, createOnboardClose } from './onboard-close.js';
 import { createDroneCamera } from './drone-camera.js';
 import { AirLight } from './model_constructor.js';
 import { createSkyLight } from './sky-lit.js';
@@ -76,6 +77,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
     let secondsNow = 0;
     const plume = createLaunchPlume(model, boosters.plumeMounts, coreSky, boosterSky);
 
+    const close = createOnboardClose(model, boosters.plumeMounts[1].group, boosters.plumeMounts[1].group.position.clone(), coreSky, boosterSky);
+
     // The pad's axes, east, north and up in meters, on the turning Earth. sea: the sea level there, from the Earth's center.
     const sea = new THREE.Vector3().fromArray(placeAt(PAD.lat, PAD.lon)).multiplyScalar(1000 * unitsPerM);
     const pad = new THREE.Group(), axes = [localFrame.east, localFrame.north, localFrame.up].map((v) => new THREE.Vector3().fromArray(v));
@@ -85,15 +88,18 @@ export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
     const cloud = createLaunchCloud(pad), trail = createLaunchTrail(pad, cloud.lumps);
 
     // On the core beside a booster, looking aft with the sky at the left. Place, lens and aim are fitted to NASA's onboard
-    // film along with the boosters' motion (docs/launch-pad.md, "Booster separation").
-    const lensNear = 0.08 * unitsPerM;
+    // film along with the boosters' motion (docs/launch-pad.md, "Booster separation"); the lens is 5 cm over the foam, as
+    // the film's horizon on the core says.
+    const lensAngle = Math.atan2(1.42, 4.16), lensFromAxis = CORE_RADIUS_M + 0.05;
+    const lensNear = 0.05 * unitsPerM;
     const onboard = new THREE.PerspectiveCamera(32, 1, lensNear);
-    onboard.position.set(4.16, 1.42, 53.7 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
+    onboard.position.set(lensFromAxis * Math.cos(lensAngle), lensFromAxis * Math.sin(lensAngle), 53.7 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
     onboard.up.set(4.16, 1.42, 0).normalize();
     onboard.lookAt(new THREE.Vector3(0.0845, -0.0636, -1).multiplyScalar(unitsPerM).add(onboard.position));
     object.add(onboard);
 
     function onboardCamera(reference) {
+        close.show(true);
         if (onboard.aspect !== reference.aspect || onboard.far !== reference.far || onboard.near !== lensNear) {
             onboard.aspect = reference.aspect;
             onboard.far = reference.far;
@@ -220,6 +226,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
     }
 
     function update(ms) {
+        close.show(false);
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
         secondsNow = (ms - LIFTOFF) / 1000;

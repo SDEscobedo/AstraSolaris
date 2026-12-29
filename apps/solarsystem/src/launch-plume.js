@@ -79,7 +79,8 @@ vec3 flameLit( vec3 view, vec3 n ) {
 // The Sun's light through the air; the sky's and the Earth's, with their reflection on paint and metal.
 const SUNBEAM = 'getPointDirectLightIrradiance( pointLight, geometry, directLight );';
 /** Lets a standard material of the flying rocket receive that light, and that of the sky (src/sky-lit.js). */
-export function receiveLight(material, sky) {
+/** more: further changes to the shaders. */
+export function receiveLight(material, sky, more = null) {
     material.onBeforeCompile = function (shader) {
         Object.assign(shader.uniforms, flameLight, sky.uniforms, { flameExposure: exposureUniform });
         shader.fragmentShader = shader.fragmentShader
@@ -88,8 +89,9 @@ export function receiveLight(material, sky) {
             .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(SUNBEAM, SUNBEAM + ' directLight.color *= skySun;'))
             .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse += flameExposure * diffuseColor.rgb * flameLit( - vViewPosition, normal );\n'
                 + 'reflectedLight.indirectDiffuse += flameExposure * ( diffuseColor.rgb * skyLit( normal ) + BRDF_Specular_GGX_Environment( geometry.viewDir, normal, material.specularColor, material.specularRoughness ) * skyLit( reflect( - geometry.viewDir, normal ) ) );');
+        if (more) more(shader);
     };
-    material.customProgramCacheKey = function () { return 'flame and sky lit'; };
+    material.customProgramCacheKey = function () { return 'flame and sky lit' + (more || ''); };
     material.needsUpdate = true;
 }
 
