@@ -3,7 +3,7 @@
 // Meters east, north and up of the pad; seconds from liftoff.
 import { BOOSTER, expansionAt } from './plume-light.mjs';
 
-/** The boosters' thrust has gone shortly before they separate at T+127 s. */
+/** The boosters' thrust has gone shortly before they separate at T+127.5 s. */
 export const TRAIL_TO_S = 124;
 /** Alumina of both boosters, kg/s: two times 499 t of propellant in 126 s, 30 % of it alumina; light that a kilogram takes, m²: estimated. */
 const ALUMINA_KG_S = 2 * 499000 / 126 * 0.3, TAKEN_M2_KG = 300;

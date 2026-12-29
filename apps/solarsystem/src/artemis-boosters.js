@@ -12,19 +12,20 @@ const PIVOT_HEIGHT_M = 27;
 const SEPARATION_BURN_S = 0.9;
 const SEPARATION_THRUST_N = 8 * 89000;
 const SPENT_MASS_KG = 100000;
-// Illustrative residual main-motor thrust: 1% of NASA's 16 MN nominal peak.
-// The visible flame sets the fade window, not a measured thrust curve.
-const RESIDUAL_THRUST_N = 160000;
-const AFT_CANT_RAD = THREE.MathUtils.degToRad(15);
+// Fitted together to NASA's onboard film from T+2:08 to T+2:29 (docs/launch-pad.md, "Booster separation"): the thrust
+// left in the main motor, 3% of its peak; the way the separation motors push, in the model's axes (x from booster to
+// booster, y toward the sky, z along the nose); and, below, how the booster turns.
+const RESIDUAL_THRUST_N = 540000;
+const PUSH = new THREE.Vector3(0.88, 1.48, -0.475).normalize();
 const EARTH_MU = 3.986004418e14;
 const SEA_LEVEL_DENSITY = 1.225;
 const DENSITY_SCALE_HEIGHT_M = 7500;
 const EFFECTIVE_DRAG_AREA_M2 = 75;
-// Turning, estimated: the motors leave the nose turning outward at this rate. In the air an empty booster is unstable
-// nose first, and settles across the wind with its heavy nozzle end somewhat ahead.
-const KICK_RAD_S = THREE.MathUtils.degToRad(2);
+// The motors leave both boosters turning nose toward the sky at this rate. Unstable nose first, they turn faster in what
+// air there is, and settle across the wind on the way down with the heavy nozzle end ahead.
+const KICK_RAD_S = 0.08;
 const LENGTH_M = 54, SIDE_AREA_M2 = 200, INERTIA_KG_M2 = SPENT_MASS_KG * LENGTH_M ** 2 / 12;
-const TURNING = 0.06, TURN_DAMPING = 0.08, TRIM_COS = Math.cos(THREE.MathUtils.degToRad(110));
+const TURNING = 0.058, TURN_DAMPING = 0.063, TRIM_COS = -0.66;
 const STEP_S = 0.1;
 const VIEW_AFTER_CONTACT_S = 2;
 const CONTACT_CENTER_M = 27;
@@ -62,8 +63,10 @@ function subset(source, indexes) {
 }
 
 // Integrate place and attitude in inertial Earth-centered axes. Air corotates with the model Earth.
-// overSea(place): the vertical and the height above the sea there; separationAxis: of the motors' push; kickAxis: about which they turn the booster; spin: at release, rad/s.
-export function propagateBooster({ position, velocity, attitude, spin, separationAxis, kickAxis, overSea, earthSpin }) {
+// side: -1 or 1, the booster's side of the core along the model's x axis; overSea(place): the vertical and the height above the sea there; spin: at release, rad/s.
+export function propagateBooster({ side, position, velocity, attitude, spin, overSea, earthSpin }) {
+    const separationAxis = new THREE.Vector3(side * PUSH.x, PUSH.y, PUSH.z).applyQuaternion(attitude);
+    const kickAxis = new THREE.Vector3(-1, 0, 0).applyQuaternion(attitude);
     position = position.clone(); velocity = velocity.clone();
     const turn = attitude.clone(), rate = spin.clone(), step = new THREE.Quaternion();
     const path = [{ position: position.clone(), velocity: velocity.clone(), attitude: turn.clone() }];
@@ -159,12 +162,8 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
             const position = release.anchor.clone().divideScalar(unitsPerM).add(offset);
             const speed = release.velocity.clone().divideScalar(unitsPerM)
                 .add(new THREE.Vector3().crossVectors(release.bodySpin, offset));
-            // Model the rated motor impulse in a symmetric outward-and-aft direction.
-            // Individual motor vectors and the actual impulse are unavailable.
-            const separationAxis = new THREE.Vector3(stage.sign * Math.cos(AFT_CANT_RAD), 0, -Math.sin(AFT_CANT_RAD))
-                .applyQuaternion(releaseAttitude);
-            stage.trajectory = propagateBooster({ position, velocity: speed, attitude: releaseAttitude, spin: release.bodySpin, separationAxis,
-                kickAxis: new THREE.Vector3(0, stage.sign, 0).applyQuaternion(releaseAttitude), overSea: release.overSea, earthSpin: release.earthSpin });
+            stage.trajectory = propagateBooster({ side: stage.sign, position, velocity: speed, attitude: releaseAttitude,
+                spin: release.bodySpin, overSea: release.overSea, earthSpin: release.earthSpin });
         }
     }
 

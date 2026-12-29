@@ -41,6 +41,16 @@ export function fromPad({ ms, r, v }) {
   return { ms, p: AXES.map((a) => 1000 * dot(a, place)), v: AXES.map((a) => 1000 * dot(a, speed)) };
 }
 
+/**
+ * The point at an earlier time ms, on the way back from a snapshot { ms, r, v } under gravity and an even push, m/s²,
+ * along the unit vector nose. Where the boosters leave, between two snapshots a minute apart, the push drops at once.
+ */
+export function backFrom(snapshot, nose, push, ms) {
+  const t = (snapshot.ms - ms) / 1000, { r, v } = snapshot, middle = r.map((x, i) => x - v[i] * t / 2), pull = -398600.4418 / dot(middle, middle) ** 1.5;
+  const a = middle.map((x, i) => pull * x + push / 1000 * nose[i]);
+  return fromPad({ ms, r: r.map((x, i) => x - v[i] * t + a[i] * t * t / 2), v: v.map((x, i) => x - a[i] * t) });
+}
+
 /** Path through snapshots and earlier points { ms, p, v }: cubic between them, with their velocities. Returns the place at a time. */
 export function ascentPath(points) {
   return (ms) => {

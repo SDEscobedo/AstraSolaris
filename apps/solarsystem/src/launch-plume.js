@@ -11,7 +11,7 @@ import { ALUMINA_COLOR, ALUMINA_K, BOOSTER, EMISSIVITY, expansionAt, plumeLamps 
 const CORE_IGNITION_S = -6.36;
 const CORE_FULL_POWER_S = -1;
 // NASA Artemis II preliminary SLS flight report, NTRS 20260004347, p. 2.
-export const BOOSTER_SEPARATION_S = 127;
+export const BOOSTER_SEPARATION_S = 127.5; // by the clock in NASA's onboard film
 const CORE_CUTOFF_S = 481;
 // NASA switched feed still shows luminous booster exhaust about ten seconds after release.
 const BOOSTER_RESIDUAL_S = 12;

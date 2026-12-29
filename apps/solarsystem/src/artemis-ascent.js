@@ -10,7 +10,7 @@ import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
 import { createLaunchCloud } from './launch-cloud.js';
 import { createLaunchTrail } from './launch-trail.js';
 import { TRAIL_TO_S } from './smoke-trail.mjs';
-import { EARTH_RATE as PAD_RATE, POLE as POLE_OF_DATE, ascentPath, fromPad } from './ascent-path.mjs';
+import { EARTH_RATE as PAD_RATE, POLE as POLE_OF_DATE, ascentPath, backFrom, fromPad } from './ascent-path.mjs';
 import { parseTrajectory } from './trajectory.mjs';
 import { prepareTrajectory } from './trajectory-transform.mjs';
 
@@ -28,6 +28,8 @@ export const nearArtemisLiftoff = (ms) => ms >= LIFTOFF - PRELOAD_MS && ms <= CO
 const TOWER_CLEAR_MS = LIFTOFF + 9000;
 const TOWER_CLEAR_M = 598 * 0.3048;
 const TOWER_CLEAR_MPS = 81 * 0.44704;
+// The core's four engines, 9.3 MN, on the some 870 t left when the boosters go; fitted with their motion.
+const CORE_PUSH_MPS2 = 10.7;
 const TANGENT_STEP_MS = 50;
 const MODEL_HEIGHT_M = 96.5; // docs/launch-pad.md, measured geometry of this glTF.
 const localFrame = frameAt(PAD.lat, PAD.lon);
@@ -75,12 +77,13 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     earth.add(pad);
     const cloud = createLaunchCloud(pad), trail = createLaunchTrail(pad, cloud.lumps);
 
-    // Opposite-side core mount, looking aft. The switched onboard footage
-    // shows the sky toward the left and the core in the foreground at right.
+    // On the core beside a booster, looking aft with the sky at the left. Place, lens and aim are fitted to NASA's onboard
+    // film along with the boosters' motion (docs/launch-pad.md, "Booster separation").
     const lensNear = 0.08 * unitsPerM;
-    const onboard = new THREE.PerspectiveCamera(56, 1, lensNear);
-    onboard.position.set(-3.65, 3.2, 44 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
-    onboard.lookAt(new THREE.Vector3(-6, 0.4, -22 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM));
+    const onboard = new THREE.PerspectiveCamera(32, 1, lensNear);
+    onboard.position.set(4.16, 1.42, 53.7 - MODEL_HEIGHT_M / 2).multiplyScalar(unitsPerM);
+    onboard.up.set(4.16, 1.42, 0).normalize();
+    onboard.lookAt(new THREE.Vector3(0.0845, -0.0636, -1).multiplyScalar(unitsPerM).add(onboard.position));
     object.add(onboard);
 
     function onboardCamera(reference) {
@@ -114,22 +117,26 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     };
     const previousReleasePosition = new THREE.Vector3();
     let releaseReady = false;
-    const fromAu = (r, out) => out.fromArray(toScene(r)).multiplyScalar(unitsPerAu);
     const ground = sea.clone();
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.east), LAUNCHER_AT[0] * unitsPerM);
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.north), LAUNCHER_AT[1] * unitsPerM);
     ground.addScaledVector(new THREE.Vector3().fromArray(localFrame.up),
         (LAUNCHER_AT[2] + ROCKET.foot + MODEL_HEIGHT_M / 2) * unitsPerM);
 
-    // On the pad, clear of the tower, then NASA's snapshots.
+    // On the pad, clear of the tower, then NASA's snapshots, with the drop in thrust where the boosters leave.
+    const snapshots = table.split('\n').filter((line) => /^\d/.test(line)).map((line) => {
+        const [time, ...n] = line.split(',');
+        return { ms: Date.parse(time), r: n.slice(0, 3).map(Number), v: n.slice(3, 6).map(Number) };
+    });
+    // The reverse of toScene.
+    const toEcliptic = ({ x, y, z }) => [-x, z, y];
+    const next = snapshots.find(({ ms }) => ms > separationMs);
     const place = ascentPath([
         { ms: LIFTOFF, p: [0, 0, 0], v: [0, 0, 0] },
         { ms: TOWER_CLEAR_MS, p: [0, 0, TOWER_CLEAR_M], v: [0, 0, TOWER_CLEAR_MPS] },
-        ...table.split('\n').filter((line) => /^\d/.test(line)).map((line) => {
-            const [time, ...n] = line.split(',');
-            return fromPad({ ms: Date.parse(time), r: n.slice(0, 3).map(Number), v: n.slice(3, 6).map(Number) });
-        })
-    ]);
+        ...snapshots.map(fromPad),
+        backFrom(next, toEcliptic(new THREE.Vector3(0, 0, 1).applyQuaternion(attitudeAt((separationMs + next.ms) / 2, new THREE.Quaternion()))), CORE_PUSH_MPS2, separationMs)
+    ].sort((a, b) => a.ms - b.ms));
     const down = new THREE.Vector3(), padBack = new THREE.Matrix4();
 
     /**
@@ -152,18 +159,6 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         const left = attitude[end - 1], right = attitude[end];
         return out.copy(left.q).slerp(right.q, (ms - left.ms) / (right.ms - left.ms));
     }
-
-    /** From the Earth's center to the archived place. */
-    function archivedAt(ms) {
-        const jd = eph.timeScale.fromUnixMs(ms).jdTdb, center = eph.bodies.Earth.stateAt(jd).r;
-        return fromAu(track.at(jd).r.map((value, i) => value - center[i]), new THREE.Vector3());
-    }
-    // Set roll from the local vertical at separation and the reference image's
-    // limb angle. The camera remains rigidly mounted throughout the replay.
-    const cameraVertical = archivedAt(separationMs)
-        .applyQuaternion(separationAttitude.clone().invert())
-        .applyQuaternion(onboard.quaternion.clone().invert());
-    onboard.rotateZ(Math.atan2(cameraVertical.y, cameraVertical.x) - THREE.MathUtils.degToRad(160));
 
     function prepareRelease(ms) {
         // Places on the Earth as it stands now, turned back to the release; then its
