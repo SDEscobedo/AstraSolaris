@@ -205,6 +205,30 @@ const armAt = (d) => L.crewArmTurn(Date.parse(d));
 assert.ok(armAt('2026-04-01T22:27:12Z') === 0 && armAt('2026-04-01T22:28:12Z') === L.CREW_ARM.turn && armAt('2026-04-01T22:35:12Z') === L.CREW_ARM.turn && armAt('2026-04-10T00:00Z') === L.CREW_ARM.turn && armAt('2026-02-10T16:00Z') === 0 && armAt('2025-06-01T00:00Z') === 0);
 assert.ok(Math.abs(armAt('2026-04-01T22:27:42Z') / L.CREW_ARM.turn - 0.5) < 1e-9);
 ok('the crew access arm swings away 8 minutes before the liftoff of Artemis II');
+// The umbilicals: at the rocket until the liftoff, then clear of the climbing rocket, its boosters and the tower all the way.
+const U = await import('../src/umbilicals.mjs'), { ascentPath } = await import('../src/ascent-path.mjs');
+const climb = ascentPath([{ ms: 0, p: [0, 0, 0], v: [0, 0, 0] }, { ms: 9000, p: [0, 0, 182.27], v: [0, 0, 36.21] }]);
+/** Largest radius of the rocket's model toward the arms, m, by the height over the pad's surface; without its two pipes. */
+const skinAt = (z) => z < 16 ? 0 : z < 80 ? 4.42 : z < 86 ? 4.42 - (z - 80) * 1.7 / 6 : z < 98.5 ? 2.78 : z < 101 ? 1.3 : 0.7;
+let armTriangles = 0;
+for (const arm of U.UMBILICALS) {
+  const away = (d) => U.umbilicalAway(arm, Date.parse(d)), { position } = U.umbilicalShape(arm);
+  armTriangles += position.length / 9;
+  assert.ok(position.every(Number.isFinite) && away('2026-04-01T22:35:12Z') === 0 && away('2026-04-01T22:35:16Z') === 1 && away('2026-02-10T16:00Z') === 0 && away('2025-06-01T00:00Z') === 1 && away('2022-11-16T06:46:59Z') === 0 && away('2022-11-17T00:00Z') === 1, arm.name);
+  let touching = Infinity;
+  for (let t = 0; t <= arm.seconds + 0.01; t += 0.1) {
+    const m = U.umbilicalPlace(arm, U.umbilicalAway(arm, Date.parse('2026-04-01T22:35:12Z') + 1000 * t)), up = climb(1000 * t)[2];
+    for (let i = 0; i < position.length; i += 3) {
+      const [x, y, z] = [0, 1, 2].map((k) => m[k] * position[i] + m[4 + k] * position[i + 1] + m[8 + k] * position[i + 2] + m[12 + k]);
+      const gap = Math.hypot(x, y) - skinAt(z - up);
+      if (t === 0) touching = Math.min(touching, gap);
+      assert.ok(gap > 0 && y < 14.4 && (z - up > 70 || Math.hypot(Math.abs(x) - 6.1, y) > 2.4), `${arm.name} hits something at T+${t.toFixed(1)} s`);
+    }
+  }
+  assert.ok(touching < 0.2, arm.name + ' reaches the rocket');
+}
+assert.ok(armTriangles < 5000);
+ok(`the umbilicals (${armTriangles} triangles) let go at the liftoff and touch neither the climbing rocket nor the tower`);
 const model = readFileSync(new URL('../app/models/glTF/sls_block1_nasa.glb', import.meta.url)), glb = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12)));
 assert.ok(model.length < 5e6 && glb.images.length === 9 && glb.images.every((i) => i.mimeType === 'image/webp'), 'the rocket is small, with three sets of three pictures');
 assert.ok(glb.materials.filter((m) => m.normalTexture && m.occlusionTexture.index === m.pbrMetallicRoughness.metallicRoughnessTexture.index).length === 3);

@@ -9,6 +9,7 @@ import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.j
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { TO_ROUND, placeAt, toRound } from './earth-shape.mjs';
 import { LAUNCHER_AT, WIRES, fixedStructures, shadowBodies, wires, launcherVisit, rocketAt, ROCKET, CREW_ARM, inCrewArm, crewArmTurn } from './launch-pad.mjs';
+import { UMBILICALS, umbilicalShape, umbilicalAway, umbilicalPlace } from './umbilicals.mjs';
 import { AIR_GLSL, LAMPS_ON } from './atmosphere.mjs';
 import { CITY_TILE_GLSL } from './city-tiles.mjs';
 import { ECLIPSE_GLSL } from './model_constructor.js';
@@ -19,6 +20,7 @@ const LAUNCHER_URL = 'models/glTF/mobile_launcher_nasa.glb', ROCKET_URL = 'model
 const PREPARE_KM = 1600;            // height of the camera under which everything is made ready, long before it can be seen
 const DRAW_KM = 60;                 // and under which it is drawn: the pad is then 15 pixels wide
 const ARM_STEP = 0.5 * Math.PI / 180;                  // or when the crew access arm has
+const UMBILICAL_STEP = 0.04;                           // or an umbilical has gone this part of its way
 const SHADOW_SIZE = 4096, HALF = 485, DEEP = 700;      // the shadow's picture, and what it covers, m
 const TURN = Math.cos(0.05 * Math.PI / 180);           // a new shadow when the Sun has moved by this
 const RETRY_MS = 60000;
@@ -255,7 +257,7 @@ export function createPadLayer(renderer, uniforms, globe) {
     shadowScene.add(shadowLauncher);
     shadowLauncher.add(shadowRocket);
     shadowRocket.position.copy(rocket.position);
-    let shadowTarget = null, state = 'none', stale = true, steps = [], shownRocket = null, arm = null;
+    let shadowTarget = null, state = 'none', stale = true, steps = [], shownRocket = null, arm = null, umbilicals = [];
     const models = [{ url: LAUNCHER_URL, into: launcher, shadowInto: shadowLauncher }, { url: ROCKET_URL, into: rocket, shadowInto: shadowRocket, pictures: true }];
     models.forEach(function (one) { one.state = 'none'; one.tried = -Infinity; });
     const sun = new THREE.Vector3(), drawnFor = new THREE.Vector3(), centre = new THREE.Vector3(0, 0, 20), back = new THREE.Matrix4(), hinge = new THREE.Matrix4(), toPad = new THREE.Matrix4(), size = new THREE.Vector2();
@@ -339,6 +341,25 @@ export function createPadLayer(renderer, uniforms, globe) {
         arm.caster.matrix.copy(arm.shown.matrix);
         if (Math.abs(turn - arm.drawn) > ARM_STEP || turn === 0 || turn === CREW_ARM.turn) { arm.drawn = turn; stale = true; }
     }
+    /** The umbilicals are made from numbers when the launcher has come. */
+    function addUmbilicals() {
+        umbilicals = UMBILICALS.map(function (one) {
+            const m = mesh(geometry(umbilicalShape(one)), launcher, shadowLauncher), caster = shadowLauncher.children[shadowLauncher.children.length - 1];
+            [m, caster].forEach(function (o) { o.name = one.name; o.matrixAutoUpdate = false; });
+            return { from: one, shown: m, caster: caster, part: 0, drawn: 0 };
+        });
+    }
+    /** At the liftoff they let go of the rocket. */
+    function moveUmbilicals(ms) {
+        umbilicals.forEach(function (one) {
+            const part = umbilicalAway(one.from, ms);
+            if (part === one.part) return;
+            one.part = part;
+            one.shown.matrix.fromArray(umbilicalPlace(one.from, part));
+            one.caster.matrix.copy(one.shown.matrix);
+            if (Math.abs(part - one.drawn) > UMBILICAL_STEP || part === 0 || part === 1) { one.drawn = part; stale = true; }
+        });
+    }
     /** One model after the other. */
     function load() {
         const one = models.find(function (m) { return m.state !== 'ready'; });
@@ -369,6 +390,7 @@ export function createPadLayer(renderer, uniforms, globe) {
                 const m = one.into.children[one.into.children.length - parts.length + i];
                 if (looks.indexOf(m.material) < 0) { looks.push(m.material); steps.push(function () { renderer.compile(m, camera); }); }
             });
+            if (one.url === LAUNCHER_URL) addUmbilicals();
             steps.push(warm);
         }, undefined, function (error) { one.state = 'none'; console.warn('Model not loaded: ' + one.url + ': ' + error); });
     }
@@ -477,6 +499,7 @@ export function createPadLayer(renderer, uniforms, globe) {
         rocket.visible = name !== null && !(name === "Artemis II" && separateRocket);
         if (there !== launcher.visible) { launcher.visible = there; stale = true; }
         turnArm(crewArmTurn(ms));
+        moveUmbilicals(ms);
         renderer.getDrawingBufferSize(size);
         wire.uniforms.padPixel.value = 2 / (view.projectionMatrix.elements[5] * size.y);
         root.updateWorldMatrix(true, true);

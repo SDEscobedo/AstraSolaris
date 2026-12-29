@@ -36,7 +36,7 @@ NASA's model "Mobile Launcher (assembled)" ([NASA-3D-Resources](https://github.c
 - **Scale.** The file has no unit. Its floors are 12.2 units apart and its tower is 24.4 wide; the [fact sheet](https://www.nasa.gov/wp-content/uploads/2021/04/final_-_mobile_launcher_1_fact_sheet.pdf) gives 20 and 40 feet, so one unit is 0.5 m. The rest then agrees: height 123 m (about 400 feet), deck at 14.7 m (47 feet), base 49.5 by 42 m (165 by 135 feet).
 - **Place.** The tower is north of the rocket and the crew access arm on its east side, as in NASA's aerial photographs of 28 June 2019 and the NAIP photograph of 30 November 2019. The axis of the rocket is 1.7 m west and 6.8 m south of the origin, within about 0.5 m. South: from the pedestals in the lidar and the outline in that photograph. West: in NASA's photograph [KSC-20220318-PH-KLS03_0091](https://images.nasa.gov/details/KSC-20220318-PH-KLS03_0091), taken from the middle of the flame trench, the axis is over the middle of the trench (1.6 m west in the lidar). The pedestals alone gave 2.4 m, used until issue #243.
 - **Color.** The file's picture has five plain dark colors. They are replaced by a dark gray base and light gray steel, by eye from the photographs of 2019.
-- **Left out.** The railings, and everything that NASA's model leaves out: pipes, cables, most of the umbilicals, flags and signs.
+- **Left out.** The railings, and everything that NASA's model leaves out: pipes, cables, flags and signs. The umbilicals, which it also leaves out, are drawn apart (see "Umbilicals").
 
 ### Dates
 
@@ -84,6 +84,19 @@ There are three sets: color and normals of 2048 × 2048 pixels, and one picture 
 **On the launcher.** The boosters' skirts stand on the launcher's posts, 16.5 m above the pad. The boosters are east and west, the tower north. The crew access arm then reaches the crew module's level by itself.
 
 **Crew access arm.** NASA's countdown swings it away [8 minutes before the liftoff](https://www.nasa.gov/general/nasa-releases-artemis-ii-moon-mission-launch-countdown/). On 1 April 2026 the count was held at T−10 minutes; NASA's [log of the day](https://www.nasa.gov/blogs/missions/2026/04/01/live-artemis-ii-launch-day-updates) reports no hold after it went on, so the arm leaves Orion at 22:27:12 UTC, reckoned from the liftoff at 22:35:12. It turns eastward about its hinge at the tower's southeast corner and comes to lie along the tower's east side, the white room past the north corner, as in the photograph of its test [KSC-20180821-PH_CSH01_0005](https://images.nasa.gov/details/KSC-20180821-PH_CSH01_0005); in the photograph of the engines' start [NHQ202604010213](https://images.nasa.gov/details/NHQ202604010213), from the west, it is behind the tower. NASA's [film of a retraction](https://images.nasa.gov/details/KSC-20220110-MH-GEB01-0001-ML_White_Room_Retract_Test-3294802) is a time lapse: the 60 s that the swing takes here are estimated. The arm stays there until the launcher leaves. At all other dates, Artemis I's launch included, it is drawn against the rocket.
+
+**Umbilicals.** NASA's launcher model has none, so `src/umbilicals.mjs` draws them from numbers: 3,748 triangles in six parts, nothing to download. [NASA's fact sheet](https://www.nasa.gov/sites/default/files/atoms/files/fs-2018-02-250-ksc-ml_umbilical_fact_sheet.pdf) names them, their levels on the tower and what each does at the launch; NASA's [film of their release test](https://images.nasa.gov/details/KSC-20210819-MH-FMX01-0001-Umbilical_Retract_and_Release_Test-3285584) of 2021 shows the ways they go and gives the times, within about half a second.
+
+| Arm | Level in the fact sheet | Drawn at, over the pad | At the liftoff | Time |
+| --- | --- | --- | --- | --- |
+| Orion service module | 280 ft | 92 m | Tilts up against the tower | 3 s |
+| Upper stage | About 240 ft | 88 m | Swings west | 3.2 s |
+| Core forward skirt | 180 ft | 78 m | Swings west | 3 s |
+| Stabilizer | 200 ft | 75 m | Drops | 2 s |
+| Core intertank | 140 ft | 60 m | Swings west | 3.8 s |
+| Tail service masts, two | Deck | 22 m | Their frames draw back into the hoods, which are in NASA's model | 1.3 s |
+
+The heights are those of the parts of the rocket's model that the arms join; the levels, counted from the deck (14.7 m), are floors of the tower and differ from them by up to 8 m. Shapes, hinges, colors and the places of the plates are estimated from the film and from photographs ([KSC-20190222-PH_FWM01_0067](https://images.nasa.gov/details/KSC-20190222-PH_FWM01_0067), [KSC-20180316-PH_JBS01_0133](https://images.nasa.gov/details/KSC-20180316-PH_JBS01_0133)). They are at the rocket while one stands on the launcher, for both flights, and at the tower otherwise. The four small umbilicals at the boosters' skirts are not drawn. `scripts/verify-ground.mjs` checks that no arm touches the climbing rocket or the tower.
 
 **Markings.** Those of NASA's model, of a design before the flights: flags, round NASA emblems and black and white targets. The same rocket is shown for both flights, and it is **exactly neither**:
 
