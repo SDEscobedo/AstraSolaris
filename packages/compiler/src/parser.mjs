@@ -29,6 +29,7 @@ export const FORMS = [
     ['date YYYY-MM-DD[THH:MM[:SS]]', 'date-command'],
     ['link', 'link-command'],
     ['goto <object>', 'travel-command'],
+    ['goto Artemis II Launch', 'travel-command'],
     ['jump to <object>', 'travel-command'],
     ['target <object>', 'travel-command'],
     ['view <object> from <object>', 'view-command'],
@@ -233,6 +234,8 @@ export function parseLine(text, line, warnings) {
         if (m[1] === m[2]) return error(MESSAGES.sameObjects, observerIndex);
         return node('view <object> from <object>', [arg('target', m[1], 5), arg('observer', m[2], observerIndex)]);
     }
+
+    if (/^goto artemis ii launch$/i.test(text) && text.startsWith('goto ')) return node('goto Artemis II Launch');
 
     m = /^(goto|jump to|target) ([^ ]+)$/.exec(text);
     if (m) return node(m[1] + ' <object>', [arg('object', m[2], m[1].length + 1)]);

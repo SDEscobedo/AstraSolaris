@@ -22,6 +22,8 @@
 //                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   ephemerides()                     optional: loadEphemerides() result, or null while loading
 //   goToGround(descend)               optional: the camera to the selected place on Earth (LC-39B)
+//   prepareLaunch(ms)                 optional: set the clock to `ms` and hold it there until the camera
+//                                     has arrived at LC-39B and the Artemis II rocket is loaded
 //   sceneUnitsPerAu                   scene units per au (the scene's scale), for imported trajectories
 //   trajectorySource: { pick(), fetch(url) }   optional: where trajectory files come from (#71).
 //                                     pick() opens a file picker; both resolve to {name, text}
@@ -67,7 +69,7 @@ export function orbitCategoryCommand(command) {
 export const COMMANDS = [
     'mode', 'mode normal', 'mode scientific',
     'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]', 'link',
-    'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
+    'goto <object>', 'goto Artemis II Launch', 'jump to <object>', 'target <object>', 'view <object> from <object>',
     'camera', 'camera onboard', 'camera boosters', 'camera drone', 'camera pad', 'camera free',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
@@ -83,6 +85,12 @@ export const COMMANDS = [
     'hide <object>', 'show <object>',
     'load xyz', 'unload', 'closest <object>', 'clear'
 ];
+
+/** Where `goto Artemis II Launch` and the page's launch link begin: 22 s before the liftoff at 22:35:12 UTC. */
+export const LAUNCH_VIEW_MS = Date.parse('2026-04-01T22:34:50Z');
+
+/** `goto Artemis II Launch`; the name of the event is read in any case. */
+const isLaunchCommand = (command) => command.startsWith('goto ') && /^goto artemis ii launch$/i.test(command);
 
 /** Problems listed in the terminal and the panel at most; the rest are counted. */
 const MAX_LISTED = 10;
@@ -517,6 +525,13 @@ export function createController(ctx) {
 
             // closest <body>: closest approach of the imported trajectory to a body (issue #72)
             response = "\r\n " + computeClosestApproach(COMMAND.slice(7)).text;
+
+        } else if (isLaunchCommand(COMMAND)) {
+
+            // goto Artemis II Launch: the flight of `goto LC-39B`, to the moments before the liftoff
+            if (goToName('LC-39B', true) == null) return "\r\n Launch Complex 39B is still loading.";
+            if (ctx.prepareLaunch) ctx.prepareLaunch(LAUNCH_VIEW_MS); else ctx.clock.set(LAUNCH_VIEW_MS);
+            response = "\r\n Traveling to the Artemis II launch at LC-39B, Kennedy Space Center: a flight of about a minute from where the camera is. The clock waits 22 s before liftoff until the camera arrives";
 
         } else if (COMMAND.match(/goto .*/)) {
 

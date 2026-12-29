@@ -412,6 +412,7 @@ class App {
             flyToStation: FlyToStation,
             goToGround: function (descend) { groundView.start(descend); },
             launchCamera: SelectArtemisCamera,
+            prepareLaunch: PrepareArtemisLaunch,
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
@@ -537,6 +538,17 @@ function SelectArtemisCamera(name) {
     return "\r\n Camera: free view.";
 }
 
+/** `goto Artemis II Launch`: the clock waits at `ms` until the camera is at the pad and the rocket is loaded. */
+function PrepareArtemisLaunch(ms) {
+    const status = document.getElementById('artemis_status');
+    groundView.stopTracking(false);
+    if (sim.held) document.getElementById('sim_hold').click();      // a held clock would never reach the liftoff
+    setSimTime(ms);
+    if (ephemerisError || status.dataset.state === 'failed') return;
+    artemisPreparing = true;
+    if (artemisAscent) status.dataset.state = 'loading';
+}
+
 async function LoadArtemisAscent(earth) {
     artemisLoadStarted = true;
     const status = document.getElementById('artemis_status');
@@ -593,7 +605,7 @@ function animate() {
             MC.UpdateAtmosphere(scene, view, t.jdTdb);
         }
         if (artemisAscent && launchStatus.dataset.state === 'loading'
-            && (!artemisPreparing || (followed === groundView.object && ground.launchReady()))) {
+            && (!artemisPreparing || (followed === groundView.object && !groundView.flying() && ground.launchReady()))) {
             if (artemisPreparing) setSimTime(ms);
             launchStatus.dataset.state = 'ready';
         }
