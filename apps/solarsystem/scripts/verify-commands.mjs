@@ -31,6 +31,7 @@ import * as THREE from 'three';
 import { createController, LAUNCH_VIEW_MS, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src/commands.mjs';
 import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
+import { dateSweep } from '../src/date-sweep.mjs';
 import { normalizeMode } from '../src/mode.mjs';
 import { loadEphemerides, toScene, unixMsToJd } from '../src/ephemeris.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS, importTrajectory, isElementsText, propagationTimes, PROPAGATED } from '../src/trajectory-layer.mjs';
@@ -299,6 +300,24 @@ check("'goto Artemis II Launch' flies to LC-39B and sets the clock 22 s before t
     assert.deepEqual(waits, [LAUNCH_VIEW_MS, LAUNCH_VIEW_MS, LAUNCH_VIEW_MS]);
     assert.equal((Date.parse('2026-04-01T22:35:12Z') - LAUNCH_VIEW_MS) / 1000, 22);
     assert.equal(h.run('goto Artemis'), '\r\n Object not found.');
+});
+
+check('the date moves to the launch in whole days and little by little in the hour', () => {
+    const DAY = 86400000, hour = (ms) => ((ms % DAY) + DAY) % DAY;
+    for (const from of ['2026-12-29T16:00:00Z', '2026-03-30T03:00:00Z', '2026-04-01T22:40:00Z', '1969-07-16T13:32:00Z', '2150-10-02T10:00:00Z'].map((t) => Date.parse(t))) {
+        const at = dateSweep(from, LAUNCH_VIEW_MS), first = at(1e-9);
+        assert.equal(at(0), from); assert.equal(at(-1), from); assert.equal(at(1), LAUNCH_VIEW_MS); assert.equal(at(2), LAUNCH_VIEW_MS);
+        // Whole years are left out at the start: the same hour, and the same day of the year within one day.
+        assert.ok(Math.abs(hour(first) - hour(from)) < 1000, 'the hour jumps');
+        const years = (first - from) / DAY / 365.2425;
+        assert.ok(Math.abs(years - Math.round(years)) * 365.2425 < 1, 'the season jumps');
+        for (let k = 0, last = first; k < 360; k++) {          // 6 s at 60 pictures per second
+            const now = at((k + 1) / 360), days = Math.round((now - last) / DAY);
+            assert.ok(Math.abs(days) <= 1, 'more than a day per picture');
+            assert.ok(Math.abs(now - last - days * DAY) < 12 * 3600000 * 1.6 / 360, 'the Earth turns too fast');
+            last = now;
+        }
+    }
 });
 
 check("the page's launch link begins at the same moment as 'goto Artemis II Launch'", async () => {

@@ -23,7 +23,7 @@ export function createGroundView(scene, camera, controls) {
     const before = new THREE.Matrix4(), back = new THREE.Matrix4(), toUp = new THREE.Quaternion(), Y = new THREE.Vector3(0, 1, 0);
     const direction = new THREE.Vector3(), pose = new THREE.Quaternion(), look = new THREE.Matrix4(), ONE = new THREE.Quaternion(), part = new THREE.Quaternion();
     let earth = null, flight = null, held = null, drift = 0, level = null;
-    let trackedTarget = null;
+    let trackedTarget = null, stopped = false;
     object.name = PAD.name;
 
     /** Puts the place on the globe once Earth is there. */
@@ -109,15 +109,21 @@ export function createGroundView(scene, camera, controls) {
             const from = descend ? approach() : null;
             flight = { from: from, clock: 0, t: from ? from.t : DESCENT.seconds, run: 0, moving: false };
             level = null;
+            stopped = false;
             this.update(0);
             return true;
         },
         /** The user takes the camera. */
         stop() {
+            if (flight) stopped = true;
             if (flight && flight.from && flight.clock < flight.from.seconds) level = { t: 0, up: new THREE.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).transformDirection(back.copy(earth.matrixWorld).invert()) };
             flight = null;
         },
         flying() { return flight !== null; },
+        /** True when the user ended the last flight on its way: the camera may be far from the pad. */
+        stopped() { return stopped; },
+        /** Seconds the flight takes from where the camera was to the path of the descent; 0 without one. */
+        approachSeconds() { return flight && flight.from ? flight.from.seconds : 0; },
         /** Seconds since the descent began to move, or null: for scripts/measure-descent.mjs. */
         time() { return flight && flight.moving ? flight.t : null; },
         /** Turn the pad camera toward the ascending rocket without moving the eye. */

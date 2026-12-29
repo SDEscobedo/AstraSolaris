@@ -26,6 +26,7 @@ import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
+import { dateSweep } from './date-sweep.mjs';
 import { createArtemisAscent, nearArtemisLiftoff } from './artemis-ascent.js';
 import { createLaunchSound } from './launch-sound.js';
 import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
@@ -47,6 +48,7 @@ let launchSound = null;
 let artemisLoadStarted = false;
 let artemisManualView = false;
 let artemisPreparing = false;
+let launchDate = null;           // the date on its way to the launch: { at, clock, wait }, or null
 let artemisCamera = null;
 
 function simNowMs(){
@@ -64,6 +66,7 @@ function setSimHeld(held){
 
 function setSimTime(ms){
     artemisPreparing = false;
+    launchDate = null;
     sim.baseMs = ms;
     sim.basePerf = performance.now();
 }
@@ -366,7 +369,7 @@ class App {
             trajectoryLoaded.then(StartScript, StartScript);
         }).catch(function (err) {
             ephemerisError = err;
-            if (artemisPreparing) setSimTime(sim.baseMs);
+            if (artemisPreparing && !launchDate) setSimTime(sim.baseMs);
             console.error("Ephemeris data unavailable: " + err);
             StartScript();
         });
@@ -538,15 +541,32 @@ function SelectArtemisCamera(name) {
     return "\r\n Camera: free view.";
 }
 
-/** `goto Artemis II Launch`: the clock waits at `ms` until the camera is at the pad and the rocket is loaded. */
+// The date moves when the camera has left its place and turned to the Earth: after this part of the way to the
+// path of the descent, and for these seconds, so that it is there long before the ground is near.
+const DATE_AFTER = 0.45, DATE_SECONDS = 6;
+
+/**
+ * `goto Artemis II Launch`, once its flight has begun: the date goes to `ms` on the way, and the clock waits there
+ * until the camera is at the pad and the rocket is loaded.
+ */
 function PrepareArtemisLaunch(ms) {
-    const status = document.getElementById('artemis_status');
+    const from = simNowMs();
     groundView.stopTracking(false);
     if (sim.held) document.getElementById('sim_hold').click();      // a held clock would never reach the liftoff
-    setSimTime(ms);
-    if (ephemerisError || status.dataset.state === 'failed') return;
+    setSimTime(from);
     artemisPreparing = true;
-    if (artemisAscent) status.dataset.state = 'loading';
+    launchDate = { at: dateSweep(from, ms), clock: 0, wait: DATE_AFTER * groundView.approachSeconds() };
+}
+
+function MoveLaunchDate(delta) {
+    launchDate.clock += Math.min(delta, 0.05);                      // as the flight (src/ground-view.js)
+    const part = (launchDate.clock - launchDate.wait) / DATE_SECONDS;
+    sim.baseMs = launchDate.at(part);
+    if (part < 1) return;
+    launchDate = null;
+    const status = document.getElementById('artemis_status');
+    if (ephemerisError || status.dataset.state === 'failed') setSimTime(sim.baseMs);
+    else if (artemisAscent) status.dataset.state = 'loading';       // until the camera arrives
 }
 
 async function LoadArtemisAscent(earth) {
@@ -560,7 +580,7 @@ async function LoadArtemisAscent(earth) {
         status.dataset.state = artemisPreparing ? 'loading' : 'ready';
     } catch (error) {
         status.dataset.state = 'failed';
-        if (artemisPreparing) setSimTime(sim.baseMs);
+        if (artemisPreparing && !launchDate) setSimTime(sim.baseMs);
         console.warn('Artemis II ascent could not be loaded:', error);
     }
 }
@@ -572,6 +592,7 @@ function animate() {
         const updated = cameraControls.update( delta );
         
         requestAnimationFrame(animate);
+        if (launchDate) MoveLaunchDate(delta);
         const ms = simNowMs();
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
@@ -605,7 +626,7 @@ function animate() {
             MC.UpdateAtmosphere(scene, view, t.jdTdb);
         }
         if (artemisAscent && launchStatus.dataset.state === 'loading'
-            && (!artemisPreparing || (followed === groundView.object && !groundView.flying() && ground.launchReady()))) {
+            && !launchDate && (!artemisPreparing || (followed === groundView.object && !groundView.flying() && (groundView.stopped() || ground.launchReady())))) {
             if (artemisPreparing) setSimTime(ms);
             launchStatus.dataset.state = 'ready';
         }
