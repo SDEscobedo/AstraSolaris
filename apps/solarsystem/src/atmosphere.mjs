@@ -161,7 +161,7 @@ export function buildMultiTable(table) {
   }
   return out;
 }
-function sunFromTable(table, r, mu) {
+export function sunFromTable(table, r, mu) {
   const sinH = Math.min(1, EARTH_RADIUS_KM / r), cosH = -Math.sqrt(Math.max(0, 1 - sinH * sinH));
   const seen = smoothstep(-sinH * SUN_ANGLE, sinH * SUN_ANGLE, mu - cosH);
   return seen === 0 ? [0, 0, 0] : lookupTransmittance(table, r, Math.max(mu, cosH)).map((t) => t * seen);

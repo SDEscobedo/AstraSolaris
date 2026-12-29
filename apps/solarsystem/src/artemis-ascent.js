@@ -7,6 +7,8 @@ import { placeAt, verticalAlong } from './earth-shape.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
 import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
+import { AirLight } from './model_constructor.js';
+import { createSkyLight } from './sky-lit.js';
 import { createLaunchCloud } from './launch-cloud.js';
 import { createLaunchTrail } from './launch-trail.js';
 import { TRAIL_TO_S } from './smoke-trail.mjs';
@@ -67,7 +69,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     object.add(model);
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
-    const plume = createLaunchPlume(model, boosters.plumeMounts);
+    const coreSky = createSkyLight(POLE), boosterSky = createSkyLight(POLE), skyPlace = new THREE.Vector3(), earthPlace = new THREE.Vector3();
+    const plume = createLaunchPlume(model, boosters.plumeMounts, coreSky, boosterSky);
 
     // The pad's axes, east, north and up in meters, on the turning Earth. sea: the sea level there, from the Earth's center.
     const sea = new THREE.Vector3().fromArray(placeAt(PAD.lat, PAD.lon)).multiplyScalar(1000 * unitsPerM);
@@ -194,6 +197,10 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     }
 
     function lightPlume() {
+        const tables = AirLight();
+        earth.getWorldPosition(earthPlace);
+        coreSky.update(tables, object.position, earthPlace, unitsPerM);
+        boosterSky.update(tables, boosters.plumeMounts[0].group.getWorldPosition(skyPlace), earthPlace, unitsPerM);
         // The sphere that touches the sea at the pad, so that its vertical there is the pad's.
         const radius = earth.geometry.parameters.radius;
         plume.light(center.copy(sea).applyMatrix4(earth.matrixWorld).addScaledVector(up, -radius), radius, padCenter.distanceTo(center) - MODEL_HEIGHT_M / 2 * unitsPerM, unitsPerM);

@@ -123,16 +123,19 @@ export function createArtemisBoosters(model, modelCenterM, unitsPerM) {
         return { pivot, group: new THREE.Group(), ripple,
             sign: index === 0 ? -1 : 1, nozzleZ: NOZZLE_HEIGHTS_M[index] - PIVOT_HEIGHT_M };
     });
-    const meshes = [];
+    // The boosters' own materials: after the separation the light around them is not the core's.
+    const meshes = [], own = new Map();
     model.traverse((child) => { if (child.isMesh) meshes.push(child); });
     for (const mesh of meshes) {
         const geometry = mesh.geometry;
         const [core, left, right] = splitIndexes(mesh);
         if (!left.length && !right.length) continue;
+        if (!own.has(mesh.material)) own.set(mesh.material, mesh.material.clone());
         for (const [i, indexes] of [left, right].entries()) {
             if (!indexes.length) continue;
             const { pivot, group } = stages[i];
-            const piece = new THREE.Mesh(subset(geometry, indexes), mesh.material);
+            const piece = new THREE.Mesh(subset(geometry, indexes), own.get(mesh.material));
+            piece.userData.booster = true;
             piece.matrixAutoUpdate = false;
             piece.matrix.copy(mesh.matrixWorld);
             const shift = new THREE.Matrix4().makeTranslation(-pivot.x, -pivot.y, -pivot.z);

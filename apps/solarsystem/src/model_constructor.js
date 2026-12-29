@@ -1130,6 +1130,9 @@ function UpdateCityColor(jd, nearby){
     airCityColor.value.needsUpdate = true;
 }
 
+/** The air's tables for src/sky-light.mjs. */
+export function AirLight(){ return AirTables().light; }
+
 function AirTables(){
     if (!airTables){
         const sunlight = buildTransmittanceTable(), multi = buildMultiTable(sunlight);
@@ -1137,6 +1140,7 @@ function AirTables(){
             sunlight: HalfFloatTexture(sunlight, TABLE_W, TABLE_H),
             multi: HalfFloatTexture(multi, MULTI_SIZE, MULTI_SIZE),
             values: sunlight,
+            light: { sunlight: sunlight, multi: multi },
             front: function (surfaceKm){
                 return HalfFloatTexture(buildSurfaceTable(sunlight, multi, surfaceKm), SURFACE_SIZE[0], SURFACE_SIZE[1] * SURFACE_SIZE[2]);
             }

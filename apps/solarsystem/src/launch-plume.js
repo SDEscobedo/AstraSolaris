@@ -4,6 +4,7 @@
 // Positions are in meters in the display model's nozzle frame.
 import * as THREE from 'three';
 import { exposureUniform, spillUniform } from './camera-exposure.js';
+import { SKY_LIT_GLSL } from './sky-lit.js';
 import { ALUMINA_COLOR, ALUMINA_K, BOOSTER, EMISSIVITY, expansionAt, plumeLamps } from './plume-light.mjs';
 
 // NASA Artemis II press kit countdown: RS-25 startup at T−6.36 s, boosters at T+0.
@@ -75,16 +76,20 @@ vec3 flameLit( vec3 view, vec3 n ) {
     return sum * vec3( ${ALUMINA_COLOR.map((c) => c.toFixed(3)).join(', ')} );
 }
 `;
-/** Lets a standard material of the flying rocket receive that light. */
-export function receiveFlameLight(material) {
+// The Sun's light through the air; the sky's and the Earth's, with their reflection on paint and metal.
+const SUNBEAM = 'getPointDirectLightIrradiance( pointLight, geometry, directLight );';
+/** Lets a standard material of the flying rocket receive that light, and that of the sky (src/sky-lit.js). */
+export function receiveLight(material, sky) {
     material.onBeforeCompile = function (shader) {
-        Object.assign(shader.uniforms, flameLight, { flameExposure: exposureUniform });
+        Object.assign(shader.uniforms, flameLight, sky.uniforms, { flameExposure: exposureUniform });
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\nuniform float flameExposure;\n#define FLAME_SHADOWS\n#define CORE_TOP ' + CORE_TOP_M.toFixed(2) + '\n#define CORE_RADIUS ' + CORE_RADIUS_M.toFixed(2)
-                + '\n#define BOOSTER_TOP 53.0\n#define BOOSTER_RADIUS 1.85\n' + FLAME_LIGHT_GLSL)
-            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse += flameExposure * diffuseColor.rgb * flameLit( - vViewPosition, normal );');
+                + '\n#define BOOSTER_TOP 53.0\n#define BOOSTER_RADIUS 1.85\n' + FLAME_LIGHT_GLSL + SKY_LIT_GLSL)
+            .replace('#include <lights_fragment_begin>', THREE.ShaderChunk.lights_fragment_begin.replace(SUNBEAM, SUNBEAM + ' directLight.color *= skySun;'))
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nreflectedLight.directDiffuse += flameExposure * diffuseColor.rgb * flameLit( - vViewPosition, normal );\n'
+                + 'reflectedLight.indirectDiffuse += flameExposure * ( diffuseColor.rgb * skyLit( normal ) + BRDF_Specular_GGX_Environment( geometry.viewDir, normal, material.specularColor, material.specularRoughness ) * skyLit( reflect( - geometry.viewDir, normal ) ) );');
     };
-    material.customProgramCacheKey = function () { return 'flame lit'; };
+    material.customProgramCacheKey = function () { return 'flame and sky lit'; };
     material.needsUpdate = true;
 }
 
@@ -261,7 +266,8 @@ function noisePicture() {
     return texture;
 }
 
-export function createLaunchPlume(model, boosterMounts) {
+/** sky, boosterSky: the light around the core and around the boosters (createSkyLight). */
+export function createLaunchPlume(model, boosterMounts, sky, boosterSky) {
     const seconds = { value: 0 }, expansion = { value: 1 }, turbulence = { value: noisePicture() };
     // A closed cylinder from z = 0 to -1, shaped in the vertex shader.
     const shape = new THREE.CylinderGeometry(1, 1, 1, 20, 1).rotateX(Math.PI / 2).translate(0, 0, -0.5);
@@ -295,7 +301,8 @@ export function createLaunchPlume(model, boosterMounts) {
         return { material, plume: add(group, shape, material, [0, 0, nozzleZ], 2), glare, halo: add(group, square, glare, [0, 0, nozzleZ], 4),
             lamps: Array.from({ length: PARTS }, () => ({ at: new THREE.Vector3(), strength: 0 })) };
     });
-    model.traverse((node) => { if (node.isMesh && node.material.isMeshStandardMaterial) receiveFlameLight(node.material); });
+    boosterMounts.forEach(({ group }) => group.traverse((node) => { if (node.isMesh && node.material.isMeshStandardMaterial) receiveLight(node.material, boosterSky); }));
+    model.traverse((node) => { if (node.isMesh && node.material.isMeshStandardMaterial && !node.userData.booster) receiveLight(node.material, sky); });
 
     const nozzle = new THREE.Vector3(), down = new THREE.Vector3(), eye = new THREE.Vector3(), back = new THREE.Matrix4();
     const summed = [0, 1].map(() => ({ at: new THREE.Vector3(), strength: 0 }));
