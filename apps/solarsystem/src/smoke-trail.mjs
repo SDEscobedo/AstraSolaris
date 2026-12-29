@@ -25,6 +25,37 @@ export function trailPath(samples) {
     return { t, p, way };
   });
 }
+/** Points of the shadow's outline that the ground's shader gets. */
+export const SHADE_POINTS = 48;
+/**
+ * The trail's shadow on level ground. nodes: of trailAt, from the pad up; toSun: unit vector. Along the way that shadows
+ * fall the smoke is met one height after the other, so the shadow is a line of points: { start, length, points }, each
+ * point [m to the left of that way, half width, part of the light taken in the middle, height], at start + length u²
+ * meters from the pad for u from 0 to 1.
+ */
+export function trailShade(nodes, toSun) {
+  const flat = Math.hypot(toSun[0], toSun[1]);
+  if (nodes.length < 2 || toSun[2] < 0.02 || flat < 1e-6) return null;
+  const way = [-toSun[0] / flat, -toSun[1] / flat], cot = flat / toSun[2], line = [];
+  nodes.forEach(({ p, shift, radius, taken }, i) => {
+    const x = p[0] + shift[0], y = p[1] + shift[1], along = x * way[0] + y * way[1] + cot * p[2];
+    if (line.length && along <= line[line.length - 1].along + 0.1) return;
+    const a = nodes[Math.max(0, i - 1)], b = nodes[Math.min(nodes.length - 1, i + 1)], d = b.p.map((v, k) => v - a.p[k]), l = Math.hypot(...d) || 1;
+    const across = Math.max(0.2, Math.sqrt(Math.max(0, 1 - ((d[0] * toSun[0] + d[1] * toSun[1] + d[2] * toSun[2]) / l) ** 2)));
+    // The lumps leave about half of the smoke's width empty.
+    line.push({ along, row: [y * way[0] - x * way[1], 0.85 * radius, 1 - Math.exp(-taken * radius / across), p[2]] });
+  });
+  if (line.length < 2) return null;
+  const start = line[0].along, length = line[line.length - 1].along - start, points = [];
+  for (let i = 0, k = 0; i < SHADE_POINTS; i++) {
+    const s = start + length * (i / (SHADE_POINTS - 1)) ** 2;
+    while (k < line.length - 2 && line[k + 1].along < s) k++;
+    const a = line[k], b = line[k + 1], f = Math.min(1, Math.max(0, (s - a.along) / (b.along - a.along)));
+    points.push(a.row.map((v, c) => v + f * (b.row[c] - v)));
+  }
+  return { way, start, length, points };
+}
+
 function at(path, key, value) {
   let low = 0, high = path.length - 1;
   while (high - low > 1) { const mid = (low + high) >> 1; if (path[mid][key] <= value) low = mid; else high = mid; }

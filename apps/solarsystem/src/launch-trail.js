@@ -4,7 +4,8 @@ import * as THREE from 'three';
 import { exposureUniform } from './camera-exposure.js';
 import { transmittanceToTop, EARTH_RADIUS_KM } from './atmosphere.mjs';
 import { STEAM_GLOW } from './plume-light.mjs';
-import { trailAt, trailPath } from './smoke-trail.mjs';
+import { padShadow } from './pad-layer.js';
+import { trailAt, trailPath, trailShade } from './smoke-trail.mjs';
 
 const MOST = 200, FLOATS = 28, LIGHT_KM = 2, LIGHT_STEPS = 32;
 
@@ -126,7 +127,7 @@ export function createLaunchTrail(parent, lumps) {
     mesh.visible = false;
     parent.add(mesh);
     let path = null, pieces = [], sunFor = null, colors = null;
-    const back = new THREE.Matrix4(), v = new THREE.Vector3();
+    const back = new THREE.Matrix4(), scale = new THREE.Matrix4(), v = new THREE.Vector3();
 
     return {
         get ready() { return path !== null; },
@@ -135,6 +136,7 @@ export function createLaunchTrail(parent, lumps) {
         update(seconds, inWindow, toSun, down) {
             mesh.visible = false;
             pieces = [];
+            padShadow.trailShadeWay.value.w = 0;
             if (!inWindow || seconds <= 0 || !path || !lumps.value) return;
             if (!sunFor || sunFor.dot(toSun) < 0.99999) {
                 sunFor = toSun.clone();
@@ -147,6 +149,11 @@ export function createLaunchTrail(parent, lumps) {
             }
             const nodes = trailAt(seconds, path, down.toArray());
             if (!nodes.length) return;
+            const shade = trailShade(nodes, toSun.toArray());
+            if (shade) {
+                padShadow.trailShadeWay.value.set(shade.way[0], shade.way[1], shade.start, shade.length);
+                shade.points.forEach((point, i) => padShadow.trailShadePoints.value[i].fromArray(point));
+            }
             const points = nodes.map(({ p, shift }) => [p[0] + shift[0], p[1] + shift[1], p[2]]);
             const ways = points.slice(1).map((p, i) => { const d = p.map((x, k) => x - points[i][k]), l = Math.hypot(...d) || 1; return d.map((x) => x / l); });
             const faces = points.map((_, i) => { const a = ways[Math.max(0, i - 1)], b = ways[Math.min(ways.length - 1, i)], s = a.map((x, k) => x + b[k]), l = Math.hypot(...s) || 1; return s.map((x) => x / l); });
@@ -172,7 +179,12 @@ export function createLaunchTrail(parent, lumps) {
         /** For the camera that draws the frame: the farthest stretch first. */
         prepare(view) {
             if (!mesh.visible) return;
-            v.setFromMatrixPosition(view.matrixWorld).applyMatrix4(back.copy(parent.matrixWorld).invert());
+            back.copy(parent.matrixWorld).invert();
+            // For the shadow on the ground: from the camera's axes to the pad's, as for the launch cloud's.
+            const meter = v.setFromMatrixColumn(parent.matrixWorld, 0).length();
+            padShadow.cloudShadeMatrix.value.copy(back).multiply(view.matrixWorld).multiply(scale.makeScale(meter, meter, meter));
+            padShadow.cloudShadeSun.value.copy(u.toSun.value);
+            v.setFromMatrixPosition(view.matrixWorld).applyMatrix4(back);
             for (const one of pieces) one.far = Math.hypot(one.middle[0] - v.x, one.middle[1] - v.y, one.middle[2] - v.z);
             pieces.sort((a, b) => b.far - a.far).forEach((one, i) => rows.set(one.row, i * FLOATS));
             shape.instanceCount = pieces.length;

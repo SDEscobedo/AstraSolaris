@@ -7,6 +7,7 @@ import { placeAt, verticalAlong } from './earth-shape.mjs';
 import { LAUNCHER_AT, ROCKET } from './launch-pad.mjs';
 import { createArtemisBoosters } from './artemis-boosters.js';
 import { BOOSTER_SEPARATION_S, createLaunchPlume } from './launch-plume.js';
+import { createDroneCamera } from './drone-camera.js';
 import { AirLight } from './model_constructor.js';
 import { createSkyLight } from './sky-lit.js';
 import { createLaunchCloud } from './launch-cloud.js';
@@ -36,7 +37,8 @@ const TANGENT_STEP_MS = 50;
 const MODEL_HEIGHT_M = 96.5; // docs/launch-pad.md, measured geometry of this glTF.
 const localFrame = frameAt(PAD.lat, PAD.lon);
 
-export async function createArtemisAscent(eph, earth, unitsPerAu) {
+/** element: receives the mouse for the drone camera. */
+export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
     const files = '../data/trajectories/';
     const get = async (name) => {
@@ -70,6 +72,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     model.scale.setScalar(unitsPerM);
     model.position.z = -MODEL_HEIGHT_M * unitsPerM / 2;
     const coreSky = createSkyLight(POLE), boosterSky = createSkyLight(POLE), skyPlace = new THREE.Vector3(), earthPlace = new THREE.Vector3();
+    const drone = createDroneCamera(POLE, unitsPerM, element), droneUp = new THREE.Vector3();
+    let secondsNow = 0;
     const plume = createLaunchPlume(model, boosters.plumeMounts, coreSky, boosterSky);
 
     // The pad's axes, east, north and up in meters, on the turning Earth. sea: the sea level there, from the Earth's center.
@@ -196,6 +200,12 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         return samples;
     }
 
+    function droneCamera(reference) {
+        earth.getWorldPosition(earthPlace);
+        const { up: vertical, high } = verticalAlong(skyPlace.subVectors(object.position, earthPlace).multiplyScalar(0.001 / unitsPerM).toArray(), POLE.toArray());
+        return drone.place(object, droneUp.fromArray(vertical), 1000 * high, secondsNow, reference);
+    }
+
     function lightPlume() {
         const tables = AirLight();
         earth.getWorldPosition(earthPlace);
@@ -212,7 +222,8 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
     function update(ms) {
         object.visible = nearArtemisLiftoff(ms);
         flying = object.visible && ms >= LIFTOFF;
-        plume.update((ms - LIFTOFF) / 1000);
+        secondsNow = (ms - LIFTOFF) / 1000;
+        plume.update(secondsNow);
         cloud.update((ms - LIFTOFF) / 1000, object.visible);
         if (!flying) trail.update(-1, false);
         if (!object.visible) return;
@@ -243,5 +254,5 @@ export async function createArtemisAscent(eph, earth, unitsPerAu) {
         lightPlume();
     }
 
-    return { object, update, prepareLight: (view) => { cloud.prepare(view); trail.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
+    return { object, update, prepareLight: (view) => { cloud.prepare(view); trail.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, droneCamera, useDrone: drone.use, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
 }

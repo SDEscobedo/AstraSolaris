@@ -12,6 +12,7 @@ import { LAUNCHER_AT, WIRES, fixedStructures, shadowBodies, wires, launcherVisit
 import { AIR_GLSL, LAMPS_ON } from './atmosphere.mjs';
 import { CITY_TILE_GLSL } from './city-tiles.mjs';
 import { ECLIPSE_GLSL } from './model_constructor.js';
+import { SHADE_POINTS } from './smoke-trail.mjs';
 import { FLAME_LIGHT_GLSL, flameLight } from './launch-plume.js';
 
 const LAUNCHER_URL = 'models/glTF/mobile_launcher_nasa.glb', ROCKET_URL = 'models/glTF/sls_block1_nasa.glb';
@@ -37,7 +38,10 @@ export const padShadow = {
     cloudShadeAt: { value: [new THREE.Vector4(), new THREE.Vector4()] },
     cloudShadeMix: { value: 0 },
     cloudShadeMatrix: { value: new THREE.Matrix4() },
-    cloudShadeSun: { value: new THREE.Vector3(0, 0, 1) }
+    cloudShadeSun: { value: new THREE.Vector3(0, 0, 1) },
+    /** The smoke trail's shadow (trailShade, src/smoke-trail.mjs): the way it falls, start and length (0: none); its points. */
+    trailShadeWay: { value: new THREE.Vector4() },
+    trailShadePoints: { value: Array.from({ length: SHADE_POINTS }, () => new THREE.Vector4()) }
 };
 export const PAD_SHADOW_GLSL = `
 uniform float padShadowOn;
@@ -63,9 +67,29 @@ float cloudSunlight( vec3 view ) {
     float light = mix( cloudShadeOf( cloudShadeA, cloudShadeAt[ 0 ], at ), cloudShadeOf( cloudShadeB, cloudShadeAt[ 1 ], at ), cloudShadeMix );
     return mix( light, 1.0, smoothstep( 60.0, 170.0, p.z ) );
 }
-// Part of the sunlight that the structures and the launch cloud let through at a point (camera's axes).
+uniform vec4 trailShadeWay;
+uniform vec4 trailShadePoints[ ${SHADE_POINTS} ];
+float trailSunlight( vec3 view ) {
+    if ( trailShadeWay.w <= 0.0 ) return 1.0;
+    vec3 p = ( cloudShadeMatrix * vec4( view / padMeters, 1.0 ) ).xyz;
+    vec2 at = p.xy - cloudShadeSun.xy * ( p.z / cloudShadeSun.z );
+    float along = dot( at, trailShadeWay.xy ), u = ( along - trailShadeWay.z ) / trailShadeWay.w;
+    if ( u <= 0.0 || u >= 1.0 ) return 1.0;
+    float k = sqrt( u ) * ${(SHADE_POINTS - 1).toFixed(1)}, whole = min( floor( k ), ${(SHADE_POINTS - 2).toFixed(1)} );
+    vec4 q = mix( trailShadePoints[ int( whole ) ], trailShadePoints[ int( whole ) + 1 ], k - whole );
+    float off = trailShadeWay.x * at.y - trailShadeWay.y * at.x - q.x;
+    // The Sun is a disk: the edge is as wide as it looks from here, and a thin trail high up only dims the light.
+    float edge = 3.0 + 0.0047 * max( 0.0, q.w - p.z ) / cloudShadeSun.z;
+    if ( abs( off ) > 1.3 * q.y + edge ) return 1.0;
+    // Lumps, as wide as the smoke.
+    float s = along * cloudShadeSun.z / q.y, side = sign( off );
+    float wide = q.y * ( 1.0 + 0.10 * sin( 2.1 * s + side ) + 0.08 * sin( 4.7 * s + 2.4 * side ) + 0.05 * sin( 9.1 * s - side ) );
+    float covered = smoothstep( - edge, edge, off + wide ) - smoothstep( - edge, edge, off - wide );
+    return 1.0 - covered * q.z * step( p.z, q.w ) * smoothstep( 0.0, 0.004, u );
+}
+// Part of the sunlight that the structures, the launch cloud and the smoke trail let through at a point (camera's axes).
 float padStructures( vec3 view );
-float padSunlight( vec3 view ) { return cloudSunlight( view ) * padStructures( view ); }
+float padSunlight( vec3 view ) { return cloudSunlight( view ) * trailSunlight( view ) * padStructures( view ); }
 float padStructures( vec3 view ) {
     if ( padShadowOn < 0.5 ) return 1.0;
     vec3 p = ( padShadowMatrix * vec4( view, 1.0 ) ).xyz;

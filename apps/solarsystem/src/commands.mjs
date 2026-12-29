@@ -68,7 +68,7 @@ export const COMMANDS = [
     'mode', 'mode normal', 'mode scientific',
     'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]', 'link',
     'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
-    'camera', 'camera onboard', 'camera boosters', 'camera pad', 'camera free',
+    'camera', 'camera onboard', 'camera boosters', 'camera drone', 'camera pad', 'camera free',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
     'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
@@ -473,8 +473,8 @@ export function createController(ctx) {
             response = "\r\n " + ctx.clock.describe(ctx.clock.now());
 
         } else if (COMMAND === 'camera') {
-            response = "\r\n Cameras: camera onboard, camera boosters, camera pad, camera free.";
-        } else if (/^camera (onboard|boosters|pad|free)$/.test(COMMAND)) {
+            response = "\r\n Cameras: camera onboard, camera boosters, camera drone, camera pad, camera free.";
+        } else if (/^camera (onboard|boosters|drone|pad|free)$/.test(COMMAND)) {
             response = ctx.launchCamera ? ctx.launchCamera(COMMAND.slice(7)) : unavailable("camera");
         } else if (COMMAND.match(/^view \S+ from \S+$/)) {
 

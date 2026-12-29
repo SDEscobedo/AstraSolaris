@@ -88,7 +88,7 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
-    artemisCamera = null;
+    UseArtemisCamera(null);
     if (artemisPreparing && object !== groundView.object) setSimTime(sim.baseMs);
     flight = null;
     if (groundView && object !== groundView.object) groundView.leave();
@@ -388,6 +388,7 @@ class App {
         groundView = createGroundView(scene, camera, cameraControls);
         ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
             renderer.domElement.addEventListener(type, function () {
+                if (artemisCamera === 'drone') return;
                 flight = null;
                 groundView.stop();
                 if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
@@ -508,14 +509,22 @@ class App {
 }
     
 
+/** The drone camera takes the mouse from the page's own camera. */
+function UseArtemisCamera(name) {
+    if (artemisAscent && (name === 'drone' || artemisCamera === 'drone')) artemisAscent.useDrone(name === 'drone');
+    artemisCamera = name;
+    if (cameraControls) cameraControls.enabled = name !== 'drone';
+}
+
 function SelectArtemisCamera(name) {
-    if (name === 'onboard' || name === 'boosters') {
-        if (!nearArtemisLiftoff(simNowMs())) return "\r\n The Artemis II onboard camera is available near the launch on 2026-04-01 at 22:35 UTC.";
+    if (name === 'onboard' || name === 'boosters' || name === 'drone') {
+        if (!nearArtemisLiftoff(simNowMs())) return "\r\n The Artemis II cameras are available near the launch on 2026-04-01 at 22:35 UTC.";
         if (!artemisAscent) return "\r\n The Artemis II rocket is still loading. Try camera onboard when the launch is ready.";
-        artemisCamera = name;
+        UseArtemisCamera(name);
+        if (name === "drone") return "\r\n Camera: drone, flying along with Artemis II. Drag to turn around it, use the wheel to go nearer.";
         return name === "boosters" ? "\r\n Camera: Artemis II boosters, beginning at separation." : "\r\n Camera: Artemis II onboard.";
     }
-    artemisCamera = null;
+    UseArtemisCamera(null);
     if (name === 'pad') {
         artemisManualView = false;
         if (controller.goToName('LC-39B', false) == null) return "\r\n Launch Complex 39B is still loading.";
@@ -531,7 +540,7 @@ async function LoadArtemisAscent(earth) {
     const status = document.getElementById('artemis_status');
     status.dataset.state = 'loading';
     try {
-        artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA);
+        artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA, renderer.domElement);
         scene.add(artemisAscent.object);
         status.dataset.state = artemisPreparing ? 'loading' : 'ready';
     } catch (error) {
@@ -569,9 +578,9 @@ function animate() {
             groundView.stopTracking(true);
             if (!artemisAscent || !artemisAscent.flying) artemisManualView = false;
         }
-        if (artemisCamera && !nearArtemisLiftoff(ms)) artemisCamera = null;
+        if (artemisCamera && !nearArtemisLiftoff(ms)) UseArtemisCamera(null);
         const flightView = artemisCamera && !artemisPreparing && artemisAscent && artemisAscent.object.visible
-            ? artemisCamera === 'onboard' ? artemisAscent.onboardCamera : artemisAscent.boosterCamera
+            ? artemisCamera === 'onboard' ? artemisAscent.onboardCamera : artemisCamera === 'drone' ? artemisAscent.droneCamera : artemisAscent.boosterCamera
             : null;
         const view = (flightView && flightView(camera)) || camera;
         ground.update(scene, view, delta, view === camera ? groundView.ahead : null, ms, artemisAscent && artemisAscent.object.visible);
