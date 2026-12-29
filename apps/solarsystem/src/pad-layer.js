@@ -8,7 +8,7 @@ import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
 import { GROUND_RADIUS_KM, PAD, frameAt } from './ground-tiles.mjs';
 import { TO_ROUND, placeAt, toRound } from './earth-shape.mjs';
-import { LAUNCHER_AT, WIRES, fixedStructures, shadowBodies, wires, launcherVisit, rocketAt, ROCKET } from './launch-pad.mjs';
+import { LAUNCHER_AT, WIRES, fixedStructures, shadowBodies, wires, launcherVisit, rocketAt, ROCKET, CREW_ARM, inCrewArm, crewArmTurn } from './launch-pad.mjs';
 import { AIR_GLSL, LAMPS_ON } from './atmosphere.mjs';
 import { CITY_TILE_GLSL } from './city-tiles.mjs';
 import { ECLIPSE_GLSL } from './model_constructor.js';
@@ -18,6 +18,7 @@ import { FLAME_LIGHT_GLSL, flameLight } from './launch-plume.js';
 const LAUNCHER_URL = 'models/glTF/mobile_launcher_nasa.glb', ROCKET_URL = 'models/glTF/sls_block1_nasa.glb';
 const PREPARE_KM = 1600;            // height of the camera under which everything is made ready, long before it can be seen
 const DRAW_KM = 60;                 // and under which it is drawn: the pad is then 15 pixels wide
+const ARM_STEP = 0.5 * Math.PI / 180;                  // or when the crew access arm has
 const SHADOW_SIZE = 4096, HALF = 485, DEEP = 700;      // the shadow's picture, and what it covers, m
 const TURN = Math.cos(0.05 * Math.PI / 180);           // a new shadow when the Sun has moved by this
 const RETRY_MS = 60000;
@@ -254,10 +255,10 @@ export function createPadLayer(renderer, uniforms, globe) {
     shadowScene.add(shadowLauncher);
     shadowLauncher.add(shadowRocket);
     shadowRocket.position.copy(rocket.position);
-    let shadowTarget = null, state = 'none', stale = true, steps = [], shownRocket = null;
+    let shadowTarget = null, state = 'none', stale = true, steps = [], shownRocket = null, arm = null;
     const models = [{ url: LAUNCHER_URL, into: launcher, shadowInto: shadowLauncher }, { url: ROCKET_URL, into: rocket, shadowInto: shadowRocket, pictures: true }];
     models.forEach(function (one) { one.state = 'none'; one.tried = -Infinity; });
-    const sun = new THREE.Vector3(), drawnFor = new THREE.Vector3(), centre = new THREE.Vector3(0, 0, 20), back = new THREE.Matrix4(), toPad = new THREE.Matrix4(), size = new THREE.Vector2();
+    const sun = new THREE.Vector3(), drawnFor = new THREE.Vector3(), centre = new THREE.Vector3(0, 0, 20), back = new THREE.Matrix4(), hinge = new THREE.Matrix4(), toPad = new THREE.Matrix4(), size = new THREE.Vector2();
 
     function geometry(made) {
         const g = new THREE.BufferGeometry();
@@ -309,6 +310,35 @@ export function createPadLayer(renderer, uniforms, globe) {
         };
         return { name: 'one picture at a time' };
     }
+    /** Takes the crew access arm out of the launcher's one mesh as a part of its own, with the same corners. */
+    function splitArm(parts) {
+        parts.slice().forEach(function (node) {
+            const from = node.geometry, at = from.getAttribute('position'), index = from.index.array, still = [], moving = [], points = [];
+            for (let i = 0; i < at.count; i++) points.push(new THREE.Vector3().fromBufferAttribute(at, i).divideScalar(at.normalized ? 32767 : 1).applyMatrix4(node.matrixWorld).toArray());
+            for (let i = 0; i < index.length; i += 3) (inCrewArm([points[index[i]], points[index[i + 1]], points[index[i + 2]]]) ? moving : still).push(index[i], index[i + 1], index[i + 2]);
+            if (!moving.length) return;
+            const piece = function (list) {
+                const g = new THREE.BufferGeometry();
+                Object.keys(from.attributes).forEach(function (name) { g.setAttribute(name, from.attributes[name]); });
+                return g.setIndex(new THREE.BufferAttribute(new index.constructor(list), 1));
+            };
+            const own = new THREE.Mesh(piece(moving), node.material);
+            node.geometry = piece(still);
+            own.name = 'Crew access arm';
+            own.userData.arm = true;
+            own.matrixWorld.copy(node.matrixWorld);
+            parts.push(own);
+        });
+    }
+    /** The arm about its hinge; its shadow is drawn again after each half degree. */
+    function turnArm(turn) {
+        if (!arm || turn === arm.turn) return;
+        const [x, y] = CREW_ARM.hinge;
+        arm.turn = turn;
+        arm.shown.matrix.makeTranslation(x, y, 0).multiply(hinge.makeRotationZ(turn)).multiply(back.makeTranslation(-x, -y, 0)).multiply(arm.matrix);
+        arm.caster.matrix.copy(arm.shown.matrix);
+        if (Math.abs(turn - arm.drawn) > ARM_STEP || turn === 0 || turn === CREW_ARM.turn) { arm.drawn = turn; stale = true; }
+    }
     /** One model after the other. */
     function load() {
         const one = models.find(function (m) { return m.state !== 'ready'; });
@@ -322,10 +352,12 @@ export function createPadLayer(renderer, uniforms, globe) {
             const parts = [], pictures = one.pictures ? [] : null;
             gltf.scene.updateMatrixWorld(true);
             gltf.scene.traverse(function (node) { if (node.isMesh) parts.push(node); });
+            if (one.url === LAUNCHER_URL) splitArm(parts);
             parts.forEach(function (node) {
                 // The normals of the file are small whole numbers, scaled with the node.
                 const m = mesh(node.geometry, one.into, one.shadowInto, lookOf(node, pictures)), caster = one.shadowInto.children[one.shadowInto.children.length - 1];
                 [m, caster].forEach(function (o) { o.name = node.name; o.matrixAutoUpdate = false; o.matrix.copy(node.matrixWorld); });
+                if (node.userData.arm) arm = { shown: m, caster: caster, matrix: node.matrixWorld.clone(), turn: 0, drawn: 0 };
             });
             one.state = 'ready';
             shownRocket = null;
@@ -444,6 +476,7 @@ export function createPadLayer(renderer, uniforms, globe) {
         // The flight mesh sits at the same location before liftoff; keep the pad shadow caster.
         rocket.visible = name !== null && !(name === "Artemis II" && separateRocket);
         if (there !== launcher.visible) { launcher.visible = there; stale = true; }
+        turnArm(crewArmTurn(ms));
         renderer.getDrawingBufferSize(size);
         wire.uniforms.padPixel.value = 2 / (view.projectionMatrix.elements[5] * size.y);
         root.updateWorldMatrix(true, true);

@@ -201,6 +201,10 @@ for (const [before, after, name] of [['2022-11-16T06:46Z', '2022-11-16T06:48Z', 
 }
 assert.ok(rocket('2022-04-10T16:00Z') === 'Artemis I' && rocket('2026-02-10T16:00Z') === 'Artemis II' && ['2019-07-20', '2020-10-25', '2024-05-01', '2026-03-10', '2026-12-29'].every((d) => rocket(d + 'T16:00Z') === null));
 ok('the rockets stand on the launcher during their visits, until their liftoffs');
+const armAt = (d) => L.crewArmTurn(Date.parse(d));
+assert.ok(armAt('2026-04-01T22:27:12Z') === 0 && armAt('2026-04-01T22:28:12Z') === L.CREW_ARM.turn && armAt('2026-04-01T22:35:12Z') === L.CREW_ARM.turn && armAt('2026-04-10T00:00Z') === L.CREW_ARM.turn && armAt('2026-02-10T16:00Z') === 0 && armAt('2025-06-01T00:00Z') === 0);
+assert.ok(Math.abs(armAt('2026-04-01T22:27:42Z') / L.CREW_ARM.turn - 0.5) < 1e-9);
+ok('the crew access arm swings away 8 minutes before the liftoff of Artemis II');
 const model = readFileSync(new URL('../app/models/glTF/sls_block1_nasa.glb', import.meta.url)), glb = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12)));
 assert.ok(model.length < 5e6 && glb.images.length === 9 && glb.images.every((i) => i.mimeType === 'image/webp'), 'the rocket is small, with three sets of three pictures');
 assert.ok(glb.materials.filter((m) => m.normalTexture && m.occlusionTexture.index === m.pbrMetallicRoughness.metallicRoughnessTexture.index).length === 3);
