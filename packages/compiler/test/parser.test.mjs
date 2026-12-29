@@ -122,6 +122,8 @@ test('lexical rule 4: mode names are case-insensitive, object names are kept as 
     assert.equal(one('mode NORMAL').form, 'mode normal');
     assert.equal(one('mode NORMAL').args[0].value, 'NORMAL');
     assert.equal(one('goto mars').args[0].value, 'mars');
+    assert.equal(one('goto artemis ii LAUNCH').form, 'goto Artemis II Launch');
+    for (const line of ['Goto Artemis II Launch', 'goto Artemis II', 'goto Artemis II Launch ']) errorOf(line);
 });
 
 test('lexical rule 5: there are no comments', () => {

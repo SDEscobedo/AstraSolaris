@@ -28,7 +28,7 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { createController, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src/commands.mjs';
+import { createController, LAUNCH_VIEW_MS, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src/commands.mjs';
 import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
 import { normalizeMode } from '../src/mode.mjs';
@@ -94,6 +94,7 @@ function createHarness(initialMode = 'normal', positionStatus = undefined, optio
         sceneUnitsPerAu: UNITS_PER_AU,
         ...(options.eph ? { ephemerides: () => options.eph } : {}),
         ...(options.source ? { trajectorySource: options.source } : {}),
+        ...options.context,
         clearFollow: () => { followed = null; },
         onTrajectoryChange: (m) => trajectoryMessages.push(m),
         pageHref: () => 'https://example.org/app/solarsystem.html?mode=normal',
@@ -280,6 +281,30 @@ for (const [buttonId, body] of TRAVEL_BUTTONS) {
         assert.notDeepEqual(s.camera, createHarness().state().camera, 'the camera moved');
     });
 }
+
+check("'goto Artemis II Launch' flies to LC-39B and sets the clock 22 s before the liftoff", () => {
+    const flights = [], waits = [];
+    const options = { context: { goToGround: (descend) => flights.push(descend), prepareLaunch: (ms) => waits.push(ms) } };
+    const h = createHarness('normal', undefined, options), before = h.state();
+    // Until the pad is on the globe nothing changes, the clock included.
+    assert.equal(h.run('goto Artemis II Launch'), '\r\n Launch Complex 39B is still loading.');
+    assert.deepEqual([h.state(), flights, waits], [before, [], []]);
+    const pad = new THREE.Object3D();
+    pad.name = 'LC-39B'; pad.UserData = { ground: true, Radius: 0 };
+    h.scene.add(pad);
+    for (const line of ['goto Artemis II Launch', 'goto Artemis II launch', 'goto artemis ii launch'])
+        assert.match(h.run(line), /^\r\n Traveling to the Artemis II launch at LC-39B/, line);
+    assert.equal(h.state().selected, 'LC-39B');
+    assert.deepEqual(flights, [true, true, true]);
+    assert.deepEqual(waits, [LAUNCH_VIEW_MS, LAUNCH_VIEW_MS, LAUNCH_VIEW_MS]);
+    assert.equal((Date.parse('2026-04-01T22:35:12Z') - LAUNCH_VIEW_MS) / 1000, 22);
+    assert.equal(h.run('goto Artemis'), '\r\n Object not found.');
+});
+
+check("the page's launch link begins at the same moment as 'goto Artemis II Launch'", async () => {
+    const page = await readFile(join(ROOT, 'app/solarsystem.html'), 'utf8');
+    assert.equal(Date.parse(page.match(/\?date=([^&]+)&amp;body=LC-39B&amp;launch=1/)[1]), LAUNCH_VIEW_MS);
+});
 
 check("'jump to' and 'goto' select the same body and end at the same place", () => {
     const a = createHarness(), b = createHarness();

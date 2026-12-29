@@ -3,7 +3,7 @@
 | | |
 | --- | --- |
 | Implements | Astra 1.1, partially ([specification](https://github.com/SDEscobedo/astra-language-specification)) |
-| Revision | 2026-12-14 (issue #89; reframed as a partial implementation of Astra 1.1, issue #102; orbit categories, issue #182) |
+| Revision | 2026-12-29 (`goto Artemis II Launch`; issue #89; reframed as a partial implementation of Astra 1.1, issue #102; orbit categories, issue #182) |
 | Status | Available. Describes the commands that the Solar System model's terminal runs on `develop`. |
 | Implementation | `apps/solarsystem/src/commands.mjs` (`COMMANDS`, `createController().execute`) and `apps/solarsystem/src/terminal.mjs` (line editing) |
 | Published at | `/science/terminal/` on the scientific site |
@@ -40,10 +40,10 @@ The rest of this document gives the exact form of each terminal line, which is s
 3. **Spaces.** Tokens are separated by exactly one space (U+0020). Except where a form says otherwise, leading, trailing and repeated spaces are significant: `approach ` (with a trailing space) is not `approach`. The exceptions are:
    - `mode`, `date` and `closest`: spaces around the argument are ignored.
    - `link` and `unload`: spaces before and after the keyword are ignored.
-4. **Case.** Object names are case-sensitive and must match a scene object's name exactly (`Mars`, not `mars`). Mode names are case-insensitive (`mode Scientific` is accepted).
+4. **Case.** Object names are case-sensitive and must match a scene object's name exactly (`Mars`, not `mars`). Mode names are case-insensitive (`mode Scientific` is accepted), and so is the name of the event in `goto Artemis II Launch`.
 5. **Comments.** The terminal has no comments. A line that starts with `#` or `//` is an unknown command.
 6. **Object names.** An object name is the name of an object in the scene: the Sun, the planets, the Moon, the moons of Mars, Jupiter and Saturn in the model (Phobos, Deimos, Io, Europa, Ganymede, Callisto, Mimas, Enceladus, Tethys), Ceres, Vesta and Pluto, and a loaded trajectory under the name its file gives (for example `Juno`).
-   - In `goto`, `jump to`, `target` and `view … from …` a name is a single token: it cannot contain a space. A name with a space cannot be used with these commands.
+   - In `goto`, `jump to`, `target` and `view … from …` a name is a single token: it cannot contain a space. A name with a space cannot be used with these commands. `goto Artemis II Launch` is a form of its own: an event, not an object.
    - In `hide <object>` and `show <object>` the name is the rest of the line after the first space, so it may contain spaces (for example `hide reference sphere`).
    - In `closest <object>` the name is the rest of the line, with surrounding spaces ignored.
 7. **Dates.** A date is written in UTC as `YYYY-MM-DD`, optionally followed by `T` or a space and `HH:MM`, `HH:MM:SS` or `HH:MM:SS.fff`, and optionally by `Z`. The year has four to six digits and may carry a sign (`+012025-01-01`, `-000500-01-01`). The text is then read by JavaScript's `Date.parse`; a date it rejects (for example month 13) is invalid. A day past the end of its month is not rejected by every engine: Chrome and Node read `2030-02-30` as 2030-03-02. Scripts should not rely on that. The time scale of the input is UTC; the model evaluates positions in TDB.
@@ -71,6 +71,7 @@ year              = 4 * digit , [ digit , [ digit ] ] ;
 link-command      = "link" ;
 
 travel-command    = "goto" , sp , name
+                  | "goto Artemis II Launch"            (* the event name is case-insensitive *)
                   | "jump to" , sp , name
                   | "target" , sp , name ;
 view-command      = "view" , sp , name , sp , "from" , sp , name ;
@@ -112,6 +113,7 @@ Every row is one entry of `COMMANDS`, written as the terminal's help text writes
 | `date YYYY-MM-DD[THH:MM[:SS]]` | date-command | UTC date |
 | `link` | link-command | none |
 | `goto <object>` | travel-command | object name (one token) |
+| `goto Artemis II Launch` | travel-command | none; the name of the event in any case |
 | `jump to <object>` | travel-command | object name (one token) |
 | `target <object>` | travel-command | object name (one token) |
 | `view <object> from <object>` | view-command | target name, observer name (one token each) |
@@ -179,6 +181,7 @@ The state a command can change is: the **interface mode** (Normal or Scientific)
 | `date YYYY-MM-DD[THH:MM[:SS]]` | simulation time set to that UTC instant. The clock keeps its state: if it is running it advances from there at the real-time rate; if it is held it stays there | as `date` |
 | `link` | nothing | an address that reopens the current mode, simulation time and selected body (query parameters `mode`, `date` and `body`, plus `trajectory` or `elements` for a trajectory loaded from this site). The camera position is not included |
 | `goto <object>` | selected body; the camera target moves to the object and the camera moves close to it, with a smooth transition. `LC-39B` (Launch Complex 39B, Kennedy Space Center) is a place on Earth: the camera flies from where it is to 355 m south of the pad in about a minute; a drag or the wheel stops it | `Traveling to <object>`, for `LC-39B` followed by a note |
+| `goto Artemis II Launch` | selected body, camera and simulation time: the flight of `goto LC-39B`, with the clock set to 2026-04-01 22:34:50 UTC, 22 s before the liftoff. The clock waits there until the camera has arrived (or the user has stopped its flight) and the rocket is loaded, then runs, also if it was held before | `Traveling to the Artemis II launch at LC-39B, Kennedy Space Center: a flight of about a minute from where the camera is. The clock waits 22 s before liftoff until the camera arrives` |
 | `jump to <object>` | as `goto`, without the transition (`LC-39B`: at once 355 m south of the pad) | `Jumping to <object>` |
 | `target <object>` | selected body; the camera turns to the object without moving closer (`LC-39B`: as `jump to`) | `Target set to <object>` |
 | `camera` | list named cameras | `Cameras: camera onboard, camera boosters, camera drone, camera pad, camera free.` |

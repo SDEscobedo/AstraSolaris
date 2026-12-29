@@ -198,8 +198,8 @@ check('round trip states differ from a fresh model (the scripts change the scene
     assert.equal(all.state.simMs, Date.UTC(2030, 5, 1));
     assert.deepEqual(all.state.hooks.map((h) => h[0]), ['postProcessing', 'postProcessing', 'solarFilter', 'solarFilter', 'sunspotFilter', 'sunspotFilter', 'splineEditor', 'splineEditor', 'referenceSphere', 'venusAtmosphere', 'venusAtmosphere']);
     assert.deepEqual(all.state.exposure, [false, 12]);
-    assert.match(all.answers[49], /^\r\n Loaded /);
-    assert.match(all.answers[50], /Unloaded/);
+    assert.match(all.answers[50], /^\r\n Loaded /);
+    assert.match(all.answers[51], /Unloaded/);
 });
 
 check('data/scripts/jupiter-system.js is the compiler\'s output for jupiter-system.astra', async () => {
