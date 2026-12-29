@@ -22,8 +22,8 @@
 //                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   ephemerides()                     optional: loadEphemerides() result, or null while loading
 //   goToGround(descend)               optional: the camera to the selected place on Earth (LC-39B)
-//   prepareLaunch(ms)                 optional: set the clock to `ms` and hold it there until the camera
-//                                     has arrived at LC-39B and the Artemis II rocket is loaded
+//   prepareLaunch(ms)                 optional: during the flight to LC-39B move the clock to `ms`, and hold it
+//                                     there until the camera has arrived and the Artemis II rocket is loaded
 //   sceneUnitsPerAu                   scene units per au (the scene's scale), for imported trajectories
 //   trajectorySource: { pick(), fetch(url) }   optional: where trajectory files come from (#71).
 //                                     pick() opens a file picker; both resolve to {name, text}
@@ -531,7 +531,7 @@ export function createController(ctx) {
             // goto Artemis II Launch: the flight of `goto LC-39B`, to the moments before the liftoff
             if (goToName('LC-39B', true) == null) return "\r\n Launch Complex 39B is still loading.";
             if (ctx.prepareLaunch) ctx.prepareLaunch(LAUNCH_VIEW_MS); else ctx.clock.set(LAUNCH_VIEW_MS);
-            response = "\r\n Traveling to the Artemis II launch at LC-39B, Kennedy Space Center: a flight of about a minute from where the camera is. The clock waits 22 s before liftoff until the camera arrives";
+            response = "\r\n Traveling to the Artemis II launch at LC-39B, Kennedy Space Center: a flight of about a minute from where the camera is. On the way the date moves to 22 s before liftoff, where the clock waits until the camera arrives";
 
         } else if (COMMAND.match(/goto .*/)) {
 
