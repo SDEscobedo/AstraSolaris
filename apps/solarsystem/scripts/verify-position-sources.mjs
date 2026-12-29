@@ -39,8 +39,9 @@ async function sceneBodies(file) {
 const names = [
   ...await sceneBodies('planets_run.csv'), ...await sceneBodies('dwarf_planets_run.csv'), ...await sceneBodies('moons_run.csv'),
 ];
-const elementMoons = eph.moonsMeta.moons.map((m) => m.name);
-const tabulated = eph.manifest.tabulated.map((t) => t.name);
+const galilean = ['Io', 'Europa', 'Ganymede', 'Callisto'];
+const elementMoons = eph.moonsMeta.moons.map((m) => m.name).filter((name) => !galilean.includes(name));
+const tabulated = eph.manifest.tabulated.map((t) => t.name).concat(galilean);
 const jdOf = (iso) => eph.timeScale.fromUnixMs(Date.parse(iso)).jdTdb;
 
 let failures = 0;
@@ -170,18 +171,18 @@ check('planets keep the Sun center as origin', () => {
 
 console.log('\n5. Selected-moon text (issue #87)');
 {
-  const io = eph.bodies.Io;
-  const inWin = describeElementMoon(eph, 'Io', io.validation.startJdTdb, 'Jupiter Barycenter (5)');
-  const outWin = describeElementMoon(eph, 'Io', jdOf('2020-01-01T00:00:00Z'), 'Jupiter Barycenter (5)');
+  const moon = eph.bodies.Tethys;
+  const inWin = describeElementMoon(eph, 'Tethys', moon.validation.startJdTdb, 'Jupiter Barycenter (5)');
+  const outWin = describeElementMoon(eph, 'Tethys', jdOf('2020-01-01T00:00:00Z'), 'Jupiter Barycenter (5)');
   check('inside its window a moon is described as validated, with the tolerance and the window dates', () => {
-    assert.match(inWin.data, /rotated to the ecliptic of J2000\.0 with Jupiter's pole as Horizons uses it\. Validated at this date: within 1 % of Horizons positions from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d TDB\./);
+    assert.match(inWin.data, /rotated to the ecliptic of J2000\.0 with Saturn's pole as Horizons uses it\. Validated at this date: within 1 % of Horizons positions from \d{4}-\d\d-\d\d to \d{4}-\d\d-\d\d TDB\./);
     assert.ok(!/APPROXIMATE/.test(inWin.data));
   });
   check('outside its window the same moon is APPROXIMATE and the window is named', () => {
     assert.match(outWin.data, /APPROXIMATE at this date: outside the window checked against Horizons \(/);
   });
   check('the frame line states the ecliptic and the rotation with the parent pole', () => {
-    assert.equal(inWin.frame, 'Frame: ecliptic of J2000.0 (elements in IAU_JUPITER body equator and node of date, rotated with Jupiter\'s pole)');
+    assert.equal(inWin.frame, 'Frame: ecliptic of J2000.0 (elements in IAU_SATURN body equator and node of date, rotated with Saturn\'s pole)');
   });
   check('tabulated bodies get no element-moon text', () => assert.equal(describeElementMoon(eph, 'Moon', jdOf('2026-12-10T00:00:00Z'), 'Earth'), null));
   console.log('   ' + inWin.data);

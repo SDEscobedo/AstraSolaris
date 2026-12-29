@@ -1,0 +1,11 @@
+{
+  "source": "https://www.energy.gov/sites/prod/files/2017/12/f46/lmc2015_nov17.pdf",
+  "tables": {"2010": "E.9 (revised)", "2015": "4.31", "efficacy": "C.3"},
+  "technology": ["incandescent", "halogen", "CFL", "linear fluorescent", "mercury vapor", "metal halide", "high-pressure sodium", "low-pressure sodium", "LED", "other"],
+  "outdoorSystemEfficacyLumensPerWatt": [11.1, 16.3, 65.5, 83.4, 41.3, 44.5, 114.4, 159.8, 90.2, 67.2],
+  "outdoorElectricityTWh": {
+    "2010": [4, 1, 1, 6, 3, 73, 98, 1, 4, 4],
+    "2015": [3, 3, 1, 7, 1, 81, 79, 1, 19, 6]
+  },
+  "assumptions": "The published electricity rows are rounded independently. The 2015 efficacy model is applied to both years as a proxy. Common fixture efficiency and upward share cancel on normalization. Shares derived this way are photopic lumen estimates prior to spectral DNB convolution. The inventory does not supply uncertainty bounds for these assumptions."
+}

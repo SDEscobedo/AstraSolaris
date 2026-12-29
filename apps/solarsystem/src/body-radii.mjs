@@ -48,6 +48,54 @@ export const GIANT_RADII = {
   Neptune: { naifId: 899, km: 24624, uncertaintyKm: 21, printed: 'Vol. mean radius (km) = 24624+-21' },
 };
 
+/**
+ * Equatorial (1 bar) and polar radius of Saturn, from the same Horizons response (issue #204). The model
+ * draws Saturn as this spheroid; its volume is that of the sphere of the mean radius above.
+ */
+export const SATURN_AXES = {
+  equatorialKm: 60268, polarKm: 54364,
+  printed: ['Equat. radius (1 bar) = 60268+-4 km', 'Polar radius (km)      = 54364+-10'],
+  fixture: 'test/fixtures/trajectory/closest-approach/physical-699.txt',
+};
+
+/** Equatorial and polar radius of the Earth, from the same Horizons response. The model draws the Earth as this spheroid. */
+export const EARTH_AXES = {
+  equatorialKm: 6378.137, polarKm: 6356.752,
+  printed: ['Equ. radius, km          = 6378.137', 'Polar axis, km           = 6356.752'],
+  fixture: 'test/fixtures/trajectory/closest-approach/physical-399.txt',
+};
+
+// Horizons radiusQuery(599), confirmed 2026-12-25 against the live physical-data response.
+export const JUPITER_AXES = {
+  equatorialKm: 71492, polarKm: 66854,
+  printed: ['Equat. radius (1 bar) = 71492+-4 km', 'Polar radius (km)     = 66854+-10'],
+  fixture: 'test/fixtures/trajectory/closest-approach/physical-599.txt',
+};
+
+/**
+ * Semi-axes in km of the moons drawn as measured ellipsoids (issue #244): toward Jupiter (local +x), along the orbit
+ * (local z) and along the pole (local +y). BODY501_RADII and BODY502_RADII of NAIF's pck00011.tpc (IAU 2015), read from
+ * test/fixtures/orientation/pck00011.tpc. Io: +-0.6, 0.5 and 0.4 km (Thomas et al. 1998). Europa: a - c = 3.0 +- 0.9 km
+ * (Nimmo et al. 2007). Ganymede and Callisto have three equal radii there, so they stay spheres.
+ */
+export const MOON_AXES = { Io: [1829.4, 1819.4, 1815.7], Europa: [1562.6, 1560.3, 1559.5] };
+
+/**
+ * Turns the points of a sphere into the ellipsoid's, in place. Every point moves along its own direction from the center
+ * and not along the axes: the maps give directions from the center (planetocentric), and scaling the sphere would move
+ * Io's map by up to 0.22 degrees. positions, normals: x, y, z in body axes; radius: the sphere's.
+ */
+export function shapeEllipsoid(positions, normals, radius, [toward, along, pole], meanKm) {
+  for (let i = 0; i < positions.length; i += 3) {
+    const r = Math.hypot(positions[i], positions[i + 1], positions[i + 2]);
+    const x = positions[i] / r, y = positions[i + 1] / r, z = positions[i + 2] / r;
+    const s = radius / (meanKm * Math.sqrt((x / toward) ** 2 + (y / pole) ** 2 + (z / along) ** 2));
+    const nx = x / toward ** 2, ny = y / pole ** 2, nz = z / along ** 2, n = Math.hypot(nx, ny, nz);
+    positions[i] = x * s; positions[i + 1] = y * s; positions[i + 2] = z * s;
+    normals[i] = nx / n; normals[i + 1] = ny / n; normals[i + 2] = nz / n;
+  }
+}
+
 /** Mean radius in km of a body in either table, or null. */
 export function meanRadiusKm(name) {
   const r = MEAN_RADII[name] || GIANT_RADII[name];

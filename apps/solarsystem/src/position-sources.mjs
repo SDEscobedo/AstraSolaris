@@ -74,6 +74,12 @@ export function describePositionSources(eph, names, jdTdb) {
   if (s.tabulated.length) {
     status.push('From ' + tables + ', interpolated at this instant: ' + list(s.tabulated) + '.');
     line.push('Positions from ' + tables + ': ' + list(s.tabulated) + '.');
+    const galilean = s.tabulated.filter((name) => eph.bodies[name].data.kind === 'galilean-state-vectors');
+    if (galilean.length) {
+      const detail = 'Four-node Hermite interpolation of Galilean states, within 6 km at off-grid checks: ' + list(galilean) + '.';
+      status.push(detail);
+      line.push(detail);
+    }
   }
   if (s.validated.length) {
     status.push(validated);

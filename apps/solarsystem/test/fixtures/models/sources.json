@@ -1,0 +1,79 @@
+{
+  "kind": "model-sources",
+  "generator": "scripts/build-moon-models.mjs",
+  "retrieved": "2026-12-23T11:32:15.041Z",
+  "models": [
+    {
+      "body": "Phobos",
+      "file": "phobos_dlr_hrsc_usgs.glb",
+      "replaces": "Phobos_1_1000.glb",
+      "sha256": "1f488c583813af56c8b9887fab199727c43fc3020b89ff4122edc5e4111b73bd",
+      "shape": {
+        "name": "PHOBOS_K275_DLR_V02",
+        "url": "https://naif.jpl.nasa.gov/pub/naif/MEX/kernels/dsk/PHOBOS_K275_DLR_V02.OBJ",
+        "sha256": "64386cfd6bec67348ce1e597332bbb9295a9607805fdaa377e174c471e9bd1ec",
+        "vertices": 137439,
+        "triangles": 274874,
+        "credit": "Shape: K. Willner (DLR), Mars Express HRSC (Willner, Shi and Oberst 2014, Planet. Space Sci. 102, 51-59, doi:10.1016/j.pss.2013.12.006); DSK by DLR and the ESA SPICE Service, distributed by NAIF."
+      },
+      "map": {
+        "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/phobos_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=VIKING&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+        "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/phobos_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+        "layer": "VIKING",
+        "title": "Phobos Global Shaded Relief",
+        "abstract": "Viking-base Phobos shaded relief created by USGS.",
+        "sha256": "181aeff41335f3028a7c4a0c2d829f9850b8293354f229b3ece107b3b2c885a2"
+      },
+      "grid": {
+        "stepDeg": 1,
+        "vertices": 65341,
+        "triangles": 128880,
+        "minRadiusKm": 8.195,
+        "maxRadiusKm": 13.932
+      },
+      "alignment": {
+        "preview": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/phobos_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=VIKING&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=360&height=180&format=image/png&bgcolor=0x000000",
+        "sunAzimuthDeg": 270,
+        "shiftDeg": -1,
+        "r": 0.303,
+        "mirroredR": 0.125
+      }
+    },
+    {
+      "body": "Deimos",
+      "file": "deimos_thomas_viking_usgs.glb",
+      "replaces": "Deimos_1_1000.glb",
+      "sha256": "6b965cb1fb5ee39956883e47d81341342cd371e754e4ec7626f44a051006171d",
+      "shape": {
+        "name": "DEIMOS_K005_THO_V02",
+        "url": "https://naif.jpl.nasa.gov/pub/naif/MEX/kernels/dsk/DEIMOS_K005_THO_V02.OBJ",
+        "sha256": "6a6159393c27be5b9b7d39c8ce9966cc949cd2a4184f867ea49313e0484f95fd",
+        "vertices": 2522,
+        "triangles": 5040,
+        "credit": "Shape: P. Thomas (Cornell), Viking Orbiter images (PDS EAR-A-5-DDR-SHAPE-MODELS-V2.1); DSK by the ESA SPICE Service, distributed by NAIF."
+      },
+      "map": {
+        "query": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/deimos_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=VIKING&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=2048&height=1024&format=image/jpeg&bgcolor=0x000000",
+        "capabilities": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/deimos_simp_cyl.map&service=WMS&version=1.1.1&request=GetCapabilities",
+        "layer": "VIKING",
+        "title": "Deimos Global Mosaic",
+        "abstract": "This Viking-based cylindrical map of Deimos was created by Philip Stooke with the assistance of Chris Jongkind and Megan Arntz. Control is based on a shape model and mosaic by Peter Thomas and colleagues at Cornell University. Date released 26 October 2001.",
+        "sha256": "029fb9f0119b629f6b1ea717ea3ccb66067e7687b1f4608741aab0c4b37db6f2"
+      },
+      "grid": {
+        "stepDeg": 2,
+        "vertices": 16471,
+        "triangles": 32040,
+        "minRadiusKm": 3.586,
+        "maxRadiusKm": 8.672
+      },
+      "alignment": {
+        "preview": "https://planetarymaps.usgs.gov/cgi-bin/mapserv?map=/maps/mars/deimos_simp_cyl.map&service=WMS&version=1.1.1&request=GetMap&layers=VIKING&styles=&srs=EPSG:4326&bbox=-180,-90,180,90&width=360&height=180&format=image/png&bgcolor=0x000000",
+        "sunAzimuthDeg": 225,
+        "shiftDeg": -1,
+        "r": 0.319,
+        "mirroredR": 0.284
+      }
+    }
+  ]
+}

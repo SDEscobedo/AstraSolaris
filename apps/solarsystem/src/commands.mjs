@@ -11,6 +11,7 @@
 // context = {
 //   scene, camera, cameraControls     THREE scene / camera and a CameraControls-like object
 //   escala                            scene scale (Earth radius in scene units)
+//   launchCamera(name)                select a named Artemis II camera
 //   follow(object)                    remember the selected body (keeps it in view while it moves)
 //   followed()                        the selected body or null
 //   mode: { get(), set(name) }        interface skin; set returns the new mode or null if unknown
@@ -20,6 +21,9 @@
 //   positionStatus(name)              optional: data status of a body's position at the current
 //                                     simulation time ({status, notes}, see src/illumination.mjs)
 //   ephemerides()                     optional: loadEphemerides() result, or null while loading
+//   goToGround(descend)               optional: the camera to the selected place on Earth (LC-39B)
+//   prepareLaunch(ms)                 optional: during the flight to LC-39B move the clock to `ms`, and hold it
+//                                     there until the camera has arrived and the Artemis II rocket is loaded
 //   sceneUnitsPerAu                   scene units per au (the scene's scale), for imported trajectories
 //   trajectorySource: { pick(), fetch(url) }   optional: where trajectory files come from (#71).
 //                                     pick() opens a file picker; both resolve to {name, text}
@@ -31,8 +35,9 @@
 // }
 //
 // HOOKS (all optional; a missing hook answers that the command is unavailable here):
-//   postProcessing(on), solarFilter(on), venusAtmosphere(shown), referenceSphere(),
-//   splineEditor(open)
+//   postProcessing(on), solarFilter(on), sunspotFilter(on), venusAtmosphere(shown), referenceSphere(),
+//   splineEditor(open), exposure() (the camera's, src/exposure-control.js). sunspotFilter(true) returns the text that describes the drawn list, or a
+//   Promise of it (the sunspot lists are loaded on demand, src/sunspots.mjs).
 import { ORBIT_BODIES, ORBIT_CATEGORIES, categoryFromWord } from './orbit-categories.mjs';
 import * as THREE from 'three';
 import { sceneLink } from './mode.mjs';
@@ -43,7 +48,7 @@ import { closestApproach, describeClosestApproach, closestDateArgument, closestA
 /** On-screen travel buttons (element id -> body name in the scene). */
 export const TRAVEL_BUTTONS = [
     ['Sol', 'Sun'], ['Mercurio', 'Mercury'], ['Venus', 'Venus'], ['Tierra', 'Earth'],
-    ['Luna', 'Moon'], ['Marte', 'Mars'], ['Jupiter', 'Jupiter'], ['Saturno', 'Saturn'],
+    ['Luna', 'Moon'], ['Estacion', 'ISS'], ['Marte', 'Mars'], ['Jupiter', 'Jupiter'], ['Saturno', 'Saturn'],
     ['Urano', 'Uranus'], ['Neptuno', 'Neptune']
 ];
 
@@ -64,10 +69,12 @@ export function orbitCategoryCommand(command) {
 export const COMMANDS = [
     'mode', 'mode normal', 'mode scientific',
     'date', 'date now', 'date YYYY-MM-DD[THH:MM[:SS]]', 'link',
-    'goto <object>', 'jump to <object>', 'target <object>', 'view <object> from <object>',
+    'goto <object>', 'goto Artemis II Launch', 'jump to <object>', 'target <object>', 'view <object> from <object>',
+    'camera', 'camera onboard', 'camera boosters', 'camera drone', 'camera pad', 'camera free',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
     'post processor on', 'post processor off',
-    'filters', 'solar filter on', 'solar filter off',
+    'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
+    'exposure', 'exposure auto', 'exposure lock', 'exposure <EV>',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere',
     'hide lens flares', 'show lens flares',
@@ -78,6 +85,12 @@ export const COMMANDS = [
     'hide <object>', 'show <object>',
     'load xyz', 'unload', 'closest <object>', 'clear'
 ];
+
+/** Where `goto Artemis II Launch` and the page's launch link begin: 22 s before the liftoff at 22:35:12 UTC. */
+export const LAUNCH_VIEW_MS = Date.parse('2026-04-01T22:34:50Z');
+
+/** `goto Artemis II Launch`; the name of the event is read in any case. */
+const isLaunchCommand = (command) => command.startsWith('goto ') && /^goto artemis ii launch$/i.test(command);
 
 /** Problems listed in the terminal and the panel at most; the rest are counted. */
 const MAX_LISTED = 10;
@@ -96,6 +109,21 @@ export function createController(ctx) {
     /** Select an object, aim the camera at it and move close to it (travel buttons, goto, jump to). */
     function goPlanet(object, transition = true) {
         if (isImported(object)) updateTrajectory();
+        // The space station moves at 30 km/s with Earth and is 99 m across, so the camera has its own
+        // flight there (src/station-flight.mjs). Without a position it stays where it is.
+        if (isStation(object)) {
+            const view = object.UserData.closeView();
+            ctx.follow(object);
+            if (view && transition && ctx.flyToStation) ctx.flyToStation();
+            else if (view) ctx.cameraControls.setLookAt(view.position.x, view.position.y, view.position.z, view.target.x, view.target.y, view.target.z, false);
+            return;
+        }
+        // A place on the ground: a descent from space, or at once at its end, 355 m from the pad (src/ground-view.js).
+        if (isGround(object)) {
+            ctx.follow(object);
+            ctx.goToGround(transition);
+            return;
+        }
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
         ctx.follow(object);
@@ -108,10 +136,12 @@ export function createController(ctx) {
 
     /** Aim the camera at an object and select it, without moving closer (target). */
     function setTarget(object) {
+        if (isGround(object)) return goPlanet(object, false);     // it is behind Earth from most places
         if (isImported(object)) updateTrajectory();
+        if (isStation(object) && object.UserData.status() !== 'shown') return ctx.follow(object);
         const pos = new THREE.Vector3();
         object.getWorldPosition(pos);
-        ctx.cameraControls.setTarget(pos.x, pos.y, pos.z, true);
+        ctx.cameraControls.setTarget(pos.x, pos.y, pos.z, !isStation(object));
         ctx.follow(object);
     }
 
@@ -176,7 +206,7 @@ export function createController(ctx) {
     }
 
     function setOrbits(visible, bodies) {
-        (bodies || ORBIT_BODIES).forEach(function (body) {
+        (bodies || ORBIT_BODIES.concat('ISS')).forEach(function (body) {
             const orbit = named('OrbitOf' + body);
             if (orbit) orbit.visible = visible;
         });
@@ -201,6 +231,12 @@ export function createController(ctx) {
     function eph() { return ctx.ephemerides ? ctx.ephemerides() : null; }
 
     function isImported(object) { return !!(imported && object && object === imported.layer.object); }
+
+    /** The International Space Station (issue #211, src/station.js). */
+    function isStation(object) { return !!(object && object.UserData && object.UserData.station); }
+
+    /** Launch Complex 39B on Earth (issue #241, src/ground-view.js). */
+    function isGround(object) { return !!(object && object.UserData && object.UserData.ground); }
 
     function simJdTdb() {
         const e = eph();
@@ -400,7 +436,14 @@ export function createController(ctx) {
     function unavailable(name) { return "\r\n " + name + " is not available here."; }
 
     /** Added to goto/jump/target answers for an imported trajectory; empty for every other object. */
-    function importedNote(object) {
+    function importedNote(object, transition = false) {
+        if (isGround(object)) return ", Kennedy Space Center: " + (transition ? "a flight of about a minute from where the camera is. Drag or scroll to stop it" : "355 m south of the pad") + ". Ground and structures of 2018 to 2026; the mobile launcher and the Artemis rockets only at the dates when they were there";
+        if (isStation(object)) {
+            const status = object.UserData.status();
+            return status === 'shown' ? "" : status === 'loading' ? " (its orbit data are still loading)"
+                : status === 'offline' ? " (no position: its orbit data could not be downloaded)"
+                : " (no position at this date: its orbit is known from its launch, 1998-11-20, to the last update of this page, and within a week of today)";
+        }
         if (!isImported(object)) return "";
         const state = imported.layer.state;
         if (imported.result.kind === PROPAGATED)
@@ -437,6 +480,10 @@ export function createController(ctx) {
             }
             response = "\r\n " + ctx.clock.describe(ctx.clock.now());
 
+        } else if (COMMAND === 'camera') {
+            response = "\r\n Cameras: camera onboard, camera boosters, camera drone, camera pad, camera free.";
+        } else if (/^camera (onboard|boosters|drone|pad|free)$/.test(COMMAND)) {
+            response = ctx.launchCamera ? ctx.launchCamera(COMMAND.slice(7)) : unavailable("camera");
         } else if (COMMAND.match(/^view \S+ from \S+$/)) {
 
             // view <object> from <object>: the phase of a body as seen from another one
@@ -445,10 +492,23 @@ export function createController(ctx) {
             Object3D = named(SplitArray[3]);
             if (Target == undefined || Object3D == undefined) return "\r\n Object not found.";
             if (Target === Object3D) return "\r\n Choose two different objects.";
-            if (isImported(Target) || isImported(Object3D))
-                return "\r\n " + (isImported(Target) ? Target : Object3D).name + " is " + (imported.result.kind === PROPAGATED ? "a " + PROPAGATED : "an " + IMPORTED) + " trajectory point: it has no disk, phase or surface to view from.";
+            if (isGround(Target) || isGround(Object3D)) return "\r\n LC-39B is a place on Earth, not a body to view: use goto LC-39B.";
+            const absent = [Target, Object3D].filter(function (o) { return isStation(o) && o.UserData.status() !== 'shown'; })[0];
+            if (absent) return "\r\n " + absent.name + " cannot be used" + importedNote(absent) + ".";
+            if (isImported(Target))
+                return "\r\n " + Target.name + " is " + (imported.result.kind === PROPAGATED ? "a " + PROPAGATED : "an " + IMPORTED) + " trajectory point: it has no disk or phase to view.";
+            // Issue #192: an imported trajectory can be the observer, so the camera can stand where
+            // a spacecraft was (for example Cassini) and the view compared with its images.
+            const fromTrajectory = isImported(Object3D);
+            if (fromTrajectory) updateTrajectory();
             const alpha = viewFrom(Target, Object3D);
-            if (alpha === null) {
+            if (fromTrajectory) {
+                const note = importedNote(Object3D);
+                const status = ctx.positionStatus ? combinedPositionStatus([ctx.positionStatus(Target.name)]) : { status: 'unknown', notes: [] };
+                response = "\r\n Viewing " + Target.name + " from " + Object3D.name + note + ", the camera at the trajectory's position. "
+                    + (alpha === null ? "The target is at the Sun's center, the light source: no phase."
+                        : "Phase angle " + alpha.toFixed(1) + " deg, " + (100 * illuminatedFraction(alpha)).toFixed(1) + " % of the disk lit; " + Target.name + ": " + phaseQualifier(status));
+            } else if (alpha === null) {
                 response = "\r\n Viewing " + Target.name + " from " + Object3D.name + ". It is at the Sun's center, the light source: no phase.";
             } else {
                 // Label the value with the data status of both positions (tabulated, approximate
@@ -466,12 +526,19 @@ export function createController(ctx) {
             // closest <body>: closest approach of the imported trajectory to a body (issue #72)
             response = "\r\n " + computeClosestApproach(COMMAND.slice(7)).text;
 
+        } else if (isLaunchCommand(COMMAND)) {
+
+            // goto Artemis II Launch: the flight of `goto LC-39B`, to the moments before the liftoff
+            if (goToName('LC-39B', true) == null) return "\r\n Launch Complex 39B is still loading.";
+            if (ctx.prepareLaunch) ctx.prepareLaunch(LAUNCH_VIEW_MS); else ctx.clock.set(LAUNCH_VIEW_MS);
+            response = "\r\n Traveling to the Artemis II launch at LC-39B, Kennedy Space Center: a flight of about a minute from where the camera is. On the way the date moves to 22 s before liftoff, where the clock waits until the camera arrives";
+
         } else if (COMMAND.match(/goto .*/)) {
 
             SplitArray = COMMAND.split(" ");
             if (SplitArray.length > 1) {
                 Target = goToName(SplitArray[1], true);
-                response = Target ? "\r\n Traveling to " + Target.name + importedNote(Target) : "\r\n Object not found.";
+                response = Target ? "\r\n Traveling to " + Target.name + importedNote(Target, true) : "\r\n Object not found.";
             }
 
         } else if (COMMAND.match(/jump to .*/)) {
@@ -532,7 +599,7 @@ export function createController(ctx) {
             response = "\r\n post processor off";
 
         } else if (COMMAND == "filters") {
-            response = "\r\n (1) solar filter";
+            response = "\r\n (1) solar filter\r\n (2) sunspot filter";
 
         } else if (COMMAND == "solar filter on") {
             if (!hooks.solarFilter) return unavailable("solar filter");
@@ -543,6 +610,19 @@ export function createController(ctx) {
             if (!hooks.solarFilter) return unavailable("solar filter");
             hooks.solarFilter(false);
             response = "\r\n solar filter removed.";
+
+        } else if (COMMAND == "sunspot filter on") {
+            // Sunspot groups of NOAA/USAF's daily Solar Region Summary for the simulation date.
+            if (!hooks.sunspotFilter) return unavailable("sunspot filter");
+            const text = hooks.sunspotFilter(true);
+            const reply = function (t) { return "\r\n sunspot filter applied. " + (typeof t === "string" && t ? t : "NOAA/USAF Solar Region Summary data."); };
+            if (text && typeof text.then === "function") return text.then(reply, function () { return reply(""); });
+            response = reply(text);
+
+        } else if (COMMAND == "sunspot filter off") {
+            if (!hooks.sunspotFilter) return unavailable("sunspot filter");
+            hooks.sunspotFilter(false);
+            response = "\r\n sunspot filter removed.";
 
         } else if (COMMAND == "create spline") {
             if (!hooks.splineEditor) return unavailable("spline editor");
@@ -574,6 +654,16 @@ export function createController(ctx) {
             if (!hooks.venusAtmosphere) return unavailable("venus atmosphere");
             hooks.venusAtmosphere(true);
             response = "\r\n Venus atmosphere shown";
+
+        } else if (/^exposure( |$)/.test(COMMAND)) {
+            // Exposure of the camera (issue #217): automatic, held as it is, or a value (EV at ISO 100).
+            const camera = hooks.exposure ? hooks.exposure() : null, word = COMMAND.slice(9).trim();
+            if (!camera) return unavailable("exposure");
+            if (word === "auto") camera.setAuto();
+            else if (word === "lock") camera.lock();
+            else if (/^[+-]?\d+(\.\d+)?$/.test(word)) camera.set(Number(word));
+            else if (word !== "") return "\r\n Use: exposure auto, exposure lock, or exposure <EV>, for example exposure 12.";
+            response = (camera.auto ? "\r\n exposure automatic, now EV " : "\r\n exposure fixed at EV ") + camera.ev.toFixed(1);
 
         } else if (COMMAND == "hide lens flares") {
             setVisible('LensFlare', false);

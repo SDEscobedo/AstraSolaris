@@ -28,11 +28,12 @@ import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import * as THREE from 'three';
-import { createController, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src/commands.mjs';
+import { createController, LAUNCH_VIEW_MS, COMMANDS, TRAVEL_BUTTONS, ORBIT_BODIES } from '../src/commands.mjs';
 import { createTerminalSession, BANNER, PROMPT } from '../src/terminal.mjs';
 import { parseUtc } from '../src/utc.mjs';
+import { dateSweep } from '../src/date-sweep.mjs';
 import { normalizeMode } from '../src/mode.mjs';
-import { loadEphemerides, toScene } from '../src/ephemeris.mjs';
+import { loadEphemerides, toScene, unixMsToJd } from '../src/ephemeris.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS, importTrajectory, isElementsText, propagationTimes, PROPAGATED } from '../src/trajectory-layer.mjs';
 import { parseElements } from '../src/elements.mjs';
 import { stateAt, VALIDITY } from '../src/propagate.mjs';
@@ -46,7 +47,7 @@ globalThis.WebSocket = class { constructor() { throw new Error('terminal opened 
 
 const BODIES = { Sun: [0, 0, 0, 696], Mercury: [900, 0, 100, 2], Venus: [1500, 0, -300, 5], Earth: [2300, 0, 400, 5],
     Moon: [2330, 10, 400, 1.4], Mars: [3500, 0, 800, 3], Jupiter: [12000, 0, -900, 55], Saturn: [21000, 0, 1500, 47],
-    Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19] };
+    Uranus: [40000, 0, -2000, 20], Neptune: [60000, 0, 3000, 19], ISS: [2301, 4, 402, 0.00004] };
 
 const EPH = await loadEphemerides(async (f) => JSON.parse(await readFile(join(ROOT, 'data', 'horizons', f), 'utf8')));
 const JUNO = await readFile(join(ROOT, 'test', 'fixtures', 'trajectory', 'juno-earth-flyby-2013.csv'), 'utf8');
@@ -94,6 +95,7 @@ function createHarness(initialMode = 'normal', positionStatus = undefined, optio
         sceneUnitsPerAu: UNITS_PER_AU,
         ...(options.eph ? { ephemerides: () => options.eph } : {}),
         ...(options.source ? { trajectorySource: options.source } : {}),
+        ...options.context,
         clearFollow: () => { followed = null; },
         onTrajectoryChange: (m) => trajectoryMessages.push(m),
         pageHref: () => 'https://example.org/app/solarsystem.html?mode=normal',
@@ -103,7 +105,7 @@ function createHarness(initialMode = 'normal', positionStatus = undefined, optio
         mode: { get: () => mode, set: (n) => { const m = normalizeMode(n); if (m) mode = m; return m; } },
         clock: { now: () => simMs, set: (ms) => { simMs = ms; }, parse: parseUtc,
             describe: (ms) => new Date(ms).toISOString() },
-        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
+        hooks: Object.fromEntries(['postProcessing', 'solarFilter', 'sunspotFilter', 'venusAtmosphere', 'referenceSphere', 'splineEditor']
             .map((h) => [h, (...a) => hooksCalled.push([h, ...a])]))
     });
 
@@ -173,9 +175,11 @@ check('every existing command answers as before', () => {
         ['-around', '\r\n Camera rotation around target enabled.'],
         ['post processor on', '\r\n post processor on'],
         ['post processor off', '\r\n post processor off'],
-        ['filters', '\r\n (1) solar filter'],
+        ['filters', '\r\n (1) solar filter\r\n (2) sunspot filter'],
         ['solar filter on', '\r\n solar filter applied. STEREO Heliographic data.'],
         ['solar filter off', '\r\n solar filter removed.'],
+        ['sunspot filter on', '\r\n sunspot filter applied. NOAA/USAF Solar Region Summary data.'],
+        ['sunspot filter off', '\r\n sunspot filter removed.'],
         ['create spline', '\r\n spline editor opened'],
         ['close spline editor', '\r\n spline editor opened'],
         ['create reference sphere', '\r\n reference sphere created'],
@@ -236,6 +240,35 @@ check('commands have their effect on the scene', () => {
     assert.deepEqual(h.hooksCalled, [['postProcessing', true], ['solarFilter', false], ['splineEditor', true]]);
     h.run('create reference sphere');
     assert.equal(h.hooksCalled.at(-1)[0], 'referenceSphere');
+    h.run('sunspot filter on'); h.run('sunspot filter off');
+    assert.deepEqual(h.hooksCalled.slice(-2), [['sunspotFilter', true], ['sunspotFilter', false]]);
+});
+
+check('exposure: automatic, held, a value, and what is not one (issue #217)', () => {
+    const h = createHarness();
+    const camera = { auto: true, ev: 14.96, setAuto() { this.auto = true; }, lock() { this.auto = false; }, set(v) { this.auto = false; this.ev = v; } };
+    const base = { scene: h.scene, camera: h.camera, cameraControls: h.cameraControls, escala: 5,
+        follow: () => {}, followed: () => null, mode: { get: () => 'normal', set: () => 'normal' },
+        clock: { now: () => 0, set: () => {}, parse: parseUtc, describe: String } };
+    const run = (line) => createController({ ...base, hooks: { exposure: () => camera } }).execute(line);
+    assert.equal(run('exposure'), '\r\n exposure automatic, now EV 15.0');
+    assert.equal(run('exposure lock'), '\r\n exposure fixed at EV 15.0');
+    assert.equal(run('exposure -3.5'), '\r\n exposure fixed at EV -3.5');
+    assert.ok(/^\r\n Use: exposure auto/.test(run('exposure bright')) && camera.ev === -3.5);
+    assert.equal(run('exposure auto'), '\r\n exposure automatic, now EV -3.5');
+    assert.equal(createController({ ...base, hooks: {} }).execute('exposure'), '\r\n exposure is not available here.');
+});
+
+check("'sunspot filter on' answers with the drawn list once the lists have loaded", async () => {
+    const h = createHarness();
+    const base = { scene: h.scene, camera: h.camera, cameraControls: h.cameraControls, escala: 5,
+        follow: () => {}, followed: () => null, mode: { get: () => 'normal', set: () => 'normal' },
+        clock: { now: () => 0, set: () => {}, parse: parseUtc, describe: String } };
+    const text = 'NOAA/USAF Solar Region Summary for 2014-10-24 24:00 UTC: 9 sunspot groups.';
+    const out = createController({ ...base, hooks: { sunspotFilter: (on) => on ? Promise.resolve(text) : undefined } }).execute('sunspot filter on');
+    assert.equal(typeof out.then, 'function');
+    assert.equal(await out, '\r\n sunspot filter applied. ' + text);
+    assert.equal(createController({ ...base, hooks: {} }).execute('sunspot filter on'), '\r\n sunspot filter is not available here.');
 });
 
 for (const [buttonId, body] of TRAVEL_BUTTONS) {
@@ -249,6 +282,48 @@ for (const [buttonId, body] of TRAVEL_BUTTONS) {
         assert.notDeepEqual(s.camera, createHarness().state().camera, 'the camera moved');
     });
 }
+
+check("'goto Artemis II Launch' flies to LC-39B and sets the clock 22 s before the liftoff", () => {
+    const flights = [], waits = [];
+    const options = { context: { goToGround: (descend) => flights.push(descend), prepareLaunch: (ms) => waits.push(ms) } };
+    const h = createHarness('normal', undefined, options), before = h.state();
+    // Until the pad is on the globe nothing changes, the clock included.
+    assert.equal(h.run('goto Artemis II Launch'), '\r\n Launch Complex 39B is still loading.');
+    assert.deepEqual([h.state(), flights, waits], [before, [], []]);
+    const pad = new THREE.Object3D();
+    pad.name = 'LC-39B'; pad.UserData = { ground: true, Radius: 0 };
+    h.scene.add(pad);
+    for (const line of ['goto Artemis II Launch', 'goto Artemis II launch', 'goto artemis ii launch'])
+        assert.match(h.run(line), /^\r\n Traveling to the Artemis II launch at LC-39B/, line);
+    assert.equal(h.state().selected, 'LC-39B');
+    assert.deepEqual(flights, [true, true, true]);
+    assert.deepEqual(waits, [LAUNCH_VIEW_MS, LAUNCH_VIEW_MS, LAUNCH_VIEW_MS]);
+    assert.equal((Date.parse('2026-04-01T22:35:12Z') - LAUNCH_VIEW_MS) / 1000, 22);
+    assert.equal(h.run('goto Artemis'), '\r\n Object not found.');
+});
+
+check('the date moves to the launch in whole days and little by little in the hour', () => {
+    const DAY = 86400000, hour = (ms) => ((ms % DAY) + DAY) % DAY;
+    for (const from of ['2026-12-29T16:00:00Z', '2026-03-30T03:00:00Z', '2026-04-01T22:40:00Z', '1969-07-16T13:32:00Z', '2150-10-02T10:00:00Z'].map((t) => Date.parse(t))) {
+        const at = dateSweep(from, LAUNCH_VIEW_MS), first = at(1e-9);
+        assert.equal(at(0), from); assert.equal(at(-1), from); assert.equal(at(1), LAUNCH_VIEW_MS); assert.equal(at(2), LAUNCH_VIEW_MS);
+        // Whole years are left out at the start: the same hour, and the same day of the year within one day.
+        assert.ok(Math.abs(hour(first) - hour(from)) < 1000, 'the hour jumps');
+        const years = (first - from) / DAY / 365.2425;
+        assert.ok(Math.abs(years - Math.round(years)) * 365.2425 < 1, 'the season jumps');
+        for (let k = 0, last = first; k < 360; k++) {          // 6 s at 60 pictures per second
+            const now = at((k + 1) / 360), days = Math.round((now - last) / DAY);
+            assert.ok(Math.abs(days) <= 1, 'more than a day per picture');
+            assert.ok(Math.abs(now - last - days * DAY) < 12 * 3600000 * 1.6 / 360, 'the Earth turns too fast');
+            last = now;
+        }
+    }
+});
+
+check("the page's launch link begins at the same moment as 'goto Artemis II Launch'", async () => {
+    const page = await readFile(join(ROOT, 'app/solarsystem.html'), 'utf8');
+    assert.equal(Date.parse(page.match(/\?date=([^&]+)&amp;body=LC-39B&amp;launch=1/)[1]), LAUNCH_VIEW_MS);
+});
 
 check("'jump to' and 'goto' select the same body and end at the same place", () => {
     const a = createHarness(), b = createHarness();
@@ -463,6 +538,35 @@ check('the imported marker is at the transformed position, and hidden outside th
     }
 });
 
+// Issue #192: the Cassini camera. Each bundled file holds Cassini (NAIF -82) around the time of one
+// Cassini image; 'view Saturn from Cassini' must reproduce the distance and phase angle that the
+// image's caption gives (science.nasa.gov/photojournal; the values are rounded there).
+const CASSINI_IMAGES = [
+    { file: 'cassini-pia08301.csv', date: '2006-09-27T08:00', km: 1.0e6, phase: 137 },
+    { file: 'cassini-pia11640.csv', date: '2009-10-16T17:00', km: 1.5e6, phase: 83 },
+    { file: 'cassini-pia12763.csv', date: '2011-03-08T17:00', km: 3.2e6, phase: 87 },
+    { file: 'cassini-pia20486.csv', date: '2016-03-19T23:00', km: 2.7e6, phase: 92 },
+];
+for (const image of CASSINI_IMAGES) {
+    check(`'view Saturn from Cassini' matches the caption of ${image.file.slice(8, 16).toUpperCase()}`, async () => {
+        const text = await readFile(join(ROOT, 'data', 'trajectories', image.file), 'utf8');
+        const h = createHarness('scientific', undefined, { eph: EPH, source: stubSource({ name: image.file, text }) });
+        await h.run('load xyz');
+        h.run('date ' + image.date);
+        // The harness's planets stand at fixed points: put Saturn at the model's ephemeris position.
+        const jd = unixMsToJd(parseUtc(image.date + 'Z'));
+        h.scene.getObjectByName('Saturn').position.set(...toScene(EPH.bodies.Saturn.stateAt(jd).r).map((v) => v * UNITS_PER_AU));
+        h.scene.updateMatrixWorld(true);
+        const out = h.run('view Saturn from Cassini');
+        const m = /^\r\n Viewing Saturn from Cassini \(imported trajectory\), the camera at the trajectory's position\. Phase angle (\d+\.\d) deg/.exec(out);
+        assert.ok(m, out);
+        assert.ok(Math.abs(Number(m[1]) - image.phase) <= 1, `phase ${m[1]} deg, caption ${image.phase} deg`);
+        const camera = new THREE.Vector3(...h.state().camera);
+        const km = camera.distanceTo(h.scene.getObjectByName('Saturn').getWorldPosition(new THREE.Vector3())) * 149597870.7 / UNITS_PER_AU;
+        assert.ok(Math.abs(km / image.km - 1) <= 0.05, `distance ${km.toFixed(0)} km, caption ${image.km} km`);
+    });
+}
+
 check("'goto', 'jump to' and 'target' work with the imported object", async () => {
     const h = createHarness('normal', undefined, { eph: EPH, source: stubSource(juno) });
     await h.run('load xyz');
@@ -476,7 +580,13 @@ check("'goto', 'jump to' and 'target' work with the imported object", async () =
     assert.equal(h.run('jump to Juno'), '\r\n Jumping to Juno (imported trajectory)');
     h.run('date 2030-01-01');
     assert.equal(h.run('goto Juno'), '\r\n Traveling to Juno (imported trajectory; no data at this time, shown at the nearer end of its samples)');
-    assert.match(h.run('view Juno from Earth'), /Juno is an imported trajectory point: it has no disk, phase or surface/);
+    assert.match(h.run('view Juno from Earth'), /Juno is an imported trajectory point: it has no disk or phase to view\./);
+    // Issue #192: the imported trajectory can be the observer; the camera stands at its position.
+    h.run('date 2013-10-09T19:20');
+    const fromJuno = h.run('view Earth from Juno');
+    assert.match(fromJuno, /^\r\n Viewing Earth from Juno \(imported trajectory\), the camera at the trajectory's position\. Phase angle \d+\.\d deg, \d+\.\d % of the disk lit; Earth: /);
+    assert.deepEqual(h.state().camera, h.scene.getObjectByName('Juno').position.toArray(), 'camera at the trajectory point');
+    assert.equal(h.state().selected, 'Earth');
     // hide/show act on the marker and the path together.
     assert.equal(h.run('hide Juno'), '\r\nJuno hiden');
     assert.equal(h.scene.getObjectByName('Juno path').visible, false);

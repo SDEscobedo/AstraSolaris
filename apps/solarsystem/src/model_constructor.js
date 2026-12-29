@@ -1,19 +1,33 @@
+import { CITY_REGION_WIDTH, CITY_REGION_HEIGHT, cityRegionNames, cityMapRGB, decodeCityRegions } from './city-color.mjs';
+import { jupiterMapOffset } from './jupiter-spot.mjs';
 //import { XRHitTestTrackableType } from 'three';
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { loadEphemerides, toScene } from './ephemeris.mjs';
-import { meshRotation } from './orientation.mjs';
+import { elementsFromState, loadEphemerides, tdbJdToUtcMs, toScene, unixMsToJd } from './ephemeris.mjs';
+import { airglowReflection } from './airglow.mjs';
+import { CreateAurora } from './aurora-layer.js';
+import { createStarField } from './star-field.js';
+import { exposureUniform, MOST_LIGHT } from './camera-exposure.js';
+import { BODY_ALBEDO } from './body-albedo.mjs';
+import { FULL_MOON_LIGHT, SUN_DISK, moonPhaseFactor } from './photometry.mjs';
+import { meshRotation, earthMeshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
-import { ECLIPSE_PAIRS, AU_KM, eclipseBodies, shaderInputs } from './eclipse.mjs';
-import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS } from './body-radii.mjs';
+import { ECLIPSE_PAIRS, AU_KM, EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, MOON_PHASE, moonShade, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
+import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
+import { SATURN_SHADOW_MOONS, saturnMoonShadows, JUPITER_SHADOW_MOONS, JUPITER_SHADOW_AXES, JUPITER_STRETCH, jupiterMoonShadows } from './moon-shadows.mjs';
+import { RING_TAU, RING_TAU_START_KM, RING_TAU_STEP_KM } from './saturn-ring-opacity.mjs';
+import { groundRegion, GROUND_HOLE, GROUND_HOLE_PARS } from './ground-region.js';
+import { createCityTiles, CITY_TILE_GLSL } from './city-tiles.mjs';
+import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, moonlight } from './atmosphere.mjs';
+import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES, MOON_AXES, shapeEllipsoid, drawnRadiusKm } from './body-radii.mjs';
+import { TO_ROUND, roundAlong, shapeEarth } from './earth-shape.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
 import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
 
 
 const GRADTORAD = Math.PI/180;
-const MILISECARC = Math.PI * 2 / (24*60*60*1000);
 const axisY = new THREE.Vector3(0,1,0);
 //const axisZ = new THREE.Vector3(0,0,1);
 const origin = new THREE.Vector3(0,0,0);
@@ -56,70 +70,45 @@ const origin = new THREE.Vector3(0,0,0);
 
 
 
-export function AddStars(UA, scene){
+/**
+ * The cloud map's opacity stands for a cloud this many times as deep. With the opacity as it is, the whole
+ * Earth was too dark (docs/lighting.md, "Earth's brightness").
+ */
+const CLOUD_DEPTH = 2.0;
 
+/** Largest size of the Sun's glare, that of an exposure 16 times daylight; its picture has no finer detail to show. */
+const MOST_GLARE = 4;
 
-    // stars
-    const radius = 30*UA;
-    var i, r = radius, starsGeometry = [ new THREE.BufferGeometry(), new THREE.BufferGeometry() ];
-    
-    var vertices1 = [];
-    var vertices2 = [];
-    
-    var vertex = new THREE.Vector3();
-    
-    for ( i = 0; i < 250; i ++ ) {
-    
-        vertex.x = Math.random() * 2 - 1;
-        vertex.y = Math.random() * 2 - 1;
-        vertex.z = Math.random() * 2 - 1;
-        vertex.multiplyScalar( r );
-    
-        vertices1.push( vertex.x, vertex.y, vertex.z );
-    
-    }
-    
-    for ( i = 0; i < 1500; i ++ ) {
-    
-        vertex.x = Math.random() * 2 - 1;
-        vertex.y = Math.random() * 2 - 1;
-        vertex.z = Math.random() * 2 - 1;
-        vertex.multiplyScalar( r );
-    
-        vertices2.push( vertex.x, vertex.y, vertex.z );
-    
-    }
-    
-    starsGeometry[ 0 ].setAttribute( 'position', new THREE.Float32BufferAttribute( vertices1, 3 ) );
-    starsGeometry[ 1 ].setAttribute( 'position', new THREE.Float32BufferAttribute( vertices2, 3 ) );
-    
-    var stars;
-    var starsMaterials = [
-        new THREE.PointsMaterial( { color: 0x555555, size: 2, sizeAttenuation: false } ),
-        new THREE.PointsMaterial( { color: 0x555555, size: 1, sizeAttenuation: false } ),
-        new THREE.PointsMaterial( { color: 0x333333, size: 2, sizeAttenuation: false } ),
-        new THREE.PointsMaterial( { color: 0x3a3a3a, size: 1, sizeAttenuation: false } ),
-        new THREE.PointsMaterial( { color: 0x1a1a1a, size: 2, sizeAttenuation: false } ),
-        new THREE.PointsMaterial( { color: 0x1a1a1a, size: 1, sizeAttenuation: false } )
-    ];
-    
-    for ( i = 10; i < 30; i ++ ) {
-    
-        stars = new THREE.Points( starsGeometry[ i % 2 ], starsMaterials[ i % 6 ] );
-    
-        stars.rotation.x = Math.random() * 6;
-        stars.rotation.y = Math.random() * 6;
-        stars.rotation.z = Math.random() * 6;
-        stars.scale.setScalar( i * 10 );
-    
-        stars.matrixAutoUpdate = false;
-        stars.updateMatrix();
-    
-        scene.add( stars );
-    
-    }
-
+/**
+ * The Sun's surface. Without a filter it has its real brightness, 46,000 times a sunlit white surface; with
+ * a filter's picture (map) it is shown as that picture, whatever the exposure.
+ */
+export function SunMaterial(map){
+    const material = new THREE.MeshStandardMaterial(map ? {color: 0x000000, emissiveMap: map, emissive: 0xFFFFFF, defines: {STANDARD: '', SCREEN_COLOR: '', MATTE: ''}}
+        : {color: 0x000000, emissive: 0xFFFFFF});
+    if (!map) material.userData.sunlight = true;
+    return material;
 }
+
+/** Sets the brightness of the Sun's surface and of its light for the exposure. */
+export function UpdateExposure(scene){
+    const sun = scene.getObjectByName('Sun'), light = scene.getObjectByName('sunligth');
+    if (light) light.intensity = exposureUniform.value;
+    if (sun && sun.material.userData.sunlight) sun.material.emissiveIntensity = Math.min(MOST_LIGHT, SUN_DISK * exposureUniform.value);
+}
+
+/** Gives a body's material its published albedo (src/body-albedo.mjs, issue #217); its map is read as linear light. */
+export function GiveAlbedo(material, name){
+    const known = BODY_ALBEDO[name];
+    if (material.map) material.map.encoding = THREE.sRGBEncoding;
+    // Earth's is that of its ground, clouds and air together (docs/lighting.md).
+    if (name !== 'Earth') material.color.fromArray(known ? known.gain : [1, 1, 1]);
+    material.defines = Object.assign({ STANDARD: '' }, material.defines, { MATTE: '' });
+    material.needsUpdate = true;
+}
+
+/** The real stars (src/star-field.js). */
+export function AddStars(scene){ scene.add(createStarField('./../data/sky/bsc5.json')); }
 
  export function CreateSun(EarthScale,scene,UA){
 
@@ -130,8 +119,8 @@ export function AddStars(UA, scene){
     //const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
     const textureCrown = new THREE.TextureLoader().load('./../app/textures/lensflare/star_flare.png');
     //const materialSun = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
-    const materialSun = new THREE.MeshStandardMaterial({color:0xFFFFFF,emissive: 0xFFFFFF,emissiveIntensity:1});
-    const materialCrown = new THREE.MeshStandardMaterial({emissiveMap : textureCrown, alphaMap:textureCrown, emissive: 0xFFFFFF,emissiveIntensity:1,transparent:true,opacity:1});
+    const materialSun = SunMaterial(null);
+    const materialCrown = new THREE.MeshStandardMaterial({color: 0x000000, emissiveMap : textureCrown, alphaMap:textureCrown, emissive: 0xFFFFFF,emissiveIntensity:1,transparent:true,opacity:1,defines:{STANDARD:'',SCREEN_COLOR:'',MATTE:''}});
     const sun = new THREE.Mesh(geometrySun, materialSun);
     const crown = new THREE.Mesh(geometryCrown, materialCrown);
     sun.name = 'Sun';
@@ -146,12 +135,11 @@ export function AddStars(UA, scene){
      // point to the Sun, so the day side, terminator and phase follow the model positions at the
      // simulation instant, whatever the camera, zoom or interface skin. There is no ambient,
      // hemisphere or fill light: night sides are unlit.
-     // PointLight(color, intensity, distance, decay): distance 0 and decay 0 give the same
-     // intensity at every distance. The rendering is therefore visually normalized; the physical
-     // inverse-square irradiance is computed from physical distances in src/illumination.mjs and
-     // shown in the Scientific skin. The light casts no shadow maps; eclipse shadows on Earth and the
+     // PointLight(color, intensity, distance, decay): the intensity is the camera's exposure and decay the
+     // distance at which sunlight is 1, one au; it weakens with the square of the distance
+     // (src/camera-exposure.js, issue #217). The light casts no shadow maps; eclipse shadows on Earth and the
      // Moon are computed in their materials from physical positions (UpdateEclipseShadows, issue #117).
-     const sunlight = new THREE.PointLight( 0xFFFFFF, 1, 0, 0 );
+     const sunlight = new THREE.PointLight( 0xFFFFFF, 1, 0, UA );
      sunlight.position.set( 0, 0, 0 );
      sunlight.castShadow = false;
      sunlight.name = 'sunligth';
@@ -164,12 +152,13 @@ export function AddStars(UA, scene){
      const textureFlare3 = textureLoader.load( './../app/textures/lensflare/lensflare3.png' );
 
 
+     const glare = materialCrown.emissive;   // the crown's color (UpdateSunGlare)
      const lensflare = new Lensflare();
                  //lensflare.addElement( new LensflareElement( textureFlare0, 700, 0, light.color ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 60, 0.6 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 0.7 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 120, 0.9 ) );
-                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 1 ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 60, 0.6, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 0.7, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 120, 0.9, glare ) );
+                 lensflare.addElement( new LensflareElement( textureFlare3, 70, 1, glare ) );
                  lensflare.name = 'LensFlare'
                  lensflare.visible = false; //Default mode
                  sunlight.add( lensflare );
@@ -242,6 +231,7 @@ export function AddStars(UA, scene){
                 if (textureUrl != ""){
                     loader.load(textureUrl, function ( texture ) {
                         // Create the material when the texture is loaded                                
+                        if (NAM === "Jupiter") texture.wrapS = THREE.RepeatWrapping;
                         texture.needsUpdate = true;
                         var planet;
                         if(NAM != "Earth"){ 
@@ -254,7 +244,7 @@ export function AddStars(UA, scene){
                         }
                         else{
     
-                            const AtmosMaterial =  new THREE.MeshStandardMaterial({color:0xFFFFFF, alphaMap : textureClouds,opacity: 1,transparent: true});
+                            const AtmosMaterial =  new THREE.MeshStandardMaterial({color:0xFFFFFF, alphaMap : textureClouds,opacity: 1,transparent: true,defines:{STANDARD:'',MATTE:''}});
                             PlanetMaterial = new THREE.MeshStandardMaterial( {map : texture,
                                 normalMap:textureNormal,
                                 normalScale: new THREE.Vector2(0.05,0),
@@ -277,7 +267,7 @@ export function AddStars(UA, scene){
                     );
                 }
                 else{
-                    PlanetMaterial = new THREE.MeshStandardMaterial( {color: 0x4E4E4E} );
+                    PlanetMaterial = new THREE.MeshStandardMaterial( {color: 0xFFFFFF} );
                     const planet = CreatePlanet( OB,
                         SceneRadius(NAM, EcRadius, EarthScale, UA),
                         EarthScale, UA, NAM, OrbitColor,
@@ -297,8 +287,14 @@ export function AddStars(UA, scene){
  function CreateRing(SaturnScale){
     const textureRing = new THREE.TextureLoader().load('textures/saturn_rings_black2.png');
     const materialRing = new THREE.MeshBasicMaterial({map : textureRing,transparent:true});
-    const geometryRing = new THREE.CylinderBufferGeometry((2.326 * SaturnScale),(2.326 * SaturnScale),0.001,95);
+    materialRing.defines = { REAL_LIGHT: '' };   // its color is light, not a screen value
+    textureRing.encoding = THREE.sRGBEncoding;
+    // The ring image fills the disk: its edge is RING_OUTER_SATURN_RADII mean Saturn radii
+    // (src/saturn-shadow.mjs, which the ring shadows use).
+    const geometryRing = new THREE.CylinderBufferGeometry((RING_OUTER_SATURN_RADII * SaturnScale),(RING_OUTER_SATURN_RADII * SaturnScale),0.001,95);
     const ring = new THREE.Mesh(geometryRing, materialRing);
+    ring.name = "Saturn ring";
+    InstallRingShadowShader(materialRing);
     textureRing.anisotropy = 16;
     //ring.rotation.x = 1/2;
     //ring.castShadow = true;
@@ -406,7 +402,7 @@ export function AddStars(UA, scene){
 
             }
             else{
-                const MoonMaterialColor = new THREE.MeshStandardMaterial( {color: 0xA88052} );
+                const MoonMaterialColor = new THREE.MeshStandardMaterial( {color: 0xFFFFFF} );
                 
                 container.add(CreatePlanet( OB, SceneRadius(NAM, EcRadius, EarthScale, UA),
                      EarthScale, UA, NAM, OrbitColor, MoonMaterialColor,
@@ -616,7 +612,7 @@ function CreatePlanet(OB,Radius,EarthScale,UA,Name,OrbitColor,PlanetMaterial, Mo
 //Planet (moon, object)
 const Planet = new THREE.Group();
  const parameters = {
-    Radius : Radius,
+    Radius : Name === "Jupiter" ? Radius * JUPITER_AXES.equatorialKm / GIANT_RADII.Jupiter.km : Radius,
     Obliquity : OB
  }
  Planet.UserData = parameters;
@@ -684,6 +680,7 @@ if (Modelurl != ""){
             if (ModelScale == 0) ModelScale = 1;
             gltf.scene.children[0].scale.multiplyScalar(ModelScale * UA / AU_KM);
             const body = gltf.scene.children[0];
+            body.traverse(function (o){ if (o.isMesh) GiveAlbedo(o.material, Name); });
             body.name = Name;
             body.UserData = parameters;
             //orientation of planet polar axis
@@ -712,7 +709,25 @@ if (Modelurl != ""){
 }
 else{
 
-    const geometryPlanet = new THREE.SphereBufferGeometry(Radius, 100, 100);
+    // Earth's limb is seen against its thin air: 100 segments would leave corners 3 km deep, 400 leave 0.2 km.
+    const segments = Name == "Earth" ? [400, 200] : [100, 100];
+    const geometryPlanet = new THREE.SphereBufferGeometry(Radius, segments[0], segments[1]);
+    // Saturn is drawn flattened along its pole (local y; issue #204). The vertices are moved, not the
+    // mesh scaled, so its local frame stays in km and the shadow shaders read true surface positions.
+    if (Name == "Saturn") geometryPlanet.scale(SATURN_EQUATOR_KM / SATURN_RADIUS_KM, SATURN_POLE_KM / SATURN_RADIUS_KM, SATURN_EQUATOR_KM / SATURN_RADIUS_KM);
+    if (Name === "Jupiter") {
+        const mean = GIANT_RADII.Jupiter.km;
+        const equator = JUPITER_AXES.equatorialKm / mean;
+        geometryPlanet.scale(equator, JUPITER_AXES.polarKm / mean, equator);
+    }
+    if (Name === "Earth") { shapeEarth(geometryPlanet.attributes.position.array, Radius); geometryPlanet.computeBoundingSphere(); }
+    // Io and Europa are longer toward Jupiter (issue #244); Jupiter's tide pulls them out.
+    if (MOON_AXES[Name]) {
+        shapeEllipsoid(geometryPlanet.attributes.position.array, geometryPlanet.attributes.normal.array, Radius, MOON_AXES[Name], drawnRadiusKm(Name));
+        geometryPlanet.computeBoundingSphere();
+    }
+    if (PlanetMaterial.isMeshStandardMaterial) GiveAlbedo(PlanetMaterial, Name);
+    InstallJupiterShadowShader(PlanetMaterial, Name);
     const body = new THREE.Mesh(geometryPlanet, PlanetMaterial)
     body.name = Name;
     body.UserData = parameters;
@@ -734,10 +749,15 @@ else{
     body.add(polaraxis);
 
     if (Atmosphere === true){
-        const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 100, 100 );
+        const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 400, 200 );
+        shapeEarth(geometryAtmos.attributes.position.array, Radius, 0.001 * EARTH_RADIUS_KM);
+        geometryAtmos.computeBoundingSphere();
         const Atmos = new THREE.Mesh(geometryAtmos, AtmosMaterial);
         Atmos.name =  Name + " atmosphere";
+        AtmosMaterial.depthWrite = false;   // the air beyond the limb is drawn behind the clouds' edge
         body.add(Atmos);
+        body.add(CreateAir(Name, Radius));
+        body.add(CreateAurora(Radius, { AirUniforms: AirUniforms, HalfFloatTexture: HalfFloatTexture, AirTransmittance: () => AirTables().values }));
       }
 
     SpinAxisFrame.add(body);
@@ -876,13 +896,14 @@ export function UpdateBodyPositions(jdTdb, scene){
         // Refresh the orbit line when the osculating ellipse may have changed visibly:
         // after 1 % of an orbital period (at most a day), or after a jump in time.
         // Element orbits (moons) are one fixed ellipse; the parent's pole moves too slowly to show.
+        const galilean = eph.data.kind === 'galilean-state-vectors';
         const fixedEllipse = st.mode === 'approximate' || st.mode === 'validated';
-        if (item.orbitJd === null || (!fixedEllipse && Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh)
+        if (item.orbitJd === null || (galilean && item.orbit.visible && item.orbitJd !== jdTdb) || (!fixedEllipse && Math.abs(jdTdb - item.orbitJd) > item.orbitRefresh)
             || (item.orbitMode !== st.mode)){
-            const el = eph.elementsAt(jdTdb);
+            const el = galilean ? elementsFromState(st.r, st.v, eph.mu) : eph.elementsAt(jdTdb);
             item.orbitRefresh = Math.min(1, (2 * Math.PI / el.n) / 100);
             const heliocentric = eph.data.center && eph.data.center.command === '500@10';
-            SetOrbitLine(item, el, heliocentric ? 4096 : 1024);
+            SetOrbitLine(item, el, heliocentric ? 4096 : galilean ? 256 : 1024);
             item.orbitJd = jdTdb;
             item.orbitMode = st.mode;
         }
@@ -913,9 +934,13 @@ function UpdateBarycentricPaths(item, jdTdb){
 // hides, seen from each surface point. The fraction is computed per pixel from the physical
 // positions (km, relative to the receiver's center) and mean radii, with the same formulas as
 // sunCover() and circleOverlapArea() in src/eclipse.mjs. Only the sunlight (direct light) is
-// scaled. Spheres, uniform solar disk, no atmosphere.
+// scaled. Spheres, uniform solar disk. In Earth's umbra the Moon gets the red light that Earth's air
+// bends into it (umbraLight() in src/eclipse.mjs, issue #216).
 
-const ECLIPSE_GLSL = [
+const glslVec3 = (v) => 'vec3( ' + v.map((x) => x.toFixed(3)).join(', ') + ' )';
+const UMBRA_GLSL = [0, 1, 2, 3, 4].map((i) => glslVec3(UMBRA_MAGNITUDES.map((c) => c[i])));
+
+export const ECLIPSE_GLSL = [
     'uniform vec3 eclCenter;',
     'uniform float eclKmPerUnit;',
     'uniform vec3 eclSun;',
@@ -923,6 +948,9 @@ const ECLIPSE_GLSL = [
     'uniform vec3 eclOcc;',
     'uniform float eclOccRadius;',
     'uniform float eclOn;',
+    'uniform float eclBodyRadius;',
+    'uniform float eclPhase;', // the Moon's brightness by phase
+    'uniform float eclMoon;',
     'varying vec3 vEclWorld;',
     'float eclOverlap( float r1, float r2, float d ) {',
     '    if ( d >= r1 + r2 ) return 0.0;',
@@ -943,6 +971,23 @@ const ECLIPSE_GLSL = [
     '    float aOcc = asin( min( 1.0, eclOccRadius / dOcc ) );',
     '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
     '    return 1.0 - min( 1.0, eclOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    '}',
+    // Direct sunlight, and on the Moon the light in Earth's umbra (linear).
+    'vec3 eclColor( float light ) {',
+    '    if ( eclOn < 0.5 || eclMoon < 0.5 || light >= 1.0 ) return vec3( light );',
+    '    vec3 p = ( vEclWorld - eclCenter ) * eclKmPerUnit;',
+    '    vec3 toSun = eclSun - p; vec3 toOcc = eclOcc - p;',
+    '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
+    '    float x = clamp( sep / ( asin( eclBodyRadius / length( toOcc ) ) - asin( eclSunRadius / length( toSun ) ) ), 0.0, 1.0 );',
+    '    vec3 lost = ' + UMBRA_GLSL.reduceRight((sum, k) => '( ' + sum + ' * x + ' + k + ' )') + ';',
+    '    return vec3( light ) + ( 1.0 - light ) * pow( vec3( 10.0 ), - 0.4 * lost );',
+    '}',
+    // The Moon's shading, moonShade() in src/eclipse.mjs.
+    'float moonShade( vec3 n, vec3 toSun, vec3 toEye ) {',
+    '    float mu0 = dot( n, toSun ); if ( mu0 <= 0.0 ) return 0.0;',
+    '    float a = degrees( acos( clamp( dot( toSun, toEye ), -1.0, 1.0 ) ) );',
+    '    float l = max( 0.0, ' + MOON_PHASE.reduceRight((sum, k) => '( ' + sum + ' * a + ' + k.toFixed(8) + ' )', '0.0') + ' );',
+    '    return 2.0 * l * mu0 / ( mu0 + max( dot( n, toEye ), 0.0 ) ) + ( 1.0 - l ) * mu0;',
     '}'
 ].join('\n');
 
@@ -957,7 +1002,10 @@ function EclipseUniforms(receiver){
             eclSunRadius: { value: 1 },
             eclOcc: { value: new THREE.Vector3() },
             eclOccRadius: { value: 1 },
-            eclOn: { value: 0 }
+            eclOn: { value: 0 },
+            eclBodyRadius: { value: 1 },
+            eclPhase: { value: 1 },
+            eclMoon: { value: receiver === 'Moon' ? 1 : 0 }
         };
     }
     return eclipseUniforms[receiver];
@@ -974,15 +1022,18 @@ function InstallEclipseShader(material, uniforms){
             .replace('#include <project_vertex>', '#include <project_vertex>\nvEclWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;');
         shader.fragmentShader = shader.fragmentShader
             .replace('#include <common>', '#include <common>\n' + ECLIPSE_GLSL)
-            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat eclLight = eclSunlight();\nreflectedLight.directDiffuse *= eclLight;\nreflectedLight.directSpecular *= eclLight;');
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat eclLight = eclSunlight(); vec3 eclTint = eclColor( eclLight );\nreflectedLight.directDiffuse *= eclTint;\nreflectedLight.directSpecular *= eclTint;'
+                // The Moon: its own law.
+                + '\n#if NUM_POINT_LIGHTS > 0\nif ( eclMoon > 0.5 ) {\n    vec3 toSun = pointLights[ 0 ].position - geometry.position; float nearness = pointLights[ 0 ].decay / length( toSun );\n    reflectedLight.directDiffuse = diffuseColor.rgb * pointLights[ 0 ].color * ( nearness * nearness * eclPhase * moonShade( geometry.normal, normalize( toSun ), geometry.viewDir ) ) * eclTint;\n    reflectedLight.directSpecular = vec3( 0.0 );\n}\n#endif');
     };
     material.needsUpdate = true;
 }
 
-const _eclCenter = new THREE.Vector3();
+const _eclCenter = new THREE.Vector3(), _toCamera = new THREE.Vector3(), _toSun = new THREE.Vector3();
+let moonPhaseShown = -1;
 
 /** Updates the eclipse inputs of Earth and the Moon for the simulation instant. */
-export function UpdateEclipseShadows(jdTdb, scene){
+export function UpdateEclipseShadows(jdTdb, scene, camera){
     const bodies = EPH ? eclipseBodies(EPH, jdTdb) : null;
     ECLIPSE_PAIRS.forEach(function (pair){
         const u = EclipseUniforms(pair.receiver);
@@ -996,12 +1047,693 @@ export function UpdateEclipseShadows(jdTdb, scene){
         body.getWorldPosition(_eclCenter);
         u.eclCenter.value.copy(_eclCenter);
         u.eclKmPerUnit.value = AU_KM / SceneUA;
+        if (pair.receiver === 'Moon' && camera){
+            const a = _toCamera.copy(camera.position).sub(_eclCenter).angleTo(_toSun.fromArray(inp.sun)) * 180 / Math.PI;
+            if (Math.abs(a - moonPhaseShown) > 0.2){ moonPhaseShown = a; u.eclPhase.value = moonPhaseFactor(a, moonShade); }
+        }
         u.eclSun.value.set(inp.sun[0], inp.sun[1], inp.sun[2]);
         u.eclSunRadius.value = inp.sunRadius;
         u.eclOcc.value.set(inp.occluder[0], inp.occluder[1], inp.occluder[2]);
         u.eclOccRadius.value = inp.occluderRadius;
+        u.eclBodyRadius.value = inp.bodyRadius;
         u.eclOn.value = 1;
     });
+}
+
+// ---------------------------------------------------------------------------------------------
+// Earth's atmosphere glow (issue #206, src/atmosphere.mjs, docs/lighting.md "Earth's atmosphere").
+// The surface and the clouds are seen through the air in front of them (in their own materials), and
+// a shell at the top of the air draws the rim beyond the limb. Each mesh works in its own local
+// frame, in km: world coordinates in float32 are only good to about 10 km at Earth's distance, more
+// than the height of the densest air. The camera and the Sun are passed in that frame from float64.
+
+let airTables = null;
+const _airV = new THREE.Vector3(), _airM = new THREE.Matrix4();
+const airRound = new THREE.Vector3().fromArray(TO_ROUND), airPole = new THREE.Vector3(0, 1, 0);     // src/earth-shape.mjs
+const airSunWorld = new THREE.Vector3(), airMoonWorld = new THREE.Vector3();
+let airMoonlight = 0;   // relative to the mean full Moon
+let airReady = false;
+const airExposure = { value: new THREE.Vector2(1, 1) };
+
+function HalfFloatTexture(values, width, height){
+    const half = new Uint16Array(values.length);
+    for (let i = 0; i < values.length; i++) half[i] = THREE.DataUtils.toHalfFloat(values[i]);
+    const texture = new THREE.DataTexture(half, width, height, THREE.RGBAFormat, THREE.HalfFloatType);
+    texture.minFilter = texture.magFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
+}
+
+const airCityColor = { value: null };
+let cityRegions = null;
+let cityRegionRequest = false;
+let cityColorDay = -Infinity;
+
+// Precolor the low-resolution index grid on the CPU. Hardware linear filtering blends borders.
+function UpdateCityColor(jd, nearby){
+    if (nearby && !cityRegionRequest){
+        cityRegionRequest = true;
+        fetch('./../app/textures/city-regions.bin')
+            .then(response => {
+                if (!response.ok) throw new Error('City region map unavailable');
+                return response.arrayBuffer();
+            })
+            .then(buffer => {
+                cityRegions = decodeCityRegions(buffer);
+                cityColorDay = -Infinity;
+            })
+            .catch(() => {}); // The one-pixel world texture remains usable.
+    }
+    const day = Math.max(0, Math.min(22 * 365.25, jd - 2451910.5));
+    if (Math.abs(cityColorDay - day) < 10 && day !== 0 && day !== 22 * 365.25) return;
+    if (cityColorDay === day) return;
+    cityColorDay = day;
+    const year = 2001 + day / 365.25;
+    const colors = cityRegionNames.map(region => cityMapRGB(region, year)
+        .map(value => THREE.DataUtils.toHalfFloat(value)));
+    const width = cityRegions ? CITY_REGION_WIDTH : 1;
+    const height = cityRegions ? CITY_REGION_HEIGHT : 1;
+    const current = airCityColor.value;
+    if (!current || current.image.width !== width){
+        if (current) current.dispose();
+        airCityColor.value = HalfFloatTexture(new Float32Array(width * height * 4), width, height);
+        airCityColor.value.wrapS = THREE.RepeatWrapping;
+    }
+    const values = airCityColor.value.image.data;
+    for (let i = 0; i < width * height; i++){
+        const color = colors[cityRegions ? cityRegions[i] : 0];
+        values[i * 4] = color[0];
+        values[i * 4 + 1] = color[1];
+        values[i * 4 + 2] = color[2];
+    }
+    airCityColor.value.needsUpdate = true;
+}
+
+/** The air's tables for src/sky-light.mjs. */
+export function AirLight(){ return AirTables().light; }
+
+function AirTables(){
+    if (!airTables){
+        const sunlight = buildTransmittanceTable(), multi = buildMultiTable(sunlight);
+        airTables = {
+            sunlight: HalfFloatTexture(sunlight, TABLE_W, TABLE_H),
+            multi: HalfFloatTexture(multi, MULTI_SIZE, MULTI_SIZE),
+            values: sunlight,
+            light: { sunlight: sunlight, multi: multi },
+            front: function (surfaceKm){
+                return HalfFloatTexture(buildSurfaceTable(sunlight, multi, surfaceKm), SURFACE_SIZE[0], SURFACE_SIZE[1] * SURFACE_SIZE[2]);
+            }
+        };
+    }
+    return airTables;
+}
+
+/** Uniforms of one mesh; its camera and Sun are set just before each draw. */
+function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
+    const u = {
+        airTable: { value: AirTables().sunlight },
+        airMulti: { value: AirTables().multi },
+        airFront: { value: front ? AirTables().front(surfaceKm) : null },
+        airCam: { value: new THREE.Vector3() },
+        airSun: { value: new THREE.Vector3(1, 0, 0) },
+        airSunSeen: { value: new THREE.Vector4(1, 0, 0, 0) },
+        airLamps: { value: null },
+        airCityColor: airCityColor,
+        airglowDiffuse: { value: new THREE.Vector3() },
+        airMoon: { value: new THREE.Vector4(1, 0, 0, 0) },
+        airExposure: airExposure,
+        airKmPerUnit: { value: kmPerUnit },
+        airOn: { value: 0 },
+        airSurface: { value: surfaceKm }   // radius of the surface seen through the air
+    };
+    mesh.onBeforeRender = function (renderer, scene, camera){
+        _airM.copy(mesh.matrixWorld).invert();
+        u.airCam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_airM).multiply(airRound).multiplyScalar(kmPerUnit);
+        _airV.copy(airSunWorld).applyMatrix4(_airM).multiply(airRound);
+        u.airSun.value.copy(_airV).normalize();
+        _airV.multiplyScalar(kmPerUnit).sub(u.airCam.value);
+        const distance = _airV.length();
+        u.airSunSeen.value.set(_airV.x / distance, _airV.y / distance, _airV.z / distance, SUN_RADIUS_KM / distance);
+        _airV.copy(airMoonWorld).applyMatrix4(_airM).multiply(airRound).normalize();
+        u.airMoon.value.set(_airV.x, _airV.y, _airV.z, FULL_MOON_LIGHT * airMoonlight);
+        u.airOn.value = airReady && renderer.capabilities.isWebGL2 ? 1 : 0;   // the tables need WebGL 2
+    };
+    return u;
+}
+
+const AIR_VERTEX = '#include <project_vertex>\nvAirLocal = transformed * vec3( ' + TO_ROUND.map(function (x) { return x.toFixed(9); }).join(', ') + ' );';
+
+/**
+ * The air beyond the limb: the far side of a shell at the top of the air, hidden by the planet's
+ * depth. Two draws: the first dims and reddens what is behind (Sun, Moon, stars), the second adds
+ * the scattered light.
+ */
+function CreateAir(name, radius){
+    const kmPerUnit = EARTH_RADIUS_KM / radius;
+    const geometry = new THREE.SphereBufferGeometry(radius * AIR_TOP_RADIUS_KM / EARTH_RADIUS_KM, 400, 200);
+    geometry.scale(1 / TO_ROUND[0], 1 / TO_ROUND[1], 1 / TO_ROUND[2]);
+    const shells = new THREE.Group();
+    shells.name = name + " air";
+    [
+        { src: THREE.ZeroFactor, dst: THREE.SrcColorFactor, color: 'airOverSky( through, normalize( p - airCam ) )' },
+        { src: THREE.OneFactor, dst: THREE.OneFactor, color: 'airLightHere( light, through, normalize( p - airCam ) ) + airExposure.y * airCityHaze( nearest + toP * max( 0.0, dot( airCam, toP ) ), through )' }
+    ].forEach(function (pass){
+        const material = new THREE.ShaderMaterial({
+            side: THREE.BackSide, transparent: true, depthWrite: false,
+            blending: THREE.CustomBlending, blendEquation: THREE.AddEquation, blendSrc: pass.src, blendDst: pass.dst,
+            vertexShader: [
+                '#include <common>', '#include <logdepthbuf_pars_vertex>', 'varying vec3 vAirLocal;',
+                'void main() {', '#include <begin_vertex>', AIR_VERTEX, '#include <logdepthbuf_vertex>', '}'
+            ].join('\n'),
+            fragmentShader: [
+                '#include <common>', '#include <logdepthbuf_pars_fragment>', AIR_GLSL,
+                'void main() {', '#include <logdepthbuf_fragment>',
+                'if ( airOn < 0.5 ) discard;',
+                'vec3 p = vAirLocal * airKmPerUnit; vec3 light, through, hit;',
+                // Behind the planet: the depth test would drop these pixels only after all the work.
+                'vec3 toP = normalize( p - airCam ); vec3 nearest = p - dot( p, toP ) * toP;',
+                'float low = length( nearest ); float pixel = fwidth( low );',
+                'if ( dot( p, toP ) > 0.0 && dot( airCam, toP ) < 0.0 && low < AIR_R ) {',
+                '    if ( low < AIR_R - 1.0 - 2.0 * pixel ) discard;',
+                // A pixel on the limb: its part beyond the planet sees the air just above the ground.
+                '    p += nearest * ( AIR_R / low - 1.0 );', '}',
+                'airAlong( p, false, light, through, hit );',
+                'gl_FragColor = vec4( ' + pass.color + ', 1.0 );', '#include <encodings_fragment>', '}'
+            ].join('\n')
+        });
+        const shell = new THREE.Mesh(geometry, material);
+        material.uniforms = AirUniforms(shell, kmPerUnit, EARTH_RADIUS_KM);
+        if (pass.src === THREE.OneFactor) material.uniforms.airLamps.value = CityLights();
+        shells.add(shell);
+    });
+    return shells;
+}
+
+/** City lights (issue #209): one gray channel, loaded once. Black until it arrives. */
+let cityLights = null;
+function CityLights(){
+    if (cityLights === null){
+        cityLights = new THREE.TextureLoader().load('./../app/textures/earth_night_lights_2024.jpg');
+        cityLights.format = THREE.LuminanceFormat;
+        cityLights.anisotropy = 4;
+    }
+    return cityLights;
+}
+
+/** The air in front of a lit surface (once), after the eclipse shader is installed. */
+function InstallAirShader(mesh, kmPerUnit){
+    const material = mesh.material;
+    if (!material || !material.isMeshStandardMaterial || !material.userData.eclipse || material.userData.air) return;
+    material.userData.air = true;
+    const uniforms = AirUniforms(mesh, kmPerUnit, mesh.geometry.parameters.radius * kmPerUnit, true), eclipse = material.onBeforeCompile;
+    uniforms.airLamps.value = CityLights();
+    const detail = material.roughnessMap ? createCityTiles() : null;
+    if (detail) {
+        Object.assign(uniforms, detail.uniforms, { groundOn: groundRegion.on, groundEdges: groundRegion.edges });
+        const before = mesh.onBeforeRender;
+        mesh.onBeforeRender = function (renderer, scene, camera) {
+            before.apply(this, arguments);
+            if (uniforms.airOn.value > 0) detail.update(renderer, mesh, camera, uniforms.airSun.value, mesh.geometry.parameters.radius);
+        };
+    }
+    uniforms.airglowDiffuse.value.fromArray(airglowReflection(uniforms.airSurface.value));
+    material.onBeforeCompile = function (shader){
+        eclipse(shader);
+        Object.keys(uniforms).forEach(function (k){ shader.uniforms[k] = uniforms[k]; });
+        shader.vertexShader = shader.vertexShader
+            .replace('#include <common>', '#include <common>\nvarying vec3 vAirLocal;')
+            .replace('#include <project_vertex>', AIR_VERTEX);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + AIR_GLSL + (detail ? CITY_TILE_GLSL + GROUND_HOLE_PARS : ''))
+            .replace('#include <map_fragment>', (detail ? GROUND_HOLE : '') + '#include <map_fragment>')
+            // The roughness map is 0 on water, which alone would be a perfect mirror.
+            .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nfloat airSea = 0.0; vec3 airCity = vec3( 0.0 );\n#ifdef USE_ROUGHNESSMAP\nairCity = airLampLight( texture2D( airLamps, vUv ).rgb );\n' + (detail ? 'airCity = cityDetail( vUv, airCity );\n' : '') + 'airCity *= texture2D( airCityColor, vUv ).rgb;\nairSea = 1.0 - texelRoughness.g;\nroughnessFactor = max( roughnessFactor, ' + SEA_ROUGHNESS.toFixed(4) + ' );\n#elif defined( USE_ALPHAMAP )\ndiffuseColor.a = 1.0 - pow( 1.0 - min( diffuseColor.a, 1.0 ), ' + CLOUD_DEPTH.toFixed(2) + ' );\n// Real clouds are some km deep; this flat shell thins out for a camera that comes within 6 km, instead of being cut by the near plane.\ndiffuseColor.a *= smoothstep( 1.5, 6.0, length( airCam ) - airSurface );\nairCity = airGlow( vUv, diffuseColor.a );\n#endif')
+            .replace('#include <tonemapping_fragment>', 'if ( airOn > 0.5 && gl_FragColor.a > 0.004 ) gl_FragColor.rgb = airOverSurface( diffuseColor.rgb, reflectedLight.directDiffuse / max( diffuseColor.rgb, vec3( 1e-6 ) ) / airExposure.x, reflectedLight.directSpecular / airExposure.x, eclLight, airSea, airCity );\n#include <tonemapping_fragment>');
+    };
+    material.needsUpdate = true;
+}
+
+const _airCam = new THREE.Vector3(), _airEarth = new THREE.Vector3();
+
+/**
+ * The Sun's glare (crown and lens flares) is made in the camera by the light that reaches it, so it has
+ * that light's color and goes out when Earth hides the Sun. With less light the crown shrinks: light
+ * spread as 1 / angle^2 keeps the same brightness at an angle smaller by the square root. While it is dimmed it is drawn after
+ * the air, which would dim it twice.
+ */
+function UpdateSunGlare(scene, camera, earth, kmPerUnit){
+    const crown = scene.getObjectByName("crown");
+    if (!crown || !crown.material || !camera) return;
+    earth.getWorldPosition(_airEarth);
+    camera.getWorldPosition(_airCam).sub(_airEarth).multiplyScalar(kmPerUnit);
+    _airV.copy(airSunWorld).sub(_airEarth).multiplyScalar(kmPerUnit);
+    const light = EarthSunlight(_airCam.toArray(), _airV.toArray());
+    const most = Math.max(light[0], light[1], light[2]);
+    crown.material.emissive.setRGB.apply(crown.material.emissive, most > 0 ? toScreen(light.map(function (v){ return v / most; })) : [0, 0, 0]);
+    crown.scale.setScalar(Math.min(MOST_GLARE, Math.max(1e-3, Math.sqrt(most * exposureUniform.value))));
+    crown.renderOrder = light[2] < 0.999 ? 1 : 0;
+}
+
+/** Part of the Sun's light (red, green, blue) at a point near Earth, past it and through its air; km from its center, along the scene's axes. */
+export function EarthSunlight(at, sun){
+    const pole = airPole.toArray();
+    return sunSeenThroughAir(AirTables().values, roundAlong(at, pole), roundAlong(sun, pole));
+}
+
+/** Updates the Sun's position for Earth's air, and the Sun's glare. Runs after UpdateEclipseShadows. */
+export function UpdateAtmosphere(scene, camera, jd){
+    const sun = scene ? scene.getObjectByName("Sun") : undefined;
+    const earth = scene ? scene.getObjectByName("Earth") : undefined;
+    airReady = !!(sun && earth);
+    if (!airReady) return;
+    sun.updateWorldMatrix(true, false);
+    sun.getWorldPosition(airSunWorld);
+    const kmPerUnit = AU_KM / SceneUA;
+    InstallAirShader(earth, kmPerUnit);
+    const clouds = earth.getObjectByName("Earth atmosphere");
+    if (clouds) InstallAirShader(clouds, kmPerUnit);
+    airPole.set(0, 1, 0).transformDirection(earth.matrixWorld);
+    earth.getWorldPosition(_airEarth);
+    camera.getWorldPosition(_airV);
+    UpdateCityColor(jd, _airV.distanceTo(_airEarth) * kmPerUnit < 100000);
+    airExposure.value.set(exposureUniform.value * Math.pow(SceneUA / _airEarth.distanceTo(airSunWorld), 2), exposureUniform.value);
+    UpdateMoonlight(scene, earth, kmPerUnit);
+    UpdateSunGlare(scene, camera, earth, kmPerUnit);
+}
+
+/** Direction and strength of the Moon's light on Earth (issue #213); none while Earth's shadow covers the Moon. */
+let moonEclipseTransmission = 0;
+export function MoonEclipseTransmission(){ return moonEclipseTransmission; }
+function UpdateMoonlight(scene, earth, kmPerUnit){
+    const moon = scene.getObjectByName("Moon");
+    airMoonlight = moonEclipseTransmission = 0;
+    if (!moon) return;
+    moon.updateWorldMatrix(true, false);
+    moon.getWorldPosition(airMoonWorld);
+    earth.getWorldPosition(_airEarth);
+    const toEarth = _airV.copy(_airEarth).sub(airMoonWorld).multiplyScalar(kmPerUnit);
+    const toSun = _airCam.copy(airSunWorld).sub(airMoonWorld).multiplyScalar(kmPerUnit);
+    const cover = sunCover([0, 0, 0], toSun.toArray(), SUN_RADIUS_KM, toEarth.toArray(), EARTH_SHADOW_RADIUS_KM);
+    moonEclipseTransmission = 1 - cover.fraction;
+    airMoonlight = moonlight(toSun.angleTo(toEarth) * 180 / Math.PI, toEarth.length()) * moonEclipseTransmission;
+}
+export function MoonlightNow(){ return airMoonlight; }
+
+// ---------------------------------------------------------------------------------------------
+// Saturn's ring shadows and ring brightness (issue #192, src/saturn-shadow.mjs, docs/lighting.md
+// "Saturn's ring shadows").
+// The ring is darkened by the fraction of the Sun's disk that Saturn hides seen from each ring point
+// (the eclipse overlap formula, with Saturn's center as the occluder), and Saturn's direct sunlight
+// is dimmed by the drawn ring's opacity where the line to the Sun crosses the ring plane. Both
+// shaders work in their mesh's own (local) frame, so that the float32 world coordinates at Saturn's
+// distance (about 10^6 scene units) do not move the shadow edges; the Sun's position and the ring
+// plane are passed in that frame, in km, from float64 on the CPU.
+
+// Overlap of two circles, circleOverlapArea in src/eclipse.mjs.
+const SS_OVERLAP_GLSL = [
+    'float ssOverlap( float r1, float r2, float d ) {',
+    '    if ( d >= r1 + r2 ) return 0.0;',
+    '    float rMin = min( r1, r2 ); float rMax = max( r1, r2 );',
+    '    if ( d <= rMax - rMin ) return PI * rMin * rMin;',
+    '    float c1 = clamp( ( d * d + r1 * r1 - r2 * r2 ) / ( 2.0 * d * r1 ), -1.0, 1.0 );',
+    '    float c2 = clamp( ( d * d + r2 * r2 - r1 * r1 ) / ( 2.0 * d * r2 ), -1.0, 1.0 );',
+    '    float k = ( - d + r1 + r2 ) * ( d + r1 - r2 ) * ( d - r1 + r2 ) * ( d + r1 + r2 );',
+    '    return r1 * r1 * acos( c1 ) + r2 * r2 * acos( c2 ) - 0.5 * sqrt( max( 0.0, k ) );',
+    '}'
+].join('\n');
+
+const RING_SHADOW_GLSL = [
+    'uniform vec3 ssSun;',
+    'uniform float ssKmPerUnit;',
+    'uniform float ssSunRadius;',
+    'uniform float ssPlanetRadius;',
+    'uniform float ssEquator;',
+    'uniform float ssStretch;',
+    'uniform float ssOn;',
+    'varying vec3 vSsLocal;',
+    SS_OVERLAP_GLSL,
+    'float ssSunlightOnRing() {',
+    '    if ( ssOn < 0.5 ) return 1.0;',
+    '    vec3 p = vSsLocal * ssKmPerUnit;',
+    '    vec3 toSun = ssSun - p; vec3 toOcc = - p;',
+    // Stretched along the pole (local y), the flattened Saturn is a sphere of its equatorial radius.
+    '    toSun.y *= ssStretch; toOcc.y *= ssStretch;',
+    '    float ds = length( toSun ); float dOcc = length( toOcc );',
+    '    float aSun = asin( min( 1.0, ssSunRadius / ds ) );',
+    '    float aOcc = asin( min( 1.0, ssEquator / dOcc ) );',
+    '    float sep = atan( length( cross( toSun, toOcc ) ), dot( toSun, toOcc ) );',
+    '    float light = 1.0 - min( 1.0, ssOverlap( aSun, aOcc, sep ) / ( PI * aSun * aSun ) );',
+    // Edge smoothing (edgeLight in src/saturn-shadow.mjs): where the penumbra is narrower than a
+    // pixel, a smooth step one pixel either side of the edge instead of an aliased line.
+    '    float g = sep - aOcc;',
+    '    float w = fwidth( g );',
+    '    if ( w > aSun ) light = smoothstep( - w, w, g );',
+    '    return light;',
+    '}',
+    // Ring brightness (ringBrightness in src/saturn-shadow.mjs): single scattering, lit or unlit face.
+    'uniform vec3 ssCam;',
+    'uniform float ssLight;', // sunlight at Saturn times the camera's exposure
+    'float ssScatter( float mu, float mu0, float tau, bool same ) {',
+    '    if ( same ) return mu0 / ( mu + mu0 ) * ( 1.0 - exp( - tau * ( 1.0 / mu + 1.0 / mu0 ) ) );',
+    '    if ( abs( mu - mu0 ) < 1e-4 ) return tau / mu * exp( - tau / mu );',
+    '    return mu0 / ( mu - mu0 ) * ( exp( - tau / mu ) - exp( - tau / mu0 ) );',
+    '}',
+    'float ssRingBrightness( float alpha ) {',
+    '    if ( ssOn < 0.5 ) return 1.0;',
+    '    vec3 s = normalize( ssSun - vSsLocal * ssKmPerUnit );',
+    '    vec3 v = normalize( ssCam - vSsLocal );',
+    '    float mu0 = abs( s.y );',
+    '    if ( mu0 < 1e-6 ) return 0.0;',
+    '    float mu = max( abs( v.y ), 0.01 );',
+    '    float tau = max( min( 5.0, - log( 1.0 - clamp( alpha, 0.0, 0.999 ) ) ), 1e-4 );',
+    '    float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
+    '    return min( 1.5, ssScatter( mu, mu0, tau, s.y * v.y > 0.0 ) / ref );',
+    '}',
+    // Saturnshine (saturnshineBrightness in src/saturn-shadow.mjs): a few terms, no extra pass or texture.
+    'uniform float ssAlbedo;',
+    'float ssSaturnshine( float alpha ) {',
+    '    if ( ssOn < 0.5 ) return 0.0;',
+    '    vec3 p = vSsLocal * ssKmPerUnit;',
+    '    float d = length( p );',
+    '    float ph = acos( clamp( dot( p, ssSun ) / ( d * length( ssSun ) ), -1.0, 1.0 ) );',
+    '    float phi = ( sin( ph ) + ( PI - ph ) * cos( ph ) ) / PI;',
+    '    float q = ssPlanetRadius / d;',
+    '    float flux = ssAlbedo * phi * q * q;',
+    '    float muS = 4.0 * asin( min( 1.0, q ) ) / ( 3.0 * PI );',
+    '    vec3 v = normalize( ssCam - vSsLocal );',
+    '    float mu = max( abs( v.y ), 0.01 );',
+    '    float tau = max( min( 5.0, - log( 1.0 - clamp( alpha, 0.0, 0.999 ) ) ), 1e-4 );',
+    '    float ref = 0.5 * ( 1.0 - exp( - 4.0 * tau ) );',
+    '    return flux * min( 1.5, ssScatter( mu, muS, tau, true ) / ref );',
+    '}'
+].join('\n');
+
+// Shadows of the moons on Saturn (issue #202, src/moon-shadows.mjs, docs/lighting.md "Shadows of
+// Saturn's moons"): moonCover and sunlightPastMoons, in the frame of the rings' shadow on Saturn. The
+// moons whose shadow reaches Saturn come first in msMoon (center and radius, km); msCount is their
+// number, so the loop ends at once when there are none. No extra pass, texture or draw call.
+function MoonShadowGlsl(slots, jupiter){
+    return [
+        SS_OVERLAP_GLSL,
+        'uniform vec4 msMoon[ ' + slots + ' ];',
+        'uniform float msCount;',
+        'float msSunlightPastMoons() {',
+        '    if ( msCount < 0.5 ) return 1.0;',
+        '    vec3 p = vSsLocal * ssKmPerUnit;',
+        jupiter ? '    p += msStretch * dot( p, msPole ) * msPole;' : '',
+        '    vec3 toSun = ssSun - p;',
+        '    float ds = length( toSun );',
+        '    vec3 dir = toSun / ds;',
+        // Width of a screen pixel across the sunlight (the derivatives stay outside the loop's branches).
+        '    vec3 q = p - dot( p, dir ) * dir;',
+        '    float pixel = max( length( dFdx( q ) ), length( dFdy( q ) ) );',
+        jupiter ? '    if ( msOblateness > 0.0 && dot( p + msOblateness * dot( p, msPole ) * msPole, toSun ) <= 0.0 ) return 1.0;' : '',
+        '    float covered = 0.0;',
+        '    for ( int i = 0; i < ' + slots + '; i ++ ) {',
+        '        if ( float( i ) >= msCount ) break;',
+        '        vec3 toMoon = msMoon[ i ].xyz - p;',
+        '        float along = dot( toMoon, dir );',
+        '        if ( along <= 0.0 ) continue;',
+        '        float miss = length( cross( toMoon, dir ) );',
+        jupiter ? '        if ( msStretch > 0.0 ) return jovianEclipseLight( ssSunRadius / ds, msMoon[ i ].w, miss, along );' : '',
+        '        float aSun = max( ssSunRadius / ds, 0.5 * pixel / along );',
+        '        if ( miss >= ( msMoon[ i ].w + along * aSun ) * 1.001 ) continue;',
+        '        float aMoon = asin( min( 1.0, msMoon[ i ].w / length( toMoon ) ) );',
+        '        covered += min( 1.0, ssOverlap( aSun, aMoon, atan( miss, along ) ) / ( PI * aSun * aSun ) );',
+        '    }',
+        '    return 1.0 - min( 1.0, covered );',
+        '}'
+    ].join('\n');
+}
+const MOONS_ON_PLANET_GLSL = MoonShadowGlsl(SATURN_SHADOW_MOONS.length, false);
+
+const RINGS_ON_PLANET_GLSL = [
+    'uniform vec3 ssSun;',
+    'uniform vec3 ssPole;',
+    'uniform float ssKmPerUnit;',
+    'uniform float ssSunRadius;',
+    'uniform sampler2D ssRingTau;',
+    'uniform float ssRingTauStart;',
+    'uniform float ssRingTauSpan;',
+    'uniform float ssOn;',
+    'varying vec3 vSsLocal;',
+    'float ssRingTransmission( float r, float mu ) {',
+    '    float u = ( r - ssRingTauStart ) / ssRingTauSpan;',
+    '    if ( u < 0.0 || u >= 1.0 ) return 1.0;',
+    '    float a = texture2D( ssRingTau, vec2( u, 0.5 ) ).r;',
+    '    return exp( - min( 5.0, - log( 1.0 - clamp( a, 0.0, 0.999 ) ) ) / mu );',
+    '}',
+    'float ssSunlightThroughRings() {',
+    '    vec3 p = vSsLocal * ssKmPerUnit;',
+    '    vec3 dir = normalize( ssSun - p );',
+    '    float den = dot( dir, ssPole );',
+    '    float mu = max( abs( den ), 1e-6 );',
+    '    float t = - dot( p, ssPole ) / ( den < 0.0 ? - mu : mu );',
+    '    vec3 c = p + t * dir;',
+    '    float r = length( c );',
+    '    float pixel = fwidth( r );',
+    '    if ( ssOn < 0.5 || abs( den ) < 1e-6 || t <= 0.0 ) return 1.0;',
+    '    vec3 s = dir - den * ssPole;',
+    '    float cs = dot( c, s ) / max( r * length( s ), 1e-6 );',
+    '    float aSun = ssSunRadius / length( ssSun - p );',
+    '    float w = max( t * aSun * sqrt( cs * cs / ( mu * mu ) + 1.0 - cs * cs ), 0.5 * pixel );',
+    '    return 0.2 * ( ssRingTransmission( r - 0.8 * w, mu ) + ssRingTransmission( r - 0.4 * w, mu ) + ssRingTransmission( r, mu )',
+    '        + ssRingTransmission( r + 0.4 * w, mu ) + ssRingTransmission( r + 0.8 * w, mu ) );',
+    '}'
+].join('\n');
+
+/**
+ * The rings' measured normal optical depth (src/saturn-ring-opacity.mjs, Voyager 2 PPS) as a
+ * 256x1 texture of opacity 1 - exp(-tau) in bytes, linearly filtered: texel k is the bin centred
+ * on RING_TAU_START_KM + (k + 0.5) * RING_TAU_STEP_KM.
+ */
+function RingOpticalDepthTexture(){
+    const bytes = new Uint8Array(RING_TAU.length);
+    RING_TAU.forEach(function (tau, k){ bytes[k] = Math.round(255 * (1 - Math.exp(-Math.min(RING_TAU_MAX, tau)))); });
+    const texture = new THREE.DataTexture(bytes, RING_TAU.length, 1, THREE.LuminanceFormat, THREE.UnsignedByteType);
+    texture.magFilter = THREE.LinearFilter;
+    texture.minFilter = THREE.LinearFilter;
+    texture.generateMipmaps = false;
+    texture.needsUpdate = true;
+    return texture;
+}
+
+const ringShadowUniforms = {
+    ssSun: { value: new THREE.Vector3() },
+    ssKmPerUnit: { value: 1 },
+    ssSunRadius: { value: SUN_RADIUS_KM },
+    ssPlanetRadius: { value: SATURN_RADIUS_KM },
+    ssEquator: { value: SATURN_EQUATOR_KM },
+    ssStretch: { value: SATURN_STRETCH },
+    ssCam: { value: new THREE.Vector3() },
+    ssAlbedo: { value: SATURN_GEOMETRIC_ALBEDO },
+    ssLight: { value: 1 },
+    ssOn: { value: 0 }
+};
+const ringsOnPlanetUniforms = {
+    ssSun: { value: new THREE.Vector3() },
+    ssPole: { value: new THREE.Vector3(0, 1, 0) },
+    ssKmPerUnit: { value: 1 },
+    ssSunRadius: { value: SUN_RADIUS_KM },
+    ssRingTau: { value: null },
+    ssRingTauStart: { value: RING_TAU_START_KM },
+    ssRingTauSpan: { value: RING_TAU.length * RING_TAU_STEP_KM },
+    msMoon: { value: SATURN_SHADOW_MOONS.map(function (){ return new THREE.Vector4(); }) },
+    msCount: { value: 0 },
+    ssOn: { value: 0 }
+};
+
+function SsVertex(vertexShader){
+    return vertexShader
+        .replace('#include <common>', '#include <common>\nvarying vec3 vSsLocal;')
+        .replace('#include <project_vertex>', '#include <project_vertex>\nvSsLocal = transformed;');
+}
+
+/**
+ * The ring material (unlit by three.js): its colour is scaled by the single-scattering brightness of
+ * the face seen (ssRingBrightness) times the sunlight Saturn leaves (ssSunlightOnRing), plus the light
+ * of Saturn's lit disk (ssSaturnshine).
+ */
+function InstallRingShadowShader(material){
+    material.extensions = { derivatives: true };   // fwidth for the edge smoothing (WebGL1)
+    material.onBeforeCompile = function (shader){
+        Object.keys(ringShadowUniforms).forEach(function (k){ shader.uniforms[k] = ringShadowUniforms[k]; });
+        shader.vertexShader = SsVertex(shader.vertexShader);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + RING_SHADOW_GLSL)
+            .replace('#include <map_fragment>', '#include <map_fragment>\ndiffuseColor.rgb *= ssLight * ( ssRingBrightness( diffuseColor.a ) * ssSunlightOnRing() + ssSaturnshine( diffuseColor.a ) );');
+    };
+    material.needsUpdate = true;
+}
+
+/** The shadows of the rings and the moons on Saturn's lit material (once): only the direct sunlight is scaled. */
+function InstallRingsOnPlanetShader(material){
+    if (!material || !material.isMeshStandardMaterial || material.userData.ringShadow) return;
+    material.userData.ringShadow = true;
+    material.extensions = { derivatives: true };   // fwidth for the shadow-edge filter (WebGL1)
+    material.onBeforeCompile = function (shader){
+        Object.keys(ringsOnPlanetUniforms).forEach(function (k){ shader.uniforms[k] = ringsOnPlanetUniforms[k]; });
+        shader.vertexShader = SsVertex(shader.vertexShader);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + RINGS_ON_PLANET_GLSL + '\n' + MOONS_ON_PLANET_GLSL)
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat ssRingLight = ssSunlightThroughRings() * msSunlightPastMoons();\nreflectedLight.directDiffuse *= ssRingLight;\nreflectedLight.directSpecular *= ssRingLight;');
+    };
+    material.needsUpdate = true;
+}
+
+// Independent uniforms per receiver. A zero count bypasses the fragment geometry entirely.
+function JupiterShadowUniforms(){
+    return {
+        ssSun: { value: new THREE.Vector3() },
+        ssKmPerUnit: { value: 1 },
+        ssSunRadius: { value: SUN_RADIUS_KM },
+        msPole: { value: new THREE.Vector3() },
+        msStretch: { value: 0 },
+        msOblateness: { value: 0 },
+        msMoon: { value: JUPITER_SHADOW_MOONS.map(function (){ return new THREE.Vector4(); }) },
+        msCount: { value: 0 }
+    };
+}
+
+const jupiterShadowUniforms = new Map(['Jupiter'].concat(JUPITER_SHADOW_MOONS).map(function (name){
+    return [name, JupiterShadowUniforms()];
+}));
+
+// Same large-occluder geometry as jovianEclipseLight in moon-shadows.mjs.
+const JOVIAN_ECLIPSE_GLSL = [
+    'float jovianEclipseLight( float aSun, float radius, float miss, float along ) {',
+    '    if ( along <= 0.0 ) return 1.0;',
+    '    float distance = sqrt( miss * miss + along * along );',
+    '    float tangent = sqrt( ( distance - radius ) * ( distance + radius ) );',
+    '    float delta = asin( clamp( ( miss - radius ) * ( miss + radius ) / ( miss * tangent + along * radius ), -1.0, 1.0 ) );',
+    '    if ( delta <= -aSun ) return 0.0;',
+    '    if ( delta >= aSun ) return 1.0;',
+    '    float aOcc = asin( radius / distance );',
+    '    float separation = aOcc + delta;',
+    '    float x = clamp( ( delta * ( separation + aOcc ) + aSun * aSun ) / ( 2.0 * separation * aSun ), -1.0, 1.0 );',
+    '    float y = sqrt( max( 0.0, 1.0 - x * x ) );',
+    '    float q = y * aSun / aOcc;',
+    '    float cap = y * y * q * ( 2.0 / 3.0 + q * q / 5.0 );',
+    '    return clamp( 1.0 - ( acos( x ) - x * y + cap ) / PI, 0.0, 1.0 );',
+    '}'
+].join('\n');
+
+const JUPITER_SHADOW_GLSL = [
+    'uniform vec3 ssSun;',
+    'uniform float ssKmPerUnit;',
+    'uniform float ssSunRadius;',
+    'uniform vec3 msPole;',
+    'uniform float msStretch;',
+    'uniform float msOblateness;',
+    'varying vec3 vSsLocal;',
+    JOVIAN_ECLIPSE_GLSL,
+    MoonShadowGlsl(JUPITER_SHADOW_MOONS.length, true)
+].join('\n');
+
+function InstallJupiterShadowShader(material, name){
+    const uniforms = jupiterShadowUniforms.get(name);
+    if (!uniforms || !material.isMeshStandardMaterial) return;
+    material.extensions = { derivatives: true };
+    material.onBeforeCompile = function (shader){
+        Object.assign(shader.uniforms, uniforms);
+        shader.vertexShader = SsVertex(shader.vertexShader);
+        shader.fragmentShader = shader.fragmentShader
+            .replace('#include <common>', '#include <common>\n' + JUPITER_SHADOW_GLSL)
+            .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\nfloat msLight = msSunlightPastMoons();\nreflectedLight.directDiffuse *= msLight;\nreflectedLight.directSpecular *= msLight;');
+    };
+}
+
+const _ssSun = new THREE.Vector3(), _ssQ = new THREE.Quaternion(), _ssQb = new THREE.Quaternion();
+
+const _msMoon = new THREE.Vector3();
+
+/** Pack active moon centers in the receiver's local frame, in km. */
+function SetTransitUniforms(planet, state, uniforms){
+    uniforms.msCount.value = 0;
+    if (!state) return;
+    const transits = state.moons.filter(function (m){ return m.reaches; });
+    if (!transits.length) return;
+    planet.getWorldQuaternion(_ssQb).invert();
+    transits.forEach(function (m, i){
+        _msMoon.fromArray(toScene(m.r)).applyQuaternion(_ssQb);
+        uniforms.msMoon.value[i].set(_msMoon.x, _msMoon.y, _msMoon.z, m.radius);
+    });
+    uniforms.msCount.value = transits.length;
+}
+
+export function UpdateSaturnMoonShadows(jdTdb, scene){
+    const planet = scene ? scene.getObjectByName("Saturn") : undefined;
+    SetTransitUniforms(planet, EPH && planet ? saturnMoonShadows(EPH, jdTdb) : null, ringsOnPlanetUniforms);
+}
+
+function UpdateJupiterMoonShadows(jdTdb, scene){
+    const state = EPH ? jupiterMoonShadows(EPH, jdTdb) : null;
+    jupiterShadowUniforms.forEach(function (u){ u.msCount.value = 0; });
+    if (!state) return;
+    const planet = scene.getObjectByName('Jupiter');
+    const u = jupiterShadowUniforms.get('Jupiter');
+    if (planet) SetTransitUniforms(planet, state, u);
+    if (u.msCount.value){
+        u.ssSun.value.fromArray(toScene(state.sun)).applyQuaternion(_ssQb);
+        u.msPole.value.fromArray(toScene(state.pole)).applyQuaternion(_ssQb);
+        u.ssKmPerUnit.value = AU_KM / SceneUA;
+        u.msOblateness.value = JUPITER_STRETCH * JUPITER_STRETCH - 1;
+    }
+    const stretch = function (v, pole){
+        return v.addScaledVector(pole, (JUPITER_STRETCH - 1) * v.dot(pole));
+    };
+    state.moons.forEach(function (m){
+        if (!m.eclipsed) return;
+        const moon = scene.getObjectByName(m.name);
+        if (!moon) return;
+        const u = jupiterShadowUniforms.get(m.name);
+        moon.getWorldQuaternion(_ssQb).invert();
+        const pole = u.msPole.value.fromArray(toScene(state.pole)).applyQuaternion(_ssQb);
+        _msMoon.fromArray(toScene(m.r)).applyQuaternion(_ssQb);
+        u.ssSun.value.fromArray(toScene(state.sun)).applyQuaternion(_ssQb).sub(_msMoon);
+        stretch(u.ssSun.value, pole);
+        stretch(_msMoon.negate(), pole);
+        u.msMoon.value[0].set(_msMoon.x, _msMoon.y, _msMoon.z, JUPITER_SHADOW_AXES.equator);
+        u.ssKmPerUnit.value = AU_KM / SceneUA;
+        u.msStretch.value = JUPITER_STRETCH - 1;
+        u.msCount.value = 1;
+    });
+}
+
+/**
+ * Updates the inputs of Saturn's ring shadows from the scene: the Sun's center in the ring's and in
+ * Saturn's local frames (km) and the ring plane's normal in Saturn's frame. The scene positions are
+ * the model's at the simulation instant (UpdateBodyPositions, UpdateBodyOrientations run first).
+ */
+export function UpdateSaturnRingShadows(scene, camera){
+    const sun = scene ? scene.getObjectByName("Sun") : undefined;
+    const ring = scene ? scene.getObjectByName("Saturn ring") : undefined;
+    const planet = scene ? scene.getObjectByName("Saturn") : undefined;
+    if (!sun || !ring || !planet){
+        ringShadowUniforms.ssOn.value = 0; ringsOnPlanetUniforms.ssOn.value = 0; return;
+    }
+    const kmPerUnit = AU_KM / SceneUA;
+    sun.updateWorldMatrix(true, false);
+    ring.updateWorldMatrix(true, false);
+    planet.updateWorldMatrix(true, false);
+    sun.getWorldPosition(_ssSun);
+    ring.worldToLocal(ringShadowUniforms.ssSun.value.copy(_ssSun)).multiplyScalar(kmPerUnit);
+    ringShadowUniforms.ssKmPerUnit.value = kmPerUnit;
+    // Camera in the ring's frame (scene units), for which face is seen and at what angle.
+    if (camera) ring.worldToLocal(camera.getWorldPosition(ringShadowUniforms.ssCam.value));
+    ringShadowUniforms.ssLight.value = exposureUniform.value * Math.pow(SceneUA / ring.getWorldPosition(_msMoon).length(), 2);
+    ringShadowUniforms.ssOn.value = camera ? 1 : 0;
+
+    InstallRingsOnPlanetShader(planet.material);
+    planet.worldToLocal(ringsOnPlanetUniforms.ssSun.value.copy(_ssSun)).multiplyScalar(kmPerUnit);
+    // Ring normal (the ring mesh's local +y) in Saturn's local frame, from the rotations only.
+    ring.getWorldQuaternion(_ssQ);
+    planet.getWorldQuaternion(_ssQb);
+    ringsOnPlanetUniforms.ssPole.value.set(0, 1, 0).applyQuaternion(_ssQ).applyQuaternion(_ssQb.invert()).normalize();
+    ringsOnPlanetUniforms.ssKmPerUnit.value = kmPerUnit;
+    if (!ringsOnPlanetUniforms.ssRingTau.value) ringsOnPlanetUniforms.ssRingTau.value = RingOpticalDepthTexture();
+    ringsOnPlanetUniforms.ssOn.value = 1;
 }
 
 const _rotation = new THREE.Matrix4();
@@ -1017,7 +1749,7 @@ function SetRotationRows(object, R){
 
 /**
  * Turn the Sun and every body with an IAU rotation model to its orientation at jdTdb (issue #116):
- * the pole and prime meridian of data/orientation/iau-rotation.json, evaluated in TDB.
+ * the pole and prime meridian of data/orientation/iau-rotation.json, evaluated in TDB. The Earth turns by its sidereal time.
  */
 export function UpdateBodyOrientations(jdTdb, scene){
     if (ORIENT == null) return;
@@ -1031,22 +1763,27 @@ export function UpdateBodyOrientations(jdTdb, scene){
         for (const child of frame.children){
             if (child.TableTilt){ child.rotation.set(0, 0, 0); child.TableTilt = false; }
         }
-        SetRotationRows(frame, meshRotation(model, ORIENT.systems, jdTdb, obliquity));
+        SetRotationRows(frame, item.name === "Earth" && EPH ? earthMeshRotation(jdTdb, unixMsToJd(tdbJdToUtcMs(EPH.timeScale, jdTdb)), obliquity)
+            : meshRotation(model, ORIENT.systems, jdTdb, obliquity));
     }
 }
 
 export function SolarSystemUpdate(scene, camera, sim){
-    var tm =  sim ? sim.ms : Date.now();
     var summary = (sim && sim.jdTdb !== undefined) ? UpdateBodyPositions(sim.jdTdb, scene) : null;
     if (sim && sim.jdTdb !== undefined){
-        UpdateEclipseShadows(sim.jdTdb, scene);
+        UpdateEclipseShadows(sim.jdTdb, scene, camera);
+        UpdateAtmosphere(scene, camera, sim.jdTdb);
+        const aurora = scene.getObjectByName("Earth aurora");
+        if (aurora) aurora.userData.setTime(sim.ms);
         UpdateBodyOrientations(sim.jdTdb, scene);
+        const jupiter = scene.getObjectByName("Jupiter");
+        if (jupiter && jupiter.material.map) jupiter.material.map.offset.x = jupiterMapOffset(sim.jdTdb);
+        UpdateSaturnRingShadows(scene, camera);
+        UpdateSaturnMoonShadows(sim.jdTdb, scene);
+        UpdateJupiterMoonShadows(sim.jdTdb, scene);
     }
     scene.getObjectByName("crown").lookAt(new THREE.Vector3(camera.position.x, camera.position.y, camera.position.z));
 
-    // Earth's cloud layer drifts over the surface (display effect, not a weather model).
-    const earthAtmos = scene.getObjectByName("Earth atmosphere");
-    if (earthAtmos != undefined) earthAtmos.rotation.y = MILISECARC * tm * 17;
     return summary;
 }
 

@@ -213,6 +213,10 @@ function pointsObject(positions, origin, color, size) {
  * @returns {{object: THREE.Object3D, path: THREE.Object3D, update(jdTdb: number): object,
  *            setVisible(visible: boolean): void, dispose(): void}}
  */
+function earthRelativePath(tr) {
+    return tr.metadata.origin === 399 && tr.metadata.extensions && tr.metadata.extensions.X_DISPLAY_PATH === 'earth-relative';
+}
+
 export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
     const tr = imported.trajectory;
     // A propagated path (issue #86) is drawn in its own color, without a dot per computed point
@@ -220,8 +224,14 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
     const propagated = imported.kind === PROPAGATED;
     const scene = (r) => { const v = toScene(r); return [v[0] * unitsPerAu, v[1] * unitsPerAu, v[2] * unitsPerAu]; };
 
-    // Sample positions in the scene frame, each with its origin evaluated at the sample time.
-    const samplePos = tr.samples.map((s) => scene(tr.at(s.jdTdb).r));
+    const earthRelative = earthRelativePath(tr);
+    const pathPosition = (jd) => {
+        const r = tr.at(jd).r;
+        if (!earthRelative) return scene(r);
+        const center = tr.originAt(jd);
+        return scene(r.map((value, i) => value - center[i]));
+    };
+    const samplePos = tr.samples.map((s) => pathPosition(s.jdTdb));
     // Geometry is stored relative to a local origin, so float32 vertices keep their precision far
     // from the scene origin; the group's position carries the offset in double precision. The origin
     // starts at the first sample and follows the marker (recenter, issue #168).
@@ -241,7 +251,7 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
         for (let i = 0; i < intervals; i++) {
             const a = tr.samples[i].jdTdb, b = tr.samples[i + 1].jdTdb;
             pts.push(samplePos[i]);
-            for (let k = 1; k < steps; k++) pts.push(scene(tr.at(a + (b - a) * k / steps).r));
+            for (let k = 1; k < steps; k++) pts.push(pathPosition(a + (b - a) * k / steps));
         }
         pts.push(samplePos[samplePos.length - 1]);
         const geometry = new THREE.BufferGeometry();
@@ -286,7 +296,7 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
         inRange.add(l);
     }
     object.add(inRange);
-    object.position.set(origin[0], origin[1], origin[2]);
+    object.position.fromArray(scene(tr.at(tr.startJdTdb).r));
 
     /** Move the path's local origin to `o` (scene units) and rewrite its vertices relative to it. */
     function recenter(o) {
@@ -305,14 +315,24 @@ export function createTrajectoryLayer(imported, unitsPerAu, createLabel) {
     let last = { r: null, mode: TRAJECTORY_MODE.OUT_OF_RANGE, jdTdb: NaN };
     function update(jdTdb) {
         last = tr.at(jdTdb);
+        if (earthRelative && Number.isFinite(jdTdb)) {
+            const center = scene(tr.originAt(jdTdb));
+            path.position.set(center[0] + origin[0], center[1] + origin[1], center[2] + origin[2]);
+            path.updateMatrixWorld(true);
+        }
         if (last.r) {
             const p = scene(last.r);
             object.position.set(p[0], p[1], p[2]);
-            if (Math.hypot(p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]) > RECENTER_AU * unitsPerAu) recenter(p);
+            if (!earthRelative && Math.hypot(p[0] - origin[0], p[1] - origin[1], p[2] - origin[2]) > RECENTER_AU * unitsPerAu) recenter(p);
             inRange.visible = true;
         } else {
-            const end = Number.isFinite(jdTdb) && jdTdb > tr.stopJdTdb ? samplePos[samplePos.length - 1] : samplePos[0];
-            object.position.set(end[0], end[1], end[2]);
+            const atEnd = Number.isFinite(jdTdb) && jdTdb > tr.stopJdTdb;
+            const end = atEnd ? tr.stopJdTdb : tr.startJdTdb;
+            if (earthRelative && Number.isFinite(jdTdb)) {
+                const point = samplePos[atEnd ? samplePos.length - 1 : 0];
+                const center = scene(tr.originAt(jdTdb));
+                object.position.set(point[0] + center[0], point[1] + center[1], point[2] + center[2]);
+            } else object.position.fromArray(scene(tr.at(end).r));
             inRange.visible = false;
         }
         object.updateMatrixWorld(true);
@@ -386,7 +406,8 @@ export function describeTrajectory(imported, state, timeScale) {
         now,
     ];
     if (position) lines.push(position);
-    lines.push('Display: path in the Sun-centered frame, finely sampled along the interpolation; dots mark the samples, green the first and red the last. Path and marker are unlit display aids of fixed screen size.');
+    const displayFrame = earthRelativePath(tr) ? 'relative to Earth at the simulation time' : 'in the Sun-centered frame';
+    lines.push('Display: path ' + displayFrame + ', finely sampled along the interpolation; dots mark the samples, green the first and red the last. Path and marker are unlit display aids of fixed screen size.');
     const url = src.url && /^https?:\/\//i.test(src.url) ? src.url : null;
     return { brief, now, lines, sourceUrl: url, label, originText: m.originName + ' (NAIF ' + m.origin + ')' };
 }

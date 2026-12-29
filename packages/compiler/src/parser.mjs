@@ -29,9 +29,16 @@ export const FORMS = [
     ['date YYYY-MM-DD[THH:MM[:SS]]', 'date-command'],
     ['link', 'link-command'],
     ['goto <object>', 'travel-command'],
+    ['goto Artemis II Launch', 'travel-command'],
     ['jump to <object>', 'travel-command'],
     ['target <object>', 'travel-command'],
     ['view <object> from <object>', 'view-command'],
+    ['camera', 'camera-command'],
+    ['camera onboard', 'camera-command'],
+    ['camera boosters', 'camera-command'],
+    ['camera drone', 'camera-command'],
+    ['camera pad', 'camera-command'],
+    ['camera free', 'camera-command'],
     ['approach', 'camera-command'],
     ['away', 'camera-command'],
     ['zoom', 'camera-command'],
@@ -43,6 +50,12 @@ export const FORMS = [
     ['filters', 'display-command'],
     ['solar filter on', 'display-command'],
     ['solar filter off', 'display-command'],
+    ['sunspot filter on', 'display-command'],
+    ['sunspot filter off', 'display-command'],
+    ['exposure', 'display-command'],
+    ['exposure auto', 'display-command'],
+    ['exposure lock', 'display-command'],
+    ['exposure <EV>', 'display-command'],
     ['create spline', 'display-command'],
     ['close spline editor', 'display-command'],
     ['create reference sphere', 'display-command'],
@@ -75,8 +88,10 @@ FORMS.forEach(function (f) { PRODUCTION[f.form] = f.production; });
 
 /** Forms written as a fixed text, matched exactly (no surrounding spaces). */
 const FIXED = [
+    'camera', 'camera onboard', 'camera boosters', 'camera drone', 'camera pad', 'camera free',
     'approach', 'away', 'zoom', '-zoom', 'around', '-around',
-    'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off',
+    'post processor on', 'post processor off', 'filters', 'solar filter on', 'solar filter off', 'sunspot filter on', 'sunspot filter off',
+    'exposure', 'exposure auto', 'exposure lock',
     'create spline', 'close spline editor', 'create reference sphere',
     'hide venus atmosphere', 'show venus atmosphere', 'hide lens flares', 'show lens flares',
     'hide orbits', 'show orbits',
@@ -95,7 +110,8 @@ export const MESSAGES = {
     unknownMode: 'Unknown mode. Use: mode normal, or mode scientific',
     invalidDate: 'Invalid date. Use: date YYYY-MM-DD[THH:MM[:SS]] (UTC), or date now',
     sameObjects: 'Choose two different objects.',
-    closestUsage: 'Use: closest <body>, for example closest Earth.'
+    closestUsage: 'Use: closest <body>, for example closest Earth.',
+    exposureUsage: 'Use: exposure auto, exposure lock, or exposure <EV>, for example exposure 12.'
 };
 
 const DATE_SYNTAX = /^[+-]?\d{4,6}-\d{2}-\d{2}([T ]\d{2}:\d{2}(:\d{2}(\.\d+)?)?)?Z?$/;
@@ -206,12 +222,20 @@ export function parseLine(text, line, warnings) {
         return node('closest <object>', [arg('object', a.value, a.index)]);
     }
 
+    a = keywordArgument(text, 'exposure');
+    if (a) {
+        if (!/^[+-]?\d+(\.\d+)?$/.test(a.value)) return error(MESSAGES.exposureUsage, a.index);
+        return node('exposure <EV>', [arg('ev', a.value, a.index)]);
+    }
+
     let m = /^view ([^ ]+) from ([^ ]+)$/.exec(text);
     if (m) {
         const observerIndex = 5 + m[1].length + 6;
         if (m[1] === m[2]) return error(MESSAGES.sameObjects, observerIndex);
         return node('view <object> from <object>', [arg('target', m[1], 5), arg('observer', m[2], observerIndex)]);
     }
+
+    if (/^goto artemis ii launch$/i.test(text) && text.startsWith('goto ')) return node('goto Artemis II Launch');
 
     m = /^(goto|jump to|target) ([^ ]+)$/.exec(text);
     if (m) return node(m[1] + ' <object>', [arg('object', m[2], m[1].length + 1)]);

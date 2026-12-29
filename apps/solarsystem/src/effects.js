@@ -493,6 +493,11 @@ export function UpdatePostProcessingEffect(scene, camera){
 
     frame.update( delta );
 
+    // The effects work on screen values: the scene is written as such, and read as it is. The reading is
+    // settled when the effect is built, in the first drawing.
+    const picture = nodepost.renderTarget.texture;
+    if ( nodepost.needsUpdate ) { picture.encoding = THREE.LinearEncoding; nodepost.render( scene, camera, frame ); }
+    picture.encoding = THREE.sRGBEncoding;
     nodepost.render( scene, camera, frame );
 
 }

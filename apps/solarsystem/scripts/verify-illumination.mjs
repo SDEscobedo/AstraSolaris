@@ -77,7 +77,7 @@ console.log('1. Light source');
   const model = await read('src/model_constructor.js');
   const lights = model.match(/new\s+THREE\.\w*Light\s*\(/g) || [];
   ok(lights.length === 1 && /PointLight/.test(lights[0]), `the model creates one light, a PointLight (found: ${lights.join(', ') || 'none'})`);
-  ok(/new THREE\.PointLight\(\s*0xFFFFFF,\s*1,\s*0,\s*0\s*\)/.test(model), 'PointLight(color, intensity, distance 0, decay 0): uses the positional arguments of the three.js API');
+  ok(/new THREE\.PointLight\(\s*0xFFFFFF,\s*1,\s*0,\s*UA\s*\)/.test(model), 'PointLight(color, intensity, distance 0, 1 au where sunlight is 1): uses the positional arguments of the three.js API');
   ok(/sunScenePosition\(toScene, SceneUA\)/.test(model), 'the Sun and its light are placed from sunScenePosition each frame');
   for (const f of ['src/astra.js', 'src/model_constructor.js', 'src/commands.mjs', 'src/illumination.mjs', 'app/solarsystem.html']) {
     const text = await read(f);
@@ -98,13 +98,15 @@ console.log('\n1b. Data status used to label phases (scientific values must be l
   const st = (n, jd) => positionStatus(eph, n, jd);
   ok(st('Venus', inside).status === 'tabulated' && st('Moon', inside).status === 'tabulated' && st('Sun', inside).status === 'tabulated',
     'inside coverage, Venus, the Moon (via Earth) and the Sun are tabulated');
-  const io = st('Io', inside), ioOff = st('Io', tdb('2020-01-01T00:00:00Z'));
-  ok(io.status === 'validated' && /Io: two-body orbit from Horizons elements, inside its validation window/.test(io.notes.join()),
-    'Io is validated inside its window (two-body elements, issue #87)');
-  ok(ioOff.status === 'approximate' && /Io: two-body orbit from Horizons elements at one epoch, outside its validation window/.test(ioOff.notes.join()),
-    'Io is approximate at a covered date outside its window');
-  ok(combinedPositionStatus([io, st('Venus', inside)]).status === 'validated' && combinedPositionStatus([io, ioOff]).status === 'approximate',
+  const tethys = st('Tethys', inside), tethysOff = st('Tethys', tdb('2020-01-01T00:00:00Z'));
+  ok(tethys.status === 'validated' && /Tethys: two-body orbit from Horizons elements, inside its validation window/.test(tethys.notes.join()),
+    'Tethys is validated inside its window (two-body elements, issue #87)');
+  ok(tethysOff.status === 'approximate' && /Tethys: two-body orbit from Horizons elements at one epoch, outside its validation window/.test(tethysOff.notes.join()),
+    'Tethys is approximate at a covered date outside its window');
+  ok(combinedPositionStatus([tethys, st('Venus', inside)]).status === 'validated' && combinedPositionStatus([tethys, tethysOff]).status === 'approximate',
     'a validated link does not hide an approximate one');
+  ok(st('Io', inside).status === 'tabulated' && st('Io', outside).status === 'approximate',
+    'Io uses Horizons tables inside coverage and an approximate orbit outside');
   const venusOut = st('Venus', outside), moonOut = st('Moon', outside);
   ok(venusOut.status === 'approximate' && /Venus: outside data coverage/.test(venusOut.notes.join()), 'Venus in 2040 is approximate (extrapolated)');
   ok(moonOut.status === 'approximate' && /Moon: outside/.test(moonOut.notes.join()) && /Earth: outside/.test(moonOut.notes.join()),

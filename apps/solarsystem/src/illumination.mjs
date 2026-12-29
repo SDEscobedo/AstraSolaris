@@ -53,7 +53,7 @@ export function heliocentricState(eph, name, jdTdb, depth = 0) {
   if (!body || depth > 4) return null;
   const d = body.data;
   const center = centerBodyName(d);
-  if (d.kind !== 'tabulated-state-vectors') {
+  if (d.kind !== 'tabulated-state-vectors' && d.kind !== 'galilean-state-vectors') {
     const parent = heliocentricState(eph, center, jdTdb, depth + 1);
     if (!parent) return null;
     return { r: parent.r, modes: parent.modes.concat('approximate'), parentOnly: true, via: [center].concat(parent.via) };

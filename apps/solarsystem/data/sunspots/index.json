@@ -1,0 +1,234 @@
+{
+  "kind": "Sunspot groups of the daily Solar Region Summary, Section I (sunspot filter)",
+  "generator": "node scripts/fetch-sunspots.mjs",
+  "source": "https://www.ngdc.noaa.gov/stp/space-weather/swpc-products/daily_reports/solar_region_summaries/YYYY/MM/YYYYMMDDSRS.txt",
+  "producer": "NOAA Space Weather Prediction Center and U.S. Air Force (joint USAF/NOAA Solar Region Summary), archived by NOAA NCEI",
+  "licence": "Public domain (work of the U.S. Government)",
+  "credit": "Solar Region Summary: NOAA Space Weather Prediction Center and U.S. Air Force, archived by NOAA NCEI",
+  "retrieved": "2026-12-23T19:56:27.897Z",
+  "columns": "days[YYYY-MM-DD] = rows valid at 24:00 UTC of that day: [region number (as printed, 4 digits), heliographic latitude deg (north +), Carrington longitude deg, area (millionths of the solar hemisphere, corrected for foreshortening)]",
+  "first": "1996-01-01",
+  "last": "2026-12-21",
+  "years": {
+    "1996": {
+      "file": "1996.json",
+      "days": 353,
+      "sha256": "67a074767d79056b1385346bb147e2e24865ca97d848c5439ee8d1341ebf384c"
+    },
+    "1997": {
+      "file": "1997.json",
+      "days": 350,
+      "sha256": "e105c1613b81a0e4737f8d4b7e6731cbb22b957f66a578e722e538d4e72bc8f2"
+    },
+    "1998": {
+      "file": "1998.json",
+      "days": 364,
+      "sha256": "ef60ccacc30754571f974cca495974a4f06ee9872f9fe8443f86be9cb3841f0e"
+    },
+    "1999": {
+      "file": "1999.json",
+      "days": 365,
+      "sha256": "86e3cbf4838532827e9c44acf2dc2137a4b4bf5f3b3c36d69e04d9f671f8cd34"
+    },
+    "2000": {
+      "file": "2000.json",
+      "days": 366,
+      "sha256": "9647e81bfafd3660134a91767c50948d95cc3b116571f384117054b0a6e5b85d"
+    },
+    "2001": {
+      "file": "2001.json",
+      "days": 364,
+      "sha256": "5318a49fabd25a689195c524a8049692a136eea2edfe76894fd4e02036982638"
+    },
+    "2002": {
+      "file": "2002.json",
+      "days": 365,
+      "sha256": "4009adc849fbafb3e5dc0ca954362943d1844811d938026d3d59073f242187bd"
+    },
+    "2003": {
+      "file": "2003.json",
+      "days": 365,
+      "sha256": "f0c0e7f3a49e3b8b7006bd43110bd0779e6044ada05fc5740a3cc556928b647d"
+    },
+    "2004": {
+      "file": "2004.json",
+      "days": 365,
+      "sha256": "4173734603a749d787d9138f599219c84541f887829dcdc4b58457a2a9243573"
+    },
+    "2005": {
+      "file": "2005.json",
+      "days": 365,
+      "sha256": "3934e07d700a6f8b25e542387f8ef6e27e4e25161d6420dcd3bc5eed19747d92"
+    },
+    "2006": {
+      "file": "2006.json",
+      "days": 365,
+      "sha256": "d099bc63c60b499b9aa60721a6033aa7173ecd3dffceea64033b7b6b8de7ce60"
+    },
+    "2007": {
+      "file": "2007.json",
+      "days": 365,
+      "sha256": "9fa4e2eb007097003f5fd5d0e72569466959d98cf06118387b112f01ed898f30"
+    },
+    "2008": {
+      "file": "2008.json",
+      "days": 366,
+      "sha256": "5f91fc32ed96d520dd62739f1e8ceb71a5d03bb8dea47a512956896790657432"
+    },
+    "2009": {
+      "file": "2009.json",
+      "days": 365,
+      "sha256": "d2c7cade6e1de50ac7fdddcf9bbdd125559464a432b7be4c56dd716dbe26fb02"
+    },
+    "2010": {
+      "file": "2010.json",
+      "days": 365,
+      "sha256": "c1863d6176bc05afabad61062777b9afa618df378af68c458fc8c5036e4c37e1"
+    },
+    "2011": {
+      "file": "2011.json",
+      "days": 365,
+      "sha256": "b903d5689df1dee9024344dd8e05310eac0acbe60b6524280b949022220031e8"
+    },
+    "2012": {
+      "file": "2012.json",
+      "days": 366,
+      "sha256": "ed41eaef6a54f422f491fb8ea8096008fc876b1d011c0372de743810c8a5dfd3"
+    },
+    "2013": {
+      "file": "2013.json",
+      "days": 365,
+      "sha256": "f148b4fe9106925350c59b6b41c81238a09fd9de6645e12437ca9c6ad7ddfea2"
+    },
+    "2014": {
+      "file": "2014.json",
+      "days": 365,
+      "sha256": "1d37c629fec50d4d4ee0c85727e47ca5c1140c65aad58147a97c5d0c90de6fb5"
+    },
+    "2015": {
+      "file": "2015.json",
+      "days": 365,
+      "sha256": "7979141da2335bec0e59e79cb75abb31882c19f08f9895b31e26363fb18dc816"
+    },
+    "2016": {
+      "file": "2016.json",
+      "days": 365,
+      "sha256": "10b6426882011b775c59f0143c74be599de1e25a5418d74489fb6ad39ecbeecf"
+    },
+    "2017": {
+      "file": "2017.json",
+      "days": 365,
+      "sha256": "76c459d00bc192c1792ccc885e73686089e03f5435461ace356ca11b47b58cf0"
+    },
+    "2018": {
+      "file": "2018.json",
+      "days": 365,
+      "sha256": "c3963a5ab3ef5952e7794ee020a4fe65d0e954891d654948782684ca3ba2484f"
+    },
+    "2019": {
+      "file": "2019.json",
+      "days": 361,
+      "sha256": "5b2512a1bfb5b86e0c35beb44dc5f128f48a3cb29ae733893695a2d50a3d97af"
+    },
+    "2020": {
+      "file": "2020.json",
+      "days": 366,
+      "sha256": "dc7665504d0dd1ca4799bf4b0c13af08bbba1e3bbcc27f10a9f3ffb30ee22524"
+    },
+    "2021": {
+      "file": "2021.json",
+      "days": 365,
+      "sha256": "0d9bfa50003506ba277d2b7b2bd59ca694bbb3126bf9f948fb9021e5f6f1f6e2"
+    },
+    "2022": {
+      "file": "2022.json",
+      "days": 364,
+      "sha256": "729777edd27ecaf54682532cd9c8b8bb5a7a7e46f31b957d6f3d125652d6aa52"
+    },
+    "2023": {
+      "file": "2023.json",
+      "days": 365,
+      "sha256": "0d73b758fe739be682f862431cffe012681919bac4b636e6e0ecc235d2abc346"
+    },
+    "2024": {
+      "file": "2024.json",
+      "days": 365,
+      "sha256": "c7fb9e138fb8c17cdbb6e2c46848852576feb9a651313e06b24303618ed31755"
+    },
+    "2025": {
+      "file": "2025.json",
+      "days": 360,
+      "sha256": "3892159dba205868d0b1686f9812b80e83b3e5dc391beb272f57b01bb1bb31d6"
+    },
+    "2026": {
+      "file": "2026.json",
+      "days": 351,
+      "sha256": "0a16f38d55ea719cd67a101a914af69f5b92665746c1f571005d3ef2b9fa470e"
+    }
+  },
+  "counts": {
+    "lists": 11266,
+    "regions": 46926,
+    "missingIssueDays": 44,
+    "unreadable": 4,
+    "excludedRows": 3
+  },
+  "missingIssueDays": [
+    "1996-01-01",
+    "1996-04-28",
+    "1996-04-29",
+    "1996-05-24",
+    "1996-08-17",
+    "1996-08-18",
+    "1996-08-19",
+    "1996-09-11",
+    "1996-12-10",
+    "1996-12-12",
+    "1996-12-14",
+    "1996-12-15",
+    "1996-12-24",
+    "1997-01-27",
+    "1997-03-21",
+    "1997-03-27",
+    "1997-03-28",
+    "1997-04-11",
+    "1997-04-17",
+    "1997-04-18",
+    "1997-04-28",
+    "1997-05-06",
+    "1997-05-22",
+    "1997-05-29",
+    "1997-07-25",
+    "1997-07-30",
+    "1997-11-23",
+    "1998-08-09",
+    "2001-08-28",
+    "2016-07-19",
+    "2019-04-27",
+    "2019-08-02",
+    "2022-12-17",
+    "2024-04-21",
+    "2025-08-23",
+    "2025-08-24",
+    "2025-08-29",
+    "2025-12-30",
+    "2025-12-31",
+    "2026-04-17",
+    "2026-04-26",
+    "2026-05-30",
+    "2026-08-23",
+    "2026-12-23"
+  ],
+  "unreadable": [
+    "1996-05-09: no Section I (\"Regions with Sunspots\")",
+    "2004-09-22: not a Solar Region Summary: no \":Issued:\" line",
+    "2019-08-04: not a Solar Region Summary: no \":Issued:\" line",
+    "2019-08-07: not a Solar Region Summary: no \":Issued:\" line"
+  ],
+  "excludedRows": [
+    "2003-08-08: region 427 printed at latitude 66",
+    "2005-08-31: region 805 printed at latitude -89",
+    "2024-08-10: region 3774 printed at latitude -76"
+  ],
+  "excludedRule": "rows printed beyond 60 degrees of latitude (misprints; sunspot groups lie within about 50 degrees)"
+}

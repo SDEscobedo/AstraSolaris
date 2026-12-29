@@ -41,6 +41,7 @@ const SAMPLES = {
     'view <object> from <object>': ['view Moon from Earth', [['target', 'Moon', 6], ['observer', 'Earth', 16]]],
     'hide <object>': ['hide reference sphere', [['object', 'reference sphere', 6]]],
     'show <object>': ['show Phobos', [['object', 'Phobos', 6]]],
+    'exposure <EV>': ['exposure -3.5', [['ev', '-3.5', 10]]],
     'closest <object>': ['closest Earth', [['object', 'Earth', 9]]]
 };
 
@@ -121,6 +122,8 @@ test('lexical rule 4: mode names are case-insensitive, object names are kept as 
     assert.equal(one('mode NORMAL').form, 'mode normal');
     assert.equal(one('mode NORMAL').args[0].value, 'NORMAL');
     assert.equal(one('goto mars').args[0].value, 'mars');
+    assert.equal(one('goto artemis ii LAUNCH').form, 'goto Artemis II Launch');
+    for (const line of ['Goto Artemis II Launch', 'goto Artemis II', 'goto Artemis II Launch ']) errorOf(line);
 });
 
 test('lexical rule 5: there are no comments', () => {

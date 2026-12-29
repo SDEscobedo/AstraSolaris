@@ -49,7 +49,7 @@
                 
                 <li> <b>goto [objeto]</b> Mueve la cámara de manera suave y continua desde la posición actual hasta una posición cercana a [objeto]. <br>
 
-                Ejemplo: <i>goto Earth</i> mueve la cámara hacia una región próxima a la tierra, y apuntando hacia ella.</li>
+                Ejemplo: <i>goto Earth</i> mueve la cámara hacia una región próxima a la tierra, y apuntando hacia ella. <i>goto ISS</i> lleva la cámara de inmediato junto a la Estación Espacial Internacional (en fechas desde su lanzamiento, el 20 de noviembre de 1998, hasta una semana después de hoy). <i>goto LC-39B</i> vuela desde donde esté la cámara hasta el frente del complejo de lanzamiento 39B, en el Centro Espacial Kennedy, a 355 m de la plataforma (su lanzador móvil y los cohetes Artemis aparecen en las fechas en que realmente estuvieron allí, por ejemplo el 10 de abril de 2022, Artemis I, y el 10 de febrero de 2026, Artemis II); <i>jump to LC-39B</i> coloca la cámara allí de inmediato. <i>goto Artemis II Launch</i> hace el mismo vuelo hasta los momentos previos al lanzamiento de Artemis II, el 1 de abril de 2026: la fecha avanza durante el vuelo y el reloj espera 22 segundos antes del despegue hasta que llegue la cámara.</li>
 
                 <li><b>jump to [objeto]</b>    Coloca la cámara en una posición cercana a [objeto] de manera tal que pueda ser visto en primer plano. </li>
                 <li><b>target [objeto]</b>    Define al [objeto] como objetivo de la cámara y apunta hacia él. </li>
@@ -59,7 +59,8 @@
                 <li> <b>around</b>  Mueve la cámara alrededor del objeto 90 grados en una órbita circular (hacia la derecha o en sentido anti-horario).</li>
                 <li> <b>-around</b>  Mueve la cámara alrededor del objeto -90 grados en una órbita circular (hacia la izquierda o en sentido horario).</li>
 
-                <li><b>approach</b>  mueve la cámara hacia el objetivo. El avance es proporcional a la distancia desde la cámara hasta el objetivo.</li> 
+                <li><b>camera</b> Enumera las vistas de vuelo. Usa <b>camera onboard</b> para la cámara del cohete orientada hacia atrás durante el lanzamiento de Artemis II, <b>camera boosters</b> para seguir el descenso estimado, <b>camera drone</b> para volar junto al cohete (arrastra para girar a su alrededor, usa la rueda para acercarte), <b>camera pad</b> para ir a LC-39B y <b>camera free</b> para volver a la vista manual.</li>
+            <li><b>approach</b>  mueve la cámara hacia el objetivo. El avance es proporcional a la distancia desde la cámara hasta el objetivo.</li>
 
                 <li><b>away</b>  aleja la cámara del objetivo. El avance es proporcional a la distancia desde la cámara hasta el objetivo.</li>
                 <li><b>zoom</b>  hace un acercamiento al objetivo sin modificar la posición del observador (zoom in).</li>
@@ -99,6 +100,8 @@
 
                 <li><b>solar filter on</b>  Activa el filtro solar. Nota: este filtro sólo afecta al sol</li>
                 <li><b>solar filter off</b>  Desactiva el filtro solar.</li>
+                <li><b>sunspot filter on</b>  Muestra en el Sol los grupos de manchas solares de la fecha de la simulación, según el resumen diario de regiones solares (Solar Region Summary) de la NOAA y la Fuerza Aérea de EE. UU. (desde 1996). Cada grupo se dibuja como una sola mancha redonda con el área del grupo, en su posición; no se conocen las manchas de la cara oculta del Sol.</li>
+                <li><b>sunspot filter off</b>  Desactiva el filtro de manchas solares.</li>
 
                 <li><b>filters</b> Muestra la lista de filtros disponibles para un objeto dado</li>
                 <li><b>post processor on</b> Activa el post-procesador de nodos para corrección de color, contraste, saturación, etc. (NOTA: el uso de esta propiedad puede impactar de manera negativa en el desempeño de la animación.)</li>
@@ -112,6 +115,7 @@
                 <li><b>*links</b> Muestra la lista de vínculos relacionados con el objeto seleccionado.</li>
                 <li><b>*visual_modes</b> Muestra los modos de visualización disponibles</li>
 
+                <li><b>exposure</b>  Indica la exposición de la cámara. <b>exposure auto</b> la ajusta al lado diurno del cuerpo a la vista, <b>exposure lock</b> la mantiene como está y <b>exposure 12</b> fija un valor (EV: 15 a la luz del día en la Tierra, -3 de noche; más alto es más oscuro).</li>
                 <li><b>show lens flares</b>  Activa la visualización del reflejo de lente (lens flare) en la escena.</li>
                 <li><b>hide lens flares</b>  Desactiva la visualización del reflejo de lente (lens flares) en la escena.</li>
 

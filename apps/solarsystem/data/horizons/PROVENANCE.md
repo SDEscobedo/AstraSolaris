@@ -104,16 +104,12 @@ Each origin file stores its exact query URL (`query`) and the verbatim Horizons 
 
 ## Moons without tabulated states
 
-Phobos, Deimos, the Galilean moons, Mimas, Enceladus and Tethys use a two-body orbit. Osculating elements come from Horizons at JD 2461406.5 TDB (2027-01-01), relative to the parent's body equator and node of date (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements 182.5 days either side of that epoch.
+The moons in this section use a two-body orbit. See [Galilean ephemerides](../../docs/galilean-orbits.md) for Io, Europa, Ganymede and Callisto. Osculating elements come from Horizons at JD 2461406.5 TDB (2027-01-01), relative to the parent's body equator and node of date (REF_PLANE=BODY). The mean-longitude rate is fitted to Horizons elements 182.5 days either side of that epoch.
 
 | Moon | Horizons target | Center | Source | Frame | Fitted mean-longitude rate (deg/d) |
 | --- | --- | --- | --- | --- | --- |
 | Phobos | Phobos (401) | Mars (499) | mar099 | IAU_MARS body equator and node of date | 1128.845035 |
 | Deimos | Deimos (402) | Mars (499) | mar099 | IAU_MARS body equator and node of date | 285.161875 |
-| Io | Io (501) | Jupiter (599) | jup365_merged | IAU_JUPITER body equator and node of date | 203.488930 |
-| Europa | Europa (502) | Jupiter (599) | jup365_merged | IAU_JUPITER body equator and node of date | 101.375079 |
-| Ganymede | Ganymede (503) | Jupiter (599) | jup365_merged | IAU_JUPITER body equator and node of date | 50.317563 |
-| Callisto | Callisto (504) | Jupiter (599) | jup365_merged | IAU_JUPITER body equator and node of date | 21.571103 |
 | Mimas | Mimas (601) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 381.996527 |
 | Enceladus | Enceladus (602) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 262.732037 |
 | Tethys | Tethys (603) | Saturn (699) | sat441l | IAU_SATURN body equator and node of date | 190.697809 |
@@ -177,10 +173,6 @@ Tolerance: position error at most 1 % of the moon's distance from its parent. Mo
 | --- | --- | --- | --- | --- |
 | Phobos | 2026-11-23 to 2027-02-08 | −38.4 to +38.6 | 84 | 0.90 % |
 | Deimos | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 96 | 0.41 % |
-| Io | 2026-09-09 to 2027-04-11 | −114.0 to +100.5 | 4214 | 1.00 % |
-| Europa | 2026-11-16 to 2027-02-14 | −45.3 to +44.1 | 6668 | 0.98 % |
-| Ganymede | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 3175 | 0.30 % |
-| Callisto | 2025-11-27 to 2028-02-03 | −400.0 (end of samples) to +398.9 (end of samples) | 2433 | 0.13 % |
 | Mimas | 2026-12-19 to 2027-01-13 | −12.3 to +12.5 | 1765 | 0.96 % |
 | Enceladus | 2026-01-19 to 2027-07-15 | −346.4 to +195.4 | 2343 | 0.98 % |
 | Tethys | 2026-08-01 to 2027-06-13 | −152.5 to +163.8 | 2921 | 0.99 % |

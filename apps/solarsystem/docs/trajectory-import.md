@@ -350,7 +350,8 @@ One trajectory is loaded at a time. Loading another file replaces it, and if it 
 | `unload` | Removes the imported trajectory and deselects it if it was selected. |
 | `goto <name>`, `jump to <name>`, `target <name>` | Work as for a body. The answer says "(imported trajectory)", and adds "no data at this time" when the simulation time is outside the samples; the object then stays at the nearer end of its samples. |
 | `hide <name>`, `show <name>` | Hide or show the path and the marker together. |
-| `view <name> from <object>` | Refused: a trajectory point has no disk, phase or surface. |
+| `view <name> from <object>` | Refused: a trajectory point has no disk or phase. |
+| `view <object> from <name>` | Puts the camera at the trajectory's position at the simulation time, aimed at the object, and reports the object's phase angle seen from there (issue #192). |
 | `link`, **Copy scene link** | Include `trajectory=` and select it with `body=` when it was loaded from a path on this site. A file from the picker cannot be reopened from a link, so the link leaves it out. |
 
 `<name>` is one word made from `OBJECT_NAME` without its parenthesized part (`Juno (spacecraft)` → `Juno`), with words joined by hyphens. If `OBJECT_NAME` and `OBJECT_ID` are both missing, the file name is used. If the name is already taken by a scene object, `-imported` is added. The load answer gives the name.
@@ -498,3 +499,5 @@ Run on 2026-12-12 in headless Chromium (SwiftShader WebGL, Playwright). The mode
 - **Load example** (the 10-minute file) and then `closest Earth` gave 19:22:36.068 TDB = 19:21:28.886 UTC and 6 921.686 km (altitude 550.676 km): the coarse-sampling deviation listed above.
 
 Screenshots: [closest-scientific.jpg](trajectory/closest-scientific.jpg), with the panel scrolled to the readout after **Go to event** and `goto Juno`, and [closest-normal.jpg](trajectory/closest-normal.jpg). At this instant Juno is behind Earth's unlit night side as seen from where `goto Juno` places the camera, so Earth looks black and the path is partly hidden. The only failed request was `/api/bibliography/juno`, the Netlify Function, which the static server does not run.
+
+For an Earth-centered file, the optional `X_DISPLAY_PATH: earth-relative` extension anchors the path geometry to Earth's position at the current simulation time. Path vertices retain their Earth-relative ECLIPJ2000 coordinates. The spacecraft marker at time and the scientific calculations still use the model's Sun-centered coordinates. The Earth-centered path depicts the orbit relative to Earth in an inertial frame, so the moving Moon only lines up with Orion at the encounter's own time.

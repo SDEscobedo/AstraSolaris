@@ -11,12 +11,27 @@ import { createTerminalSession } from './terminal.mjs';
 import { API_BASE, bodyFromSearch, bibliographyLink, objectSlug, formatAuthors, formatVenue, doiUrl } from './bibliography.mjs';
 import { describePositionSources, sceneOrigin, describeElementMoon } from './position-sources.mjs';
 import { eclipseState, describeEclipse } from './eclipse.mjs';
+import { sunElevationDeg, describeSaturnRings } from './saturn-shadow.mjs';
+import { saturnMoonShadows, describeMoonShadows, jupiterMoonShadows, JUPITER_SHADOW_MOONS } from './moon-shadows.mjs';
+import { describeAtmosphere, describeCityLights, describeMoonlight } from './atmosphere.mjs';
 import { phaseAngle, illuminatedFraction, heliocentricState, relativeIrradiance, phaseFromBody, positionStatus, combinedPositionStatus, phaseQualifier } from './illumination.mjs';
+import { createStation } from './station.js';
+import { installRealLight, createCamera } from './camera-exposure.js';
+import { createExposure } from './exposure-control.js';
+import { createFlight } from './station-flight.mjs';
+import { createGround } from './ground-layer.js';
+import { createGroundView } from './ground-view.js';
+import { describeGround } from './ground-tiles.mjs';
+import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
+import { dateSweep } from './date-sweep.mjs';
+import { createArtemisAscent, nearArtemisLiftoff } from './artemis-ascent.js';
+import { createLaunchSound } from './launch-sound.js';
 import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
 import { localizeStatic, message as modelMessage, briefText, bodyName, joinNames } from './model-i18n.mjs';
+import { SUNSPOT_DATA_BASE, listFor, yearsFor, drawSunspotMap, describeSunspots } from './sunspots.mjs';
 
 var Postprocess = false;
 var LineEditing = false;
@@ -28,9 +43,16 @@ const sim = { baseMs: Date.now(), basePerf: performance.now(), held: false };
 let EPHEMERIS = null;            // result of MC.LoadEphemerides()
 let ephemerisError = null;       // set if the data could not be loaded
 let panelUpdatedAt = 0;
+let artemisAscent = null;
+let launchSound = null;
+let artemisLoadStarted = false;
+let artemisManualView = false;
+let artemisPreparing = false;
+let launchDate = null;           // the date on its way to the launch: { at, clock, wait }, or null
+let artemisCamera = null;
 
 function simNowMs(){
-    if (sim.held) return sim.baseMs;
+    if (sim.held || artemisPreparing) return sim.baseMs;
     return sim.baseMs + (performance.now() - sim.basePerf);
 }
 
@@ -43,6 +65,8 @@ function setSimHeld(held){
 }
 
 function setSimTime(ms){
+    artemisPreparing = false;
+    launchDate = null;
     sim.baseMs = ms;
     sim.basePerf = performance.now();
 }
@@ -69,6 +93,10 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
+    UseArtemisCamera(null);
+    if (artemisPreparing && object !== groundView.object) setSimTime(sim.baseMs);
+    flight = null;
+    if (groundView && object !== groundView.object) groundView.leave();
     followed = object;
     object.getWorldPosition(followLast);
     selectedName = object.name;
@@ -81,6 +109,8 @@ function follow(object){
 
 /** Deselect (the selected imported trajectory was removed); the camera stays where it is. */
 function clearFollow(){
+    flight = null;
+    groundView.leave();
     followed = null;
     selectedName = null;
     const label = document.getElementById("sel_body");
@@ -91,20 +121,72 @@ function clearFollow(){
 /** The selected body in the interface language; an imported trajectory keeps its own label. */
 function SelectedLabel(){
     if (followed == null) return T("none");
+    if (followed.UserData && followed.UserData.station){
+        const status = followed.UserData.status();
+        const note = { loading: "stationLoading", offline: "stationOffline", date: "stationDate", before: "stationBefore" }[status];
+        return T("stationName") + (note ? ". " + T(note) : "");
+    }
+    if (followed.UserData && followed.UserData.ground) return T("groundName");
     return followed.UserData && followed.UserData.imported ? followed.UserData.label : bodyName(followed.name, LANG);
 }
 
-function updateFollow(){
+// The flight to the space station (`goto ISS`): { path, t }, or null. Ends if the user moves the
+// camera, selects something else or the station has no position at a new date.
+let flight = null;
+
+/** The station's close view and the camera, from Earth's center. */
+function StationView(){
+    const view = station.object.UserData.closeView(), earth = scene.getObjectByName("Earth system");
+    if (!view || !earth) return null;
+    return { earth: earth.position, position: view.position.sub(earth.position), target: view.target.sub(earth.position) };
+}
+
+function FlyToStation(){
+    const view = StationView();
+    if (view) flight = { path: createFlight(camera.position.clone().sub(view.earth), camera.getWorldDirection(new THREE.Vector3()), view), t: 0 };
+}
+
+function updateFlight(delta){
+    const view = StationView();
+    if (!view) { flight = null; return; }
+    flight.t += Math.min(delta, 0.05);        // a slow frame delays the flight instead of making it jump
+    const at = flight.path.at(flight.t, view), p = at.position.add(view.earth), q = at.target.add(view.earth);
+    cameraControls.setLookAt(p.x, p.y, p.z, q.x, q.y, q.z, false);
+    cameraControls.update(0);
+    if (at.done) flight = null;
+}
+
+function updateFollow(delta){
     if (followed == null) return;
+    if (followed === groundView.object){
+        groundView.update(delta);
+        followed.getWorldPosition(followLast);
+        return;
+    }
     followed.getWorldPosition(_fv);
+    if (flight){
+        updateFlight(delta);
+        followLast.copy(_fv);
+        return;
+    }
     const dx = _fv.x - followLast.x, dy = _fv.y - followLast.y, dz = _fv.z - followLast.z;
     if (dx === 0 && dy === 0 && dz === 0) return;
     cameraControls.getTarget(_ft);
+    // The camera flies along with the space station: any lag would leave it far behind (issue #211).
+    if (followed === station.object){
+        cameraControls.moveTo(_ft.x + dx, _ft.y + dy, _ft.z + dz, false);
+        cameraControls.update(0);
+        followLast.copy(_fv);
+        return;
+    }
     const jump = Math.hypot(dx, dy, dz) > 0.1 * Math.max(_ft.distanceTo(camera.position), 1);
     cameraControls.moveTo(_ft.x + dx, _ft.y + dy, _ft.z + dz, !jump);
     followLast.copy(_fv);
 }
 
+let station = null;   // the International Space Station (src/station.js)
+let ground = null, groundView = null;   // the ground at Launch Complex 39B and the camera there (src/ground-layer.js, src/ground-view.js)
+let darkroom = null, exposure = null;   // the camera (src/camera-exposure.js) and its exposure (src/exposure-control.js)
 let camera, scene, renderer, cameraControls, controller,
 escala, UA;
 
@@ -238,25 +320,37 @@ class App {
         document.getElementById("saveLink").addEventListener('click', saveAsImage);
 
         //render
+        // Logarithmic depth (issue #192 follow-up): with near = 0.01 and far = 60,000 au, a linear
+        // depth buffer cannot separate surfaces about 100 scene units apart (Saturn's far rings and
+        // its globe) when the camera is about 10^6 units away, as in `view Saturn from Earth`, so
+        // the rings behind Saturn were drawn over it.
         renderer = new THREE.WebGLRenderer({
             preserveDrawingBuffer: true,
-            antialias: true
+            // The picture is smoothed where it is made (src/camera-exposure.js), which needs WebGL 2.
+            antialias: !window.WebGL2RenderingContext,
+            logarithmicDepthBuffer: true
         });
         renderer.setSize(window.innerWidth, window.innerHeight);
         renderer.setPixelRatio( window.devicePixelRatio );
+        installRealLight();
+        darkroom = createCamera(renderer);
         document.body.appendChild(renderer.domElement);
 
         //CRATE SOLAR SYSTEM MODEL
         //Add stars and sun
-        MC.AddStars(UA, scene);
+        MC.AddStars(scene);
         MC.CreateSun(escala,scene,UA);
 
         // Simulation start: ?date=YYYY-MM-DD[THH:MM[:SS]] (UTC) in the page URL, otherwise now.
-        const startParam = new URLSearchParams(window.location.search).get('date');
+        const startupParams = new URLSearchParams(window.location.search);
+        const startParam = startupParams.get('date');
         if (startParam){
             const ms = parseUtc(startParam);
-            if (!isNaN(ms)) setSimTime(ms);
-            else console.warn("Ignoring invalid date parameter: " + startParam);
+            if (!isNaN(ms)) {
+                setSimTime(ms);
+                artemisPreparing = startupParams.get('launch') === '1'
+                    && startupParams.get('body') === 'LC-39B' && nearArtemisLiftoff(ms);
+            } else console.warn("Ignoring invalid date parameter: " + startParam);
         }
 
         // Body positions: JPL Horizons ephemerides (data/horizons/)
@@ -275,6 +369,7 @@ class App {
             trajectoryLoaded.then(StartScript, StartScript);
         }).catch(function (err) {
             ephemerisError = err;
+            if (artemisPreparing && !launchDate) setSimTime(sim.baseMs);
             console.error("Ephemeris data unavailable: " + err);
             StartScript();
         });
@@ -284,6 +379,8 @@ class App {
         MC.CreatePlanets(escala,UA,scene);
         //Add dwarf planets with natural satellites
         MC.CreatePlanets(escala,UA,scene,"./../data/dwarf_planets_run.csv", 0x5E4E4E);
+        station = createStation(scene, UA, CreateLabel);
+        exposure = createExposure(scene, UA);
         
         
 
@@ -292,6 +389,19 @@ class App {
         cameraControls.dampingFactor = 0.05;
         cameraControls.draggingDampingFactor=0.25;
         cameraControls.verticalDragToForward = true;
+        ground = createGround(renderer);
+        groundView = createGroundView(scene, camera, cameraControls);
+        ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
+            renderer.domElement.addEventListener(type, function () {
+                if (artemisCamera === 'drone') return;
+                flight = null;
+                groundView.stop();
+                if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
+                    artemisManualView = true;
+                    groundView.stopTracking(false);
+                }
+            }, { passive: true });
+        });
 
         
         // Terminal and on-screen controls (travel menu, mode switch, date) share one controller,
@@ -302,6 +412,10 @@ class App {
             cameraControls: cameraControls,
             escala: escala,
             follow: follow,
+            flyToStation: FlyToStation,
+            goToGround: function (descend) { groundView.start(descend); },
+            launchCamera: SelectArtemisCamera,
+            prepareLaunch: PrepareArtemisLaunch,
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
@@ -320,23 +434,40 @@ class App {
             clearFollow: clearFollow,
             onTrajectoryChange: RenderTrajectoryChange,
             hooks: {
+                exposure: function () { return exposure; },
                 postProcessing: function (on) {
                     Postprocess = on;
                     if (on) PostProcessing(renderer); else CloseGui();
                 },
                 solarFilter: function (on) {
                     const sun = scene.getObjectByName('Sun'), crown = scene.getObjectByName('crown');
+                    SUNSPOTS.on = false;
                     if (on) {
                         const textureSun = new THREE.TextureLoader().load('textures/heliographic_negative_bw2.jpg');
-                        sun.material = new THREE.MeshStandardMaterial({emissiveMap : textureSun,emissive: 0xFFFFFF,emissiveIntensity:1});
+                        sun.material = MC.SunMaterial(textureSun);
                     } else {
-                        sun.material = new THREE.MeshStandardMaterial({color:0xFFFFFF, emissive: 0xFFFFFF, emissiveIntensity:1});
+                        sun.material = MC.SunMaterial(null);
                     }
                     crown.material.opacity = on ? 0.3 : 1;
                 },
+                // Sunspot groups of the daily Solar Region Summary for the simulation date (src/sunspots.mjs).
+                sunspotFilter: function (on) {
+                    const sun = scene.getObjectByName('Sun'), crown = scene.getObjectByName('crown');
+                    SUNSPOTS.on = on;
+                    crown.material.opacity = on ? 0.3 : 1;
+                    if (!on) {
+                        sun.material = MC.SunMaterial(null);
+                        return undefined;
+                    }
+                    sun.material = MC.SunMaterial(SunspotTexture());
+                    SUNSPOTS.shown = undefined;
+                    return UpdateSunspots(simNowMs());
+                },
                 venusAtmosphere: function (shown) {
                     const file = shown ? 'textures/4k_venus_atmosphere.jpg' : 'textures/venus_magellan_usgs.jpg';
-                    scene.getObjectByName('Venus').material = new THREE.MeshStandardMaterial({map: new THREE.TextureLoader().load(file)});
+                    const material = new THREE.MeshStandardMaterial({map: new THREE.TextureLoader().load(file)});
+                    MC.GiveAlbedo(material, shown ? 'Venus' : 'Venus surface');
+                    scene.getObjectByName('Venus').material = material;
                 },
                 referenceSphere: function () { MC.SkyReference(100*UA, scene); },
                 splineEditor: function (open) {
@@ -372,12 +503,87 @@ class App {
         return controller.sceneState();
     }
 
+    /** The descent to Launch Complex 39B: seconds since it began to move (null: not moving), and the tiles drawn and loaded (scripts/measure-descent.mjs). */
+    GroundState(){
+        return Object.assign({ time: groundView.time(), flying: groundView.flying() }, ground.stats);
+    }
+
     /** Run a terminal command in the page; returns the text to print. */
     CommandExecute(COMMAND){
         return controller.execute(COMMAND);
     }
 }
     
+
+/** The drone camera takes the mouse from the page's own camera. */
+function UseArtemisCamera(name) {
+    if (artemisAscent && (name === 'drone' || artemisCamera === 'drone')) artemisAscent.useDrone(name === 'drone');
+    artemisCamera = name;
+    if (cameraControls) cameraControls.enabled = name !== 'drone';
+}
+
+function SelectArtemisCamera(name) {
+    if (name === 'onboard' || name === 'boosters' || name === 'drone') {
+        if (!nearArtemisLiftoff(simNowMs())) return "\r\n The Artemis II cameras are available near the launch on 2026-04-01 at 22:35 UTC.";
+        if (!artemisAscent) return "\r\n The Artemis II rocket is still loading. Try camera onboard when the launch is ready.";
+        UseArtemisCamera(name);
+        if (name === "drone") return "\r\n Camera: drone, flying along with Artemis II. Drag to turn around it, use the wheel to go nearer.";
+        return name === "boosters" ? "\r\n Camera: Artemis II boosters, beginning at separation." : "\r\n Camera: Artemis II onboard.";
+    }
+    UseArtemisCamera(null);
+    if (name === 'pad') {
+        artemisManualView = false;
+        if (controller.goToName('LC-39B', false) == null) return "\r\n Launch Complex 39B is still loading.";
+        return "\r\n Camera: LC-39B pad.";
+    }
+    artemisManualView = true;
+    groundView.stopTracking(false);
+    return "\r\n Camera: free view.";
+}
+
+// The date moves when the camera has left its place and turned to the Earth: after this part of the way to the
+// path of the descent, and for these seconds, so that it is there long before the ground is near.
+const DATE_AFTER = 0.45, DATE_SECONDS = 6;
+
+/**
+ * `goto Artemis II Launch`, once its flight has begun: the date goes to `ms` on the way, and the clock waits there
+ * until the camera is at the pad and the rocket is loaded.
+ */
+function PrepareArtemisLaunch(ms) {
+    const from = simNowMs();
+    groundView.stopTracking(false);
+    if (sim.held) document.getElementById('sim_hold').click();      // a held clock would never reach the liftoff
+    setSimTime(from);
+    artemisPreparing = true;
+    launchDate = { at: dateSweep(from, ms), clock: 0, wait: DATE_AFTER * groundView.approachSeconds() };
+}
+
+function MoveLaunchDate(delta) {
+    launchDate.clock += Math.min(delta, 0.05);                      // as the flight (src/ground-view.js)
+    const part = (launchDate.clock - launchDate.wait) / DATE_SECONDS;
+    sim.baseMs = launchDate.at(part);
+    if (part < 1) return;
+    launchDate = null;
+    const status = document.getElementById('artemis_status');
+    if (ephemerisError || status.dataset.state === 'failed') setSimTime(sim.baseMs);
+    else if (artemisAscent) status.dataset.state = 'loading';       // until the camera arrives
+}
+
+async function LoadArtemisAscent(earth) {
+    artemisLoadStarted = true;
+    const status = document.getElementById('artemis_status');
+    status.dataset.state = 'loading';
+    try {
+        artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA, renderer.domElement);
+        scene.add(artemisAscent.object);
+        launchSound = createLaunchSound(artemisAscent.place, document.getElementById('launch_sound'));
+        status.dataset.state = artemisPreparing ? 'loading' : 'ready';
+    } catch (error) {
+        status.dataset.state = 'failed';
+        if (artemisPreparing && !launchDate) setSimTime(sim.baseMs);
+        console.warn('Artemis II ascent could not be loaded:', error);
+    }
+}
 
 function animate() {
 
@@ -386,18 +592,126 @@ function animate() {
         const updated = cameraControls.update( delta );
         
         requestAnimationFrame(animate);
+        if (launchDate) MoveLaunchDate(delta);
         const ms = simNowMs();
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
-        updateFollow();
+        const launchWindow = t && nearArtemisLiftoff(ms);
+        const launchStatus = document.getElementById('artemis_status');
+        if (launchStatus.hidden === Boolean(launchWindow)) launchStatus.hidden = document.getElementById('launch_sound_row').hidden = !launchWindow;
+        if (launchWindow && !artemisLoadStarted) {
+            const earth = scene.getObjectByName('Earth');
+            if (earth && earth.isMesh) LoadArtemisAscent(earth);
+        }
+        if (artemisAscent) artemisAscent.update(ms);
+        station.update(ms);
+        groundView.prepare();
+        updateFollow(delta);
+        if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
+            if (!artemisManualView) groundView.trackAscent(artemisAscent.object.position);
+        } else {
+            groundView.stopTracking(true);
+            if (!artemisAscent || !artemisAscent.flying) artemisManualView = false;
+        }
+        if (artemisCamera && !nearArtemisLiftoff(ms)) UseArtemisCamera(null);
+        const flightView = artemisCamera && !artemisPreparing && artemisAscent && artemisAscent.object.visible
+            ? artemisCamera === 'onboard' ? artemisAscent.onboardCamera : artemisCamera === 'drone' ? artemisAscent.droneCamera : artemisAscent.boosterCamera
+            : null;
+        const view = (flightView && flightView(camera)) || camera;
+        ground.update(scene, view, delta, view === camera ? groundView.ahead : null, ms, artemisAscent && artemisAscent.object.visible);
+        // Ground sets its normal near plane. Restore the flight camera's close-focus plane.
+        if (view !== camera) {
+            flightView(camera);
+            MC.UpdateAtmosphere(scene, view, t.jdTdb);
+        }
+        if (artemisAscent && launchStatus.dataset.state === 'loading'
+            && !launchDate && (!artemisPreparing || (followed === groundView.object && !groundView.flying() && (groundView.stopped() || ground.launchReady())))) {
+            if (artemisPreparing) setSimTime(ms);
+            launchStatus.dataset.state = 'ready';
+        }
+        if (launchSound) launchSound.update(artemisAscent.seconds, launchWindow ? artemisAscent.earOf(view) : null, view !== camera, sim.held || artemisPreparing);
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
+        if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
-        renderer.render(scene, camera);
-        if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
+        const plumeLight = artemisAscent ? artemisAscent.prepareLight(view) : 0;
+        const flame = artemisAscent && artemisAscent.object.visible ? plumeLight : null;
+        station.prepare(view, renderer.domElement.height);
+        exposure.update(delta, now, EPHEMERIS !== null, view, flame);
+        MC.UpdateExposure(scene);
+        const flares = scene.getObjectByName("LensFlare");
+        // Lens flares and the effects read the screen, so the scene is drawn straight to it.
+        darkroom.take(function (target) {
+            if (Postprocess === true) UpdatePostProcessingEffect(scene,view);
+            else renderer.render(scene, view);
+            station.render(renderer, view, target);
+        }, Postprocess === true || !!(flares && flares.visible));
         
+}
+
+// ---------------------------------------------------------------------------------------------
+// Sunspot filter: the sunspot groups of NOAA/USAF's daily Solar Region Summary (data/sunspots/,
+// scripts/fetch-sunspots.mjs), drawn on a map in the Sun's Carrington frame. The Sun mesh turns
+// with the IAU rotation model, whose longitudes are Carrington longitudes, so the spots stay on the
+// right meridians as the Sun rotates. The map is redrawn when the simulation reaches another list.
+const SUNSPOT_MAP_WIDTH = 4096;
+const SUNSPOTS = { on: false, index: null, indexRequest: null, years: {}, canvas: null, texture: null,
+    shown: undefined, checked: undefined, pending: false };
+
+/** Which list an instant uses: lists are valid at 24:00 UTC, so the nearest one changes at 12:00 UTC. */
+function SunspotKey(ms){ return Math.round(ms / 86400000); }
+
+function SunspotTexture(){
+    if (!SUNSPOTS.texture){
+        SUNSPOTS.canvas = document.createElement('canvas');
+        SUNSPOTS.canvas.width = SUNSPOT_MAP_WIDTH;
+        SUNSPOTS.canvas.height = SUNSPOT_MAP_WIDTH / 2;
+        drawSunspotMap(SUNSPOTS.canvas.getContext('2d'), SUNSPOTS.canvas.width, SUNSPOTS.canvas.height, []);
+        SUNSPOTS.texture = new THREE.CanvasTexture(SUNSPOTS.canvas);
+    }
+    return SUNSPOTS.texture;
+}
+
+function SunspotJson(file){
+    return fetch(SUNSPOT_DATA_BASE + file, { credentials: "same-origin" }).then(function (res) {
+        if (!res.ok) throw new Error("HTTP " + res.status + " for " + file);
+        return res.json();
+    });
+}
+
+/** The stored lists (days) that an instant may use: its year and, near New Year, the next or previous one. */
+function SunspotDays(ms){
+    if (!SUNSPOTS.indexRequest) SUNSPOTS.indexRequest = SunspotJson("index.json").then(function (index) { SUNSPOTS.index = index; return index; });
+    return SUNSPOTS.indexRequest.then(function (index) {
+        const years = yearsFor(ms).filter(function (y) { return index.years[String(y)]; });
+        return Promise.all(years.map(function (y) {
+            if (!SUNSPOTS.years[y]) SUNSPOTS.years[y] = SunspotJson(index.years[String(y)].file).then(function (d) { return d.days; });
+            return SUNSPOTS.years[y];
+        }));
+    }).then(function (parts) { return Object.assign.apply(null, [{}].concat(parts)); });
+}
+
+/** Draw the list for `ms` if it is not the one shown; resolves to the terminal text that describes it. */
+function UpdateSunspots(ms){
+    SUNSPOTS.pending = true;
+    SUNSPOTS.checked = SunspotKey(ms);
+    return SunspotDays(ms).then(function (days) {
+        const list = listFor(days, ms);
+        const key = list ? list.day : "none";
+        if (SUNSPOTS.on && key !== SUNSPOTS.shown){
+            SunspotTexture();
+            drawSunspotMap(SUNSPOTS.canvas.getContext('2d'), SUNSPOTS.canvas.width, SUNSPOTS.canvas.height, list ? list.regions : []);
+            SUNSPOTS.texture.needsUpdate = true;
+            SUNSPOTS.shown = key;
+        }
+        return describeSunspots(SUNSPOTS.index, list, ms);
+    }, function (error) {
+        console.warn("Sunspot lists could not be loaded: " + error.message);
+        SUNSPOTS.indexRequest = null;
+        return "The sunspot lists could not be loaded (" + error.message + ").";
+    }).then(function (text) { SUNSPOTS.pending = false; return text; });
 }
 
 // ---------------------------------------------------------------------------------------------
@@ -417,7 +731,7 @@ function TrackCameraRest(){
     const distance = Math.max(_rt.distanceTo(camera.position), 1e-9);
     const moved = camera.position.distanceTo(lastCameraPosition) / distance;
     const zoomed = Math.abs(camera.zoom - lastCameraZoom) / Math.max(camera.zoom, 1e-9);
-    cameraQuietFrames = (moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
+    cameraQuietFrames = (!flight && !groundView.flying() && moved < 1e-4 && zoomed < 1e-4) ? cameraQuietFrames + 1 : 0;
     lastCameraPosition.copy(camera.position);
     lastCameraZoom = camera.zoom;
     frameNumber++;
@@ -593,6 +907,9 @@ function InitSimPanel(){
     };
     el("sim_step_back").addEventListener('click', function () { step(-1); });
     el("sim_step_fwd").addEventListener('click', function () { step(1); });
+    // To the right is brighter, which is a lower exposure value.
+    el("sim_exposure_slider").addEventListener('input', function () { exposure.set(-Number(this.value)); ShowExposure(); });
+    el("sim_exposure_auto").addEventListener('click', function () { if (exposure.auto) exposure.lock(); else exposure.setAuto(); ShowExposure(); });
     const hold = el("sim_hold");
     hold.addEventListener('click', function () {
         const held = !sim.held;
@@ -635,6 +952,13 @@ function DescribeBodyData(name, t){
     if (!eph) return name + ": no ephemeris data; not positioned from Horizons (hidden or fixed in its parent frame).";
     const d = eph.data;
     const c = EPHEMERIS.manifest.coverage;
+    if (d.kind === "galilean-state-vectors"){
+        const inside = t && eph.covers(t.jdTdb);
+        return name + ": JPL Horizons " + d.target.source + " geometric states, relative to " + OriginText(name)
+            + ". Four-node Hermite interpolation, " + d.step + " d steps. Retrieved " + d.retrieved.slice(0, 10)
+            + ". Coverage " + coverageText() + (inside ? ". Off-grid check: within 6 km of Horizons."
+                : "; approximate two-body extrapolation outside coverage.");
+    }
     if (d.kind === "tabulated-state-vectors"){
         const inside = t && t.jdTdb >= c.startJdTdb && t.jdTdb <= c.stopJdTdb;
         return name + ": " + d.target.name + " (" + d.source + ", " + d.target.source + "), relative to " + OriginText(name)
@@ -664,9 +988,9 @@ function OriginText(name){
 function DescribeBodyFrame(name){
     if (EPHEMERIS && name && EPHEMERIS.bodies[name]){
         const d = EPHEMERIS.bodies[name].data;
-        const au = d.kind === "tabulated-state-vectors";
+        const au = d.kind === "tabulated-state-vectors" || d.kind === "galilean-state-vectors";
         const moon = au ? null : describeElementMoon(EPHEMERIS, name, d.epochJdTdb, OriginText(name));
-        return (moon ? moon.frame : "Frame: " + d.frame) + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
+        return (moon ? moon.frame : "Frame: " + (d.frame || "ecliptic of J2000.0")) + " · origin: " + OriginText(name) + " · units: " + (au ? "au, au/day" : "au, deg") + " · time scale: TDB";
     }
     return "Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB";
 }
@@ -674,10 +998,12 @@ function DescribeBodyFrame(name){
 /** Data status of a body's position at the current simulation time (labels for phases). */
 function PositionStatusNow(name){
     const jd = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(simNowMs()).jdTdb : 0;
+    // ISS: checked against Horizons in scripts/verify-station.mjs.
+    if (name === "ISS" && station.state) return { status: "validated", notes: [station.elements.past ? "ISS: past orbit, SGP4 elements fitted to JPL Horizons" : "ISS: SGP4 orbit from CelesTrak elements, within 7 days of their epoch"] };
     return positionStatus(EPHEMERIS, name, jd);
 }
 
-const _lb = new THREE.Vector3(), _ls = new THREE.Vector3();
+const _lb = new THREE.Vector3(), _ls = new THREE.Vector3(), _lr = new THREE.Vector3(), _lp = new THREE.Vector3(), _lq = new THREE.Quaternion();
 const pct = function (k) { return (100 * k).toFixed(1) + " %"; };
 
 /**
@@ -707,20 +1033,54 @@ function DescribeIllumination(name, t){
         if (h){
             const d = Math.hypot(h.r[0], h.r[1], h.r[2]);
             parts.push("Sunlight " + relativeIrradiance(h.r).toPrecision(3) + " × its value at 1 au (inverse square, "
-                + d.toFixed(3) + " au" + (h.parentOnly ? ", " + h.via[0] + "'s distance" : "") + "); the rendering shows every body at the same brightness.");
+                + d.toFixed(3) + " au" + (h.parentOnly ? ", " + h.via[0] + "'s distance" : "") + "); drawn so, times the camera's exposure.");
         }
         // Eclipse shadows (issue #117): shown for Earth and the Moon, and for any body while one is on.
         const ecl = eclipseState(EPHEMERIS, t.jdTdb);
         const active = ecl && ecl.some(function (s){ return s.kind !== "none"; });
         if (name === "Earth" || name === "Moon" || active) parts.push(describeEclipse(ecl));
     }
+    if (name === "Earth") parts.push(describeAtmosphere(), T("airglow"), describeCityLights(), describeMoonlight(MC.MoonlightNow()), scene.getObjectByName("Earth aurora").userData.describe());   // issues #206, #209, #213, #221
+    // Saturn's ring shadows (issue #192): the Sun's elevation above the drawn ring plane.
+    if (name === "Saturn"){
+        const ring = scene.getObjectByName("Saturn ring");
+        let elevation = null;
+        if (ring){
+            ring.getWorldPosition(_lr);
+            ring.getWorldQuaternion(_lq);
+            elevation = sunElevationDeg(_ls.clone().sub(_lr).toArray(), _lp.set(0, 1, 0).applyQuaternion(_lq).toArray());
+        }
+        parts.push(describeSaturnRings(elevation));
+        // Shadows of its moons on Saturn (issue #202).
+        if (EPHEMERIS && t) parts.push(describeMoonShadows(saturnMoonShadows(EPHEMERIS, t.jdTdb)));
+    }
+    if (name === "Jupiter" || JUPITER_SHADOW_MOONS.includes(name)){
+        const state = EPHEMERIS && t ? jupiterMoonShadows(EPHEMERIS, t.jdTdb) : null;
+        if (state){
+            const names = function (key){
+                const moons = state.moons.filter(function (m){ return m[key]; }).map(function (m){ return m.name; });
+                return moons.length ? joinNames(moons, LANG) : T("none");
+            };
+            parts.push(T("jupiterMoonShadows", { transits: names("reaches"), eclipses: names("eclipsed") }));
+        } else parts.push(T("jupiterMoonShadowsUnavailable"));
+    }
     return parts.join(" ");
+}
+
+/** The exposure in the panel. A higher exposure value (EV) is a darker picture. */
+function ShowExposure(){
+    const value = el("sim_exposure"), button = el("sim_exposure_auto");
+    if (!value || !exposure) return;
+    value.textContent = "EV " + exposure.ev.toFixed(1);
+    button.setAttribute("aria-pressed", String(exposure.auto));
+    el("sim_exposure_slider").value = -exposure.ev;
 }
 
 function UpdateSimPanel(ms, t){
     const panel = el("sim_panel");
     if (!panel) return;
     el("sim_time").textContent = formatUtc(ms);
+    ShowExposure();
     const tr = UpdateTrajectoryPanel(t);
     if (tr && tr.loaded && selectedName === tr.name){
         // The selected object is the imported trajectory: its own data, not a body's.
@@ -728,6 +1088,20 @@ function UpdateSimPanel(ms, t){
         if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an " + (tr.propagated ? "orbit propagated from elements" : "imported trajectory") + " point (no disk or phase).";
         el("sim_body_data").textContent = tr.label + ": " + kind + " trajectory, not a model body. " + tr.now + " Details under Trajectory below.";
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Sun center (file origin " + tr.originText + ", converted with the model's ephemeris) · units: au · time scale: TDB";
+    } else if (artemisAscent && followed === artemisAscent.object) {
+        el("sim_body_data").textContent = "Artemis II SLS: NASA AROW flight positions and velocities. Initial lift and pitch are estimated. The SLS stack is shown as one model until core separation.";
+        el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · source origin: Earth center · units: km, km/s · time scale: UTC";
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: direct sunlight in the Solar System scene.";
+    } else if (followed != null && followed === station.object){
+        const label = el("sel_body"), text = SelectedLabel();
+        if (label && label.textContent !== text) label.textContent = text;
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: sunlight through Earth's air at the edge of its shadow, and daylight reflected by Earth; in the dark the station is black.";
+        el("sim_body_data").textContent = describeStation(station.elements, station.state, ms, station.sunlight());
+        el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Earth center (from TEME, IAU 1976 precession and main nutation terms) · units: km, km/s · time scale: UTC";
+    } else if (followed != null && followed === groundView.object){
+        if (el("sim_light")) el("sim_light").textContent = DescribeIllumination("Earth", t);
+        el("sim_body_data").textContent = describeGround(ms, ground.rocketMissing());
+        el("sim_frame").textContent = DescribeBodyFrame("Earth");
     } else {
         if (el("sim_light")) el("sim_light").textContent = DescribeIllumination(selectedName, t);
         el("sim_body_data").textContent = DescribeBodyData(selectedName, t);
@@ -1032,7 +1406,9 @@ function SelectInitialBody(name){
     const started = performance.now();
     const attempt = function () {
         if (followed != null) return;                  // the user already chose a body
-        const ready = (EPHEMERIS || ephemerisError) && scene.getObjectByName(name);
+        const object = scene.getObjectByName(name);
+        const waiting = object && object.UserData && object.UserData.station && object.UserData.status() === "loading";
+        const ready = (EPHEMERIS || ephemerisError) && object && !waiting;
         if (ready){
             // Two frames so the body has been placed at the current simulation time.
             requestAnimationFrame(function () { requestAnimationFrame(function () {

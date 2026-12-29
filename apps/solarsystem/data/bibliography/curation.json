@@ -193,7 +193,7 @@
       "doi": "10.1051/0004-6361:20034565",
       "found": "https://api.crossref.org/works?query.bibliographic=Lainey+Arlot+Vienne+2004+New+accurate+ephemerides+for+the+Galilean+satellites+of+Jupiter&rows=3",
       "objects": [
-        { "slug": "europa", "relevance": "First part of a numerical ephemeris of the Galilean satellites, built from detailed equations of motion. An independent solution to compare with the jup365 orbit that the model's Horizons elements for Europa (502) come from (data/horizons/moons.json)." }
+        { "slug": "europa", "relevance": "First part of a numerical ephemeris of the Galilean satellites, built from detailed equations of motion. An independent solution to compare with the Horizons jup365_merged states interpolated for Europa (502) in data/horizons/galilean.json." }
       ]
     },
     {

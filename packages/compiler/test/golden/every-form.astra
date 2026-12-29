@@ -6,6 +6,7 @@ date now
 date 2030-06-01T00:00
 link
 goto Mars
+goto Artemis II Launch
 jump to Europa
 target Jupiter
 view Moon from Earth
@@ -20,6 +21,12 @@ post processor off
 filters
 solar filter on
 solar filter off
+sunspot filter on
+sunspot filter off
+exposure
+exposure auto
+exposure lock
+exposure 12
 create spline
 close spline editor
 create reference sphere

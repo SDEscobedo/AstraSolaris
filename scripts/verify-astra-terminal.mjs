@@ -67,7 +67,7 @@ await check('every production in the table is defined in the EBNF grammar', () =
 });
 
 await check('answers quoted in the reference are the terminal\'s own text', async () => {
-    const source = (await Promise.all(['commands.mjs', 'astra.js', 'closest-approach.mjs']
+    const source = (await Promise.all(['commands.mjs', 'astra.js', 'closest-approach.mjs', 'sunspots.mjs']
         .map((f) => readFile(join(SOLARSYSTEM, f), 'utf8')))).join('\n');
     const quoted = [];
     for (const heading of [/^3\. Semantics$/, /^4\. Errors and messages$/]) {
