@@ -1,6 +1,6 @@
-# Textures and meshes
+# Textures, meshes and sounds
 
-Issue #115. Where every texture and mesh under `app/textures/` and `app/models/` comes from, under
+Issue #115. Where every file under `app/textures/`, `app/models/` and `app/sounds/` comes from, under
 which licence, what kind of image it is, and how its alignment was checked.
 `scripts/verify-assets.mjs` (part of `pnpm test`) checks that every file the Solar System model loads
 has a row here with a source and a licence, that every file under those folders is listed, that the
@@ -128,6 +128,8 @@ under Open gaps.
 | `textures/launch/onboard-foam.webp` | Artemis II onboard camera, loaded with it | Repeating sprayed foam, normals and shade, 1024x1024, 336,742 bytes | Made by `scripts/rocket-model/make_close.py`, after NASA's onboard film (`docs/launch-pad.md`) | Own work | Not applicable |
 | `textures/launch/onboard-strake-color.webp` | Artemis II onboard camera, loaded with it | Strake beside the camera, color, 2048x512, 36,932 bytes | Made by `scripts/rocket-model/make_close.py`, after NASA's onboard film (`docs/launch-pad.md`) | Own work | Not applicable |
 | `textures/launch/onboard-strake-normal.webp` | Artemis II onboard camera, loaded with it | The same, normals, 2048x512, 30,348 bytes | Made by `scripts/rocket-model/make_close.py`, after NASA's onboard film (`docs/launch-pad.md`) | Own work | Not applicable |
+| `sounds/launch/near.mp3` | Artemis II launch, loaded after the visitor's first click | Loop of 20 s of the boosters' roar near the pad, mono, 96 kbit/s, 252,700 bytes | NASA/Lorne Mathre, 2026-04-01, https://images.nasa.gov/details/KSC-20260401-AU-LMM01-0001-Artemis_II_Live_Launch_Coverage_Pad_CS1 and https://images.nasa.gov/details/KSC-20260401-AU-LMM01-0001-Artemis_II_Live_Launch_Coverage_Pad_CS6, retrieved 2026-12-29. Cut by `scripts/launch-sound/make_loops.py` (`docs/launch-pad.md`) | NASA media (see Licences), credit NASA | Not applicable |
+| `sounds/launch/far.mp3` | Artemis II launch, loaded after the visitor's first click | Loop of 47 s of the roar kilometers away, mono, 96 kbit/s, 576,827 bytes | NASA/Lorne Mathre, 2026-04-01, https://images.nasa.gov/details/KSC-20260401-AU-LMM01-0001-Artemis_II_Live_Launch_Coverage_South_Beach, retrieved 2026-12-29. Cut by `scripts/launch-sound/make_loops.py` (`docs/launch-pad.md`) | NASA media (see Licences), credit NASA | Not applicable |
 | `models/glTF/iss_igoal_nasa.glb` | Model: ISS | Spacecraft model at true size, 198,756 triangles, 4,715,704 bytes | NASA, Integrated Graphics, Operations and Analysis Laboratory (IGOAL), Johnson Space Center; from https://github.com/nasa/NASA-3D-Resources, retrieved 2026-12-24. Reduced by `scripts/build-station-model.mjs` (`docs/station.md`) | "free and without copyright" (repository README); NASA imagery (see Licences), credit NASA | Not applicable |
 | `models/glTF/Osiris_Rex.glb` | Gallery: glTF viewer | Spacecraft model | Not recorded | Not recorded | Not applicable |
 | `models/glTF/ISS_stationary.glb` | Not loaded | Spacecraft model | Not recorded | Not recorded | Not applicable |

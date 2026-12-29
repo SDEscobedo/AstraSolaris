@@ -28,7 +28,7 @@
   <link type="text/css" rel="stylesheet" href="../css/main.css">
 	<link rel="stylesheet" href="../css/xterm.css"/>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/xterm/3.14.5/xterm.min.js"></script> 
-	<script src="../build/astra.js?v=umbilicals"></script>
+	<script src="../build/astra.js?v=launch-sound"></script>
 
   <style>
   button {
@@ -76,6 +76,7 @@
   #sim_panel[data-state="unavailable"] { border-left-color: #ff5c5c; }
   #sim_panel[data-state="unavailable"] #sim_status { color: #ff9c9c; font-weight: bold; }
   #sim_exposure_auto[aria-pressed="true"] { background: rgba(0,200,200,0.75); color: #000; }
+  #launch_sound_row[hidden], #launch_sound[aria-pressed="true"] .sound-on, #launch_sound[aria-pressed="false"] .sound-off { display: none; }
   #artemis_status > span { display: none; }
   #artemis_status[data-state="loading"] [data-artemis-state="loading"],
   #artemis_status[data-state="ready"] [data-artemis-state="ready"],
@@ -232,6 +233,9 @@
     <span data-artemis-state="loading">Loading Artemis II ascent…</span>
     <span data-artemis-state="ready">NASA AROW position and attitude samples. Estimated tower departure. Booster paths after separation use a ballistic estimate.</span>
     <span data-artemis-state="failed">Artemis II ascent could not be loaded.</span>
+  </div>
+  <div id="launch_sound_row" class="sim-controls" hidden>
+    <button id="launch_sound" type="button" aria-pressed="false" title="Sound of the launch, recorded by NASA's microphones, as loud and as late as it arrives at the camera"><span class="sound-on">Turn sound on</span><span class="sound-off">Turn sound off</span></button>
   </div>
   <div id="sim_scale" class="sci-only"></div>
   <div id="sim_frame" class="sim-frame sci-only">Frame: ecliptic of J2000.0 · origin: Sun center (Moon: Earth center) · units: au, au/day · time scale: TDB</div>

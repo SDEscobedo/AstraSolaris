@@ -27,6 +27,7 @@ import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
 import { createArtemisAscent, nearArtemisLiftoff } from './artemis-ascent.js';
+import { createLaunchSound } from './launch-sound.js';
 import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
 import { localizeStatic, message as modelMessage, briefText, bodyName, joinNames } from './model-i18n.mjs';
 import { SUNSPOT_DATA_BASE, listFor, yearsFor, drawSunspotMap, describeSunspots } from './sunspots.mjs';
@@ -42,6 +43,7 @@ let EPHEMERIS = null;            // result of MC.LoadEphemerides()
 let ephemerisError = null;       // set if the data could not be loaded
 let panelUpdatedAt = 0;
 let artemisAscent = null;
+let launchSound = null;
 let artemisLoadStarted = false;
 let artemisManualView = false;
 let artemisPreparing = false;
@@ -542,6 +544,7 @@ async function LoadArtemisAscent(earth) {
     try {
         artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA, renderer.domElement);
         scene.add(artemisAscent.object);
+        launchSound = createLaunchSound(artemisAscent.place, document.getElementById('launch_sound'));
         status.dataset.state = artemisPreparing ? 'loading' : 'ready';
     } catch (error) {
         status.dataset.state = 'failed';
@@ -563,7 +566,7 @@ function animate() {
         controller.updateTrajectory(t ? t.jdTdb : NaN);
         const launchWindow = t && nearArtemisLiftoff(ms);
         const launchStatus = document.getElementById('artemis_status');
-        if (launchStatus.hidden === Boolean(launchWindow)) launchStatus.hidden = !launchWindow;
+        if (launchStatus.hidden === Boolean(launchWindow)) launchStatus.hidden = document.getElementById('launch_sound_row').hidden = !launchWindow;
         if (launchWindow && !artemisLoadStarted) {
             const earth = scene.getObjectByName('Earth');
             if (earth && earth.isMesh) LoadArtemisAscent(earth);
@@ -594,6 +597,7 @@ function animate() {
             if (artemisPreparing) setSimTime(ms);
             launchStatus.dataset.state = 'ready';
         }
+        if (launchSound) launchSound.update(artemisAscent.seconds, launchWindow ? artemisAscent.earOf(view) : null, view !== camera, sim.held || artemisPreparing);
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }

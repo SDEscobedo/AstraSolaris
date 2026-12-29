@@ -150,6 +150,7 @@ export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
         ...snapshots.map(fromPad),
         backFrom(next, toEcliptic(new THREE.Vector3(0, 0, 1).applyQuaternion(attitudeAt((separationMs + next.ms) / 2, new THREE.Quaternion()))), CORE_PUSH_MPS2, separationMs)
     ].sort((a, b) => a.ms - b.ms));
+    const earBack = new THREE.Matrix4(), earPlace = new THREE.Vector3(), earRight = new THREE.Vector3();
     const down = new THREE.Vector3(), padBack = new THREE.Matrix4();
 
     /**
@@ -212,6 +213,14 @@ export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
         return drone.place(object, droneUp.fromArray(vertical), 1000 * high, secondsNow, reference);
     }
 
+    /** Where a camera is and its right side, in the pad's axes, m: for the sound. */
+    function earOf(view) {
+        pad.updateWorldMatrix(true, false);
+        view.updateWorldMatrix(true, false);
+        earBack.copy(pad.matrixWorld).invert();
+        return { place: earPlace.setFromMatrixPosition(view.matrixWorld).applyMatrix4(earBack).toArray(), right: earRight.setFromMatrixColumn(view.matrixWorld, 0).transformDirection(earBack).toArray() };
+    }
+
     function lightPlume() {
         const tables = AirLight();
         earth.getWorldPosition(earthPlace);
@@ -261,5 +270,5 @@ export async function createArtemisAscent(eph, earth, unitsPerAu, element) {
         lightPlume();
     }
 
-    return { object, update, prepareLight: (view) => { cloud.prepare(view); trail.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, droneCamera, useDrone: drone.use, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
+    return { object, update, earOf, place: (seconds) => place(LIFTOFF + 1000 * seconds), get seconds() { return secondsNow; }, prepareLight: (view) => { cloud.prepare(view); trail.prepare(view); return plume.prepare(view, object.visible); }, onboardCamera, droneCamera, useDrone: drone.use, boosterCamera: (reference) => boosters.camera(reference, earth), get flying() { return flying && object.visible; } };
 }
