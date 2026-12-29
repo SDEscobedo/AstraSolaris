@@ -13,11 +13,11 @@
 //
 // Browser-bundled: no optional chaining or nullish coalescing, no globals at import time.
 import { EARTH_RADIUS_KM, moonlight } from './atmosphere.mjs';
+import { roundAlong } from './earth-shape.mjs';
 import { FULL_MOON_LIGHT } from './photometry.mjs';
 import { twoline2satrec, sgp4, gstime, eciToGeodetic } from 'satellite.js';
-import { ECLIPTIC_OBLIQUITY_ARCSEC, icrfToEcliptic } from './orientation.mjs';
+import { temeToEcliptic } from './orientation.mjs';
 
-const ARCSEC = Math.PI / 180 / 3600;
 const DEG = Math.PI / 180;
 const DAY_MS = 86400000;
 
@@ -58,30 +58,6 @@ export function parseElements(text) {
   const yy = Number(lines[0].slice(18, 20));
   const epochMs = Date.UTC(yy < 57 ? 2000 + yy : 1900 + yy, 0, 1) + (Number(lines[0].slice(20, 32)) - 1) * DAY_MS;
   return Number.isFinite(epochMs) ? { satrec, epochMs, lines } : null;
-}
-
-const rotX = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0], c * v[1] + s * v[2], -s * v[1] + c * v[2]]; };
-const rotY = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] - s * v[2], v[1], s * v[0] + c * v[2]]; };
-const rotZ = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] + s * v[1], -s * v[0] + c * v[1], v[2]]; };
-
-/** TEME of date to the ecliptic of J2000.0. `jdTt` may be TDB: the difference does not matter here. */
-export function temeToEcliptic(v, jdTt) {
-  const T = (jdTt - 2451545) / 36525;
-  // Nutation: node of the Moon's orbit, mean longitudes of the Sun and the Moon.
-  const node = (125.04452 - 1934.136261 * T) * DEG, L = (280.4665 + 36000.7698 * T) * DEG, Lm = (218.3165 + 481267.8813 * T) * DEG;
-  const dpsi = (-17.20 * Math.sin(node) - 1.32 * Math.sin(2 * L) - 0.23 * Math.sin(2 * Lm) + 0.21 * Math.sin(2 * node)) * ARCSEC;
-  const deps = (9.20 * Math.cos(node) + 0.57 * Math.cos(2 * L) + 0.10 * Math.cos(2 * Lm) - 0.09 * Math.cos(2 * node)) * ARCSEC;
-  const eps = (84381.448 - 46.8150 * T) * ARCSEC;
-  // TEME to true equator and equinox: the equation of the equinoxes.
-  let r = rotZ(v, -dpsi * Math.cos(eps));
-  // True to mean equator and equinox of date.
-  r = rotX(rotZ(rotX(r, eps + deps), dpsi), -eps);
-  // Precession from date to J2000.0.
-  const zeta = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T * T * T) * ARCSEC;
-  const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T * T * T) * ARCSEC;
-  const theta = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T * T * T) * ARCSEC;
-  r = rotZ(rotY(rotZ(r, z), -theta), zeta);
-  return icrfToEcliptic(r, ECLIPTIC_OBLIQUITY_ARCSEC);
 }
 
 /**
@@ -155,17 +131,22 @@ export function radiatorAngle(sun, bishopPresent) {
   return Math.min(limit, gamma);
 }
 
+/** Whether the Earth stands between two points, km from its center. pole: unit vector to its north pole, in the same axes. */
+export function earthHides(from, to, pole) {
+  return sphereHides(roundAlong(from, pole), roundAlong(to, pole), EARTH_RADIUS_KM);
+}
+
 /** Whether a sphere at the origin stands between two points. */
-export function earthHides(from, to, radius) {
+export function sphereHides(from, to, radius) {
   const d = to.map((x, i) => x - from[i]), n = dot(d, d);
   const t = Math.max(0, Math.min(1, -dot(from, d) / n));
   const p = from.map((x, i) => x + t * d[i]);
   return dot(p, p) < radius * radius;
 }
 
-/** Direct lunar illumination relative to sunlight at 1 au. Vectors are Earth-centered kilometers. */
-export function stationMoonlight(at, moon, sun, eclipseTransmission) {
-  if (earthHides(at, moon, EARTH_RADIUS_KM)) return 0;
+/** Direct lunar illumination relative to sunlight at 1 au. Vectors are Earth-centered kilometers; pole: the Earth's. */
+export function stationMoonlight(at, moon, sun, eclipseTransmission, pole) {
+  if (earthHides(at, moon, pole)) return 0;
   const observer = at.map((v, i) => v - moon[i]);
   const source = sun.map((v, i) => v - moon[i]);
   const phase = Math.acos(Math.max(-1, Math.min(1, dot(unit(observer), unit(source)))));

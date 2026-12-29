@@ -4,14 +4,14 @@ import { jupiterMapOffset } from './jupiter-spot.mjs';
 import * as THREE from 'three';
 import { Lensflare, LensflareElement } from 'three/examples/jsm/objects/Lensflare';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader';
-import { elementsFromState, loadEphemerides, toScene } from './ephemeris.mjs';
+import { elementsFromState, loadEphemerides, tdbJdToUtcMs, toScene, unixMsToJd } from './ephemeris.mjs';
 import { airglowReflection } from './airglow.mjs';
 import { CreateAurora } from './aurora-layer.js';
 import { createStarField } from './star-field.js';
 import { exposureUniform, MOST_LIGHT } from './camera-exposure.js';
 import { BODY_ALBEDO } from './body-albedo.mjs';
 import { FULL_MOON_LIGHT, SUN_DISK, moonPhaseFactor } from './photometry.mjs';
-import { meshRotation } from './orientation.mjs';
+import { meshRotation, earthMeshRotation } from './orientation.mjs';
 import { sunScenePosition } from './illumination.mjs';
 import { ECLIPSE_PAIRS, AU_KM, EARTH_SHADOW_RADIUS_KM, UMBRA_MAGNITUDES, MOON_PHASE, moonShade, eclipseBodies, shaderInputs, sunCover } from './eclipse.mjs';
 import { SATURN_RADIUS_KM, SATURN_EQUATOR_KM, SATURN_POLE_KM, SATURN_STRETCH, SUN_RADIUS_KM, RING_OUTER_SATURN_RADII, SATURN_GEOMETRIC_ALBEDO, RING_TAU_MAX } from './saturn-shadow.mjs';
@@ -21,6 +21,7 @@ import { groundRegion, GROUND_HOLE, GROUND_HOLE_PARS } from './ground-region.js'
 import { createCityTiles, CITY_TILE_GLSL } from './city-tiles.mjs';
 import { EARTH_RADIUS_KM, AIR_TOP_RADIUS_KM, AIR_GLSL, TABLE_W, TABLE_H, MULTI_SIZE, buildTransmittanceTable, buildMultiTable, SURFACE_SIZE, buildSurfaceTable, sunSeenThroughAir, toScreen, SEA_ROUGHNESS, moonlight } from './atmosphere.mjs';
 import { sceneRadius as SceneRadius, isMarkerBody, MARKER_SCENE_RADIUS, GIANT_RADII, JUPITER_AXES, MOON_AXES, shapeEllipsoid, drawnRadiusKm } from './body-radii.mjs';
+import { TO_ROUND, roundAlong, shapeEarth } from './earth-shape.mjs';
 import { orbitVisibleByDefault } from './orbit-categories.mjs';
 import { localOrbitLine } from './orbit-line.mjs';
 import { BARYCENTRIC_SYSTEMS, barycenterOffset, systemPaths, barycentricParent, add3 } from './barycentric.mjs';
@@ -719,6 +720,7 @@ else{
         const equator = JUPITER_AXES.equatorialKm / mean;
         geometryPlanet.scale(equator, JUPITER_AXES.polarKm / mean, equator);
     }
+    if (Name === "Earth") { shapeEarth(geometryPlanet.attributes.position.array, Radius); geometryPlanet.computeBoundingSphere(); }
     // Io and Europa are longer toward Jupiter (issue #244); Jupiter's tide pulls them out.
     if (MOON_AXES[Name]) {
         shapeEllipsoid(geometryPlanet.attributes.position.array, geometryPlanet.attributes.normal.array, Radius, MOON_AXES[Name], drawnRadiusKm(Name));
@@ -748,6 +750,8 @@ else{
 
     if (Atmosphere === true){
         const geometryAtmos = new THREE.SphereBufferGeometry( Radius + 0.001 * Radius, 400, 200 );
+        shapeEarth(geometryAtmos.attributes.position.array, Radius, 0.001 * EARTH_RADIUS_KM);
+        geometryAtmos.computeBoundingSphere();
         const Atmos = new THREE.Mesh(geometryAtmos, AtmosMaterial);
         Atmos.name =  Name + " atmosphere";
         AtmosMaterial.depthWrite = false;   // the air beyond the limb is drawn behind the clouds' edge
@@ -1065,6 +1069,7 @@ export function UpdateEclipseShadows(jdTdb, scene, camera){
 
 let airTables = null;
 const _airV = new THREE.Vector3(), _airM = new THREE.Matrix4();
+const airRound = new THREE.Vector3().fromArray(TO_ROUND), airPole = new THREE.Vector3(0, 1, 0);     // src/earth-shape.mjs
 const airSunWorld = new THREE.Vector3(), airMoonWorld = new THREE.Vector3();
 let airMoonlight = 0;   // relative to the mean full Moon
 let airReady = false;
@@ -1125,6 +1130,9 @@ function UpdateCityColor(jd, nearby){
     airCityColor.value.needsUpdate = true;
 }
 
+/** The air's tables for src/sky-light.mjs. */
+export function AirLight(){ return AirTables().light; }
+
 function AirTables(){
     if (!airTables){
         const sunlight = buildTransmittanceTable(), multi = buildMultiTable(sunlight);
@@ -1132,6 +1140,7 @@ function AirTables(){
             sunlight: HalfFloatTexture(sunlight, TABLE_W, TABLE_H),
             multi: HalfFloatTexture(multi, MULTI_SIZE, MULTI_SIZE),
             values: sunlight,
+            light: { sunlight: sunlight, multi: multi },
             front: function (surfaceKm){
                 return HalfFloatTexture(buildSurfaceTable(sunlight, multi, surfaceKm), SURFACE_SIZE[0], SURFACE_SIZE[1] * SURFACE_SIZE[2]);
             }
@@ -1160,20 +1169,20 @@ function AirUniforms(mesh, kmPerUnit, surfaceKm, front){
     };
     mesh.onBeforeRender = function (renderer, scene, camera){
         _airM.copy(mesh.matrixWorld).invert();
-        u.airCam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_airM).multiplyScalar(kmPerUnit);
-        _airV.copy(airSunWorld).applyMatrix4(_airM);
+        u.airCam.value.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(_airM).multiply(airRound).multiplyScalar(kmPerUnit);
+        _airV.copy(airSunWorld).applyMatrix4(_airM).multiply(airRound);
         u.airSun.value.copy(_airV).normalize();
         _airV.multiplyScalar(kmPerUnit).sub(u.airCam.value);
         const distance = _airV.length();
         u.airSunSeen.value.set(_airV.x / distance, _airV.y / distance, _airV.z / distance, SUN_RADIUS_KM / distance);
-        _airV.copy(airMoonWorld).applyMatrix4(_airM).normalize();
+        _airV.copy(airMoonWorld).applyMatrix4(_airM).multiply(airRound).normalize();
         u.airMoon.value.set(_airV.x, _airV.y, _airV.z, FULL_MOON_LIGHT * airMoonlight);
         u.airOn.value = airReady && renderer.capabilities.isWebGL2 ? 1 : 0;   // the tables need WebGL 2
     };
     return u;
 }
 
-const AIR_VERTEX = '#include <project_vertex>\nvAirLocal = transformed;';
+const AIR_VERTEX = '#include <project_vertex>\nvAirLocal = transformed * vec3( ' + TO_ROUND.map(function (x) { return x.toFixed(9); }).join(', ') + ' );';
 
 /**
  * The air beyond the limb: the far side of a shell at the top of the air, hidden by the planet's
@@ -1183,6 +1192,7 @@ const AIR_VERTEX = '#include <project_vertex>\nvAirLocal = transformed;';
 function CreateAir(name, radius){
     const kmPerUnit = EARTH_RADIUS_KM / radius;
     const geometry = new THREE.SphereBufferGeometry(radius * AIR_TOP_RADIUS_KM / EARTH_RADIUS_KM, 400, 200);
+    geometry.scale(1 / TO_ROUND[0], 1 / TO_ROUND[1], 1 / TO_ROUND[2]);
     const shells = new THREE.Group();
     shells.name = name + " air";
     [
@@ -1278,16 +1288,17 @@ function UpdateSunGlare(scene, camera, earth, kmPerUnit){
     earth.getWorldPosition(_airEarth);
     camera.getWorldPosition(_airCam).sub(_airEarth).multiplyScalar(kmPerUnit);
     _airV.copy(airSunWorld).sub(_airEarth).multiplyScalar(kmPerUnit);
-    const light = sunSeenThroughAir(AirTables().values, _airCam.toArray(), _airV.toArray());
+    const light = EarthSunlight(_airCam.toArray(), _airV.toArray());
     const most = Math.max(light[0], light[1], light[2]);
     crown.material.emissive.setRGB.apply(crown.material.emissive, most > 0 ? toScreen(light.map(function (v){ return v / most; })) : [0, 0, 0]);
     crown.scale.setScalar(Math.min(MOST_GLARE, Math.max(1e-3, Math.sqrt(most * exposureUniform.value))));
     crown.renderOrder = light[2] < 0.999 ? 1 : 0;
 }
 
-/** Part of the Sun's light (red, green, blue) at a point near Earth, past it and through its air; km from its center. */
+/** Part of the Sun's light (red, green, blue) at a point near Earth, past it and through its air; km from its center, along the scene's axes. */
 export function EarthSunlight(at, sun){
-    return sunSeenThroughAir(AirTables().values, at, sun);
+    const pole = airPole.toArray();
+    return sunSeenThroughAir(AirTables().values, roundAlong(at, pole), roundAlong(sun, pole));
 }
 
 /** Updates the Sun's position for Earth's air, and the Sun's glare. Runs after UpdateEclipseShadows. */
@@ -1302,6 +1313,7 @@ export function UpdateAtmosphere(scene, camera, jd){
     InstallAirShader(earth, kmPerUnit);
     const clouds = earth.getObjectByName("Earth atmosphere");
     if (clouds) InstallAirShader(clouds, kmPerUnit);
+    airPole.set(0, 1, 0).transformDirection(earth.matrixWorld);
     earth.getWorldPosition(_airEarth);
     camera.getWorldPosition(_airV);
     UpdateCityColor(jd, _airV.distanceTo(_airEarth) * kmPerUnit < 100000);
@@ -1737,7 +1749,7 @@ function SetRotationRows(object, R){
 
 /**
  * Turn the Sun and every body with an IAU rotation model to its orientation at jdTdb (issue #116):
- * the pole and prime meridian of data/orientation/iau-rotation.json, evaluated in TDB.
+ * the pole and prime meridian of data/orientation/iau-rotation.json, evaluated in TDB. The Earth turns by its sidereal time.
  */
 export function UpdateBodyOrientations(jdTdb, scene){
     if (ORIENT == null) return;
@@ -1751,7 +1763,8 @@ export function UpdateBodyOrientations(jdTdb, scene){
         for (const child of frame.children){
             if (child.TableTilt){ child.rotation.set(0, 0, 0); child.TableTilt = false; }
         }
-        SetRotationRows(frame, meshRotation(model, ORIENT.systems, jdTdb, obliquity));
+        SetRotationRows(frame, item.name === "Earth" && EPH ? earthMeshRotation(jdTdb, unixMsToJd(tdbJdToUtcMs(EPH.timeScale, jdTdb)), obliquity)
+            : meshRotation(model, ORIENT.systems, jdTdb, obliquity));
     }
 }
 

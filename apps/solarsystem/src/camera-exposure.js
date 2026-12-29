@@ -8,6 +8,9 @@ import * as THREE from 'three';
 
 /** Exposure now, shared by every shader. */
 export const exposureUniform = { value: 1 };
+/** 1 while a rocket's flame is lit: what overexposes one color of the sensor then spills into the others, so it turns white. */
+export const spillUniform = { value: 0 };
+const SPILL = 0.14;          // estimated
 /** Largest light kept, in screen whites: enough to stay white behind air or at an edge. */
 export const MOST_LIGHT = 64;
 
@@ -62,14 +65,16 @@ export function createCamera(renderer) {
     const size = new THREE.Vector2(), flat = new THREE.Camera(), scene = new THREE.Scene();
     let target = null;
     const develop = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), new THREE.ShaderMaterial({
-        uniforms: { picture: { value: null } }, depthTest: false, depthWrite: false,
+        uniforms: { picture: { value: null }, spill: spillUniform }, depthTest: false, depthWrite: false,
         vertexShader: 'varying vec2 at; void main() { at = uv; gl_Position = vec4( position.xy, 0.0, 1.0 ); }',
         fragmentShader: `
             uniform highp sampler2D picture;
+            uniform float spill;
             varying vec2 at;
             void main() {
                 vec4 sample_ = texture2D( picture, at );
-                vec3 c = clamp( sample_.rgb, 0.0, 1.0 );
+                float over = max( 0.0, max( sample_.r, max( sample_.g, sample_.b ) ) - 1.0 );
+                vec3 c = clamp( sample_.rgb + spill * ${SPILL.toFixed(2)} * over, 0.0, 1.0 );
                 vec3 srgb = mix( c * 12.92, 1.055 * pow( c, vec3( 1.0 / 2.4 ) ) - 0.055, step( 0.0031308, c ) );
                 if ( sample_.a > ${(AIRGLOW_ALPHA / 4).toFixed(1)} )
                     srgb += ( ${SCREEN_NOISE} - 0.5 ) / 255.0;

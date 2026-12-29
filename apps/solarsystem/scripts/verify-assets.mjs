@@ -92,11 +92,11 @@ const cityFiles = JSON.parse(readFileSync(join(APP, cityManifest), 'utf8')).tile
 const cityAssets = new Set(cityFiles.map(tile => 'textures/city-tiles/' + tile.file));
 // The ground tiles are listed in their manifest, with one digest for all (scripts/verify-ground.mjs).
 for (const [level, x, y] of JSON.parse(readFileSync(join(APP, 'textures/ground-tiles/manifest.json'), 'utf8')).groups) cityAssets.add(`textures/ground-tiles/${level}-${x}-${y}.bin`);
-const onDisk = [...walk(join(APP, 'textures')), ...walk(join(APP, 'models'))]
+const onDisk = [...walk(join(APP, 'textures')), ...walk(join(APP, 'models')), ...walk(join(APP, 'sounds'))]
   .filter((f) => !/(LICENSE\.txt|README\.md)$/.test(f) && !cityAssets.has(f));
 for (const f of onDisk) assert.ok(rows.has(f), 'docs/assets.md lists ' + f);
 for (const f of rows.keys()) assert.ok(onDisk.includes(f), 'docs/assets.md lists ' + f + ', which is not in app/');
-ok(`docs/assets.md lists every one of the ${onDisk.length} files under app/textures and app/models, and no other`);
+ok(`docs/assets.md lists every one of the ${onDisk.length} files under app/textures, app/models and app/sounds, and no other`);
 
 // ---------------------------------------------------------------- recorded sources
 const sources = JSON.parse(readFileSync(join(FIXTURES, 'sources.json'), 'utf8'));

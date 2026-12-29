@@ -61,7 +61,7 @@ const globals = bundles.map((b) => b.name).join('|');
 for (const page of await pages(join(ROOT, 'app'))) {
   const html = await readFile(page, 'utf8');
   const loaded = new Set();
-  for (const m of html.matchAll(/<script[^>]*\ssrc="[^"]*build\/([^"/]+\.js)"/g)) {
+  for (const m of html.matchAll(/<script[^>]*\ssrc="[^"]*build\/([^"/?#]+\.js)(?:[?#][^"]*)?"/g)) {
     const b = bundles.find((x) => x.file === m[1]);
     if (b) loaded.add(b.name);
   }

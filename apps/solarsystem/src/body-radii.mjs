@@ -58,6 +58,13 @@ export const SATURN_AXES = {
   fixture: 'test/fixtures/trajectory/closest-approach/physical-699.txt',
 };
 
+/** Equatorial and polar radius of the Earth, from the same Horizons response. The model draws the Earth as this spheroid. */
+export const EARTH_AXES = {
+  equatorialKm: 6378.137, polarKm: 6356.752,
+  printed: ['Equ. radius, km          = 6378.137', 'Polar axis, km           = 6356.752'],
+  fixture: 'test/fixtures/trajectory/closest-approach/physical-399.txt',
+};
+
 // Horizons radiusQuery(599), confirmed 2026-12-25 against the live physical-data response.
 export const JUPITER_AXES = {
   equatorialKm: 71492, polarKm: 66854,

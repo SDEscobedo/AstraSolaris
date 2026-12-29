@@ -6,7 +6,9 @@
 // card gets them in small pieces, a few per frame, into textures reserved when the camera first comes near.
 import * as THREE from 'three';
 import { GROUPS, FADE_SECONDS, MORPH_START, GROUND_RADIUS_KM, groundTree, selectTiles, levelRange, nextDetail, nextFit, PAD } from './ground-tiles.mjs';
+import { EARTH_E2, acrossKm, toRound, verticalAt } from './earth-shape.mjs';
 import { groundRegion } from './ground-region.js';
+import { FLAME_LIGHT_GLSL, flameLight } from './launch-plume.js';
 import { createPadLayer, padShadow, PAD_SHADOW_GLSL } from './pad-layer.js';
 
 const DIRECTORY = './../app/textures/ground-tiles/', WORKER = './../build/ground-worker.js';
@@ -53,15 +55,22 @@ const VERTEX = `
     vec2 gAt = position.xy / CELLS;
     ivec2 gCorner = ivec2( position.xy );
     float gFar;
-    float gRadius = groundUnitsPerKm * ${GROUND_RADIUS_KM.toFixed(4)};
+    // The spheroid's radius of curvature across the meridian at the center (src/earth-shape.mjs).
+    float gRadius = groundUnitsPerKm * ${acrossKm(0).toFixed(4)} / sqrt( 1.0 - ${EARTH_E2.toFixed(12)} * tilePlace.z * tilePlace.z );
     vec3 gOwn = groundRead( gCorner, tileLayer.x );
     vec2 gAngle = ( gAt - 0.5 ) * vec2( tileEast.w, - tileEast.w );   // longitude and latitude from the center
     float gHalfE = groundSin( 0.5 * gAngle.x ), gHalfN = groundSin( 0.5 * gAngle.y ), gSinN = groundSin( gAngle.y );
     float gCos = tilePlace.w * ( 1.0 - 2.0 * gHalfN * gHalfN ) - tilePlace.z * gSinN;
-    // On the sphere, from the tile's center: small differences only, so that nothing is lost in 32 bits.
+    // The vertical, less the center's: small differences only, so that nothing is lost in 32 bits.
     vec3 gFlat = vec3( gCos * groundSin( gAngle.x ), gSinN + 2.0 * gCos * tilePlace.z * gHalfE * gHalfE,
         - 2.0 * gHalfN * gHalfN - 2.0 * gCos * tilePlace.w * gHalfE * gHalfE );
-    vec3 gView = tileOrigin.xyz + gRadius * ( gFlat.x * tileEast.xyz + gFlat.y * tileNorth.xyz + gFlat.z * tileUp.xyz );
+    // The place on the spheroid from the center, in its radius: that of the vertical on a sphere, the change of the radius of
+    // curvature (gWider, relative), and the flattening along the Earth's axis.
+    float gSine = gFlat.y * tilePlace.w + gFlat.z * tilePlace.z, gSinHere = tilePlace.z + gSine;
+    float gMore = ${EARTH_E2.toFixed(12)} * gSine * ( 2.0 * tilePlace.z + gSine ) / ( 1.0 - ${EARTH_E2.toFixed(12)} * gSinHere * gSinHere );
+    float gWider = gMore / ( 1.0 + sqrt( 1.0 + gMore ) );
+    vec3 gPlace = gFlat + gWider * ( gFlat + vec3( 0.0, 0.0, 1.0 ) ) - ${EARTH_E2.toFixed(12)} * ( gSine + gWider * gSinHere ) * vec3( 0.0, tilePlace.w, tilePlace.z );
+    vec3 gView = tileOrigin.xyz + gRadius * ( gPlace.x * tileEast.xyz + gPlace.y * tileNorth.xyz + gPlace.z * tileUp.xyz );
     // What is shown depends on the distance alone, whichever tile shows it: the tile turns into the coarser one, and
     // that one, farther away, into the next. Tiles of different levels thus meet at the same height.
     gFar = length( gView ) / tileNorth.w;
@@ -129,6 +138,7 @@ const FRAGMENT_NORMAL = `
     gTilt.xy *= normalScale * ( 1.0 - gPart );
     normal = normalize( vGroundEast * gTilt.x + cross( normal, vGroundEast ) * gTilt.y + normal * gTilt.z );
     airShade = padSunlight( - vViewPosition + normal * padMeters * 0.35 );
+    flameGround = flameLit( - vViewPosition, normal );
 `;
 
 function replaced(source, from, to) {
@@ -144,7 +154,7 @@ function groundMaterial(globe, manifest, uniforms) {
         GROUND_SCALE: (manifest.size / width).toFixed(9), GROUND_SHIFT: (manifest.gutter / width).toFixed(9) });
     material.onBeforeCompile = function (shader) {
         globe.onBeforeCompile(shader);
-        Object.assign(shader.uniforms, uniforms, padShadow);
+        Object.assign(shader.uniforms, uniforms, padShadow, flameLight);
         let v = shader.vertexShader, f = shader.fragmentShader;
         v = replaced(v, '#include <common>', '#include <common>\nvarying vec3 vGroundEast;\n' + VERTEX_PARS);
         v = replaced(v, '#include <uv_vertex>', VERTEX);
@@ -154,7 +164,8 @@ function groundMaterial(globe, manifest, uniforms) {
         // Seen from Earth's center: the scene's own positions are too coarse in 32 bits.
         v = replaced(v, 'vEclWorld = ( modelMatrix * vec4( transformed, 1.0 ) ).xyz;', 'vEclWorld = mat3( modelMatrix ) * transformed;');
         while (f.indexOf('( vEclWorld - eclCenter )') >= 0) f = f.replace('( vEclWorld - eclCenter )', 'vEclWorld');
-        f = replaced(f, '#include <common>', '#include <common>\nvarying vec3 vGroundEast;\n' + FRAGMENT_PARS + PAD_SHADOW_GLSL);
+        f = replaced(f, '#include <common>', '#include <common>\nvarying vec3 vGroundEast;\n' + FRAGMENT_PARS + PAD_SHADOW_GLSL + FLAME_LIGHT_GLSL + 'vec3 flameGround = vec3( 0.0 );\n');
+        f = replaced(f, '( cities + moon + glow )', '( cities + moon + glow + picture * flameGround )');
         f = replaced(f, '#include <map_fragment>', FRAGMENT_MAP);
         f = replaced(f, 'airSea = 1.0 - texelRoughness.g;', 'airSea = mix( 1.0 - texelRoughness.g, gColor.a, gPart ); roughnessFactor = roughness * ( 1.0 - airSea );');
         // The skirt is only for what no tile covers: behind the tiles, by 0.4 % of the distance.
@@ -352,7 +363,7 @@ export function createGround(renderer) {
     /**
      * Before each frame. ahead(seconds): a camera at its place on the path then, or null; ms: the date.
      */
-    function update(scene, camera, delta, ahead, ms) {
+    function update(scene, camera, delta, ahead, ms, separateRocket) {
         if (!supported || state === 'failed') return;
         // Found once: the search goes through the whole scene.
         if (!globe || !globe.parent) globe = scene.getObjectByName('Earth');
@@ -363,7 +374,7 @@ export function createGround(renderer) {
         camera.updateMatrixWorld();
         toEarth.copy(earth.matrixWorld).invert();
         const at = v.setFromMatrixPosition(camera.matrixWorld).applyMatrix4(toEarth).multiplyScalar(kmPerUnit).toArray();
-        const high = Math.hypot(at[0], at[1], at[2]) - GROUND_RADIUS_KM;
+        const high = verticalAt(at).high;
         frameMs += (Math.min(34, 1000 * delta) - frameMs) * Math.min(1, delta * 3);
         // Far away, or on the other side of Earth: nothing is loaded or drawn, and the globe is whole.
         const f = groundRegion.frame, up = (at[0] * f.up[0] + at[1] * f.up[1] + at[2] * f.up[2]) / GROUND_RADIUS_KM;
@@ -405,13 +416,13 @@ export function createGround(renderer) {
             if (group.state === 'ready' && group.fade < 1 && (!group.parent || group.parent.group.fade === 1)) group.fade = Math.min(1, group.fade + Math.min(delta, 0.05) / FADE_SECONDS);
         });
 
-        write(drawn, camera, earth, at, high, ranges, unitsPerKm);
+        write(drawn, camera, earth, at, ranges, unitsPerKm);
         const shown = isReady(tree.root) && drawn.length > 0;
         mesh.visible = shown;
         groundRegion.on.value = shown ? 1 : 0;
         // The near plane comes closer with the ground: 12.7 km elsewhere, and 2 m among the structures.
         setNear(camera, high < 2 ? 1.6e-6 : Math.min(NEAR, 0.15 * (high - PAD.highKm) * unitsPerKm));
-        pad.update(scene, camera, high, ms);
+        pad.update(scene, camera, high, ms, separateRocket);
         Object.assign(stats, { drawn: drawn.length, waiting: waiting.size + loading, detail: Math.min(detail, fit), wanted: wanted });
     }
     function setNear(camera, near) {
@@ -426,13 +437,13 @@ export function createGround(renderer) {
         if (camera.near !== NEAR) { camera.near = NEAR; camera.updateProjectionMatrix(); }
     }
 
-    function write(drawn, camera, earth, at, high, ranges, unitsPerKm) {
+    function write(drawn, camera, earth, at, ranges, unitsPerKm) {
         view.copy(camera.matrixWorldInverse);
         earthToView.multiplyMatrices(view, earth.matrixWorld);
         const e = earthToView.elements, a = instances;
         rotation.setFromMatrix4(earthToView).transpose();
         uniforms.groundCamera.value.set(at[0] * unitsPerKm, at[1] * unitsPerKm, at[2] * unitsPerKm);
-        uniforms.groundCameraKm.value = high;
+        uniforms.groundCameraKm.value = Math.hypot.apply(null, toRound(at)) - GROUND_RADIUS_KM;      // for the air
         uniforms.groundUnitsPerKm.value = unitsPerKm;
         const put = function (o, p, scale) {
             const x = p[0] * scale, y = p[1] * scale, z = p[2] * scale;
@@ -466,6 +477,10 @@ export function createGround(renderer) {
     return {
         update: update,
         stats: stats,
+        // Allow the launch clock to start once the lowest-detail ground and both pad models are ready.
+        launchReady: function () {
+            return !supported || state === 'failed' || (state === 'ready' && stats.drawn > 0 && pad.settled());
+        },
         /** True when a view from here has all the tiles it needs, or none can come. */
         settled: function () { return !supported || state === 'failed' || (state === 'ready' && stats.waiting === 0 && uploads.length === 0 && pad.settled()); },
         /** The model of the rocket at the pad could not be loaded. */

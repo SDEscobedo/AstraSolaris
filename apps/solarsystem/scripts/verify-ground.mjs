@@ -18,6 +18,7 @@ import { readFileSync, readdirSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import * as G from '../src/ground-tiles.mjs';
+import { placeAt, placeOver, verticalAt } from '../src/earth-shape.mjs';
 import * as L from '../src/launch-pad.mjs';
 
 const ok = (text) => console.log('  ok  ' + text);
@@ -60,18 +61,19 @@ tree.groups.forEach((group) => group.tiles.forEach((t) => {
   }
 }));
 assert.ok(worst < 0.25, 'neighbors join: ' + worst);
-// The globe's mesh: flat triangles between points every 0.9 degrees on the sphere.
+// The globe's mesh: flat triangles between points every 0.9 degrees on the spheroid. The tiles' heights at the
+// edge were made for a sphere of the mean radius, whose facets lie up to 1.5 m higher or lower.
 const facet = (lon, lat) => {
   const dx = 360 / 400, dy = 180 / 200, w = Math.floor((lon + 180) / dx) * dx - 180, nn = 90 - Math.floor((90 - lat) / dy) * dy;
-  const p = (a, b) => new THREE.Vector3(...G.frameAt(b, a).up), P = p(lon, lat), B = p(w, nn), D = p(w + dx, nn - dy);
-  return (Math.min(...[p(w + dx, nn), p(w, nn - dy)].map((o) => { const m = D.clone().sub(B).cross(o.clone().sub(B)); return m.dot(B) / m.dot(P); })) - 1) * G.GROUND_RADIUS_KM * 1000;
+  const p = (a, b) => new THREE.Vector3(...placeAt(b, a)), P = p(lon, lat), B = p(w, nn), D = p(w + dx, nn - dy);
+  return (Math.min(...[p(w + dx, nn), p(w, nn - dy)].map((o) => { const m = D.clone().sub(B).cross(o.clone().sub(B)); return m.dot(B) / m.dot(P); })) - 1) * P.length() * 1000;
 };
 let outer = 0;
 for (let ty = 0; ty < 2; ty++) for (let k = 0; k <= cells; k++) {
   const lat = manifest.lat + manifest.span / 2 - (ty + k / cells) * G.tileDegrees(manifest, 0), lon = manifest.lon - manifest.span / 2;
   outer = Math.max(outer, Math.abs(at(0, 0, ty, 0, k) - facet(lon + 1e-9, lat - 1e-9)));
 }
-assert.ok(outer < 1, 'the outer edge is on the globe: ' + outer);
+assert.ok(outer < 2, 'the outer edge is on the globe: ' + outer);
 ok(`${edges} pairs of corners on common edges agree within ${worst.toFixed(3)} m; the outer edge follows the globe's facets within ${outer.toFixed(2)} m`);
 
 // 3 -------------------------------------------------------------------------------------------- the pad
@@ -128,7 +130,7 @@ ok("tiles of different levels show the same ground where they meet, also beyond 
 
 // 5 -------------------------------------------------------------------------------------------- the descent
 const frame = G.frameAt(G.PAD.lat, G.PAD.lon), place = (t) => G.descentPoint(G.descentAt(t), frame, G.AIM_KM);
-const high = (p) => Math.hypot(...p) - G.GROUND_RADIUS_KM - G.PAD.highKm;
+const high = (p) => verticalAt(p).high - G.PAD.highKm;
 const end = G.DESCENT.seconds;
 assert.ok(high(place(0)) > 1000 && Math.abs(high(place(end)) - 0.1175) < 0.002, 'from space to 118 m above the pad');
 let before = null, change = 0, fall = 0;
@@ -144,7 +146,7 @@ const views = (t, detail, need, draw) => {
   const p = place(t), camera = new THREE.PerspectiveCamera(60, 16 / 9, 1e-3, 1e6);
   camera.position.fromArray(p);
   camera.up.fromArray(frame.up);
-  camera.lookAt(new THREE.Vector3().fromArray(frame.up).multiplyScalar(G.GROUND_RADIUS_KM + G.AIM_KM));
+  camera.lookAt(new THREE.Vector3().fromArray(placeAt(G.PAD.lat, G.PAD.lon, G.AIM_KM)));
   camera.updateMatrixWorld();
   const frustum = new THREE.Frustum().setFromProjectionMatrix(new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse));
   const planes = frustum.planes.slice(0, 4).map((q) => [...q.normal.toArray(), q.constant]);
@@ -180,7 +182,7 @@ assert.ok(Math.abs(2 * L.SPHERES[1].radius - 21.4) < 0.1, 'the old hydrogen sphe
 // The flight, against every corner and the launcher as a box, 25 m around its axis and 125 m high.
 let nearest = Infinity;
 for (let t = 0; t <= end; t += 1 / 20) {
-  const p = place(t), y = p.reduce((s, v, k) => s + v * frame.north[k], 0) * 1000, z = (Math.hypot(...p) - G.GROUND_RADIUS_KM) * 1000;
+  const p = place(t).map((v, k) => v - placeOver(frame.up)[k]), y = p.reduce((s, v, k) => s + v * frame.north[k], 0) * 1000, z = p.reduce((s, v, k) => s + v * frame.up[k], 0) * 1000;
   if (z > 3000) continue;
   for (let i = 0; i < corners; i += 3) nearest = Math.min(nearest, Math.hypot(fixed.position[3 * i], fixed.position[3 * i + 1] - y, fixed.position[3 * i + 2] - z));
   nearest = Math.min(nearest, Math.hypot(Math.max(0, Math.abs(y - L.LAUNCHER_AT[1]) - 36), Math.max(0, z - L.DECK - 125)));
@@ -199,12 +201,45 @@ for (const [before, after, name] of [['2022-11-16T06:46Z', '2022-11-16T06:48Z', 
 }
 assert.ok(rocket('2022-04-10T16:00Z') === 'Artemis I' && rocket('2026-02-10T16:00Z') === 'Artemis II' && ['2019-07-20', '2020-10-25', '2024-05-01', '2026-03-10', '2026-12-29'].every((d) => rocket(d + 'T16:00Z') === null));
 ok('the rockets stand on the launcher during their visits, until their liftoffs');
+const armAt = (d) => L.crewArmTurn(Date.parse(d));
+assert.ok(armAt('2026-04-01T22:27:12Z') === 0 && armAt('2026-04-01T22:28:12Z') === L.CREW_ARM.turn && armAt('2026-04-01T22:35:12Z') === L.CREW_ARM.turn && armAt('2026-04-10T00:00Z') === L.CREW_ARM.turn && armAt('2026-02-10T16:00Z') === 0 && armAt('2025-06-01T00:00Z') === 0);
+assert.ok(Math.abs(armAt('2026-04-01T22:27:42Z') / L.CREW_ARM.turn - 0.5) < 1e-9);
+ok('the crew access arm swings away 8 minutes before the liftoff of Artemis II');
+// The umbilicals: at the rocket until the liftoff, then clear of the climbing rocket, its boosters and the tower all the way.
+const U = await import('../src/umbilicals.mjs'), { ascentPath } = await import('../src/ascent-path.mjs');
+const climb = ascentPath([{ ms: 0, p: [0, 0, 0], v: [0, 0, 0] }, { ms: 9000, p: [0, 0, 182.27], v: [0, 0, 36.21] }]);
+/** Largest radius of the rocket's model toward the arms, m, by the height over the pad's surface; without its two pipes. */
+const skinAt = (z) => z < 16 ? 0 : z < 80 ? 4.42 : z < 86 ? 4.42 - (z - 80) * 1.7 / 6 : z < 98.5 ? 2.78 : z < 101 ? 1.3 : 0.7;
+let armTriangles = 0;
+for (const arm of U.UMBILICALS) {
+  const away = (d) => U.umbilicalAway(arm, Date.parse(d)), { position } = U.umbilicalShape(arm);
+  armTriangles += position.length / 9;
+  assert.ok(position.every(Number.isFinite) && away('2026-04-01T22:35:12Z') === 0 && away('2026-04-01T22:35:16Z') === 1 && away('2026-02-10T16:00Z') === 0 && away('2025-06-01T00:00Z') === 1 && away('2022-11-16T06:46:59Z') === 0 && away('2022-11-17T00:00Z') === 1, arm.name);
+  let touching = Infinity;
+  for (let t = 0; t <= arm.seconds + 0.01; t += 0.1) {
+    const m = U.umbilicalPlace(arm, U.umbilicalAway(arm, Date.parse('2026-04-01T22:35:12Z') + 1000 * t)), up = climb(1000 * t)[2];
+    for (let i = 0; i < position.length; i += 3) {
+      const [x, y, z] = [0, 1, 2].map((k) => m[k] * position[i] + m[4 + k] * position[i + 1] + m[8 + k] * position[i + 2] + m[12 + k]);
+      const gap = Math.hypot(x, y) - skinAt(z - up);
+      if (t === 0) touching = Math.min(touching, gap);
+      assert.ok(gap > 0 && y < 14.4 && (z - up > 70 || Math.hypot(Math.abs(x) - 6.1, y) > 2.4), `${arm.name} hits something at T+${t.toFixed(1)} s`);
+    }
+  }
+  assert.ok(touching < 0.2, arm.name + ' reaches the rocket');
+}
+assert.ok(armTriangles < 5000);
+ok(`the umbilicals (${armTriangles} triangles) let go at the liftoff and touch neither the climbing rocket nor the tower`);
 const model = readFileSync(new URL('../app/models/glTF/sls_block1_nasa.glb', import.meta.url)), glb = JSON.parse(model.toString('utf8', 20, 20 + model.readUInt32LE(12)));
 assert.ok(model.length < 5e6 && glb.images.length === 9 && glb.images.every((i) => i.mimeType === 'image/webp'), 'the rocket is small, with three sets of three pictures');
 assert.ok(glb.materials.filter((m) => m.normalTexture && m.occlusionTexture.index === m.pbrMetallicRoughness.metallicRoughnessTexture.index).length === 3);
 const triangles = glb.meshes.reduce((sum, m) => sum + glb.accessors[m.primitives[0].indices].count / 3, 0);
 assert.ok(triangles < 100000 && /not shown/.test(L.describeLaunchPad(Date.parse('2026-02-10T16:00Z'), true)) && !/Artemis/.test(L.describeLaunchPad(Date.parse('2026-02-10T16:00Z'), true)), 'without its model the rocket is not named');
 ok(`the rocket has ${triangles} triangles and ${model.length} bytes`);
+const close = ['booster-color', 'booster-normal', 'booster-surface', 'foam', 'strake-color', 'strake-normal'].map((name) => readFileSync(new URL(`../app/textures/launch/onboard-${name}.webp`, import.meta.url)));
+const closeSource = readFileSync(new URL('../src/onboard-close.js', import.meta.url), 'utf8'), bake = readFileSync(new URL('rocket-model/bake_close.py', import.meta.url), 'utf8');
+assert.ok(close.every((b) => b.toString('latin1', 8, 12) === 'WEBP') && close.reduce((sum, b) => sum + b.length, 0) < 1.5e6, 'the pictures for the onboard camera are small');
+assert.ok(closeSource.includes('degToRad(85), TO = THREE.MathUtils.degToRad(205), TOP = 53, LOW = 2.3, EYE = 54.2, NEAR = 0.3;') && bake.includes('math.radians(85),math.radians(205),53.0,2.3,54.2,.3'), 'the page lays the booster picture as it was baked');
+ok('the onboard camera has close pictures of its own');
 ok(`${corners / 3} triangles of fixed structures, ${top.toFixed(1)} m high; the flight stays ${nearest.toFixed(0)} m away; ${L.LAUNCHER_VISITS.length} visits of the launcher, each with its sources`);
 
 // 7 -------------------------------------------------------------------------------------------- the code

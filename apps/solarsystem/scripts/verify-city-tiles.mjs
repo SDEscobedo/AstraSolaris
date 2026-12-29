@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { gunzipSync } from 'node:zlib';
 import * as THREE from 'three';
 import { AIR_GLSL } from '../src/atmosphere.mjs';
+import { placeAt } from '../src/earth-shape.mjs';
 import { CITY_TILE_GLSL, cityTree, cityFootprint, planCityTiles, TILE_SLOTS, createCityTiles, decodeCityTile, GPU_BYTES, levelForFootprint, TILE_BYTES, VIEW_BYTES } from '../src/city-tiles.mjs';
 
 const directory = new URL('../app/textures/city-tiles/', import.meta.url);
@@ -86,9 +87,9 @@ for (const [lat,lon,alt,aimLat,aimLon,area,cities] of [
   [26.1,-85.5,378,25.76,-80.19,1,[['Miami',25.76,-80.19]]]
 ]) {
   const camera = new THREE.PerspectiveCamera(2*Math.atan(23.9/48)/rad,36/23.9,1,50000);
-  camera.position.copy(unit(lat,lon)).multiplyScalar(radius+alt);
+  camera.position.fromArray(placeAt(lat,lon,alt));
   camera.up.copy(unit(lat,lon));
-  camera.lookAt(unit(aimLat,aimLon).multiplyScalar(radius));
+  camera.lookAt(new THREE.Vector3().fromArray(placeAt(aimLat,aimLon)));
   camera.updateMatrixWorld();
   const projection = new THREE.Matrix4().multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
   const screen = new THREE.Vector2(1920,1080), tree = cityTree(manifest,radius);

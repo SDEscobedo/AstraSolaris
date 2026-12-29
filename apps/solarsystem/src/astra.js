@@ -26,6 +26,8 @@ import { describeStation } from './station-orbit.mjs';
 import { EXAMPLE_TRAJECTORY, EXAMPLE_ELEMENTS } from './trajectory-layer.mjs';
 import { closestApproachBodies } from './closest-approach.mjs';
 import { runScriptUrl, SCRIPT_PARAM, answerLine } from './script-runner.mjs';
+import { createArtemisAscent, nearArtemisLiftoff } from './artemis-ascent.js';
+import { createLaunchSound } from './launch-sound.js';
 import { detectLanguage, saveLanguage, withLanguage, normalizeLanguage } from '../../../packages/shared/src/i18n.mjs';
 import { localizeStatic, message as modelMessage, briefText, bodyName, joinNames } from './model-i18n.mjs';
 import { SUNSPOT_DATA_BASE, listFor, yearsFor, drawSunspotMap, describeSunspots } from './sunspots.mjs';
@@ -40,9 +42,15 @@ const sim = { baseMs: Date.now(), basePerf: performance.now(), held: false };
 let EPHEMERIS = null;            // result of MC.LoadEphemerides()
 let ephemerisError = null;       // set if the data could not be loaded
 let panelUpdatedAt = 0;
+let artemisAscent = null;
+let launchSound = null;
+let artemisLoadStarted = false;
+let artemisManualView = false;
+let artemisPreparing = false;
+let artemisCamera = null;
 
 function simNowMs(){
-    if (sim.held) return sim.baseMs;
+    if (sim.held || artemisPreparing) return sim.baseMs;
     return sim.baseMs + (performance.now() - sim.basePerf);
 }
 
@@ -55,6 +63,7 @@ function setSimHeld(held){
 }
 
 function setSimTime(ms){
+    artemisPreparing = false;
     sim.baseMs = ms;
     sim.basePerf = performance.now();
 }
@@ -81,6 +90,8 @@ const _fv = new THREE.Vector3();
 const _ft = new THREE.Vector3();
 
 function follow(object){
+    UseArtemisCamera(null);
+    if (artemisPreparing && object !== groundView.object) setSimTime(sim.baseMs);
     flight = null;
     if (groundView && object !== groundView.object) groundView.leave();
     followed = object;
@@ -328,11 +339,15 @@ class App {
         MC.CreateSun(escala,scene,UA);
 
         // Simulation start: ?date=YYYY-MM-DD[THH:MM[:SS]] (UTC) in the page URL, otherwise now.
-        const startParam = new URLSearchParams(window.location.search).get('date');
+        const startupParams = new URLSearchParams(window.location.search);
+        const startParam = startupParams.get('date');
         if (startParam){
             const ms = parseUtc(startParam);
-            if (!isNaN(ms)) setSimTime(ms);
-            else console.warn("Ignoring invalid date parameter: " + startParam);
+            if (!isNaN(ms)) {
+                setSimTime(ms);
+                artemisPreparing = startupParams.get('launch') === '1'
+                    && startupParams.get('body') === 'LC-39B' && nearArtemisLiftoff(ms);
+            } else console.warn("Ignoring invalid date parameter: " + startParam);
         }
 
         // Body positions: JPL Horizons ephemerides (data/horizons/)
@@ -351,6 +366,7 @@ class App {
             trajectoryLoaded.then(StartScript, StartScript);
         }).catch(function (err) {
             ephemerisError = err;
+            if (artemisPreparing) setSimTime(sim.baseMs);
             console.error("Ephemeris data unavailable: " + err);
             StartScript();
         });
@@ -361,7 +377,7 @@ class App {
         //Add dwarf planets with natural satellites
         MC.CreatePlanets(escala,UA,scene,"./../data/dwarf_planets_run.csv", 0x5E4E4E);
         station = createStation(scene, UA, CreateLabel);
-        exposure = createExposure(scene, camera, UA);
+        exposure = createExposure(scene, UA);
         
         
 
@@ -373,7 +389,15 @@ class App {
         ground = createGround(renderer);
         groundView = createGroundView(scene, camera, cameraControls);
         ['mousedown', 'touchstart', 'wheel'].forEach(function (type) {
-            renderer.domElement.addEventListener(type, function () { flight = null; groundView.stop(); }, { passive: true });
+            renderer.domElement.addEventListener(type, function () {
+                if (artemisCamera === 'drone') return;
+                flight = null;
+                groundView.stop();
+                if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
+                    artemisManualView = true;
+                    groundView.stopTracking(false);
+                }
+            }, { passive: true });
         });
 
         
@@ -387,6 +411,7 @@ class App {
             follow: follow,
             flyToStation: FlyToStation,
             goToGround: function (descend) { groundView.start(descend); },
+            launchCamera: SelectArtemisCamera,
             followed: function () { return followed; },
             mode: { get: function () { return mode; }, set: SetMode },
             clock: { now: simNowMs, set: setSimTime, parse: parseUtc, describe: DescribeSimTime },
@@ -486,6 +511,48 @@ class App {
 }
     
 
+/** The drone camera takes the mouse from the page's own camera. */
+function UseArtemisCamera(name) {
+    if (artemisAscent && (name === 'drone' || artemisCamera === 'drone')) artemisAscent.useDrone(name === 'drone');
+    artemisCamera = name;
+    if (cameraControls) cameraControls.enabled = name !== 'drone';
+}
+
+function SelectArtemisCamera(name) {
+    if (name === 'onboard' || name === 'boosters' || name === 'drone') {
+        if (!nearArtemisLiftoff(simNowMs())) return "\r\n The Artemis II cameras are available near the launch on 2026-04-01 at 22:35 UTC.";
+        if (!artemisAscent) return "\r\n The Artemis II rocket is still loading. Try camera onboard when the launch is ready.";
+        UseArtemisCamera(name);
+        if (name === "drone") return "\r\n Camera: drone, flying along with Artemis II. Drag to turn around it, use the wheel to go nearer.";
+        return name === "boosters" ? "\r\n Camera: Artemis II boosters, beginning at separation." : "\r\n Camera: Artemis II onboard.";
+    }
+    UseArtemisCamera(null);
+    if (name === 'pad') {
+        artemisManualView = false;
+        if (controller.goToName('LC-39B', false) == null) return "\r\n Launch Complex 39B is still loading.";
+        return "\r\n Camera: LC-39B pad.";
+    }
+    artemisManualView = true;
+    groundView.stopTracking(false);
+    return "\r\n Camera: free view.";
+}
+
+async function LoadArtemisAscent(earth) {
+    artemisLoadStarted = true;
+    const status = document.getElementById('artemis_status');
+    status.dataset.state = 'loading';
+    try {
+        artemisAscent = await createArtemisAscent(EPHEMERIS, earth, UA, renderer.domElement);
+        scene.add(artemisAscent.object);
+        launchSound = createLaunchSound(artemisAscent.place, document.getElementById('launch_sound'));
+        status.dataset.state = artemisPreparing ? 'loading' : 'ready';
+    } catch (error) {
+        status.dataset.state = 'failed';
+        if (artemisPreparing) setSimTime(sim.baseMs);
+        console.warn('Artemis II ascent could not be loaded:', error);
+    }
+}
+
 function animate() {
 
         const delta = clock.getDelta();
@@ -497,24 +564,56 @@ function animate() {
         const t = EPHEMERIS ? EPHEMERIS.timeScale.fromUnixMs(ms) : null;
         MC.SolarSystemUpdate(scene, camera, { ms: ms, jdTdb: t ? t.jdTdb : undefined });
         controller.updateTrajectory(t ? t.jdTdb : NaN);
+        const launchWindow = t && nearArtemisLiftoff(ms);
+        const launchStatus = document.getElementById('artemis_status');
+        if (launchStatus.hidden === Boolean(launchWindow)) launchStatus.hidden = document.getElementById('launch_sound_row').hidden = !launchWindow;
+        if (launchWindow && !artemisLoadStarted) {
+            const earth = scene.getObjectByName('Earth');
+            if (earth && earth.isMesh) LoadArtemisAscent(earth);
+        }
+        if (artemisAscent) artemisAscent.update(ms);
         station.update(ms);
         groundView.prepare();
         updateFollow(delta);
-        ground.update(scene, camera, delta, groundView.ahead, ms);
+        if (artemisAscent && artemisAscent.flying && followed === groundView.object) {
+            if (!artemisManualView) groundView.trackAscent(artemisAscent.object.position);
+        } else {
+            groundView.stopTracking(true);
+            if (!artemisAscent || !artemisAscent.flying) artemisManualView = false;
+        }
+        if (artemisCamera && !nearArtemisLiftoff(ms)) UseArtemisCamera(null);
+        const flightView = artemisCamera && !artemisPreparing && artemisAscent && artemisAscent.object.visible
+            ? artemisCamera === 'onboard' ? artemisAscent.onboardCamera : artemisCamera === 'drone' ? artemisAscent.droneCamera : artemisAscent.boosterCamera
+            : null;
+        const view = (flightView && flightView(camera)) || camera;
+        ground.update(scene, view, delta, view === camera ? groundView.ahead : null, ms, artemisAscent && artemisAscent.object.visible);
+        // Ground sets its normal near plane. Restore the flight camera's close-focus plane.
+        if (view !== camera) {
+            flightView(camera);
+            MC.UpdateAtmosphere(scene, view, t.jdTdb);
+        }
+        if (artemisAscent && launchStatus.dataset.state === 'loading'
+            && (!artemisPreparing || (followed === groundView.object && ground.launchReady()))) {
+            if (artemisPreparing) setSimTime(ms);
+            launchStatus.dataset.state = 'ready';
+        }
+        if (launchSound) launchSound.update(artemisAscent.seconds, launchWindow ? artemisAscent.earOf(view) : null, view !== camera, sim.held || artemisPreparing);
         TrackCameraRest();
         const now = performance.now();
         if (now - panelUpdatedAt > 250) { UpdateSimPanel(ms, t); panelUpdatedAt = now; }
         if (SUNSPOTS.on && !SUNSPOTS.pending && SunspotKey(ms) !== SUNSPOTS.checked) UpdateSunspots(ms);
         if (LineEditing === true) GE.SplinesRenderSetup();
-        station.prepare(camera, renderer.domElement.height);
-        exposure.update(delta, now, EPHEMERIS !== null);
+        const plumeLight = artemisAscent ? artemisAscent.prepareLight(view) : 0;
+        const flame = artemisAscent && artemisAscent.object.visible ? plumeLight : null;
+        station.prepare(view, renderer.domElement.height);
+        exposure.update(delta, now, EPHEMERIS !== null, view, flame);
         MC.UpdateExposure(scene);
         const flares = scene.getObjectByName("LensFlare");
         // Lens flares and the effects read the screen, so the scene is drawn straight to it.
         darkroom.take(function (target) {
-            if (Postprocess === true) UpdatePostProcessingEffect(scene,camera);
-            else renderer.render(scene, camera);
-            station.render(renderer, camera, target);
+            if (Postprocess === true) UpdatePostProcessingEffect(scene,view);
+            else renderer.render(scene, view);
+            station.render(renderer, view, target);
         }, Postprocess === true || !!(flares && flares.visible));
         
 }
@@ -956,6 +1055,10 @@ function UpdateSimPanel(ms, t){
         if (el("sim_light")) el("sim_light").textContent = "Lighting: not computed for an " + (tr.propagated ? "orbit propagated from elements" : "imported trajectory") + " point (no disk or phase).";
         el("sim_body_data").textContent = tr.label + ": " + kind + " trajectory, not a model body. " + tr.now + " Details under Trajectory below.";
         el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · origin: Sun center (file origin " + tr.originText + ", converted with the model's ephemeris) · units: au · time scale: TDB";
+    } else if (artemisAscent && followed === artemisAscent.object) {
+        el("sim_body_data").textContent = "Artemis II SLS: NASA AROW flight positions and velocities. Initial lift and pitch are estimated. The SLS stack is shown as one model until core separation.";
+        el("sim_frame").textContent = "Frame: ecliptic of J2000.0 · source origin: Earth center · units: km, km/s · time scale: UTC";
+        if (el("sim_light")) el("sim_light").textContent = "Lighting: direct sunlight in the Solar System scene.";
     } else if (followed != null && followed === station.object){
         const label = el("sel_body"), text = SelectedLabel();
         if (label && label.textContent !== text) label.textContent = text;

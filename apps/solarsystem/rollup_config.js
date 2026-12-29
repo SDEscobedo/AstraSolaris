@@ -77,5 +77,16 @@ export default [{
 		}
 	],
 	plugins: [ resolve(), terser() ]
+},
+{
+	// The worker that works out the launch cloud's grids (src/launch-cloud.js); not loaded by a page.
+	input: 'src/cloud-worker.js',
+	output: [
+		{
+			format: 'iife',
+			file: 'build/cloud-worker.js'
+		}
+	],
+	plugins: [ resolve(), terser() ]
 }
 ];

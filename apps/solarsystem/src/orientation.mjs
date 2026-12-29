@@ -61,6 +61,50 @@ export function icrfToEcliptic(v, obliquityArcsec) {
   return [v[0], ce * v[1] + se * v[2], -se * v[1] + ce * v[2]];
 }
 
+const ARCSEC = DEG / 3600;
+const rotX = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [v[0], c * v[1] + s * v[2], -s * v[1] + c * v[2]]; };
+const rotY = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] - s * v[2], v[1], s * v[0] + c * v[2]]; };
+const rotZ = (v, a) => { const c = Math.cos(a), s = Math.sin(a); return [c * v[0] + s * v[1], -s * v[0] + c * v[1], v[2]]; };
+
+/**
+ * TEME of date (z along the Earth's pole of date, the axes of SGP4) to the axes of J2000.0: IAU 1976 precession and the
+ * main terms of nutation. `jdTt` may be TDB: the difference does not matter here.
+ */
+export function temeToIcrf(v, jdTt) {
+  const T = (jdTt - J2000_JD_TDB) / 36525;
+  // Nutation: node of the Moon's orbit, mean longitudes of the Sun and the Moon.
+  const node = (125.04452 - 1934.136261 * T) * DEG, L = (280.4665 + 36000.7698 * T) * DEG, Lm = (218.3165 + 481267.8813 * T) * DEG;
+  const dpsi = (-17.20 * Math.sin(node) - 1.32 * Math.sin(2 * L) - 0.23 * Math.sin(2 * Lm) + 0.21 * Math.sin(2 * node)) * ARCSEC;
+  const deps = (9.20 * Math.cos(node) + 0.57 * Math.cos(2 * L) + 0.10 * Math.cos(2 * Lm) - 0.09 * Math.cos(2 * node)) * ARCSEC;
+  const eps = (84381.448 - 46.8150 * T) * ARCSEC;
+  // TEME to true equator and equinox: the equation of the equinoxes.
+  let r = rotZ(v, -dpsi * Math.cos(eps));
+  // True to mean equator and equinox of date.
+  r = rotX(rotZ(rotX(r, eps + deps), dpsi), -eps);
+  // Precession from date to J2000.0.
+  const zeta = (2306.2181 * T + 0.30188 * T * T + 0.017998 * T * T * T) * ARCSEC;
+  const z = (2306.2181 * T + 1.09468 * T * T + 0.018203 * T * T * T) * ARCSEC;
+  const theta = (2004.3109 * T - 0.42665 * T * T - 0.041833 * T * T * T) * ARCSEC;
+  return rotZ(rotY(rotZ(r, z), -theta), zeta);
+}
+
+/** The same to the ecliptic of J2000.0. */
+export function temeToEcliptic(v, jdTt) {
+  return icrfToEcliptic(temeToIcrf(v, jdTt), ECLIPTIC_OBLIQUITY_ARCSEC);
+}
+
+/**
+ * The Earth's own axes in ICRF coordinates, like bodyToIcrfMatrix, with the Earth's true rotation: Greenwich mean sidereal
+ * time (IAU 1982) about the pole of date. The IAU body model that turns the other bodies is a rough one for the Earth,
+ * 0.09 degrees off in 2026 (9 km at the equator). jdUtc stands for UT1, which is within 0.9 s of it since 1972 (0.4 km).
+ */
+export function earthToIcrfMatrix(jdTdb, jdUtc) {
+  const T = (jdUtc - J2000_JD_TDB) / 36525;
+  const turn = (67310.54841 + (876600 * 3600 + 8640184.812866) * T + 0.093104 * T * T - 6.2e-6 * T * T * T) % 86400 / 240 * DEG;
+  const [x, y, z] = [[1, 0, 0], [0, 1, 0], [0, 0, 1]].map((axis) => temeToIcrf(rotZ(axis, -turn), jdTdb));
+  return [0, 1, 2].map((i) => [x[i], y[i], z[i]]);
+}
+
 /** Ecliptic J2000.0 vector to scene axes (same mapping as toScene in src/ephemeris.mjs). */
 function eclipticToScene(v) {
   return [-v[0], v[2], v[1]];
@@ -77,7 +121,15 @@ const col = (m, j) => [m[0][j], m[1][j], m[2][j]];
  */
 export function meshRotation(body, systems, jdTdb, obliquityArcsec) {
   const r = rotationAngles(body, systems, jdTdb);
-  const m = bodyToIcrfMatrix(r.ra, r.dec, r.w);
+  return sceneRows(bodyToIcrfMatrix(r.ra, r.dec, r.w), obliquityArcsec);
+}
+
+/** The same for the Earth, with its true rotation. */
+export function earthMeshRotation(jdTdb, jdUtc, obliquityArcsec) {
+  return sceneRows(earthToIcrfMatrix(jdTdb, jdUtc), obliquityArcsec);
+}
+
+function sceneRows(m, obliquityArcsec) {
   const X = eclipticToScene(icrfToEcliptic(col(m, 0), obliquityArcsec));
   const Y = eclipticToScene(icrfToEcliptic(col(m, 1), obliquityArcsec));
   const Z = eclipticToScene(icrfToEcliptic(col(m, 2), obliquityArcsec));
